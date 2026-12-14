@@ -62,6 +62,12 @@
               "dot"
             ]
           },
+          "school": {
+            "$ref": "#/$defs/__schema4"
+          },
+          "isSeal": {
+            "type": "boolean"
+          },
           "sealScope": {
             "type": "string",
             "enum": [

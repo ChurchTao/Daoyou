@@ -1,5 +1,11 @@
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkNotice } from '@app/components/ui/InkNotice';
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+import { Notice } from '@app/components/design-system/notice';
+
 import { apiFetch } from '@app/lib/api/fetch';
 import type {
   AdminAlchemyContest,
@@ -54,10 +60,10 @@ function PaperData({ label, paper }: { label: string; paper: Paper | null }) {
   const strength = (value: number) =>
     percentage ? `${Number((value * 100).toFixed(2))}%` : value;
   return (
-    <details className="border-ink/15 rounded-sm border px-4 py-2">
-      <summary className="cursor-pointer py-2 font-semibold">
+    <Disclosure className="border-ink/15 rounded-sm border px-4 py-2">
+      <DisclosureSummary>
         {label} · {question.title}
-      </summary>
+      </DisclosureSummary>
       <div className="space-y-3 pb-3 text-sm">
         <p>
           目标丹药 <b>{question.pillName}</b>
@@ -118,7 +124,7 @@ function PaperData({ label, paper }: { label: string; paper: Paper | null }) {
           ))}
         </ul>
       </div>
-    </details>
+    </Disclosure>
   );
 }
 
@@ -126,7 +132,10 @@ export default function AlchemyContestAdminPage() {
   const [data, setData] = useState<AdminAlchemyContest | null>(null);
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<{
+    message: string;
+    source: 'read' | 'action';
+  }>();
   const [result, setResult] = useState('');
   const [pending, setPending] = useState<string | null>(null);
 
@@ -138,8 +147,12 @@ export default function AlchemyContestAdminPage() {
         if (!controller.signal.aborted) setData(status);
       })
       .catch((cause: unknown) => {
-        if (!controller.signal.aborted)
-          setError(cause instanceof Error ? cause.message : '无法读取赛期。');
+        if (!controller.signal.aborted) {
+          setError({
+            message: cause instanceof Error ? cause.message : '无法读取赛期。',
+            source: 'read',
+          });
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -155,7 +168,7 @@ export default function AlchemyContestAdminPage() {
   async function prepare(week: string) {
     if (pending) return;
     setPending(week);
-    setError('');
+    setError(undefined);
     setResult('');
     try {
       const response = await apiFetch(endpoint + '/prepare', {
@@ -171,14 +184,18 @@ export default function AlchemyContestAdminPage() {
         status === 'generation-disabled' ||
         status === 'generation-failed'
       ) {
-        setError(outcomes[status]);
+        setError({ message: outcomes[status], source: 'action' });
       } else {
         setResult(outcomes[status]);
       }
     } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : '补跑未返回结果，请刷新查看。',
-      );
+      setError({
+        message:
+          cause instanceof Error
+            ? cause.message
+            : '补跑未返回结果，请刷新查看。',
+        source: 'action',
+      });
     } finally {
       setPending(null);
       refresh();
@@ -191,20 +208,24 @@ export default function AlchemyContestAdminPage() {
         title="炼丹大会管理"
         description="查看本期与下期的正选题、备用题和参赛材料。北京时间开赛后锁定配置。"
         actions={
-          <InkButton
+          <Button
             variant="secondary"
             disabled={loading || pending !== null}
             onClick={() => {
-              setError('');
+              setError(undefined);
               setResult('');
               refresh();
             }}
           >
             刷新赛期
-          </InkButton>
+          </Button>
         }
       />
-      {error && <InkNotice tone="warning">{error}</InkNotice>}
+      {error?.source === 'read' ? (
+        <ContentState kind="error">{error.message}</ContentState>
+      ) : error ? (
+        <Notice tone="warning">{error.message}</Notice>
+      ) : null}
       {result && (
         <p role="status" className="text-teal text-sm">
           {result}
@@ -246,10 +267,10 @@ export default function AlchemyContestAdminPage() {
                 <p className="text-ink-secondary text-sm">{status}</p>
               </div>
               {round.canPrepare && (
-                <InkButton
+                <Button
                   variant="primary"
-                  pending={pending === round.week}
-                  pendingLabel="准备中…"
+                  loading={pending === round.week}
+                  loadingLabel="准备中…"
                   disabled={
                     loading || (pending !== null && pending !== round.week)
                   }
@@ -260,7 +281,7 @@ export default function AlchemyContestAdminPage() {
                       ? '补跑备用题'
                       : '补跑正选题'
                     : '启用往期备用题'}
-                </InkButton>
+                </Button>
               )}
             </header>
             <p className="text-ink-secondary text-sm">

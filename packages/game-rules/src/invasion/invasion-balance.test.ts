@@ -4,7 +4,7 @@ import type {
   SkillDef,
   StatusDef,
 } from '@daoyou/combat-core/types';
-import { canCollectCommand, isStanding } from '@daoyou/combat-core/units';
+import { statusesOf, canCollectCommand, isStanding } from '@daoyou/combat-core/units';
 import type { RealmType } from '@daoyou/constants/realms';
 import { BEAST_SKILLS, BEAST_STATUS_DEFS } from '@daoyou/game-content/beasts';
 import {
@@ -23,14 +23,13 @@ import { describe, expect, it } from 'vitest';
 import { projectBeastRoster } from '../beasts/projection.js';
 import { arenaBattle } from '../combat/arena.js';
 import { automaticCommands } from '../combat/auto.js';
-import { chooseEnemyCommand } from '../combat/enemies/commands.js';
 import { characterBattleSkills } from '../combat/projection/character-battle-skills.js';
 import { projectCharacterToCombatV6 } from '../combat/projection/project-character.js';
 import { NATURAL_RECOVERY_CONFIG } from '../condition/index.js';
 import { generateDaoEquipmentV1 } from '../equipment/generator.js';
 import { equipmentRealm } from '../equipment/realm.js';
 import { towerReferenceBuild } from '../tower/reference-fixtures.js';
-import { compileInvasionEncounter, invasionCardDrop } from './index.js';
+import { chooseInvasionEnemyCommands, compileInvasionEncounter, invasionCardDrop } from './index.js';
 
 const teams = [
   ['lingxiao', 'xiaoyue', 'youdu', 'wanqiao'],
@@ -137,7 +136,7 @@ function submitReferenceCommands(
     (entry) => entry.side === 1 && isStanding(entry),
   );
   const charged = foes.some((entry) =>
-    entry.statuses.some(({ id }) => id === 'enemy.charged-sweep.ready'),
+    statusesOf(entry).some(({ id }) => id === 'enemy.charged-sweep.ready'),
   );
   for (const owner of state.units.filter(
     (unit) => unit.side === 0 && unit.kind === 'player',
@@ -156,7 +155,7 @@ function submitReferenceCommands(
       const unit = state.units.find(({ id }) => id === unitId)!;
       if (mode === 'deliberate' && encounter && isStanding(unit)) {
         const options = battle.queryCommands(unitId);
-        const marked = unit.statuses.some(({ id }) => id === 'hunt.demon.mark');
+        const marked = statusesOf(unit).some(({ id }) => id === 'hunt.demon.mark');
         if (
           options.canDefend &&
           (marked || charged) &&
@@ -170,14 +169,9 @@ function submitReferenceCommands(
             ? (unit.skillOverrides[command.skillId] ??
               skills.find(({ id }) => id === command.skillId))
             : undefined;
-        const hit = skill?.effects.find(
-          ({ type }) =>
-            type === 'physicalHit' ||
-            type === 'spellHit' ||
-            type === 'fixedHit',
-        );
+        const hit = skill?.effects.find(({ type }) => type === 'strike');
         const physical =
-          command.type === 'attack' || hit?.type === 'physicalHit';
+          command.type === 'attack' || (hit?.type === 'strike' && hit.kind === 'physical');
         let legal: readonly string[] = [];
         if (command.type === 'attack') legal = options.attackTargetIds;
         else if (
@@ -194,14 +188,14 @@ function submitReferenceCommands(
               (action) => action.tags ?? [],
             ),
           );
-          const preparing = target.statuses.some(
+          const preparing = statusesOf(target).some(
             ({ id }) =>
               id === 'enemy.charged-spell.ready' ||
               id === 'enemy.charged-sweep.ready',
           );
           const source = encounter.sources[target.id];
           const defended =
-            hit?.type !== 'fixedHit' &&
+            (hit?.type !== 'strike' || hit.kind !== 'fixed') &&
             source.kind === 'template' &&
             source.traits?.some(
               (trait) =>
@@ -295,17 +289,16 @@ function simulateRun(
     });
     while (!battle.finished) {
       const state = battle.snapshot();
-      for (const unit of state.units.filter(
+      const enemies = state.units.filter(
         (unit) => unit.side === 1 && canCollectCommand(unit, true),
-      )) {
-        const command = chooseEnemyCommand(
-          state,
-          unit,
-          encounter.plans[unit.id],
-          battle.queryCommands(unit.id),
-        );
-        if (command) battle.submit(unit.id, command);
-      }
+      ).map((unit) => ({
+        unit,
+        plan: encounter.plans[unit.id],
+        source: encounter.sources[unit.id],
+      }));
+      for (const { unitId, command } of chooseInvasionEnemyCommands(
+        state, enemies, (id) => battle.queryCommands(id, 'preselect'),
+      )) battle.submit(unitId, command);
       submitReferenceCommands(
         battle,
         state,

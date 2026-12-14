@@ -20,7 +20,7 @@ import {
 } from '@daoyou/game-domain/inventory';
 import { getLevelRealmStage } from '@daoyou/game-domain/progression';
 import { z } from 'zod';
-import { formatCompactGameNumber } from '../presentation/numbers.js';
+import { formatFullGameNumber } from '../presentation/numbers.js';
 import { RewardItemSchema, rewardDisplayItem } from '../rewards/items.js';
 
 const TOTAL_CHANCE = 10_000;
@@ -43,8 +43,7 @@ const reward = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('spirit_stones'),
     chanceBps,
-    min: spiritStones,
-    max: spiritStones,
+    quantity: spiritStones,
   }),
   z.strictObject({ type: z.literal('superior_book'), chanceBps, quantity }),
   z.strictObject({ type: z.literal('special_book'), chanceBps, quantity }),
@@ -109,13 +108,16 @@ const packSchema = z.strictObject({
             code: 'custom',
             message: '各档奖池概率之和必须为 10000 基点',
           });
+        const stoneQuantities = new Set<number>();
         for (const [index, entry] of pool.entries()) {
-          if (entry.type === 'spirit_stones' && entry.min > entry.max)
+          if (entry.type !== 'spirit_stones') continue;
+          if (stoneQuantities.has(entry.quantity))
             ctx.addIssue({
               code: 'custom',
-              path: [index],
-              message: '灵石下限不能高于上限',
+              path: [index, 'quantity'],
+              message: '灵石档位数量不能重复',
             });
+          stoneQuantities.add(entry.quantity);
         }
       }),
   ),
@@ -182,7 +184,7 @@ export function rollMysteryBagItemGrant(
 export function mysteryBagMaxSpiritStones(id: MysteryBagId): number {
   return rewards.pools[id].reduce(
     (max, entry) =>
-      entry.type === 'spirit_stones' ? Math.max(max, entry.max) : max,
+      entry.type === 'spirit_stones' ? Math.max(max, entry.quantity) : max,
     0,
   );
 }
@@ -191,13 +193,16 @@ export function mysteryBagFallbackMaterial(rank: z.infer<typeof materialRank>) {
   return { ...rewards.materialFallbacks[rank], rank };
 }
 
+export function formatMysteryBagSpiritStones(quantity: number): string {
+  return quantity % 10_000 === 0
+    ? `${quantity / 10_000}万`
+    : formatFullGameNumber(quantity);
+}
+
 function describeReward(entry: MysteryBagReward): string {
   switch (entry.type) {
-    case 'spirit_stones': {
-      const min = entry.min.toLocaleString('zh-CN');
-      const max = entry.max.toLocaleString('zh-CN');
-      return `灵石 × ${min === max ? min : `${min}–${max}`}`;
-    }
+    case 'spirit_stones':
+      return `灵石 × ${formatMysteryBagSpiritStones(entry.quantity)}`;
     case 'formation_manual':
       return '随机阵法秘籍 × 1';
     case 'superior_book':
@@ -232,12 +237,14 @@ export function mysteryBagChanceLabel(chanceBps: number) {
 export function describeMysteryBagRewards(id: MysteryBagId) {
   const pool = rewards.pools[id];
   if (id === 'mystery-bag.luxurious') {
-    const stones = pool.filter((entry) => entry.type === 'spirit_stones');
-    const min = Math.min(...stones.map((entry) => entry.min));
-    const max = Math.max(...stones.map((entry) => entry.max));
+    const quantities = pool
+      .filter((entry) => entry.type === 'spirit_stones')
+      .map((entry) => entry.quantity);
+    const min = formatMysteryBagSpiritStones(Math.min(...quantities));
+    const max = formatMysteryBagSpiritStones(Math.max(...quantities));
     return {
       kind: 'stones' as const,
-      amount: `${formatCompactGameNumber(min)}–${formatCompactGameNumber(max)}`,
+      amount: min === max ? min : `${min}–${max}`,
     };
   }
   return {

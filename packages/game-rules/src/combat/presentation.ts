@@ -4,7 +4,7 @@ import type {
   CombatV6PlaybackV1,
 } from '@daoyou/game-domain/combat';
 import type { BattleEvent, BattleState, SkillDef, StatusDef } from '@daoyou/combat-core/types';
-import { effectiveAttrs } from '@daoyou/combat-core/units';
+import { barrierRounds, barriersOf, statusesOf, effectiveAttrs, resourceView } from '@daoyou/combat-core/units';
 import { combatV6SkillDetails } from './skill-details.js';
 
 /** Keep the generation RNG output in the authority/archive, never in live playback. */
@@ -74,6 +74,10 @@ export function combatV6Units(
     .filter((u) => !u.flags.benched)
     .map((u) => {
       const attrs = effectiveAttrs(u);
+      // Keep the current phase visible ahead of ordinary buffs after each rotation.
+      const visible = statusesOf(u);
+      const phase = visible.find(s => s.kind === 'guanghan.status.phase');
+      const ordered = phase && visible[0] !== phase ? [phase, ...visible.filter(s => s !== phase)] : visible;
       return {
         id: u.id,
         name: u.name,
@@ -97,25 +101,27 @@ export function combatV6Units(
         downed: u.flags.downed,
         dead: u.flags.dead,
         escaped: u.flags.escaped,
-        statuses: u.statuses.map((s) => ({
+        statuses: ordered.map((s) => ({
           id: s.id,
           name: names.get(s.id) ?? '未知状态',
           ...(descriptions.get(s.id)
-            ? { description: descriptions.get(s.id) }
+            ? { description: s.id === 'guanghan.status.mark'
+              ? `来自${state.units.find(unit => unit.id === s.sourceId)?.name ?? '广寒宫弟子'}。${descriptions.get(s.id)}`
+              : descriptions.get(s.id) }
             : {}),
           importance: importance.get(s.id),
           remainingRounds: s.remainingRounds,
           ...(permanentIds.has(s.id) ? { untilBattleEnd: true } : {}),
           stacks: s.stacks,
         })),
-        barriers: u.barriers.map((b) => ({
+        barriers: barriersOf(u).map((b) => ({
           id: b.id,
           name: b.name,
           current: b.current,
-          remainingRounds: b.remainingRounds,
+          remainingRounds: barrierRounds(u, b),
           ...(b.untilBattleEnd ? { untilBattleEnd: true } : {}),
         })),
-        resources: u.resources.map((r) => ({ ...r })),
+        resources: u.resources.map(resourceView),
       };
     });
 }

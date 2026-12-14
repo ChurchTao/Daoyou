@@ -8,18 +8,18 @@ import { AuctionMyBuyOrders } from '@app/components/auction/AuctionMyBuyOrders';
 import { AuctionSellInventory } from '@app/components/auction/AuctionSellInventory';
 import { AuctionSupplyDialog } from '@app/components/auction/AuctionSupplyDialog';
 import { useAuctionResults } from '@app/components/auction/useAuctionResults';
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import {
-  GameLoadingState,
-  GameSceneFrame,
-  GameSceneTabs,
-} from '@app/components/game-shell';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import {
-  InkButton,
-  InkDialog,
-  InkNotice,
-  type InkDialogState,
-} from '@app/components/ui';
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
+import { DialogSubmit } from '@app/components/design-system/dialog-submit';
+import { Notice } from '@app/components/design-system/notice';
+import { Pagination } from '@app/components/design-system/pagination';
+import { Tabs, TabStrip } from '@app/components/design-system/tabs';
+import { Toast } from '@app/components/design-system/toast';
+import { GameLoadingState, GameSceneFrame } from '@app/components/game-shell';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { apiFetch } from '@app/lib/api/fetch';
 import { useResourceMutation } from '@app/lib/resources/mutations';
@@ -51,6 +51,7 @@ import {
   hasReachedLateQiRefining,
   LATE_QI_AUCTION_DENIED,
 } from '@daoyou/game-rules/progression/realm-access';
+import type { ReactNode } from 'react';
 import { Activity, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
@@ -156,7 +157,7 @@ export default function AuctionPage() {
     ? hasReachedLateQiRefining(identity.realm, identity.realm_stage)
     : false;
   const { mutate } = useResourceMutation();
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const [refresh, setRefresh] = useState(0);
   const viewQueries = useRef<Partial<Record<AuctionView, string>>>({});
   const [wantSameSource, setWantSameSource] =
@@ -168,7 +169,7 @@ export default function AuctionPage() {
     order: AuctionBuyOrderView;
     focusTrigger: () => void;
   } | null>(null);
-  const [dialog, setDialog] = useState<InkDialogState | null>(null);
+  const [dialog] = useState(() => AlertDialog.createHandle<ReactNode>());
   const [now, setNow] = useState(() => Date.now());
 
   // Consecutive controls can navigate before the router has committed the previous query.
@@ -273,14 +274,8 @@ export default function AuctionPage() {
         }),
       );
       buyAttempt.current = undefined;
-      pushToast({ message: response.message, tone: 'success' });
+      addToast({ title: response.message, type: 'success' });
       return true;
-    } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '购买失败',
-        tone: 'danger',
-      });
-      return false;
     } finally {
       pending.current = false;
       setPendingId(null);
@@ -291,7 +286,7 @@ export default function AuctionPage() {
   async function handleBuy(listing: AuctionListingView, quantity: number) {
     if (pending.current) return false;
     if (!identity || !currency.data) {
-      pushToast({ message: '角色信息读取中，请稍后重试', tone: 'warning' });
+      addToast({ title: '角色信息读取中，请稍后重试', type: 'warning' });
       return false;
     }
     const maxQuantity =
@@ -312,12 +307,12 @@ export default function AuctionPage() {
       total > AUCTION_MAX_TRANSACTION_TOTAL ||
       total > currency.data.spiritStones
     ) {
-      pushToast({
-        message:
+      addToast({
+        title:
           total > AUCTION_MAX_TRANSACTION_TOTAL
             ? '超过单次交易总额上限'
             : '囊中羞涩，灵石不足',
-        tone: 'warning',
+        type: 'warning',
       });
       return false;
     }
@@ -327,44 +322,62 @@ export default function AuctionPage() {
       quantity > 1 ||
       total > HIGH_VALUE_PURCHASE_CONFIRM_THRESHOLD
     ) {
-      setDialog({
-        id: `auction-buy-${listing.id}`,
-        title: '确认购入',
-        confirmLabel: '确认购入',
-        cancelLabel: '再看看',
-        content: (
-          <div className="space-y-3 text-sm leading-6">
-            <p>
-              购入「{listing.itemName}」
-              <span className="font-mono">{quantity}</span>
-              {listing.itemType === 'beast' ? '只' : '件'}。
-            </p>
-            <p>
-              单价 <SpiritStones amount={listing.price} />
-            </p>
-            <p className="dark:text-wood text-amber-800">
-              合计 <SpiritStones amount={total} className="font-semibold" />
-            </p>
-            {listing.itemType === 'beast' &&
-              !canDeployBeast(listing.beast, ownerLevel) && (
-                <p className="text-crimson">
-                  当前境界或灵兽寿元不满足出战条件，领取后暂不能出战。
-                </p>
-              )}
-            <p className="text-ink-secondary">
-              {listing.itemType === 'beast'
-                ? '通过邮件领入灵兽袋，袋满时保留附件。可在灵兽袋设置首发。'
-                : '购入后通过邮件领取。'}
-            </p>
-          </div>
-        ),
-        onConfirm: async () => {
-          await executeBuy(listing, quantity);
-        },
-      });
+      dialog.openWithPayload(
+        <AlertDialog.Surface
+          title={'确认购入'}
+          footer={
+            <DialogActions>
+              <AlertDialog.Close render={<Button variant="secondary" />}>
+                {'取消'}
+              </AlertDialog.Close>
+              <DialogSubmit
+                action={() => executeBuy(listing, quantity)}
+                onComplete={() => dialog.close()}
+              >
+                {'确认购入'}
+              </DialogSubmit>
+            </DialogActions>
+          }
+        >
+          {
+            <div className="space-y-3">
+              <p>
+                购入「{listing.itemName}」
+                <span className="font-mono">{quantity}</span>
+                {listing.itemType === 'beast' ? '只' : '件'}。
+              </p>
+              <p>
+                单价 <SpiritStones amount={listing.price} />
+              </p>
+              <p className="dark:text-wood text-amber-800">
+                合计 <SpiritStones amount={total} className="font-semibold" />
+              </p>
+              {listing.itemType === 'beast' &&
+                !canDeployBeast(listing.beast, ownerLevel) && (
+                  <p className="text-crimson">
+                    当前境界或灵兽寿元不满足出战条件，领取后暂不能出战。
+                  </p>
+                )}
+              <p className="text-ink-secondary">
+                {listing.itemType === 'beast'
+                  ? '通过邮件领入灵兽袋，袋满时保留附件。可在灵兽袋设置首发。'
+                  : '购入后通过邮件领取。'}
+              </p>
+            </div>
+          }
+        </AlertDialog.Surface>,
+      );
       return true;
     }
-    return executeBuy(listing, quantity);
+    try {
+      return await executeBuy(listing, quantity);
+    } catch (error) {
+      addToast({
+        title: error instanceof Error ? error.message : '购买失败',
+        type: 'danger',
+      });
+      return false;
+    }
   }
   async function handleCancel(listing: AuctionListingView) {
     if (pending.current) return false;
@@ -374,12 +387,12 @@ export default function AuctionPage() {
       const response = await mutate<{ message: string }>(
         apiFetch(`/api/auction/${listing.id}`, { method: 'DELETE' }),
       );
-      pushToast({ message: response.message, tone: 'success' });
+      addToast({ title: response.message, type: 'success' });
       return true;
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '下架失败',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '下架失败',
+        type: 'danger',
       });
       return false;
     } finally {
@@ -394,9 +407,9 @@ export default function AuctionPage() {
         {profile.loading ? (
           <GameLoadingState message="正在确认境界……" variant="inline" />
         ) : (
-          <InkNotice tone="warning">
+          <ContentState kind="error">
             {profile.error || '角色信息读取失败'}
-          </InkNotice>
+          </ContentState>
         )}
       </GameSceneFrame>
     );
@@ -405,7 +418,7 @@ export default function AuctionPage() {
   if (!auctionOpen) {
     return (
       <GameSceneFrame variant="workflow">
-        <InkNotice>{LATE_QI_AUCTION_DENIED}</InkNotice>
+        <Notice>{LATE_QI_AUCTION_DENIED}</Notice>
       </GameSceneFrame>
     );
   }
@@ -454,131 +467,143 @@ export default function AuctionPage() {
     content = <GameLoadingState message="正在读取货架……" variant="inline" />;
   else if (result.error)
     content = (
-      <InkNotice tone="warning">
-        {result.error} <InkButton onClick={refreshShelf}>重试</InkButton>
-      </InkNotice>
+      <ContentState
+        kind="error"
+        action={<Button onClick={refreshShelf}>重试</Button>}
+      >
+        {result.error}
+      </ContentState>
     );
   else if (!pagination?.total)
     content = (
-      <InkNotice>
+      <ContentState kind={selling ? 'empty' : 'no-results'}>
         {selling
           ? '摊位暂无在售货品。'
           : orders
             ? '当前没有符合条件的收购单。'
             : '当前没有符合条件的货品。'}
-      </InkNotice>
+      </ContentState>
     );
   else content = orders ? buyOrders : listings;
   return (
     <GameSceneFrame variant="workflow">
-      <div className="flex min-w-0 items-center justify-between gap-1 sm:gap-4">
-        <GameSceneTabs
-          compact
-          items={VIEW_TABS}
-          activeValue={view}
-          onChange={(value) => switchView(value as AuctionView)}
-        />
-        {(view === 'purchase' || orders) && (
-          <AuctionCatalogSearch
-            key={view}
-            value={searchValue}
-            onSearch={(itemName) =>
-              updateQuery({ view, itemName }, { replace: true })
-            }
-            onRefresh={refreshShelf}
-          />
-        )}
-      </div>
-      {selling ? (
-        <div className="grid min-w-0 items-start gap-5 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-          <section aria-label="我的摊位" className="min-w-0 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-semibold">我的摊位</h2>
-              {data?.slots && (
-                <span className="text-ink-secondary text-sm">
-                  寄售位{' '}
-                  <span className="font-mono">
-                    {data.slots.used}/{data.slots.limit}
-                  </span>
-                </span>
-              )}
-              <InkButton variant="secondary" onClick={refreshShelf}>
-                刷新摊位
-              </InkButton>
-            </div>
-            <div className="max-h-[45dvh] overflow-y-auto md:max-h-[55dvh]">
-              {content}
-            </div>
-          </section>
-          <div className="border-ink/15 min-w-0 border-t pt-3 md:border-t-0 md:border-l md:pt-0 md:pl-4">
-            <AuctionSellInventory
-              ownerId={identity.id}
-              source={source}
-              onSourceChange={(value) =>
-                updateQuery({
-                  view: 'sell',
-                  source: value,
-                  assetType: null,
-                  itemType: null,
-                })
+      <Tabs.Root
+        className="contents"
+        value={view}
+        onValueChange={(value) => switchView(value as AuctionView)}
+      >
+        <div className="flex min-w-0 items-center justify-between gap-1 sm:gap-4">
+          <TabStrip label="坊市货架" options={VIEW_TABS} />
+          {(view === 'purchase' || orders) && (
+            <AuctionCatalogSearch
+              key={view}
+              value={searchValue}
+              onSearch={(itemName) =>
+                updateQuery({ view, itemName }, { replace: true })
               }
-              full={!!data?.slots && data.slots.used >= data.slots.limit}
-              onListed={refreshShelf}
+              onRefresh={refreshShelf}
             />
-          </div>
+          )}
         </div>
-      ) : (
-        !myOrders && (
-          <AuctionCatalog
-            key={view}
-            orders={orders}
-            type={itemType}
-            category={itemCategory}
-            categories={categoryOptions}
-            quality={itemQuality}
-            supportsQuality={supportsQuality}
-            sort={sortBy}
-            total={pagination?.total}
-            onQuery={(updates) => updateQuery({ view, ...updates })}
-          >
-            {content}
-            {pagination && pagination.totalPages > 1 && (
-              <div className="flex flex-wrap items-center justify-center gap-2 text-sm">
-                <InkButton
-                  disabled={page <= 1}
-                  onClick={() =>
-                    updateQuery({ page: String(page - 1) }, { keepPage: true })
-                  }
-                >
-                  上一页
-                </InkButton>
-                <span className="font-mono">
-                  {page} / {pagination.totalPages}
-                </span>
-                <InkButton
-                  disabled={page >= pagination.totalPages}
-                  onClick={() =>
-                    updateQuery({ page: String(page + 1) }, { keepPage: true })
-                  }
-                >
-                  下一页
-                </InkButton>
+        {!myOrders && (
+          <Tabs.Panel value={view}>
+            {selling ? (
+              <div className="grid min-w-0 items-start gap-5 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+                <section aria-label="我的摊位" className="min-w-0 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="font-semibold">我的摊位</h2>
+                    {data?.slots && (
+                      <span className="text-ink-secondary text-sm">
+                        寄售位{' '}
+                        <span className="font-mono">
+                          {data.slots.used}/{data.slots.limit}
+                        </span>
+                      </span>
+                    )}
+                    <Button variant="secondary" onClick={refreshShelf}>
+                      刷新摊位
+                    </Button>
+                  </div>
+                  <div className="max-h-[45dvh] overflow-y-auto md:max-h-[55dvh]">
+                    {content}
+                  </div>
+                </section>
+                <div className="border-ink/15 min-w-0 border-t pt-3 md:border-t-0 md:border-l md:pt-0 md:pl-4">
+                  <AuctionSellInventory
+                    ownerId={identity.id}
+                    source={source}
+                    onSourceChange={(value) =>
+                      updateQuery({
+                        view: 'sell',
+                        source: value,
+                        assetType: null,
+                        itemType: null,
+                      })
+                    }
+                    full={!!data?.slots && data.slots.used >= data.slots.limit}
+                    onListed={refreshShelf}
+                  />
+                </div>
               </div>
+            ) : (
+              !myOrders && (
+                <AuctionCatalog
+                  key={view}
+                  orders={orders}
+                  type={itemType}
+                  category={itemCategory}
+                  categories={categoryOptions}
+                  quality={itemQuality}
+                  supportsQuality={supportsQuality}
+                  sort={sortBy}
+                  total={pagination?.total}
+                  onQuery={(updates) => updateQuery({ view, ...updates })}
+                >
+                  {content}
+                  {pagination && pagination.totalPages > 1 && (
+                    <Pagination.Root>
+                      <Pagination.Previous
+                        disabled={page <= 1}
+                        onClick={() =>
+                          updateQuery(
+                            { page: String(page - 1) },
+                            { keepPage: true },
+                          )
+                        }
+                      />
+                      <Pagination.Count>
+                        {page} / {pagination.totalPages}
+                      </Pagination.Count>
+                      <Pagination.Next
+                        disabled={page >= pagination.totalPages}
+                        onClick={() =>
+                          updateQuery(
+                            { page: String(page + 1) },
+                            { keepPage: true },
+                          )
+                        }
+                      />
+                    </Pagination.Root>
+                  )}
+                </AuctionCatalog>
+              )
             )}
-          </AuctionCatalog>
-        )
-      )}
-      {visitedMyOrders && (
-        <Activity mode={myOrders ? 'visible' : 'hidden'}>
-          <AuctionMyBuyOrders
-            key={identity.id}
-            ownerId={identity.id}
-            now={now}
-            listingSource={wantSameSource ?? undefined}
-            onClearSource={() => setWantSameSource(null)}
-          />
-        </Activity>
-      )}
+          </Tabs.Panel>
+        )}
+        <Tabs.Panel value="my-orders" keepMounted>
+          {visitedMyOrders && (
+            <Activity mode={myOrders ? 'visible' : 'hidden'}>
+              <AuctionMyBuyOrders
+                key={identity.id}
+                ownerId={identity.id}
+                now={now}
+                listingSource={wantSameSource ?? undefined}
+                onClearSource={() => setWantSameSource(null)}
+              />
+            </Activity>
+          )}
+        </Tabs.Panel>
+      </Tabs.Root>
       {orders && supply && (
         <AuctionSupplyDialog
           key={supply.order.id}
@@ -594,12 +619,14 @@ export default function AuctionPage() {
           }}
         />
       )}
-      <InkDialog
-        dialog={dialog}
-        onClose={() => {
-          if (!pending.current) setDialog(null);
+      <AlertDialog.Root
+        handle={dialog}
+        onOpenChange={(open, event) => {
+          if (!open && pending.current) event.cancel();
         }}
-      />
+      >
+        {({ payload }) => payload}
+      </AlertDialog.Root>
     </GameSceneFrame>
   );
 }

@@ -1,11 +1,24 @@
 import {
   getAllMapNodes,
   getMapAreaContent,
+  getSectLandmarkBySectId,
 } from '@daoyou/game-content/world/map';
 import { describe, expect, it } from 'vitest';
-import { getAtlasAreaLocations } from './mapAtlas.js';
+import {
+  getAtlasAreaLocations,
+  getAtlasRegion,
+  TIANNAN_ANCHORS,
+} from './mapAtlas.js';
 
 describe('world atlas location coverage', () => {
+  it('opens 大雷音宗 in the Tiannan atlas under the Taiyue Mountains', () => {
+    const landmark = getSectLandmarkBySectId('daleiyin')!;
+    expect(getAtlasRegion(landmark)?.id).toBe('tiannan');
+    expect(getAtlasAreaLocations('TN_YUE_01')).toContainEqual(landmark);
+    expect(getAtlasAreaLocations('DJ_SOUTH_01')).not.toContainEqual(landmark);
+    expect(TIANNAN_ANCHORS[landmark.id]).toBeDefined();
+  });
+
   it('resolves authored places, interactions and anchors inside their area', () => {
     for (const area of getAllMapNodes()) {
       const content = getMapAreaContent(area.id);

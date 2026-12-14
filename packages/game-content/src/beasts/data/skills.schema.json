@@ -7,7 +7,7 @@
     },
     "formatVersion": {
       "type": "number",
-      "const": 1
+      "const": 2
     },
     "contentRevision": {
       "type": "integer",
@@ -18,1607 +18,7 @@
       "minItems": 1,
       "type": "array",
       "items": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^beast\\.[a-z][a-z0-9-]*$"
-          },
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
-          },
-          "book": {
-            "type": "boolean"
-          },
-          "advanced": {
-            "type": "boolean"
-          },
-          "flavorText": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200
-          },
-          "icon": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 64
-          },
-          "effect": {
-            "oneOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "flight"
-                  },
-                  "hitFactor": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  },
-                  "dodgeFactor": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  },
-                  "evasionChance": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "hitFactor",
-                  "dodgeFactor",
-                  "evasionChance"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "fortune"
-                  },
-                  "criticalExtraFactor": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "criticalExtraFactor"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "coordination"
-                  },
-                  "levelDivisor": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  },
-                  "sealTakenFactor": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "levelDivisor",
-                  "sealTakenFactor"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "sweepingStrike"
-                  },
-                  "hpRatio": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  },
-                  "primaryFactor": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  },
-                  "secondaryFactor": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "hpRatio",
-                  "primaryFactor",
-                  "secondaryFactor"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "spiritSurge"
-                  },
-                  "magicDivisor": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  },
-                  "costMpBase": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 100000
-                  },
-                  "costMpLevelDivisor": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 100000
-                  },
-                  "duration": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 99
-                  }
-                },
-                "required": [
-                  "type",
-                  "magicDivisor",
-                  "costMpBase",
-                  "costMpLevelDivisor",
-                  "duration"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "spiritConversion"
-                  },
-                  "growthSubtract": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  },
-                  "manaContributionFactor": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "growthSubtract",
-                  "manaContributionFactor"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "windPursuit"
-                  },
-                  "factor": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "factor"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "goldenStrike"
-                  },
-                  "chance": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  },
-                  "factor": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "chance",
-                  "factor"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "eightfoldFlame"
-                  },
-                  "costMp": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 100000
-                  },
-                  "coefficient": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  },
-                  "powerBase": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 100000
-                  },
-                  "powerPerLevel": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  },
-                  "maxTargets": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 10
-                  },
-                  "weakenChance": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  },
-                  "weakenRatio": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  },
-                  "duration": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 99
-                  }
-                },
-                "required": [
-                  "type",
-                  "costMp",
-                  "coefficient",
-                  "powerBase",
-                  "powerPerLevel",
-                  "maxTargets",
-                  "weakenChance",
-                  "weakenRatio",
-                  "duration"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "groupSpell"
-                  },
-                  "costMp": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 100000
-                  },
-                  "coefficient": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  },
-                  "powerBase": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 100000
-                  },
-                  "powerPerLevel": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  },
-                  "levelsPerTarget": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 100000
-                  },
-                  "maxTargets": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 10
-                  }
-                },
-                "required": [
-                  "type",
-                  "costMp",
-                  "coefficient",
-                  "powerBase",
-                  "powerPerLevel",
-                  "levelsPerTarget",
-                  "maxTargets"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "spellHit"
-                  },
-                  "costMp": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 100000
-                  },
-                  "coefficient": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  },
-                  "powerBase": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 100000
-                  },
-                  "powerPerLevel": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "costMp",
-                  "coefficient",
-                  "powerBase",
-                  "powerPerLevel"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "barrier"
-                  },
-                  "costMp": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 100000
-                  },
-                  "barrierId": {
-                    "type": "string",
-                    "pattern": "^beast\\.[a-z][a-z0-9-]*$"
-                  },
-                  "kind": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 40
-                  },
-                  "name": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 40
-                  },
-                  "powerBase": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 100000
-                  },
-                  "powerPerLevel": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  },
-                  "duration": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 99
-                  }
-                },
-                "required": [
-                  "type",
-                  "costMp",
-                  "barrierId",
-                  "kind",
-                  "name",
-                  "powerBase",
-                  "powerPerLevel",
-                  "duration"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "physicalHit"
-                  },
-                  "costMp": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 100000
-                  },
-                  "coefficient": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "costMp",
-                  "coefficient"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "allSeeing"
-                  },
-                  "cooldownRounds": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 100000
-                  }
-                },
-                "required": [
-                  "type",
-                  "cooldownRounds"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "mountainBreaker"
-                  },
-                  "costMpBase": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 100000
-                  }
-                },
-                "required": [
-                  "type",
-                  "costMpBase"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "karmicRetribution"
-                  },
-                  "costMpBase": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 100000
-                  },
-                  "evilChance": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  },
-                  "evilFactor": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  },
-                  "goodFactor": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "costMpBase",
-                  "evilChance",
-                  "evilFactor",
-                  "goodFactor"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "radiantBarrier"
-                  },
-                  "chance": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  },
-                  "ratio": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  },
-                  "maxHpRatio": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  },
-                  "decayRatio": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "chance",
-                  "ratio",
-                  "maxHpRatio",
-                  "decayRatio"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "constitutionGrowthHp"
-                  },
-                  "multiplier": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "multiplier"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "bloodthirstyPursuit"
-                  },
-                  "factor": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "factor"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "surpriseSpell"
-                  },
-                  "factor": {
-                    "type": "number",
-                    "minimum": 1,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "factor"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "magicAttributeBoost"
-                  },
-                  "multiplier": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "multiplier"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "strengthGrowthTradeoff"
-                  },
-                  "attackMultiplier": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  },
-                  "defenseMultiplier": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "attackMultiplier",
-                  "defenseMultiplier"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "spellDefense"
-                  },
-                  "costMpBase": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 100000
-                  },
-                  "costMpLevelDivisor": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 100000
-                  },
-                  "takenFactor": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  },
-                  "duration": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 99
-                  }
-                },
-                "required": [
-                  "type",
-                  "costMpBase",
-                  "costMpLevelDivisor",
-                  "takenFactor",
-                  "duration"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "swiftStrike"
-                  },
-                  "costMpBase": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 100000
-                  },
-                  "costMpLevelDivisor": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 100000
-                  },
-                  "strengthMultiplier": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  },
-                  "speedDivisor": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  },
-                  "playerFactor": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "costMpBase",
-                  "costMpLevelDivisor",
-                  "strengthMultiplier",
-                  "speedDivisor",
-                  "playerFactor"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "barrierBreaker"
-                  },
-                  "costMpBase": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 100000
-                  },
-                  "defendFactor": {
-                    "type": "number",
-                    "minimum": 1,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  },
-                  "powerPerLevel": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "costMpBase",
-                  "defendFactor",
-                  "powerPerLevel"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "mindShatter"
-                  },
-                  "costMpBase": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 100000
-                  },
-                  "costMpLevelDivisor": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 100000
-                  },
-                  "physicalFactor": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  },
-                  "mpDamageFactor": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  },
-                  "mpDamageDivisor": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  },
-                  "mpLevelDivisor": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  },
-                  "periodicStrengthDivisor": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  },
-                  "periodicBase": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 100000
-                  }
-                },
-                "required": [
-                  "type",
-                  "costMpBase",
-                  "costMpLevelDivisor",
-                  "physicalFactor",
-                  "mpDamageFactor",
-                  "mpDamageDivisor",
-                  "mpLevelDivisor",
-                  "periodicStrengthDivisor",
-                  "periodicBase"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "unanticipated"
-                  },
-                  "factor": {
-                    "type": "number",
-                    "minimum": 1,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "factor"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "combo"
-                  },
-                  "chance": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  },
-                  "coefficient": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  },
-                  "physicalFactor": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "chance",
-                  "coefficient",
-                  "physicalFactor"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "counter"
-                  },
-                  "chance": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  },
-                  "coefficient": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "chance",
-                  "coefficient"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "regeneration"
-                  },
-                  "resource": {
-                    "type": "string",
-                    "enum": [
-                      "hp",
-                      "mp"
-                    ]
-                  },
-                  "levelDivisor": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 100000
-                  }
-                },
-                "required": [
-                  "type",
-                  "resource",
-                  "levelDivisor"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "critical"
-                  },
-                  "kind": {
-                    "type": "string",
-                    "enum": [
-                      "physical",
-                      "spell"
-                    ]
-                  },
-                  "chance": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "kind",
-                  "chance"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "spellBoost"
-                  },
-                  "factor": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "factor"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "speed"
-                  },
-                  "factor": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "factor"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "ghost"
-                  },
-                  "delay": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 99
-                  }
-                },
-                "required": [
-                  "type",
-                  "delay"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "exorcism"
-                  },
-                  "factor": {
-                    "type": "number",
-                    "minimum": 1,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "factor"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "denial"
-                  },
-                  "ghostDamageFactor": {
-                    "type": "number",
-                    "minimum": 1,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  },
-                  "spellFactor": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "ghostDamageFactor",
-                  "spellFactor"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "poison"
-                  },
-                  "chance": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  },
-                  "duration": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 99
-                  },
-                  "hpRatio": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  },
-                  "mpRatio": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  },
-                  "immune": {
-                    "type": "boolean"
-                  }
-                },
-                "required": [
-                  "type",
-                  "chance",
-                  "duration",
-                  "hpRatio",
-                  "mpRatio",
-                  "immune"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "miracle"
-                  },
-                  "immune": {
-                    "type": "boolean"
-                  }
-                },
-                "required": [
-                  "type",
-                  "immune"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "concentration"
-                  },
-                  "physicalFactor": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  },
-                  "dodgeBonus": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 100000
-                  }
-                },
-                "required": [
-                  "type",
-                  "physicalFactor",
-                  "dodgeBonus"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "eternity"
-                  },
-                  "factor": {
-                    "type": "number",
-                    "minimum": 1,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  },
-                  "maxExtra": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 99
-                  }
-                },
-                "required": [
-                  "type",
-                  "factor",
-                  "maxExtra"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "stealth"
-                  },
-                  "minDuration": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 99
-                  },
-                  "maxDuration": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 99
-                  },
-                  "physicalFactor": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "minDuration",
-                  "maxDuration",
-                  "physicalFactor"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "perception"
-                  },
-                  "dodgeBonus": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 100000
-                  }
-                },
-                "required": [
-                  "type",
-                  "dodgeBonus"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "spellRepeat"
-                  },
-                  "chance": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  },
-                  "factor": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "chance",
-                  "factor"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "spellFluctuation"
-                  },
-                  "min": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  },
-                  "max": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  },
-                  "suppressReflection": {
-                    "type": "boolean"
-                  }
-                },
-                "required": [
-                  "type",
-                  "min",
-                  "max",
-                  "suppressReflection"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "parry"
-                  },
-                  "factor": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "factor"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "defenseTraining"
-                  },
-                  "perLevel": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  },
-                  "spellFactor": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "perLevel",
-                  "spellFactor"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "strengthTraining"
-                  },
-                  "perLevel": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  },
-                  "versusDefenseFactor": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "perLevel",
-                  "versusDefenseFactor"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "wisdom"
-                  },
-                  "factor": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "factor"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "sneakAttack"
-                  },
-                  "factor": {
-                    "type": "number",
-                    "minimum": 1,
-                    "maximum": 100000,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "factor"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "spellResistance"
-                  },
-                  "takenFactor": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  },
-                  "physicalFactor": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "takenFactor",
-                  "physicalFactor"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "lifesteal"
-                  },
-                  "ratio": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "ratio"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "reflection"
-                  },
-                  "kind": {
-                    "type": "string",
-                    "enum": [
-                      "physical",
-                      "spell"
-                    ]
-                  },
-                  "chance": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  },
-                  "ratio": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "kind",
-                  "chance",
-                  "ratio"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "divineRevival"
-                  },
-                  "chance": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  },
-                  "hpRatio": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1,
-                    "multipleOf": 0.000001
-                  }
-                },
-                "required": [
-                  "type",
-                  "chance",
-                  "hpRatio"
-                ],
-                "additionalProperties": false
-              }
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "book",
-          "advanced",
-          "flavorText",
-          "icon",
-          "effect"
-        ],
-        "additionalProperties": false
+        "$ref": "#/$defs/__schema0"
       }
     },
     "families": {
@@ -1627,12 +27,10 @@
         "type": "object",
         "properties": {
           "normal": {
-            "type": "string",
-            "pattern": "^beast\\.[a-z][a-z0-9-]*$"
+            "$ref": "#/$defs/__schema1"
           },
           "advanced": {
-            "type": "string",
-            "pattern": "^beast\\.[a-z][a-z0-9-]*$"
+            "$ref": "#/$defs/__schema1"
           }
         },
         "required": [
@@ -1641,13 +39,1842 @@
         ],
         "additionalProperties": false
       }
+    },
+    "statuses": {
+      "type": "array",
+      "items": {
+        "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatStatus"
+      }
+    },
+    "effectImports": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$"
+      },
+      "uniqueItems": true
+    },
+    "effectBlocks": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]*$"
+      },
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatEffect"
+          },
+          {
+            "$ref": "#/$defs/effectBlockReference"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "params": {
+                "type": "object",
+                "propertyNames": {
+                  "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
+                },
+                "additionalProperties": {
+                  "enum": [
+                    "number",
+                    "string",
+                    "boolean",
+                    "expression"
+                  ]
+                }
+              },
+              "effect": {
+                "type": "object",
+                "description": "使用 { \"param\": \"参数名\" } 绑定完整值。展开后的效果在实际引用位置校验。"
+              }
+            },
+            "required": [
+              "params",
+              "effect"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
     }
   },
   "required": [
     "formatVersion",
     "contentRevision",
     "skills",
-    "families"
+    "families",
+    "statuses"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "__schema0": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "book": {
+          "type": "boolean"
+        },
+        "advanced": {
+          "type": "boolean"
+        },
+        "flavorText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "icon": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "effectDescription": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "panel": {
+          "type": "object",
+          "properties": {
+            "hitFactor": {
+              "exclusiveMinimum": 0,
+              "$ref": "#/$defs/__schema2",
+              "type": "number"
+            },
+            "dodgeFactor": {
+              "exclusiveMinimum": 0,
+              "$ref": "#/$defs/__schema2",
+              "type": "number"
+            },
+            "speedFactor": {
+              "exclusiveMinimum": 0,
+              "$ref": "#/$defs/__schema2",
+              "type": "number"
+            },
+            "magicConversion": {
+              "type": "object",
+              "properties": {
+                "growthSubtract": {
+                  "$ref": "#/$defs/__schema2"
+                },
+                "manaContributionFactor": {
+                  "maximum": 1,
+                  "$ref": "#/$defs/__schema2",
+                  "type": "number"
+                }
+              },
+              "required": [
+                "growthSubtract",
+                "manaContributionFactor"
+              ],
+              "additionalProperties": false
+            },
+            "bonuses": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema3"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "combat": {
+          "type": "object",
+          "properties": {
+            "school": {
+              "$ref": "#/$defs/__schema4"
+            },
+            "description": {
+              "$ref": "#/$defs/__schema4"
+            },
+            "countsAsAttack": {
+              "type": "boolean",
+              "const": false
+            },
+            "tags": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema5"
+              }
+            },
+            "targeting": {
+              "$ref": "#/$defs/__schema6"
+            },
+            "costMp": {
+              "$ref": "#/$defs/__schema11"
+            },
+            "costHp": {
+              "$ref": "#/$defs/__schema11"
+            },
+            "randomHpCost": {
+              "type": "object",
+              "properties": {
+                "minPercent": {
+                  "$ref": "#/$defs/__schema12"
+                },
+                "maxPercent": {
+                  "$ref": "#/$defs/__schema13"
+                },
+                "basis": {
+                  "$ref": "#/$defs/__schema14"
+                }
+              },
+              "required": [
+                "minPercent",
+                "maxPercent",
+                "basis"
+              ],
+              "additionalProperties": false
+            },
+            "requireHpRatio": {
+              "$ref": "#/$defs/__schema15"
+            },
+            "requireHpAboveRatio": {
+              "$ref": "#/$defs/__schema15"
+            },
+            "requireFullHpCost": {
+              "type": "boolean"
+            },
+            "requirement": {
+              "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+            },
+            "requirementReason": {
+              "$ref": "#/$defs/__schema4"
+            },
+            "cooldownRounds": {
+              "$ref": "#/$defs/__schema16"
+            },
+            "initialCooldownRounds": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "ignoreProtection": {
+              "type": "boolean"
+            },
+            "excludeKillFollowUp": {
+              "type": "boolean"
+            },
+            "requireCurrentCosts": {
+              "type": "boolean"
+            },
+            "recoveryStatusId": {
+              "$ref": "#/$defs/__schema4"
+            },
+            "barrierAlternativeCost": {
+              "$ref": "#/$defs/__schema4"
+            },
+            "failWithoutFallback": {
+              "type": "boolean"
+            },
+            "fallbackWithoutStatus": {
+              "type": "object",
+              "properties": {
+                "skillId": {
+                  "$ref": "#/$defs/__schema4"
+                },
+                "kind": {
+                  "$ref": "#/$defs/__schema4"
+                }
+              },
+              "required": [
+                "skillId",
+                "kind"
+              ],
+              "additionalProperties": false
+            },
+            "selfCleanse": {
+              "type": "boolean"
+            },
+            "resourceCosts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "resourceId": {
+                    "$ref": "#/$defs/__schema4"
+                  },
+                  "amount": {
+                    "$ref": "#/$defs/__schema11"
+                  }
+                },
+                "required": [
+                  "resourceId",
+                  "amount"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "formula": {
+              "type": "string",
+              "enum": [
+                "guardBreak",
+                "physical",
+                "spell",
+                "dragon",
+                "attackDifference",
+                "judge",
+                "fixed"
+              ]
+            },
+            "schoolTerm": {
+              "type": "object",
+              "properties": {
+                "quad": {
+                  "type": "number"
+                },
+                "linear": {
+                  "type": "number"
+                },
+                "intercept": {
+                  "type": "number"
+                }
+              },
+              "additionalProperties": false
+            },
+            "splash": {
+              "type": "object",
+              "properties": {
+                "perTarget": {
+                  "$ref": "#/$defs/__schema15"
+                },
+                "floor": {
+                  "$ref": "#/$defs/__schema15"
+                }
+              },
+              "required": [
+                "perTarget",
+                "floor"
+              ],
+              "additionalProperties": false
+            },
+            "sealBase": {
+              "type": "number"
+            },
+            "modifiers": {
+              "type": "array",
+              "items": {
+                "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatModifier"
+              }
+            },
+            "resultModifiers": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema38"
+              }
+            },
+            "ownedPetProtection": {
+              "$ref": "#/$defs/__schema39"
+            },
+            "passiveBorrowing": {
+              "type": "object",
+              "properties": {
+                "candidates": {
+                  "$ref": "#/$defs/__schema40"
+                },
+                "requiresAny": {
+                  "$ref": "#/$defs/__schema43"
+                },
+                "maxCount": {
+                  "$ref": "#/$defs/__schema45"
+                },
+                "factKey": {
+                  "$ref": "#/$defs/__schema46"
+                },
+                "eventNames": {
+                  "$ref": "#/$defs/__schema47"
+                }
+              },
+              "required": [
+                "candidates",
+                "requiresAny",
+                "maxCount",
+                "factKey",
+                "eventNames"
+              ],
+              "additionalProperties": false
+            },
+            "resourceQueues": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema48"
+              }
+            },
+            "resourceGainReactions": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema234"
+              }
+            },
+            "hooks": {
+              "type": "array",
+              "items": {
+                "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatHook"
+              }
+            },
+            "preparation": {
+              "type": "object",
+              "properties": {
+                "effects": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatEffect"
+                      },
+                      {
+                        "$ref": "#/$defs/effectBlockReference"
+                      }
+                    ]
+                  }
+                },
+                "targetCount": {
+                  "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+                }
+              },
+              "required": [
+                "effects",
+                "targetCount"
+              ],
+              "additionalProperties": false
+            },
+            "effects": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatEffect"
+                  },
+                  {
+                    "$ref": "#/$defs/effectBlockReference"
+                  }
+                ]
+              }
+            },
+            "resolutionEffects": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatEffect"
+                  },
+                  {
+                    "$ref": "#/$defs/effectBlockReference"
+                  }
+                ]
+              }
+            },
+            "successEffects": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatEffect"
+                  },
+                  {
+                    "$ref": "#/$defs/effectBlockReference"
+                  }
+                ]
+              }
+            },
+            "successCostHp": {
+              "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+            },
+            "successCostMp": {
+              "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+            },
+            "conflicts": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema4"
+              }
+            },
+            "innate": {
+              "type": "object",
+              "properties": {
+                "criticalExtraTakenFactor": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "physicalBurst": {
+                  "type": "object",
+                  "properties": {
+                    "chance": {
+                      "$ref": "#/$defs/__schema15"
+                    },
+                    "factor": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "derivedSkillIds": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/__schema4"
+                      }
+                    }
+                  },
+                  "required": [
+                    "chance",
+                    "factor"
+                  ],
+                  "additionalProperties": false
+                },
+                "sealHitTakenFactor": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "delayedRevivalRounds": {
+                  "$ref": "#/$defs/__schema16"
+                },
+                "preventDelayedRevival": {
+                  "type": "boolean"
+                },
+                "rejectHpRecovery": {
+                  "type": "boolean"
+                },
+                "rejectBuffs": {
+                  "type": "boolean"
+                },
+                "damageToDelayedRevival": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "damageFromDelayedRevival": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "immuneStatusCategories": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "buff",
+                      "debuff",
+                      "control",
+                      "dot"
+                    ]
+                  }
+                },
+                "immuneStatusKinds": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/__schema4"
+                  }
+                },
+                "buffDuration": {
+                  "type": "object",
+                  "properties": {
+                    "factor": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "maxExtra": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "factor",
+                    "maxExtra"
+                  ],
+                  "additionalProperties": false
+                },
+                "entryStatus": {
+                  "type": "object",
+                  "properties": {
+                    "statusId": {
+                      "$ref": "#/$defs/__schema4"
+                    },
+                    "minDuration": {
+                      "$ref": "#/$defs/__schema16"
+                    },
+                    "maxDuration": {
+                      "$ref": "#/$defs/__schema16"
+                    }
+                  },
+                  "required": [
+                    "statusId",
+                    "minDuration",
+                    "maxDuration"
+                  ],
+                  "additionalProperties": false
+                },
+                "revealStealth": {
+                  "type": "boolean"
+                },
+                "mpCostFactor": {
+                  "$ref": "#/$defs/__schema15"
+                },
+                "spellMpCostFactor": {
+                  "$ref": "#/$defs/__schema15"
+                },
+                "spellRepeat": {
+                  "type": "object",
+                  "properties": {
+                    "chance": {
+                      "$ref": "#/$defs/__schema15"
+                    },
+                    "factor": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "chance",
+                    "factor"
+                  ],
+                  "additionalProperties": false
+                },
+                "spellFluctuation": {
+                  "type": "object",
+                  "properties": {
+                    "min": {
+                      "$ref": "#/$defs/__schema262"
+                    },
+                    "max": {
+                      "$ref": "#/$defs/__schema263"
+                    }
+                  },
+                  "required": [
+                    "min",
+                    "max"
+                  ],
+                  "additionalProperties": false
+                },
+                "suppressSpellRetaliation": {
+                  "type": "boolean"
+                },
+                "suppressPhysicalRetaliation": {
+                  "type": "boolean"
+                },
+                "ignoreParry": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "tags",
+            "targeting",
+            "effects"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "book",
+        "advanced",
+        "flavorText",
+        "icon",
+        "combat"
+      ],
+      "additionalProperties": false
+    },
+    "__schema1": {
+      "type": "string",
+      "pattern": "^beast\\.[a-z][a-z0-9-]*$"
+    },
+    "__schema2": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100000,
+      "multipleOf": 0.000001
+    },
+    "__schema3": {
+      "type": "object",
+      "properties": {
+        "attr": {
+          "type": "string",
+          "enum": [
+            "maxHp",
+            "physicalAtk",
+            "physicalDef",
+            "magicAtk",
+            "dodge"
+          ]
+        },
+        "basis": {
+          "type": "string",
+          "enum": [
+            "constant",
+            "level",
+            "constitution",
+            "strength",
+            "magic"
+          ]
+        },
+        "factor": {
+          "type": "number",
+          "minimum": -100000,
+          "maximum": 100000,
+          "multipleOf": 0.000001
+        },
+        "growth": {
+          "type": "boolean",
+          "const": true
+        },
+        "fact": {
+          "type": "string",
+          "pattern": "^[a-z][a-zA-Z0-9_]*$"
+        }
+      },
+      "required": [
+        "attr",
+        "basis",
+        "factor"
+      ],
+      "additionalProperties": false
+    },
+    "__schema4": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema5": {
+      "type": "string",
+      "enum": [
+        "physical",
+        "spell",
+        "seal",
+        "support",
+        "passive",
+        "art"
+      ]
+    },
+    "__schema6": {
+      "type": "object",
+      "properties": {
+        "side": {
+          "type": "string",
+          "enum": [
+            "enemy",
+            "ally",
+            "self",
+            "any"
+          ]
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "explicit",
+            "fill",
+            "all",
+            "random",
+            "lowestHp",
+            "lowestDef"
+          ]
+        },
+        "count": {
+          "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+        },
+        "maxSelected": {
+          "$ref": "#/$defs/__schema8"
+        },
+        "includeDowned": {
+          "type": "boolean"
+        },
+        "includeDead": {
+          "type": "boolean"
+        },
+        "onlyDowned": {
+          "type": "boolean"
+        },
+        "requireRevivable": {
+          "type": "boolean"
+        },
+        "recoveryTarget": {
+          "type": "string",
+          "enum": [
+            "healable",
+            "injured",
+            "reviveNow",
+            "injuredOrReviveNow"
+          ]
+        },
+        "requireSelectedPrimary": {
+          "type": "boolean"
+        },
+        "requireKind": {
+          "type": "string",
+          "enum": [
+            "player",
+            "pet",
+            "npc"
+          ]
+        },
+        "requireKinds": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema9"
+          }
+        },
+        "requireOwnedPet": {
+          "type": "boolean"
+        },
+        "excludeSelf": {
+          "type": "boolean"
+        },
+        "excludeFillStatusKinds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema10"
+          }
+        },
+        "excludeStatusKinds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema10"
+          }
+        },
+        "excludeOwnedStatusKinds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema10"
+          }
+        },
+        "excludeSealed": {
+          "type": "boolean"
+        },
+        "fillWithoutStatusKind": {
+          "$ref": "#/$defs/__schema10"
+        },
+        "fillPriority": {
+          "type": "string",
+          "enum": [
+            "speed",
+            "recoverableHp",
+            "playerThenRecoverableHp"
+          ]
+        },
+        "includeUntargetable": {
+          "type": "boolean"
+        },
+        "requireStatusKinds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema10"
+          }
+        },
+        "requireStatusIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema10"
+          }
+        },
+        "order": {
+          "type": "string",
+          "const": "lineup"
+        },
+        "preferInjured": {
+          "type": "boolean"
+        },
+        "preferGreaterHpDeficit": {
+          "type": "boolean"
+        },
+        "randomFill": {
+          "type": "boolean"
+        },
+        "rankBy": {
+          "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+        },
+        "extraCount": {
+          "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+        },
+        "extraChance": {
+          "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+        },
+        "extraWhenAffordable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "side"
+      ],
+      "additionalProperties": false
+    },
+    "__schema7": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "__schema8": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "__schema9": {
+      "type": "string",
+      "enum": [
+        "player",
+        "pet",
+        "npc"
+      ]
+    },
+    "__schema10": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema11": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "$ref": "#/$defs/__schema7"
+        }
+      ]
+    },
+    "__schema12": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "__schema13": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "__schema14": {
+      "type": "string",
+      "enum": [
+        "current",
+        "max"
+      ]
+    },
+    "__schema15": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "__schema16": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "__schema38": {
+      "type": "object",
+      "properties": {
+        "phase": {
+          "type": "string",
+          "enum": [
+            "strike",
+            "strikeBase",
+            "heal"
+          ]
+        },
+        "holder": {
+          "type": "string",
+          "enum": [
+            "source",
+            "target",
+            "sourceOwner"
+          ]
+        },
+        "order": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "applierPassive": {
+          "type": "string",
+          "minLength": 1
+        },
+        "factor": {
+          "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+        },
+        "holderWhen": {
+          "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatCondition"
+        },
+        "actionRoll": {
+          "$ref": "#/$defs/__schema39"
+        },
+        "when": {
+          "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatCondition"
+        }
+      },
+      "required": [
+        "phase",
+        "holder",
+        "factor"
+      ],
+      "additionalProperties": false
+    },
+    "__schema39": {
+      "type": "object",
+      "properties": {
+        "chance": {
+          "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+        },
+        "branchId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "roundFactKey": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "chance",
+        "branchId",
+        "roundFactKey"
+      ],
+      "additionalProperties": false
+    },
+    "__schema40": {
+      "minItems": 1,
+      "maxItems": 32,
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema41"
+      }
+    },
+    "__schema41": {
+      "type": "object",
+      "properties": {
+        "skillId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "equivalents": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema42"
+          }
+        }
+      },
+      "required": [
+        "skillId"
+      ],
+      "additionalProperties": false
+    },
+    "__schema42": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema43": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema44"
+      }
+    },
+    "__schema44": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema45": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 16
+    },
+    "__schema46": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema47": {
+      "type": "object",
+      "properties": {
+        "grantPrefix": {
+          "type": "string"
+        },
+        "releasePrefix": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "grantPrefix",
+        "releasePrefix"
+      ],
+      "additionalProperties": false
+    },
+    "__schema48": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "resourceIds": {
+          "minItems": 1,
+          "maxItems": 16,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema49"
+          }
+        },
+        "capacity": {
+          "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+        },
+        "onEject": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "resourceId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "target": {
+                "type": "string",
+                "enum": [
+                  "firstUnselected",
+                  "primary"
+                ]
+              },
+              "effects": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/__schema50"
+                    },
+                    {
+                      "$ref": "#/$defs/effectBlockReference"
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "resourceId",
+              "target",
+              "effects"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "id",
+        "resourceIds",
+        "capacity"
+      ],
+      "additionalProperties": false
+    },
+    "__schema49": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema50": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "emitMechanic"
+            },
+            "mechanicId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "type",
+            "mechanicId",
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "$ref": "#/$defs/__schema51"
+            },
+            "kind": {
+              "$ref": "#/$defs/__schema52"
+            },
+            "power": {
+              "$ref": "#/$defs/__schema53"
+            },
+            "coeff": {
+              "$ref": "#/$defs/__schema54"
+            },
+            "hits": {
+              "$ref": "#/$defs/__schema55"
+            },
+            "resultFactor": {
+              "$ref": "#/$defs/__schema56"
+            },
+            "resultFactors": {
+              "$ref": "#/$defs/__schema57"
+            },
+            "resultPercent": {
+              "$ref": "#/$defs/__schema59"
+            },
+            "magicAttackAdd": {
+              "$ref": "#/$defs/__schema60"
+            },
+            "postSplashPower": {
+              "$ref": "#/$defs/__schema61"
+            },
+            "critChanceAdd": {
+              "$ref": "#/$defs/__schema62"
+            },
+            "finalDamageAdd": {
+              "$ref": "#/$defs/__schema63"
+            },
+            "defenseIgnore": {
+              "$ref": "#/$defs/__schema64"
+            },
+            "origin": {
+              "$ref": "#/$defs/__schema65"
+            },
+            "targeting": {
+              "$ref": "#/$defs/__schema66"
+            },
+            "expandTargets": {
+              "$ref": "#/$defs/__schema67"
+            },
+            "completeAfterSourceDown": {
+              "$ref": "#/$defs/__schema68"
+            },
+            "formulaTargets": {
+              "$ref": "#/$defs/__schema69"
+            },
+            "primaryInGroup": {
+              "$ref": "#/$defs/__schema70"
+            },
+            "beforeImpact": {
+              "$ref": "#/$defs/__schema71"
+            },
+            "when": {
+              "$ref": "#/$defs/__schema105"
+            },
+            "beforeAttack": {
+              "$ref": "#/$defs/__schema106"
+            },
+            "afterStrike": {
+              "$ref": "#/$defs/__schema116"
+            },
+            "afterHits": {
+              "$ref": "#/$defs/__schema117"
+            },
+            "afterAttack": {
+              "$ref": "#/$defs/__schema118"
+            },
+            "afterAttempt": {
+              "$ref": "#/$defs/__schema119"
+            }
+          },
+          "required": [
+            "type",
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "__schema51": {
+      "type": "string",
+      "const": "strike"
+    },
+    "__schema52": {
+      "type": "string",
+      "const": "spell"
+    },
+    "__schema53": {
+      "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+    },
+    "__schema54": {
+      "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+    },
+    "__schema55": {
+      "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+    },
+    "__schema56": {
+      "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+    },
+    "__schema57": {
+      "minItems": 1,
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema58"
+      }
+    },
+    "__schema58": {
+      "type": "number",
+      "minimum": 0
+    },
+    "__schema59": {
+      "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+    },
+    "__schema60": {
+      "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+    },
+    "__schema61": {
+      "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+    },
+    "__schema62": {
+      "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+    },
+    "__schema63": {
+      "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+    },
+    "__schema64": {
+      "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+    },
+    "__schema65": {
+      "type": "string",
+      "enum": [
+        "action-direct",
+        "hook-derived",
+        "status"
+      ]
+    },
+    "__schema66": {
+      "$ref": "#/$defs/__schema6"
+    },
+    "__schema67": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+        },
+        "recordActionTargets": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "count"
+      ],
+      "additionalProperties": false
+    },
+    "__schema68": {
+      "type": "boolean",
+      "const": true
+    },
+    "__schema69": {
+      "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+    },
+    "__schema70": {
+      "type": "boolean",
+      "const": true
+    },
+    "__schema71": {
+      "$ref": "../../sects/data/combat-pack.schema.json#/$defs/spellImpact"
+    },
+    "__schema105": {
+      "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatCondition"
+    },
+    "__schema106": {
+      "$ref": "#/$defs/__schema107"
+    },
+    "__schema107": {
+      "minItems": 1,
+      "maxItems": 24,
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/__schema108"
+          },
+          {
+            "$ref": "#/$defs/effectBlockReference"
+          }
+        ]
+      }
+    },
+    "__schema108": {
+      "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatEffect"
+    },
+    "__schema116": {
+      "$ref": "#/$defs/__schema107"
+    },
+    "__schema117": {
+      "$ref": "#/$defs/__schema107"
+    },
+    "__schema118": {
+      "$ref": "#/$defs/__schema107"
+    },
+    "__schema119": {
+      "$ref": "#/$defs/__schema107"
+    },
+    "__schema124": {
+      "type": "string",
+      "const": "applyStatus"
+    },
+    "__schema125": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema126": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema127": {
+      "type": "object",
+      "properties": {
+        "branchId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "chance": {
+          "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+        },
+        "amount": {
+          "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+        }
+      },
+      "required": [
+        "branchId",
+        "chance",
+        "amount"
+      ],
+      "additionalProperties": false
+    },
+    "__schema128": {
+      "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+    },
+    "__schema129": {
+      "type": "boolean"
+    },
+    "__schema130": {
+      "type": "boolean"
+    },
+    "__schema131": {
+      "type": "string",
+      "enum": [
+        "always",
+        "seal"
+      ]
+    },
+    "__schema132": {
+      "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+    },
+    "__schema133": {
+      "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+    },
+    "__schema134": {
+      "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+    },
+    "__schema135": {
+      "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+    },
+    "__schema136": {
+      "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+    },
+    "__schema137": {
+      "type": "boolean",
+      "const": true
+    },
+    "__schema138": {
+      "type": "string",
+      "enum": [
+        "action-direct",
+        "hook-derived",
+        "status"
+      ]
+    },
+    "__schema139": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tags": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema140"
+          }
+        },
+        "sealBase": {
+          "type": "number"
+        },
+        "sealChanceCeil": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "tags"
+      ],
+      "additionalProperties": false
+    },
+    "__schema140": {
+      "type": "string",
+      "enum": [
+        "physical",
+        "spell",
+        "seal",
+        "support",
+        "passive",
+        "art"
+      ]
+    },
+    "__schema141": {
+      "type": "object",
+      "properties": {
+        "attrMods": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "enum": [
+              "hp",
+              "mp",
+              "maxMp",
+              "physicalAtk",
+              "physicalDef",
+              "magicAtk",
+              "magicDef",
+              "healPower",
+              "speed",
+              "hit",
+              "dodge",
+              "critRate",
+              "spellCritRate",
+              "physicalFuryRate",
+              "sealHit",
+              "sealResist",
+              "attackCultivate",
+              "defenseCultivate",
+              "spellCultivate",
+              "resistSpellCultivate"
+            ]
+          },
+          "additionalProperties": {
+            "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+          }
+        },
+        "modifiers": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema142"
+          }
+        },
+        "includePhysicalDefenseModifiers": {
+          "type": "boolean",
+          "const": true
+        },
+        "when": {
+          "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatCondition"
+        }
+      },
+      "additionalProperties": false
+    },
+    "__schema142": {
+      "type": "object",
+      "properties": {
+        "sealResistanceAdd": {
+          "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+        }
+      },
+      "required": [
+        "sealResistanceAdd"
+      ],
+      "additionalProperties": false
+    },
+    "__schema143": {
+      "type": "boolean",
+      "const": true
+    },
+    "__schema144": {
+      "type": "string",
+      "const": "attached"
+    },
+    "__schema145": {
+      "type": "boolean"
+    },
+    "__schema146": {
+      "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatCondition"
+    },
+    "__schema234": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "resourceId": {
+              "$ref": "#/$defs/__schema235"
+            },
+            "when": {
+              "$ref": "#/$defs/__schema236"
+            },
+            "effects": {
+              "$ref": "#/$defs/__schema237"
+            },
+            "on": {
+              "type": "string",
+              "const": "reachedMax"
+            }
+          },
+          "required": [
+            "resourceId",
+            "effects",
+            "on"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "resourceId": {
+              "$ref": "#/$defs/__schema235"
+            },
+            "when": {
+              "$ref": "#/$defs/__schema236"
+            },
+            "effects": {
+              "$ref": "#/$defs/__schema237"
+            },
+            "on": {
+              "type": "string",
+              "const": "overflow"
+            },
+            "maxUnitsPerRound": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "resourceId",
+            "effects",
+            "on"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "__schema235": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema236": {
+      "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatCondition"
+    },
+    "__schema237": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/__schema238"
+          },
+          {
+            "$ref": "#/$defs/effectBlockReference"
+          }
+        ]
+      }
+    },
+    "__schema238": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "$ref": "#/$defs/__schema124"
+            },
+            "roundFactKey": {
+              "$ref": "#/$defs/__schema125"
+            },
+            "statusId": {
+              "$ref": "#/$defs/__schema126"
+            },
+            "duration": {
+              "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+            },
+            "durationBonus": {
+              "$ref": "#/$defs/__schema127"
+            },
+            "applicationLevel": {
+              "$ref": "#/$defs/__schema128"
+            },
+            "self": {
+              "$ref": "#/$defs/__schema129"
+            },
+            "allowDowned": {
+              "$ref": "#/$defs/__schema130"
+            },
+            "hit": {
+              "$ref": "#/$defs/__schema131"
+            },
+            "sealBase": {
+              "$ref": "#/$defs/__schema132"
+            },
+            "sealBaseAdd": {
+              "$ref": "#/$defs/__schema133"
+            },
+            "chanceFactor": {
+              "$ref": "#/$defs/__schema134"
+            },
+            "forceSeal": {
+              "$ref": "#/$defs/__schema135"
+            },
+            "sealLevelFallback": {
+              "$ref": "#/$defs/__schema136"
+            },
+            "checkImmunityBeforeRoll": {
+              "$ref": "#/$defs/__schema137"
+            },
+            "origin": {
+              "$ref": "#/$defs/__schema138"
+            },
+            "statusSkill": {
+              "$ref": "#/$defs/__schema139"
+            },
+            "appliedSnapshot": {
+              "$ref": "#/$defs/__schema141"
+            },
+            "skipIfImmune": {
+              "$ref": "#/$defs/__schema143"
+            },
+            "delivery": {
+              "$ref": "#/$defs/__schema144"
+            },
+            "refreshEqualPriority": {
+              "$ref": "#/$defs/__schema145"
+            },
+            "when": {
+              "$ref": "#/$defs/__schema146"
+            }
+          },
+          "required": [
+            "type",
+            "statusId",
+            "duration"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "restoreHp"
+            },
+            "power": {
+              "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatExpression"
+            }
+          },
+          "required": [
+            "type",
+            "power"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "emitMechanic"
+            },
+            "mechanicId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "omitTarget": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "mechanicId",
+            "name"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "__schema262": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "__schema263": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "effectParameter": {
+      "type": "object",
+      "properties": {
+        "param": {
+          "type": "string",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
+        }
+      },
+      "required": [
+        "param"
+      ],
+      "additionalProperties": false
+    },
+    "effectBlockReference": {
+      "type": "object",
+      "properties": {
+        "use": {
+          "type": "string",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]*$"
+        },
+        "args": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/effectParameter"
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "use"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "title": "灵兽技能配置"
 }

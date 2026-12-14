@@ -1,7 +1,8 @@
-import { storyGateOpen } from '@daoyou/game-domain/story/gates';
+import { Badge, CountBadge } from '@app/components/design-system/badge';
 import Link from '@app/components/router/AppLink';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { useStory } from '@app/lib/story/useStory';
+import { storyGateOpen } from '@daoyou/game-domain/story/gates';
 import { useWorldChatFeedModel } from './useWorldChatFeedModel';
 import { getWorldChatMessageBody } from './worldChatSummary';
 
@@ -33,16 +34,15 @@ export function WorldChatPreviewBar() {
           <GameIcon value="🔔" className="text-sm" />
           <div className="min-w-0 flex-1 truncate text-sm leading-6">
             {latestMessage ? (
-              <span className="text-battle-muted">{`[${channelLabel}] `}</span>
+              <Badge className="mr-1">{channelLabel}</Badge>
             ) : null}
             <span className="text-battle-muted">{sender}：</span>
             <span className="text-ink">{previewBody}</span>
           </div>
-          {newMessageCount > 0 ? (
-            <span className="bg-crimson text-on-crimson inline-flex min-w-4 shrink-0 items-center justify-center rounded-full px-1 text-[0.62rem] leading-4">
-              {newMessageCount}
-            </span>
-          ) : null}
+          <CountBadge
+            count={newMessageCount}
+            aria-label={`${newMessageCount}条新传音`}
+          />
           <span className="text-battle-muted shrink-0 text-sm whitespace-nowrap">
             [查看]
           </span>

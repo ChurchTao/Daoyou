@@ -104,6 +104,7 @@ export function loadEnemyCatalog(
     );
   }
   for (const [id, rank] of Object.entries(pack.ranks ?? {})) {
+    kitRefs(rank.addKits ?? [], `ranks.${id}`);
     if (rank.trainingProfile)
       check(
         Object.hasOwn(pack.trainingProfiles ?? {}, rank.trainingProfile),

@@ -8,7 +8,6 @@ export const LINGXIAO_PATH_ID = {
   Zhanchen: "lingxiao.path.zhanchen",
   Guiyi: "lingxiao.path.guiyi",
 } as const
-export const LINGXIAO_RESOURCE_ID = "lingxiao.resource.sword_intent"
 
 export const LINGXIAO_METHOD_ID = {
   Canon: "lingxiao.method.canon",
@@ -24,10 +23,9 @@ export const LINGXIAO_SKILL_ID = {
   Waiting: "lingxiao.skill.waiting",
   Formation: "lingxiao.skill.formation",
   SwordAura: "lingxiao.skill.sword_aura",
-  Clarity: "lingxiao.skill.clarity",
-  Confuse: "lingxiao.skill.confuse",
   ShadowStrike: "lingxiao.skill.shadow_strike",
-  Pursuit: "lingxiao.skill.pursuit",
+  LongDrive: "lingxiao.skill.long_drive",
+  RageFinisher: "lingxiao.skill.rage_finisher",
 } as const
 
 

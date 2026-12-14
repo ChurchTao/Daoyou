@@ -34,7 +34,6 @@ const ruleset: Ruleset = {
         (source.attrs.physicalAtk - target.attrs.physicalDef) * coeff + power,
       ),
     physicalHitChance: () => 1,
-    spellHitChance: () => 1,
     sealHitChance: () => 1,
     fleeChance: () => 0,
   },
@@ -59,7 +58,7 @@ const pursuit: SkillDef = {
       },
       aim: HookAim.Others,
       aimMode: TargetMode.LowestHp,
-      effects: [{ type: EffectType.PhysicalHit, resultFactors: [0.5] }],
+      effects: [{ type: EffectType.Strike, kind: 'physical', resultFactors: [0.5] }],
     },
   ],
 };

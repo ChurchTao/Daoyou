@@ -1,3 +1,4 @@
+import { JIUJIE_STATUS_ID } from '@daoyou/game-content/sects/jiujie';
 import { CommandType, EventType, UnitKind } from '@daoyou/combat-core/enums';
 import type { StoryBattleSnapshot } from '@daoyou/game-domain/combat/challenges';
 import {
@@ -38,16 +39,16 @@ export function mineSparringEffects(snapshot: StoryBattleSnapshot): string[] {
     if (event.type === EventType.StatusApplied) {
       if (event.unitId === playerId) {
         if (event.statusId === 'tianyan.status.mark.wood') woodMark = true;
-        if (skill === moves.guard && event.statusId === 'jiujie.status.guardian')
-          effects.add('guard');
       }
       if (enemies.has(event.unitId)) {
+        if ((skill === moves.storm || skill === moves.thunder) &&
+            event.statusId === JIUJIE_STATUS_ID.TribulationMark && event.sourceId === playerId)
+          effects.add('tribulation-mark');
         if (skill === moves.wood && event.statusId === 'tianyan.status.bind')
           effects.add('wood');
         if (
           skill === moves.siphon &&
-          (event.statusId === 'youdu.status.siphon' ||
-            event.statusId === 'youdu.status.siphon_strong')
+          event.statusId === 'youdu.status.siphon'
         )
           effects.add('siphon');
       }
@@ -58,14 +59,6 @@ export function mineSparringEffects(snapshot: StoryBattleSnapshot): string[] {
       event.statusId === 'tianyan.status.mark.wood'
     )
       woodMark = false;
-    if (
-      event.type === EventType.Heal &&
-      skill === moves.fuyuan &&
-      event.sourceId === playerId &&
-      event.targetId === playerId &&
-      event.amount > 0
-    )
-      effects.add('fuyuan');
     if (
       event.type !== EventType.Damage ||
       event.sourceId !== actor ||
@@ -88,17 +81,21 @@ export function mineSparringEffects(snapshot: StoryBattleSnapshot): string[] {
         if (fireWithWood) effects.add('wood-fire');
         if (hits.size >= 2) effects.add('fire-both');
         break;
+      case moves.rumble:
+      case moves.storm:
       case moves.thunder:
         effects.add('thunder');
         if (hits.size >= 2) effects.add('thunder-both');
         break;
-      case moves.poxie:
+      case moves.zhuxie:
         effects.add('poxie');
         if (hits.size >= 2) effects.add('poxie-both');
         break;
       case moves.rift:
         effects.add('rift');
-        if (count > 1) effects.add('rift-echo');
+        break;
+      case moves.bell:
+        effects.add('bell');
         break;
       case moves.pounce:
         effects.add('pounce');

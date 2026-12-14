@@ -1,4 +1,12 @@
-import { InkButton } from '@app/components/ui/InkButton';
+import { StatusLabel } from '@app/components/design-system/badge';
+import { Button, ButtonLink } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+import { Progress } from '@app/components/design-system/progress';
+
 import type {
   MentorshipOverview,
   MentorshipRequestView,
@@ -57,15 +65,12 @@ export function MentorshipRequests({
               {peer.realmStage}
             </p>
           </div>
-          <span
-            className={
-              request.incoming
-                ? 'text-crimson shrink-0 pt-1 text-sm'
-                : 'text-ink-secondary shrink-0 pt-1 text-sm'
-            }
+          <StatusLabel
+            className="shrink-0 pt-1"
+            tone={request.incoming ? 'accent' : 'neutral'}
           >
             {request.incoming ? '待你回应' : '等待对方'}
-          </span>
+          </StatusLabel>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <p className="text-ink-secondary text-xs leading-6">
@@ -74,33 +79,33 @@ export function MentorshipRequests({
           <div className="flex gap-2">
             {request.incoming ? (
               <>
-                <InkButton
+                <Button
                   className="min-h-11"
                   variant="secondary"
                   disabled={!!busy}
                   onClick={() => onRespond(request, 'reject')}
                 >
                   婉拒
-                </InkButton>
-                <InkButton
+                </Button>
+                <Button
                   className="min-h-11"
                   variant="primary"
                   disabled={!!busy}
                   onClick={() => onAccept(request)}
                 >
                   接受师承
-                </InkButton>
+                </Button>
               </>
             ) : (
-              <InkButton
+              <Button
                 className="min-h-11"
                 variant="secondary"
-                pending={busy === 'cancel:' + request.id}
+                loading={busy === 'cancel:' + request.id}
                 disabled={!!busy}
                 onClick={() => onRespond(request, 'cancel')}
               >
                 撤回申请
-              </InkButton>
+              </Button>
             )}
           </div>
         </div>
@@ -119,7 +124,7 @@ export function MentorshipRequests({
         {incoming.length ? (
           <ul>{incoming.map(row)}</ul>
         ) : (
-          <p className="text-ink-secondary py-6 text-sm">暂无待处理的拜帖。</p>
+          <ContentState kind="empty">暂无待处理的拜帖。</ContentState>
         )}
       </section>
       {outgoing.length ? (
@@ -134,11 +139,11 @@ export function MentorshipRequests({
         </p>
       ) : null}
       {history.length ? (
-        <details className="border-ink/15 mt-6 border-t pt-4">
-          <summary className="text-ink-secondary focus-visible:outline-crimson min-h-11 cursor-pointer py-2 text-sm">
+        <Disclosure className="border-ink/15 mt-6 border-t pt-4">
+          <DisclosureSummary>
             已结束与往世申请 ·{' '}
             <span className="font-mono">{history.length}</span>
-          </summary>
+          </DisclosureSummary>
           <ul className="divide-ink/10 mt-2 divide-y">
             {history.map((request) => (
               <li key={request.id} className="space-y-1 py-4 text-sm">
@@ -156,7 +161,7 @@ export function MentorshipRequests({
               </li>
             ))}
           </ul>
-        </details>
+        </Disclosure>
       ) : null}
     </div>
   );
@@ -204,32 +209,23 @@ export function MentorshipRecords({
                   </span>{' '}
                   人，可获「{next.name}」
                 </p>
-                <div
-                  role="progressbar"
+                <Progress
                   aria-label={next.name + '成就进度'}
-                  aria-valuemin={0}
-                  aria-valuemax={next.requirement.target}
-                  aria-valuenow={count}
-                  className="bg-ink/8 mt-3 h-1"
-                >
-                  <div
-                    className="bg-teal h-full"
-                    style={{
-                      width: (count / next.requirement.target) * 100 + '%',
-                    }}
-                  />
-                </div>
+                  max={next.requirement.target}
+                  value={count}
+                  className="mt-3"
+                />
               </>
             ) : (
               <p className="text-teal text-sm">桃李天下，师道长存。</p>
             )}
-            <InkButton
+            <ButtonLink
               className="mt-2 min-h-11"
               variant="secondary"
               href="/game/cultivator?tab=card"
             >
               设置名片成就
-            </InkButton>
+            </ButtonLink>
           </div>
         </section>
       ) : null}
@@ -288,26 +284,23 @@ export function MentorshipRecords({
                     ) : null}
                   </div>
                   {current && peer.id && peer.status === 'active' ? (
-                    <InkButton
+                    <Button
                       className="min-h-11 self-start justify-self-start"
                       variant="secondary"
                       disabled={!!busy}
                       onClick={() => onChat(peer.id!)}
                     >
                       好友私聊
-                    </InkButton>
+                    </Button>
                   ) : null}
                 </li>
               );
             })}
           </ol>
         ) : (
-          <div className="border-ink/15 border-y py-10">
-            <p className="font-semibold">桃李待成</p>
-            <p className="text-ink-secondary mt-2 text-sm leading-7">
-              这里将留下正式出师的姓名与日期。平日交流可直接与师父、弟子私聊。
-            </p>
-          </div>
+          <ContentState kind="empty">
+            这里将留下正式出师的姓名与日期。平日交流可直接与师父、弟子私聊。
+          </ContentState>
         )}
       </section>
     </div>

@@ -1,6 +1,7 @@
-import { storySceneOpen } from '@daoyou/game-domain/story/gates';
+import { StatusLabel } from '@app/components/design-system/badge';
 import Link from '@app/components/router/AppLink';
 import { cn } from '@app/lib/cn';
+import { storySceneOpen } from '@daoyou/game-domain/story/gates';
 import type { ReactNode } from 'react';
 
 export interface HomeDoor {
@@ -64,9 +65,9 @@ export function HomeDoors({
               {door.note}
             </span>
             {fresh.includes(door.id) ? (
-              <span className="bg-crimson text-on-crimson absolute -top-1.5 -right-1.5 px-1 text-xs leading-5">
+              <StatusLabel tone="accent" className="absolute top-0 right-0">
                 新
-              </span>
+              </StatusLabel>
             ) : null}
           </Link>
         </li>

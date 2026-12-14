@@ -1,14 +1,14 @@
 import { withManualAttributes, compileCharacterManualsV1 } from '../../manuals/compiler.js';
-import { CHARACTER_MANUALS_V1 } from '@daoyou/game-content/manuals';
+import { CHARACTER_MANUALS_V1, manualPassiveId } from '@daoyou/game-content/manuals';
 import { resolveCombatCapabilitiesV1 } from '../../manuals/capabilities.js';
-import { classifyManualStatuses } from '../../manuals/later-mechanisms.js';
+import { classifyManualStatuses } from '../../manuals/status-classification.js';
 import { floorPanelValue } from '../panel-contribution.js';
 import type { CombatV6VersionStamp } from '@daoyou/combat-core/types';
 import type { CombatV6ProjectionDiagnostic, CombatV6ProjectionResult, CharacterCombatInput } from "@daoyou/game-domain/combat"
 
 function manualContentConflicts(existingSkills: string[], existingStatuses: string[], manualStatusIds: string[]): CombatV6ProjectionDiagnostic[] {
   const existing = new Set([...existingSkills, ...existingStatuses])
-  return [...CHARACTER_MANUALS_V1.flatMap((definition) => [definition.id, ...(definition.skill ? [definition.skill.id] : [])]), ...manualStatusIds]
+  return [...CHARACTER_MANUALS_V1.flatMap(({ id }) => [id, manualPassiveId(id)]), ...manualStatusIds]
     .filter((id) => existing.has(id))
     .map((id) => ({ severity: "error" as const, code: "CONTENT_ID_CONFLICT" as const, message: `功法战斗内容 ID 冲突：${id}` }))
 }

@@ -4,16 +4,13 @@
 
 ## 1. 最终目标
 
-在 Daoyou 内建立一套与 battle-v5 完全隔离的 `combat-v6`，以梦幻西游电脑版式的 we-go 回合战斗为核心：
+`combat-v6` 采用先提交指令再统一结算的回合战斗。
 
 1. 全体单位先提交指令，锁定后按实时速度顺序串行结算。
 2. 引擎只提供通用战斗原语，不按宗门、技能、装备或经脉 ID 写分支。
 3. 技能、状态、宗门、经脉、功法和装备通过数据与编译器接入。
 4. 战斗结果由种子、输入快照和版本号完全决定，可复盘、可对拍。
 5. 角色数据库继续保存长期养成事实，不保存可重新计算的战斗面板。
-6. 旧 build 系统不迁就 v6；除角色基础事实和明确指定的养成进度外，装备、功法、宗门战斗内容全部重做。
-
-这不是给 battle-v5 增加一种战斗模式，也不是让同一份 `AbilityConfig` 同时兼容两个引擎。combat-v6 是新的战斗领域，battle-v5 只在过渡期维持旧玩法和旧记录。
 
 ---
 
@@ -30,20 +27,7 @@
 - 当前炼体五轨的等级；其旧效果不继承，改造成新的修炼系统效果。
 - 宗门社会关系中仍有价值的事实，例如所属宗门、职位、贡献等；宗门战斗内容不继承。
 
-### 2.2 不继承什么
-
-以下内容不做语义自动转换，不作为 v6 生产运行时输入：
-
-- battle-v5 `AbilityConfig`、Buff、Listener、Effect 和 GameplayTags 投影。
-- creation-v2 生成的旧技能战斗配置。
-- 旧功法的战斗属性与被动。
-- 旧法宝/装备的战斗属性、能力树和三槽装备规则。
-- 旧宗门技能、固定四技能装配和旧经脉战斗投影。
-- 旧炼体五轨产生的十类 modifier、Buff 和境界被动。
-
-旧内容后续采用冻结、补偿、兑换或重新生成，不编写一个长期存在的“v5 内容翻译器”。
-
-### 2.3 新体系组成
+### 2.2 构筑来源
 
 v6 build 由以下互相独立的来源组成：
 
@@ -81,16 +65,9 @@ Host / PVE / Online Battle
 
 `combat-v6/core` 不依赖任何 Daoyou 具体内容。规则层解释公式族；内容层声明技能和状态；投影层把持久数据编译为入场阵容；Host 只负责编排、提交指令、保存快照和播放事件。
 
-### 3.2 禁止依赖
+### 3.2 代码依赖
 
-`packages/shared/src/engine/combat-v6/**` 的生产代码不得导入：
-
-- `packages/shared/src/engine/battle-v5/**`
-- `packages/shared/src/engine/creation-v2/**`
-- 旧宗门的 v5 战斗投影和编译产物
-- v5 `AbilityConfig`、`AttributeModifierConfig`、Buff、Listener、GameplayTags
-
-允许存在独立的开发期对照工具，用相同角色分别运行 v5 和 v6 面板计算；该工具不得进入 v6 生产投影链路。
+`packages/combat-core` 提供通用战斗原语，`packages/game-content` 提供内容，`packages/game-rules` 负责规则和构筑投影。实际包依赖见[架构边界](architecture-boundaries.md)。
 
 ### 3.3 核心与内容的职责
 
@@ -172,7 +149,7 @@ type CultivatorBaseCombatInput = Pick<
 
 ### 5.2 正式角色面板投影
 
-角色永久六维、有效六维、裸身面板公式、点数单位和编译顺序以 [`combat-v6 角色六维与战斗面板设计`](./combat-v6-character-panel-design.md) 为准。第一版正式投影版本为 `character_panel_v1`，不得调用 battle-v5 `AttributeSet`：
+角色永久六维、有效六维、裸身面板公式、点数单位和编译顺序以 [`combat-v6 角色六维与战斗面板设计`](./combat-v6-character-panel-design.md) 为准。第一版正式投影版本为 `character_panel_v1`。
 
 ```text
 physicalAtk = floor(40 + strength × 3.5)
@@ -272,7 +249,7 @@ interface CombatV6ProjectionResult {
 1. 玩家五轨的 `level` 一对一继承，任何一轨都不合并、不取平均、不丢失。
 2. `progress` 原值保留；新旧继续使用同一升级阈值，不做比例换算。
 3. 旧肉身阶位、milestone 和战斗 Buff 停止提供 v6 效果。
-4. 新效果只输出 v6 面板贡献或被动，不生成 v5 modifier。
+4. 新效果只输出 v6 面板贡献或被动。
 5. 迁移必须幂等并记录 migration version，不能重复换算。
 
 ### 6.2 五轨新定义
@@ -403,12 +380,11 @@ interface SectCombatProgressV6 {
 - 心法决定技能开放条件。
 - 宗门技能等级等于其所属心法等级。
 - 心法可以提供少量明确的基础面板贡献，但不映射四项人物修炼。
-- 取消 v5 `growthProfile` 通用效果倍率，技能通过所属心法等级显式成长。
+- 技能通过所属心法等级显式成长。
 - 修炼、心法和人物战斗等级是三个独立维度。
 
 ### 9.3 技能使用
 
-- 取消“固定装配四个主动技能”的战斗限制。
 - 已解锁且满足条件的宗门技能都可在战斗中使用。
 - 快捷栏只是一种 UI 偏好，不是战斗能力真相。
 - 所有人使用统一普通攻击；宗门可以通过投影结果中的被动或覆盖改变其行为。
@@ -512,7 +488,7 @@ interface CombatV6PanelContribution {
 }
 ```
 
-不要照搬 v5 的 `BASE/FIXED/ADD/MULTIPLY/FINAL/OVERRIDE` 六阶段体系。若未来确有多乘区需求，应基于 v6 实际公式建立更小的、可审计的贡献规则。
+新增乘区应基于 V6 实际公式定义贡献规则。
 
 ### 11.3 校验
 
@@ -547,6 +523,6 @@ interface CombatV6PanelContribution {
 | 旧功法 | 不语义迁移，重建功法书系统 |
 | 旧宗门战斗内容 | 全部重写为 v6 内容 |
 | 宗门社会玩法 | 可保留并与新战斗进度解耦 |
-| 旧战斗记录 | 继续由 v5 读取，不强转 v6 |
+| 战斗记录 | 按 [V6 战绩与回放](combat-v6-history-ui.md)读取归档 |
 
 ---

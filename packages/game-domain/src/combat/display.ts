@@ -45,7 +45,7 @@ export interface CombatV6TrainingUnitViewV1 {
     current: number;
     remainingRounds: number;
   }>;
-  resources: Array<{ id: string; name: string; current: number; max: number | null }>;
+  resources: Array<{ id: string; name: string; current: number; max: number | null; positions?: number[] }>;
 }
 
 

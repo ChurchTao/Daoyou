@@ -1,3 +1,4 @@
+import { ValueSlider } from '@app/components/design-system/slider';
 import type {
   AdminOnlineTrend,
   AdminOnlineTrendPoint,
@@ -166,19 +167,19 @@ export function OnlineTrendChart({
         aria-label="按分钟统计的在线角色趋势，缺失采样显示为空档"
       />
       <div className="border-ink/10 flex flex-wrap items-center gap-x-5 gap-y-3 border-t pt-3 text-sm">
-        <label className="text-ink-secondary flex min-w-52 items-center gap-2">
-          查看分钟
-          <input
-            className="accent-teal min-w-24 flex-1"
-            type="range"
+        <div className="text-ink-secondary flex min-w-52 items-center gap-2">
+          <span>查看分钟</span>
+          <ValueSlider
+            label="查看分钟"
+            className="min-w-24 flex-1"
             min={trend.from}
             max={trend.to}
             step={MINUTE_MS}
             value={selectedAt}
-            aria-valuetext={fullTime.format(selectedAt)}
-            onChange={(event) => setSelectedMinute(Number(event.target.value))}
+            formatValue={(value) => fullTime.format(value)}
+            onValueChange={setSelectedMinute}
           />
-        </label>
+        </div>
         <span className="text-ink-secondary font-mono text-xs">
           {fullTime.format(selectedAt)}
         </span>

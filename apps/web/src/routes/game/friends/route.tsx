@@ -1,3 +1,7 @@
+import { CountBadge } from '@app/components/design-system/badge';
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Toast } from '@app/components/design-system/toast';
 import { ChatAvatar } from '@app/components/feature/chat/ChatAvatar';
 import { useChatViewport } from '@app/components/feature/chat/useChatViewport';
 import { AvatarPresence } from '@app/components/feature/cultivator/AvatarPresence';
@@ -8,8 +12,6 @@ import {
 } from '@app/components/feature/friends/socialApi';
 import '@app/components/feature/world-chat/worldChatViewport.css';
 import { GameLoadingState, GameSceneFrame } from '@app/components/game-shell';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton, InkNotice } from '@app/components/ui';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { apiFetch } from '@app/lib/api/fetch';
 import { useAuth } from '@app/lib/auth/useAuth';
@@ -117,7 +119,7 @@ function FriendsWorkspace({ identity }: { identity: string }) {
   const [friendDetails, setFriendDetails] =
     useState<FriendCultivatorSummary | null>(null);
   const [details, setDetails] = useState<DirectConversationDTO | null>(null);
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const workspaceRef = useRef<HTMLDivElement>(null);
   const { height, keyboardViewport } = useChatViewport(workspaceRef);
   const nextCursor =
@@ -230,9 +232,9 @@ function FriendsWorkspace({ identity }: { identity: string }) {
       });
       selectChat(result.conversation.id);
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '暂时无法私聊',
-        tone: 'warning',
+      addToast({
+        title: error instanceof Error ? error.message : '暂时无法私聊',
+        type: 'warning',
       });
     } finally {
       setOpening(null);
@@ -256,9 +258,9 @@ function FriendsWorkspace({ identity }: { identity: string }) {
       ]);
       setOlderCursor(result.pagination.nextCursor);
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '会话读取失败',
-        tone: 'warning',
+      addToast({
+        title: error instanceof Error ? error.message : '会话读取失败',
+        type: 'warning',
       });
     } finally {
       setLoadingOlder(false);
@@ -320,13 +322,7 @@ function FriendsWorkspace({ identity }: { identity: string }) {
             <span className="text-ink-secondary truncate text-xs">
               {opening === contact.key ? '正在接续……' : preview}
             </span>
-            {conversation?.unreadCount ? (
-              <span className="bg-crimson/10 text-crimson shrink-0 rounded-full px-1.5 font-mono text-xs">
-                {conversation.unreadCount > 99
-                  ? '99+'
-                  : conversation.unreadCount}
-              </span>
-            ) : null}
+            <CountBadge count={conversation?.unreadCount ?? 0} aria-hidden />
           </span>
         </span>
       </button>
@@ -361,7 +357,7 @@ function FriendsWorkspace({ identity }: { identity: string }) {
                 </span>
               </span>
               <div className="flex items-center gap-1">
-                <InkButton
+                <Button
                   variant="secondary"
                   className="min-h-11"
                   onClick={() => manage('requests')}
@@ -372,14 +368,14 @@ function FriendsWorkspace({ identity }: { identity: string }) {
                       {incoming}
                     </span>
                   ) : null}
-                </InkButton>
-                <InkButton
+                </Button>
+                <Button
                   variant="primary"
                   className="min-h-11"
                   onClick={() => manage('find')}
                 >
                   结缘
-                </InkButton>
+                </Button>
               </div>
             </div>
             <button
@@ -400,11 +396,7 @@ function FriendsWorkspace({ identity }: { identity: string }) {
               <span className="min-w-0 flex-1">
                 <span className="flex items-center justify-between gap-2">
                   <span className="font-semibold">系统传音</span>
-                  {unreadMailCount > 0 ? (
-                    <span className="bg-crimson/10 text-crimson shrink-0 rounded-full px-1.5 font-mono text-xs">
-                      {unreadMailCount > 99 ? '99+' : unreadMailCount}
-                    </span>
-                  ) : null}
+                  <CountBadge count={unreadMailCount} aria-hidden />
                 </span>
                 <span className="text-ink-secondary mt-1 block text-xs">
                   系统通知与奖励
@@ -416,18 +408,22 @@ function FriendsWorkspace({ identity }: { identity: string }) {
               aria-label="好友与最近会话"
             >
               {error ? (
-                <InkNotice tone="warning">
-                  {error}{' '}
-                  <InkButton
-                    onClick={() => {
-                      void friends.reload();
-                      void conversations.reload();
-                      void requests.reload();
-                    }}
-                  >
-                    重试
-                  </InkButton>
-                </InkNotice>
+                <ContentState
+                  kind="error"
+                  action={
+                    <Button
+                      onClick={() => {
+                        void friends.reload();
+                        void conversations.reload();
+                        void requests.reload();
+                      }}
+                    >
+                      重试
+                    </Button>
+                  }
+                >
+                  {error}
+                </ContentState>
               ) : null}
               {friends.loading && !friends.data ? (
                 <GameLoadingState
@@ -446,21 +442,22 @@ function FriendsWorkspace({ identity }: { identity: string }) {
               ) : null}
               {!friends.loading &&
               !conversations.loading &&
+              !error &&
               contacts.length === 0 &&
               history.length === 0 ? (
-                <p className="text-ink-secondary px-2 py-8 text-center text-sm">
+                <ContentState kind="empty">
                   还未结识道友，试试上方结缘。
-                </p>
+                </ContentState>
               ) : null}
               {nextCursor ? (
                 <div className="py-2 text-center">
-                  <InkButton
+                  <Button
                     variant="secondary"
-                    pending={loadingOlder}
+                    loading={loadingOlder}
                     onClick={() => void loadOlder()}
                   >
                     更早会话
-                  </InkButton>
+                  </Button>
                 </div>
               ) : null}
             </div>
@@ -468,13 +465,13 @@ function FriendsWorkspace({ identity }: { identity: string }) {
               <span className="text-ink-secondary text-xs">
                 私聊记录保留 30 天
               </span>
-              <InkButton
+              <Button
                 variant="secondary"
                 className="min-h-11"
                 onClick={() => manage('blocks')}
               >
                 屏蔽管理
-              </InkButton>
+              </Button>
             </div>
           </aside>
           <section

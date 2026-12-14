@@ -1,242 +1,253 @@
 {
-  "$schema": "./youdu-combat.schema.json",
-  "formatVersion": 1,
-  "contentRevision": 10,
+  "$schema": "./combat-pack.schema.json",
+  "formatVersion": 3,
+  "contentRevision": 18,
   "baseSkillIds": [
     "youdu.skill.edict",
     "youdu.skill.wither",
-    "youdu.skill.pursuit",
-    "youdu.skill.soul_seal",
+    "youdu.skill.siphon",
     "youdu.skill.insight",
-    "youdu.skill.judge",
-    "youdu.skill.revival",
-    "youdu.skill.dispel",
     "youdu.skill.stealth",
-    "youdu.passive.soul_guard",
-    "youdu.skill.siphon"
+    "youdu.skill.dispel",
+    "youdu.skill.soul_seal"
   ],
   "skills": [
     {
       "id": "youdu.skill.edict",
       "name": "裂魂咒",
       "school": "youdu",
-      "costMp": "45*targets",
+      "description": "对3名敌人造成法术伤害，心法60、70、90级时增至4、5、6名。人物施法命中首目标后，额外降低其物防4回合。每个目标消耗35点法力。",
       "tags": [
         "spell"
       ],
-      "formula": "fixed",
       "targeting": {
         "side": "enemy",
         "mode": "fill",
-        "count": "min(7, floor(skillLevel / 25) + 1)"
+        "count": "3 + (skillLevel >= 60) * 1 + (skillLevel >= 70) * 1 + (skillLevel >= 90) * 1",
+        "maxSelected": 1
       },
+      "costMp": "35 * targets",
       "effects": [
         {
-          "type": "fixedHit",
-          "power": "40 + floor(skillLevel * 1.35)"
-        },
-        {
-          "type": "wound",
-          "power": "skillLevel"
+          "type": "chooseEffects",
+          "choices": [
+            {
+              "when": { "skillTags": ["physical"] },
+              "effects": [
+                {
+                  "type": "strike", "kind": "physical",
+                  "checkHit": true,
+                  "coeff": "if(actionTargetIndex == 0, 0.95, 0.75)",
+                  "power": "floor(skillLevel * 0.75)",
+                  "afterStrike": [
+                    {
+                      "type": "applyStatus",
+                      "when": { "targetSlot": "primary", "targetStanding": true, "sourceKind": "player" },
+                      "statusId": "youdu.status.siphon",
+                      "duration": 4,
+                      "applicationLevel": "min(floor(max(0, targetBeforeRefresh.physicalDef) * 0.20), floor(1.5 * sourceSkillLevel.youdu.skill.siphon) + floor(max(0, targetBeforeRefresh.physicalDef) * 0.08))"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "effects": [
+                {
+                  "type": "strike", "kind": "spell",
+                  "coeff": "if(actionTargetIndex == 0, 0.90, 0.75)",
+                  "power": "floor(skillLevel * 0.55)",
+                  "afterStrike": [
+                    {
+                      "type": "applyStatus",
+                      "when": { "targetSlot": "primary", "targetStanding": true, "sourceKind": "player" },
+                      "statusId": "youdu.status.siphon",
+                      "duration": 4,
+                      "applicationLevel": "min(floor(max(0, targetBeforeRefresh.physicalDef) * 0.20), floor(1.5 * sourceSkillLevel.youdu.skill.siphon) + floor(max(0, targetBeforeRefresh.physicalDef) * 0.08))"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
-      ],
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "youdu.skill.edict"
-            ],
-            "foeKind": "npc"
-          },
-          "damageBonus": 1
-        }
-      ],
-      "description": "裂魂一咒，神魂震裂。\n对多名敌人造成固定伤害并留下伤势，使其可回复到的气血上限降低。裂魂咒每满25级多攻击一名敌人，至多七名。对生灵造成的伤害加倍。\n每名实际目标消耗45点法力。"
+      ]
     },
     {
       "id": "youdu.skill.wither",
       "name": "销魂蚀骨",
       "school": "youdu",
-      "tags": [
-        "spell"
-      ],
-      "formula": "fixed",
-      "targeting": {
-        "side": "enemy",
-        "count": 1
-      },
-      "effects": [
-        {
-          "type": "fixedHit",
-          "power": "min(target.hp * 0.1, skillLevel * 8)",
-          "percentageDamage": true
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "youdu.status.poison",
-          "duration": 3
-        },
-        {
-          "type": "heal",
-          "power": "skillLevel * 2",
-          "targeting": {
-            "side": "ally",
-            "mode": "all",
-            "requireKind": "player"
-          }
-        }
-      ],
-      "costMp": 60,
-      "description": "魂毒蚀骨，形神同损。\n对一名敌人造成相当于其当前气血10%的固定伤害，最多为神通等级的8倍。施加[[youdu.status.poison]]，持续3回合，并为己方在场存活的人物恢复气血。\n施放消耗60点法力。"
-    },
-    {
-      "id": "youdu.skill.pursuit",
-      "name": "滞魂咒",
-      "school": "youdu",
-      "tags": [
-        "spell"
-      ],
-      "formula": "fixed",
-      "targeting": {
-        "side": "enemy",
-        "count": 1
-      },
-      "effects": [
-        {
-          "type": "fixedHit",
-          "power": "35 + floor(skillLevel * 1.05)"
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "youdu.status.slow",
-          "duration": 3
-        }
-      ],
-      "costMp": 100,
-      "description": "滞住神魂，身形迟缓。\n对敌人造成固定伤害，并施加[[youdu.status.slow]]，持续3回合。\n施放消耗100点法力。"
-    },
-    {
-      "id": "youdu.skill.soul_seal",
-      "name": "拘灵术",
-      "school": "youdu",
-      "tags": [
-        "spell",
-        "seal"
-      ],
-      "sealBase": 55,
-      "targeting": {
-        "side": "enemy",
-        "count": 1,
-        "includeDowned": true,
-        "requireKind": "player"
-      },
-      "effects": [
-        {
-          "type": "applyStatus",
-          "statusId": "youdu.status.soul_seal",
-          "duration": 5,
-          "hit": "seal"
-        }
-      ],
-      "costMp": 80,
-      "description": "拘住命魂，归路已断。\n可对站立或倒地的敌方人物施放。命中时施加[[youdu.status.soul_seal]]，使其5回合内无法被复活，倒地后仍保留。\n施放消耗80点法力。"
-    },
-    {
-      "id": "youdu.skill.insight",
-      "name": "洞幽法眼",
-      "school": "youdu",
+      "description": "对1名敌人造成固定伤害并施加5回合魂毒，每回合末造成固定伤害并扣除法力。施放时回复包括自己在内的存活友方人物；敌方目标当前气血越高，回复越多。",
       "tags": [
         "spell",
         "support"
       ],
       "targeting": {
+        "side": "enemy"
+      },
+      "costMp": 80,
+      "effects": [
+        {
+          "type": "withTargets",
+          "when": { "targetStanding": true },
+          "select": { "side": "ally", "mode": "all", "requireKind": "player", "includeUntargetable": true, "order": "lineup" },
+          "snapshots": {
+            "damage": "min(15 * skillLevel, floor(0.10 * primaryTarget.hp + 0.10 * effective.magicAtk + 1.37 * skillLevel) + known.youdu.passive.poison_master.poison_power * floor(0.4 * skillLevel))",
+            "healPower": "effective.healPower"
+          },
+          "memberSnapshots": { "triage": "target.hp < 0.40 * max(1, target.maxHp)" },
+          "beforeEffects": [
+            {
+              "type": "chooseEffects",
+              "choices": [
+                {
+                  "when": { "expression": "ownedTargetStatus.youdu.poison * known.youdu.passive.poison_master.poison_tick * (fact.youdu_poison_tick < round)" },
+                  "effects": [
+                    { "type": "modifyFact", "key": "youdu_poison_tick", "valueType": "integer", "lifetime": 1, "value": "round" },
+                    {
+                      "type": "advanceStatusTick",
+                      "kind": "youdu.poison",
+                      "ownedOnly": true,
+                      "afterAdvanced": [
+                        { "type": "emitMechanic", "mechanicId": "youdu.poison_tick", "name": "索命" }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "strike", "kind": "fixed",
+              "power": "targetGroupValue.damage",
+              "completeAfterSourceDown": true,
+              "when": { "targetStanding": true, "expression": "targetGroupValue.damage > 0" }
+            },
+            {
+              "type": "chooseEffects",
+              "when": {
+                "targetStanding": true,
+                "expression": "ownedTargetStatus.youdu.poison + (targetStatusRounds.youdu.poison < 5) + (targetStatusRounds.youdu.poison == 5) * (targetStatusTickLevel.youdu.poison < skillLevel)"
+              },
+              "choices": [
+                {
+                  "when": { "expression": "known.youdu.passive.poison_master.poison_mana" },
+                  "effects": [
+                    {
+                      "type": "applyStatus", "statusId": "youdu.status.poison_mana", "duration": 5,
+                      "afterApplied": [{ "type": "modifyFact", "scope": "action", "key": "youdu_poison_applied", "valueType": "flag", "lifetime": "action", "value": 1 }]
+                    }
+                  ]
+                },
+                {
+                  "effects": [
+                    {
+                      "type": "applyStatus", "statusId": "youdu.status.poison", "duration": 5,
+                      "afterApplied": [{ "type": "modifyFact", "scope": "action", "key": "youdu_poison_applied", "valueType": "flag", "lifetime": "action", "value": 1 }]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "withTargets",
+              "when": { "expression": "actionFact.youdu_poison_applied * known.youdu.passive.poison_master.chain_poison" },
+              "select": { "side": "enemy", "mode": "all", "count": 1, "rankBy": "target.hp", "excludeStatusKinds": ["youdu.poison"] },
+              "excludeInherited": true,
+              "effects": [
+                {
+                  "type": "randomBranch", "branchId": "youdu.chain_poison", "chance": 0.25,
+                  "successEffects": [
+                    {
+                      "type": "chooseEffects",
+                      "choices": [
+                        { "when": { "expression": "known.youdu.passive.poison_master.poison_mana" },
+                          "effects": [{ "type": "applyStatus", "statusId": "youdu.status.poison_mana", "duration": 5 }] },
+                        { "effects": [{ "type": "applyStatus", "statusId": "youdu.status.poison", "duration": 5 }] }
+                      ]
+                    }
+                  ],
+                  "failureEffects": []
+                }
+              ]
+            }
+          ],
+          "effects": [
+            {
+              "type": "heal",
+              "includeHealPower": false,
+              "recordActionTargets": false,
+              "basePower": "floor(0.35 * targetGroupValue.damage + 2 * skillLevel + 0.60 * targetGroupValue.healPower)",
+              "power": "healBase * if(targetGroupValue.triage * known.youdu.passive.poison_master.triage, 1.15, 1)",
+              "afterHealing": {
+                "when": { "expression": "(restoredPlayerCount >= 2) * known.youdu.passive.poison_master.rage_heal * (fact.youdu_rage_heal < round)" },
+                "effects": [
+                  { "type": "modifyFact", "key": "youdu_rage_heal", "valueType": "integer", "lifetime": 1, "value": "round" },
+                  { "type": "modifyResource", "resourceId": "combat.resource.rage", "amount": 8 }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "youdu.skill.siphon",
+      "name": "摄魂",
+      "school": "youdu",
+      "description": "降低4名敌人的物防，持续4回合。心法70、90级时目标增至5、6名，降防随心法等级提高。",
+      "tags": [
+        "spell"
+      ],
+      "targeting": {
+        "side": "enemy",
+        "mode": "fill",
+        "count": "4 + (skillLevel >= 60) * 0 + (skillLevel >= 70) * 1 + (skillLevel >= 90) * 1",
+        "maxSelected": 1,
+        "fillWithoutStatusKind": "youdu.siphon"
+      },
+      "costMp": "20 + 20 * targets",
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "youdu.status.siphon",
+          "duration": "4 + known.youdu.passive.poison_master.long_siphon",
+          "applicationLevel": "min(floor(max(0, targetBeforeRefresh.physicalDef) * if((actionTargetIndex == 0) * known.youdu.passive.soul_judge.primary_def, 0.25, 0.20)), min(floor(max(0, targetBeforeRefresh.physicalDef) * 0.20), floor(1.5 * skillLevel) + floor(max(0, targetBeforeRefresh.physicalDef) * 0.08)) + (actionTargetIndex == 0) * known.youdu.passive.soul_judge.primary_def * floor(0.4 * skillLevel))"
+        }
+      ]
+    },
+    {
+      "id": "youdu.skill.insight",
+      "name": "洞幽法眼",
+      "school": "youdu",
+      "description": "提高友方抗封并使其看破隐身，首目标获得额外抗封。基础作用于4个目标，持续4回合。心法60级时延长至5回合，70级时增至5个目标，90级时增至6个目标并持续6回合。",
+      "tags": [
+        "spell"
+      ],
+      "targeting": {
         "side": "ally",
         "mode": "fill",
-        "count": "min(6, floor(skillLevel / 30) + 1)"
+        "count": "4 + (skillLevel >= 60) * 0 + (skillLevel >= 70) * 1 + (skillLevel >= 90) * 1",
+        "maxSelected": 1
       },
+      "costMp": "20 + 15 * targets",
       "effects": [
         {
           "type": "applyStatus",
           "statusId": "youdu.status.insight",
-          "duration": 5
-        }
-      ],
-      "costMp": 60,
-      "description": "法眼洞幽，隐者无所遁。\n为友方施加[[youdu.status.insight]]，持续5回合，使其能够看破隐身，并降低被封印的概率。洞幽法眼每满30级多作用一名友方，至多六名。\n施放消耗60点法力。"
-    },
-    {
-      "id": "youdu.skill.judge",
-      "name": "灭魂杀",
-      "school": "youdu",
-      "costMp": 100,
-      "description": "灭魂一杀，直取神魂。\n对一名敌人造成固定伤害，并使其失去相当于灭魂杀神通等级的法力。\n施放消耗100点法力。",
-      "tags": [
-        "spell"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "count": 1
-      },
-      "effects": [
-        {
-          "type": "fixedHit",
-          "power": "35 + floor(skillLevel * 1.05)"
-        },
-        {
-          "type": "damageMp",
-          "power": "skillLevel"
-        }
-      ]
-    },
-    {
-      "id": "youdu.skill.revival",
-      "name": "还魂决",
-      "school": "youdu",
-      "costMp": 250,
-      "description": "还魂归身，气血再续。\n复活一名可复活的倒地友方人物，使其恢复30%最大气血，并获得[[youdu.status.revival]]，持续5回合。\n施放消耗250点法力。",
-      "tags": [
-        "spell"
-      ],
-      "targeting": {
-        "side": "ally",
-        "count": 1,
-        "includeDowned": true,
-        "onlyDowned": true,
-        "requireRevivable": true,
-        "requireKind": "player"
-      },
-      "effects": [
-        {
-          "type": "revive",
-          "hpRatio": 0.3
+          "duration": "4 + (skillLevel >= 60) + (skillLevel >= 90)",
+          "applicationLevel": "min(0.12, 0.04 + skillLevel * 0.0004) + if(known.youdu.passive.soul_judge.eye_guard, 0.08, 0.04)",
+          "when": {
+            "targetSlot": "primary"
+          }
         },
         {
           "type": "applyStatus",
-          "statusId": "youdu.status.revival",
-          "duration": 5
-        }
-      ]
-    },
-    {
-      "id": "youdu.skill.dispel",
-      "name": "涤魂诀",
-      "school": "youdu",
-      "costMp": 80,
-      "description": "涤去护持，术法散落。\n驱散一名敌人身上所有由宗门神通施加的可驱散增益。\n施放消耗80点法力。",
-      "tags": [
-        "spell"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "count": 1
-      },
-      "effects": [
-        {
-          "type": "dispel",
-          "categories": [
-            "buff"
-          ],
-          "schoolOnly": true
+          "statusId": "youdu.status.insight",
+          "duration": "4 + (skillLevel >= 60) + (skillLevel >= 90)",
+          "applicationLevel": "min(0.12, 0.04 + skillLevel * 0.0004)",
+          "when": {
+            "targetSlot": "secondary"
+          }
         }
       ]
     },
@@ -244,286 +255,302 @@
       "id": "youdu.skill.stealth",
       "name": "幽影遁",
       "school": "youdu",
-      "costMp": 300,
-      "description": "幽影遁形，身影没入暗处。\n自身获得[[youdu.status.stealth]]，持续4回合。\n仅可对自己施放，消耗300点法力；后续每回合消耗50点维持。",
-      "tags": [
-        "spell"
-      ],
-      "targeting": {
-        "side": "self"
-      },
-      "effects": [
-        {
-          "type": "applyStatus",
-          "statusId": "youdu.status.stealth",
-          "duration": 4,
-          "self": true
-        }
-      ]
-    },
-    {
-      "id": "youdu.passive.soul_guard",
-      "name": "神魂自守",
-      "school": "youdu",
-      "description": "神魂自守，心神不易动摇。\n受到封印时，对方的命中概率变为原来的70%。",
-      "tags": [
-        "passive"
-      ],
-      "innate": {
-        "sealHitTakenFactor": 0.7
-      },
-      "targeting": {
-        "side": "self"
-      },
-      "effects": []
-    },
-    {
-      "id": "youdu.skill.siphon",
-      "name": "摄魂",
-      "school": "youdu",
-      "costMp": 60,
-      "tags": [
-        "spell"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "count": 1
-      },
-      "effects": [
-        {
-          "type": "applyStatus",
-          "statusId": "youdu.status.siphon",
-          "duration": 3,
-          "when": {
-            "targetDowned": false
-          }
-        }
-      ],
-      "description": "摄取神魂，攻守逆转。\n使敌人陷入[[youdu.status.siphon]]，持续3回合。\n施放消耗60点法力。"
-    },
-    {
-      "id": "youdu.skill.soul_chase",
-      "name": "魂契共鸣",
-      "school": "youdu",
-      "costMp": 60,
+      "description": "使1名友方隐身3回合，物防降低10%，物攻提高。施展法术或器诀会解除隐身。同一目标4回合内只能被施加1次。",
       "tags": [
         "spell"
       ],
       "targeting": {
         "side": "ally",
-        "onlyDowned": true,
-        "includeDowned": true,
-        "count": 1
+        "excludeStatusKinds": [
+          "youdu.stealth_lock"
+        ]
       },
+      "costMp": 70,
+      "failWithoutFallback": true,
       "effects": [
         {
           "type": "applyStatus",
-          "statusId": "youdu.status.soul_chase",
-          "duration": 1
-        }
-      ],
-      "cooldownRounds": 4,
-      "description": "魂契共鸣，亡者仍助一臂。\n给一名倒地的友方施加[[youdu.status.soul_chase]]。目标仍然倒地，复活后可获得印记提供的增伤。冷却4回合。\n施放消耗60点法力。"
-    },
-    {
-      "id": "youdu.skill.blood_shadow",
-      "name": "血影蚀心",
-      "school": "youdu",
-      "costMp": 80,
-      "tags": [
-        "spell"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "count": 1
-      },
-      "effects": [
-        {
-          "type": "physicalHit",
-          "coeff": 1,
-          "resultFactors": [
-            1
+          "statusId": "youdu.status.stealth",
+          "duration": 3,
+          "delivery": "attached",
+          "durationBonus": {
+            "branchId": "youdu.deep_veil",
+            "chance": "0.25 * known.youdu.passive.soul_judge.deep_veil",
+            "amount": 1
+          },
+          "afterApplied": [
+            {
+              "type": "applyStatus",
+              "statusId": "youdu.status.stealth_lock",
+              "duration": 4,
+              "delivery": "attached",
+              "applicationLevel": 0
+            },
+            {
+              "type": "heal",
+              "power": "floor(1.5 * skillLevel)",
+              "includeHealPower": false,
+              "when": {
+                "expression": "(paidMpCost > 0) * known.youdu.passive.soul_judge.veil_heal"
+              }
+            }
           ]
         }
-      ],
-      "description": "血影蚀心，直取形体。\n对一名敌人造成物理伤害，威力与普通攻击相同。命中时有30%概率施加[[youdu.status.poison]]，持续3回合。自身有[[youdu.status.poison_shroud]]时，概率提高到60%。\n施放消耗80点法力。"
+      ]
     },
     {
-      "id": "youdu.skill.ghost_swarm",
-      "name": "百鬼噬魂",
+      "id": "youdu.skill.dispel",
+      "name": "涤魂诀",
       "school": "youdu",
-      "costMp": "40*targets",
+      "description": "对2名敌人的每项增益分别判定驱散。激活「执念」后，成功驱散时追加固定伤害。普通增益基础概率65%，器诀增益20%，副目标优先选速度较高者。",
       "tags": [
         "spell"
       ],
       "targeting": {
         "side": "enemy",
         "mode": "fill",
-        "count": 4
+        "count": 2,
+        "maxSelected": 1,
+        "fillPriority": "speed"
       },
+      "costMp": 65,
       "effects": [
         {
-          "type": "physicalHit",
-          "coeff": 1,
-          "resultFactors": [
-            0.8
+          "type": "withTargets",
+          "snapshots": { "layers": "statusStacks.youdu.emptiness" },
+          "effects": [
+            {
+              "type": "changeStatuses",
+              "selection": {
+                "match": { "dispellable": true, "excludeStatusFlags": ["blocksRevive"], "categories": ["buff"] },
+                "order": "category"
+              },
+              "change": {
+                "operation": "remove",
+                "chance": "if(known.youdu.passive.soul_judge.clarity, 0.73, 0.65) * (1 + 0.20 * targetGroupValue.layers * known.youdu.passive.soul_judge.emptiness)",
+                "chanceByClass": { "art": "0.20 * (1 + 0.20 * targetGroupValue.layers * known.youdu.passive.soul_judge.emptiness)" },
+                "chanceBranch": { "branchIdPrefix": "youdu.dispel." }
+              },
+              "guard": "target",
+              "fallbackSelf": true,
+              "afterStatusGroup": [
+                {
+                  "type": "chooseEffects",
+                  "choices": [
+                    {
+                      "when": {
+                        "sourceStanding": true,
+                        "expression": "(known.youdu.passive.soul_judge.emptiness + known.youdu.passive.soul_judge.void) * (changedStatusCount >= 2) * (targetGroupValue.layers < 5) * (fact.youdu_emptiness < round)"
+                      },
+                      "effects": [
+                        { "type": "modifyFact", "key": "youdu_emptiness", "valueType": "integer", "lifetime": 1, "value": "round" },
+                        {
+                          "type": "applyStatus",
+                          "statusId": "youdu.status.emptiness",
+                          "duration": 1,
+                          "self": true,
+                          "applicationLevel": 0,
+                          "delivery": "attached"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "strike",
+                  "kind": "fixed",
+                  "origin": "hook-derived",
+                  "completeAfterSourceDown": true,
+                  "power": "min(3, targetChangedStatusCount) * floor(0.6 * skillLevel)",
+                  "when": {
+                    "targetStanding": true,
+                    "expression": "known.youdu.passive.soul_judge.dispel_damage * (targetChangedStatusCount > 0) * (floor(0.6 * skillLevel) > 0)"
+                  }
+                },
+                {
+                  "type": "randomBranch",
+                  "branchId": "youdu.void",
+                  "chance": "targetGroupValue.layers * 0.03",
+                  "when": {
+                    "targetSlot": "primary",
+                    "targetStanding": true,
+                    "expression": "known.youdu.passive.soul_judge.void * (targetGroupValue.layers > 0)"
+                  },
+                  "successEffects": [
+                    {
+                      "type": "applyStatus",
+                      "statusId": "youdu.status.soul_seal",
+                      "duration": 3,
+                      "applicationLevel": 0,
+                      "when": { "expression": "targetStatusRounds.youdu.soul_seal <= 3" }
+                    }
+                  ],
+                  "failureEffects": []
+                }
+              ]
+            }
           ]
         }
-      ],
-      "description": "百鬼噬魂，群起扑食。\n对至多四名敌人造成物理伤害，威力为普通攻击的80%，命中时有30%概率施加[[youdu.status.poison]]，持续3回合。自身有[[youdu.status.poison_shroud]]时，概率提高到60%。\n每名实际目标消耗40点法力。"
+      ]
     },
     {
-      "id": "youdu.skill.poison_shroud",
-      "name": "森罗迷障",
+      "id": "youdu.skill.soul_seal",
+      "name": "拘灵术",
       "school": "youdu",
-      "costMp": 60,
+      "description": "造成法术伤害并施加5回合死亡禁锢，施放后休息1回合。2级对中魂毒的目标延长至6回合，3级有概率传给另外1名中魂毒的敌人。",
       "tags": [
         "spell"
       ],
       "targeting": {
-        "side": "self"
+        "side": "enemy"
       },
+      "resourceCosts": [
+        {
+          "resourceId": "combat.resource.rage",
+          "amount": 130
+        }
+      ],
+      "recoveryStatusId": "youdu.status.rest",
+      "effects": [
+        {
+          "type": "withTargets",
+          "when": { "targetStanding": true },
+          "snapshots": {
+            "poisoned": "targetStatusRounds.youdu.poison > 0",
+            "exposed": "targetStatusRounds.youdu.siphon > 0"
+          },
+          "effects": [
+            {
+              "type": "applyStatus",
+              "statusId": "youdu.status.soul_seal",
+              "duration": "5 + (skillLevel >= 90) * targetGroupValue.poisoned",
+              "applicationLevel": 0,
+              "when": { "expression": "targetStatusRounds.youdu.soul_seal <= 5 + (skillLevel >= 90) * targetGroupValue.poisoned" },
+              "afterApplied": [
+                { "type": "modifyFact", "scope": "action", "key": "youdu_soul_seal_applied", "valueType": "flag", "lifetime": "action", "value": 1 }
+              ]
+            },
+            {
+              "type": "strike", "kind": "spell",
+              "coeff": 0.85,
+              "power": "floor(1.2 * skillLevel) + known.youdu.passive.soul_judge.judge_power * floor(0.3 * skillLevel)",
+              "resultFactor": "if(targetIsNpc * (enemyPlayerCount == 0), 1.5, 1) * if(targetGroupValue.exposed * known.youdu.passive.soul_judge.marked_strike + targetGroupValue.poisoned * known.youdu.passive.poison_master.venom_strike, 1.15, 1)",
+              "completeAfterSourceDown": true,
+              "afterAttempt": [
+                { "type": "skipNextAction", "when": { "sourceStanding": true } },
+                { "type": "applyStatus", "self": true, "statusId": "youdu.status.rest", "duration": 1, "delivery": "attached", "applicationLevel": 0, "when": { "sourceStanding": true } },
+                {
+                  "type": "modifyResource",
+                  "resourceId": "combat.resource.rage",
+                  "amount": 20,
+                  "when": { "expression": "attackPrimaryDefeated * actionFact.youdu_soul_seal_applied * known.youdu.passive.soul_judge.judgment_refund" }
+                },
+                {
+                  "type": "withTargets",
+                  "when": { "expression": "(skillLevel >= 120) * targetGroupValue.poisoned * actionFact.youdu_soul_seal_applied * (1 - combatEnded)" },
+                  "select": {
+                    "side": "enemy",
+                    "mode": "all",
+                    "count": 1,
+                    "rankBy": "targetStatusRounds.youdu.poison",
+                    "requireStatusKinds": ["youdu.poison"]
+                  },
+                  "excludeInherited": true,
+                  "effects": [
+                    {
+                      "type": "randomBranch",
+                      "branchId": "youdu.transmit",
+                      "chance": "if(known.youdu.passive.soul_judge.transmit, 0.40, 0.25)",
+                      "successEffects": [
+                        {
+                          "type": "applyStatus",
+                          "statusId": "youdu.status.soul_seal",
+                          "duration": 5,
+                          "applicationLevel": 0,
+                          "when": { "expression": "targetStatusRounds.youdu.soul_seal <= 5" }
+                        }
+                      ],
+                      "failureEffects": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "youdu.skill.soul_chase",
+      "name": "魂契共鸣",
+      "school": "youdu",
+      "description": "保护另外1名存活友方人物至本回合末。目标倒地时尝试复活1次，回复其最大气血的50%，回复上限为目标境界等级的4000%，并提高其物攻8回合。",
+      "tags": [
+        "spell",
+        "support"
+      ],
+      "targeting": {
+        "side": "ally",
+        "excludeSelf": true,
+        "requireKind": "player"
+      },
+      "costMp": 120,
+      "cooldownRounds": 10,
+      "failWithoutFallback": true,
       "effects": [
         {
           "type": "applyStatus",
-          "statusId": "youdu.status.poison_shroud",
-          "duration": 10,
-          "self": true
+          "statusId": "youdu.status.soul_chase",
+          "duration": 1
         }
-      ],
-      "description": "森罗迷障，毒雾自生。\n自身获得[[youdu.status.poison_shroud]]，持续10回合。\n施放消耗60点法力。"
+      ]
     },
     {
-      "id": "youdu.skill.pardonless",
-      "name": "摧形散法",
+      "id": "youdu.skill.sacrifice",
+      "name": "舍命渡魂",
       "school": "youdu",
-      "costMp": 80,
+      "description": "消耗自身最大气血的40%，使另外1名存活友方人物的主动直接物理伤害提高30%。施法者同时受到死亡禁锢，2种效果均持续4回合。",
       "tags": [
         "spell"
       ],
       "targeting": {
-        "side": "enemy",
-        "count": 1
+        "side": "ally",
+        "excludeSelf": true,
+        "requireKind": "player"
       },
+      "costHp": "max(1, floor(maxHp * 0.40))",
+      "requireFullHpCost": true,
+      "cooldownRounds": 8,
+      "failWithoutFallback": true,
       "effects": [
         {
-          "type": "physicalHit",
-          "coeff": 1,
-          "resultFactors": [
-            1.1
-          ]
+          "type": "applyStatus",
+          "statusId": "youdu.status.sacrifice_lock",
+          "duration": 4,
+          "self": true,
+          "applicationLevel": 0
         },
         {
-          "type": "dispel",
-          "categories": [
-            "buff"
-          ],
-          "maxCount": 1,
-          "random": true,
+          "type": "applyStatus",
+          "statusId": "youdu.status.sacrifice",
+          "duration": 4,
+          "applicationLevel": 0
+        },
+        {
+          "type": "applyBarrier",
+          "id": "youdu.barrier.sacrifice",
+          "kind": "youdu.sacrifice_barrier",
+          "name": "返血",
+          "power": "floor(0.08 * source.maxHp)",
+          "duration": 1,
+          "fixedBase": true,
+          "expireSameRound": true,
+          "targeting": {
+            "side": "self"
+          },
           "when": {
-            "targetAbsentStatusKinds": [
-              "youdu.poison",
-              "beast.poison"
-            ]
+            "expression": "known.youdu.passive.poison_master.sacrifice_barrier * (source.hp < source.maxHp * 0.35)"
           }
-        },
-        {
-          "type": "dispel",
-          "categories": [
-            "buff"
-          ],
-          "maxCount": 2,
-          "random": true,
-          "when": {
-            "targetStatusKinds": [
-              "youdu.poison",
-              "beast.poison"
-            ]
-          }
-        }
-      ],
-      "description": "摧形散法，护持难存。\n对一名敌人造成物理伤害，威力为普通攻击的110%，并随机驱散一个可驱散的增益。目标带有[[youdu.status.poison]]或灵兽施加的毒时，最多驱散两个。\n施放消耗80点法力。"
-    },
-    {
-      "id": "youdu.skill.life_and_death",
-      "name": "噬魂夺生",
-      "school": "youdu",
-      "costMp": 80,
-      "tags": [
-        "spell"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "count": 1
-      },
-      "effects": [
-        {
-          "type": "physicalHit",
-          "coeff": 1,
-          "resultFactors": [
-            2.3
-          ]
-        },
-        {
-          "type": "dispel",
-          "categories": [
-            "buff"
-          ],
-          "maxCount": 1,
-          "random": true
-        }
-      ],
-      "cooldownRounds": 36,
-      "initialCooldownRounds": 18,
-      "description": "夺其生息，反哺己身。\n对一名敌人造成普通攻击230%的物理伤害，并随机驱散其一个可驱散的增益。目标本次实际损失多少气血，你就回复多少。目标带有[[youdu.status.poison]]或灵兽施加的毒时，物理暴击倍率增加0.60。开战冷却18回合，施放后冷却36回合。若你是队中唯一的幽都弟子，每回合结束时，敌方每有一名倒地人物或一个在场存活且带魂毒的目标，额外缩短2回合冷却。\n施放消耗80点法力。",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "youdu.skill.life_and_death"
-            ],
-            "targetStatusKinds": [
-              "youdu.poison",
-              "beast.poison"
-            ]
-          },
-          "critMultiplierAdd": 0.6
-        }
-      ],
-      "hooks": [
-        {
-          "on": "onBeHit",
-          "when": {
-            "skillIds": [
-              "youdu.skill.life_and_death"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "targetSlot": "primary"
-          },
-          "effects": [
-            {
-              "type": "restoreHp",
-              "power": "hpDamage"
-            }
-          ],
-          "sourceIsSelf": true,
-          "aim": "self"
-        },
-        {
-          "on": "onRoundEnd",
-          "when": {
-            "teamUniqueTag": "sect.youdu"
-          },
-          "effects": [
-            {
-              "type": "modifyCooldown",
-              "skillId": "youdu.skill.life_and_death",
-              "amount": "-2 * (enemyStatus.youdu.poison + enemyDownedPlayers)"
-            }
-          ],
-          "aim": "self"
         }
       ]
     }
@@ -531,297 +558,204 @@
   "statuses": [
     {
       "id": "youdu.status.poison",
+      "kind": "youdu.poison",
       "name": "魂毒",
-      "description": "销魂蚀骨可以施加魂毒，蚀魂摧形流派的血影蚀心和百鬼噬魂也有机会施加。每回合结束时损失最大气血的4%和最大法力的2%。每次最多损失施毒心法等级×8的气血，以及相当于该心法等级的法力。",
-      "kind": "youdu.poison",
       "category": "dot",
+      "description": "回合末受到施放时技能等级300%的固定伤害，并损失法力。",
+      "resultModifiers": [
+        { "phase": "heal", "holder": "target", "factor": 0.90, "applierPassive": "youdu.passive.poison_master.poison_wound" }
+      ],
       "ticks": "roundEnd",
       "onTick": {
         "type": "dot",
-        "ratioOfMaxHp": 0.04,
-        "ratioOfMaxMp": 0.02,
-        "hpCap": "skillLevel * 8",
-        "mpCap": "skillLevel"
+        "hpPower": "3 * skillLevel",
+        "mpPower": "floor(skillLevel / 2)",
+        "snapshot": true,
+        "preserveScheduleOnRefresh": true,
+        "affectsBarriers": true
       }
     },
     {
-      "id": "youdu.status.strong_poison",
-      "description": "每回合末损失最大气血的6%与最大法力的2%；单次气血损失不超过施放心法等级×12，法力损失不超过施放心法等级。",
-      "name": "蚀骨魂毒",
+      "id": "youdu.status.poison_mana",
       "kind": "youdu.poison",
+      "name": "魂毒·蚀灵",
       "category": "dot",
+      "description": "回合末受到施放时技能等级300%的固定伤害，并额外损失法力。",
+      "resultModifiers": [
+        { "phase": "heal", "holder": "target", "factor": 0.90, "applierPassive": "youdu.passive.poison_master.poison_wound" }
+      ],
       "ticks": "roundEnd",
       "onTick": {
         "type": "dot",
-        "ratioOfMaxHp": 0.06,
-        "ratioOfMaxMp": 0.02,
-        "hpCap": "skillLevel * 12",
-        "mpCap": "skillLevel"
+        "hpPower": "3 * skillLevel",
+        "mpPower": "floor(skillLevel / 2) + floor(skillLevel / 4)",
+        "snapshot": true,
+        "preserveScheduleOnRefresh": true,
+        "affectsBarriers": true
       }
-    },
-    {
-      "id": "youdu.status.slow",
-      "name": "滞魂",
-      "description": "由滞魂咒施加，速度降低施术心法等级的20%，降幅向下取整。",
-      "kind": "youdu.slow",
-      "category": "debuff",
-      "speedMod": "-floor(skillLevel * 0.2)"
-    },
-    {
-      "id": "youdu.status.soul_seal",
-      "name": "拘灵",
-      "description": "拘灵术命中后施加，幽都经脉「封魂」和「锁魄」也能在敌方人物倒地时施加。持有拘灵时无法被复活，倒地后仍保留。",
-      "kind": "youdu.soul_seal",
-      "category": "control",
-      "blocksRevive": true,
-      "persistWhenDowned": true
-    },
-    {
-      "id": "youdu.status.insight",
-      "name": "洞幽法眼",
-      "description": "可以看破隐身。受到封印时，对方的命中概率变为原来的90%。",
-      "kind": "youdu.insight",
-      "category": "buff",
-      "revealStealth": true,
-      "sealHitTakenFactor": 0.9
-    },
-    {
-      "id": "youdu.status.revival",
-      "name": "还魂",
-      "description": "物理攻击提高20%，物理防御降低20%。",
-      "kind": "youdu.revival",
-      "category": "buff",
-      "attrMods": {
-        "physicalAtk": "target.physicalAtk * 0.2",
-        "physicalDef": "-target.physicalDef * 0.2"
-      }
-    },
-    {
-      "id": "youdu.status.stealth",
-      "name": "幽影",
-      "description": "由幽影遁施加。没有看破能力的敌人无法选中你，你也无法施放法术。仅能对自身施加，每回合消耗50法力维持。自身离场、倒地或法力不足时，隐身消失。",
-      "kind": "youdu.stealth",
-      "category": "buff",
-      "untargetable": true,
-      "upkeepMp": {
-        "self": 50,
-        "other": 50
-      },
-      "selfRestriction": "spells"
     },
     {
       "id": "youdu.status.siphon",
-      "name": "摄魂",
-      "description": "造成的伤害降低10%，受到的伤害提高10%。",
       "kind": "youdu.siphon",
-      "category": "debuff",
-      "modifiers": [
-        {
-          "damageBonus": -0.1,
-          "damageTakenBonus": 0.1
-        }
-      ]
-    },
-    {
-      "id": "youdu.status.siphon_strong",
-      "description": "习得「摄魂入微」后，由摄魂施加。造成的伤害降低15%，受到的伤害提高15%。",
       "name": "摄魂",
-      "kind": "youdu.siphon",
       "category": "debuff",
-      "modifiers": [
-        {
-          "damageBonus": -0.15,
-          "damageTakenBonus": 0.15
-        }
-      ]
-    },
-    {
-      "id": "youdu.status.bound_soul",
-      "description": "习得「拘魄」经脉后，可用摄魂对倒地敌人施加此状态。目标受到的伤害提高3%，倒地后仍保留，持续本场战斗。",
-      "name": "拘魄",
-      "kind": "youdu.bound_soul",
-      "category": "debuff",
-      "untilBattleEnd": true,
-      "persistWhenDowned": true,
-      "dispellable": false,
-      "modifiers": [
-        {
-          "damageTakenBonus": 0.03
-        }
-      ]
-    },
-    {
-      "id": "youdu.status.judgment_ready",
-      "description": "习得「断魂」经脉后，你在场存活时，敌方人物或生灵倒下便获得。灭魂杀伤害提高50%，若本次灭魂杀没有击倒人物或生灵则消耗。",
-      "name": "断魂",
-      "kind": "youdu.judgment_ready",
-      "category": "buff",
-      "untilBattleEnd": true,
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "youdu.skill.judge"
-            ]
-          },
-          "damageBonus": 0.5
-        }
-      ]
-    },
-    {
-      "id": "youdu.status.slow_strong",
-      "description": "习得「迟魂」后，由滞魂咒施加。基础减速量是施术心法等级的20%，向下取整，再提高50%。",
-      "name": "滞魂",
-      "kind": "youdu.slow",
-      "category": "debuff",
-      "speedMod": "-floor(skillLevel * 0.2) * 1.5"
-    },
-    {
-      "id": "youdu.status.insight_strong",
-      "description": "习得「明心」后，由洞幽法眼施加。可以看破隐身，敌人对你施加封印的命中概率变为原来的85%。",
-      "name": "洞幽法眼",
-      "kind": "youdu.insight",
-      "category": "buff",
-      "revealStealth": true,
-      "sealHitTakenFactor": 0.85
-    },
-    {
-      "id": "youdu.status.soul_flight",
-      "description": "习得「封魂」经脉后，用涤魂诀标记敌方人物。若此人在本回合倒地，便获得2回合拘灵，期间无法被复活。",
-      "name": "封魂",
-      "kind": "youdu.soul_flight",
-      "category": "debuff",
+      "description": "物理防御降低。",
       "expireSameRound": true,
-      "persistWhenDowned": true,
-      "dispellable": false,
-      "sourceBound": true
-    },
-    {
-      "id": "youdu.status.death_echo",
-      "description": "习得「魂响」经脉后，带有你所施拘灵的敌方人物倒地时获得，持续3回合。下次拘灵术若命中，拘灵多持续1回合。拘灵术一经施放就会消耗魂响。",
-      "name": "魂响",
-      "kind": "youdu.death_echo",
-      "category": "buff",
-      "extendable": false,
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "youdu.skill.soul_seal"
-            ]
-          },
-          "statusDurationAdd": {
-            "statusId": "youdu.status.soul_seal",
-            "amount": 1
-          }
-        }
-      ]
-    },
-    {
-      "id": "youdu.status.soul_chase",
-      "name": "魂契共鸣",
-      "description": "由同名神通施加给倒地的友方，持续整场，无法驱散。持有者直接造成的物理伤害、法术伤害和法术固定伤害提高4%，己方每有一名带印记的成员，再提高2%。倒地的持有者也计入人数。",
-      "kind": "youdu.soul_chase",
-      "category": "buff",
-      "untilBattleEnd": true,
-      "persistWhenDowned": true,
-      "dispellable": false,
-      "extendable": false,
-      "modifiers": [
-        {
-          "when": {
-            "requireKind": "physical",
-            "damageOrigins": [
-              "action-direct"
-            ]
-          },
-          "damageBonus": "0.04 + 0.02 * allyStatus.youdu.soul_chase"
-        },
-        {
-          "when": {
-            "requireKind": "spell",
-            "damageOrigins": [
-              "action-direct"
-            ]
-          },
-          "damageBonus": "0.04 + 0.02 * allyStatus.youdu.soul_chase"
-        },
-        {
-          "when": {
-            "requireKind": "fixed",
-            "skillTags": [
-              "spell"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ]
-          },
-          "damageBonus": "0.04 + 0.02 * allyStatus.youdu.soul_chase"
-        }
-      ]
-    },
-    {
-      "id": "youdu.status.enter_soul_pending",
-      "description": "习得「入魂」经脉后，成功施放摄魂时获得。回合结束时转为入魂，下回合物理伤害提高15%。",
-      "name": "入魂蓄势",
-      "kind": "youdu.enter_soul_pending",
-      "category": "buff",
-      "expireSameRound": true,
-      "extendable": false,
-      "onExpire": {
-        "statusId": "youdu.status.enter_soul",
-        "duration": 1
+      "priority": "skillLevel",
+      "keepLongestDuration": true,
+      "attrMods": {
+        "physicalDef": "-skillLevel"
       }
     },
     {
-      "id": "youdu.status.enter_soul",
-      "description": "习得「入魂」经脉后，成功施放摄魂的下回合获得。本回合物理伤害提高15%。",
-      "name": "入魂",
-      "kind": "youdu.enter_soul",
+      "id": "youdu.status.insight",
+      "kind": "youdu.insight",
+      "name": "洞幽法眼",
       "category": "buff",
+      "description": "提高抗封并看破隐身。",
+      "resultModifiers": [
+        { "phase": "strike", "holder": "source", "order": 3, "factor": 1.08, "applierPassive": "youdu.passive.soul_judge.eye_strike",
+          "when": { "requireKind": "physical", "damageOrigins": ["action-direct"], "expression": "targetUntargetable" } }
+      ],
+      "expireSameRound": true,
+      "priority": "skillLevel",
+      "keepLongestDuration": true,
       "extendable": false,
-      "damageDealtPhysical": 1.15
-    },
-    {
-      "id": "youdu.status.evil_flame",
-      "description": "习得「噬魂增威」后，带有魂毒的敌方生灵或灵兽阵亡时获得。造成的物理伤害提高12%，持续6回合。",
-      "name": "噬魂增威",
-      "kind": "youdu.evil_flame",
-      "category": "buff",
-      "extendable": false,
-      "damageDealtPhysical": 1.12
-    },
-    {
-      "id": "youdu.status.reincarnation",
-      "description": "物理攻击增加60点，受到的物理伤害额外减少60点。物理暴击率、物理防御忽视率、物理狂暴概率和封印抵抗概率各加上(600÷人物等级)%。",
-      "name": "六魂归元",
-      "kind": "youdu.reincarnation",
-      "category": "buff",
-      "extendable": false,
-      "attrMods": {
-        "physicalAtk": 60
-      },
+      "revealStealth": true,
+      "snapshotModifiers": true,
       "modifiers": [
         {
-          "when": {
-            "requireKind": "physical"
-          },
-          "critChanceAdd": "60 / max(1, level * 10)",
-          "defenseIgnoreAdd": "60 / max(1, level * 10)",
-          "physicalFuryChanceAdd": "60 / max(1, level * 10)",
-          "damageTakenAdd": -60
-        },
-        {
-          "sealResistanceAdd": "60 / max(1, level * 10)"
+          "sealResistanceAdd": "skillLevel"
         }
       ]
     },
     {
-      "id": "youdu.status.poison_shroud",
-      "name": "森罗迷障",
-      "description": "由同名神通施加给自身，持续10回合。血影蚀心和百鬼噬魂命中时，施加魂毒的概率由30%提高到60%。",
-      "kind": "youdu.poison_shroud",
+      "id": "youdu.status.stealth",
+      "kind": "youdu.stealth",
+      "name": "幽影遁",
       "category": "buff",
+      "description": "隐身，降低物防并提高物攻。施展法术或器诀会解除隐身。",
+      "expireSameRound": true,
+      "untargetable": true,
+      "attrMods": {
+        "physicalDef": "-floor(target.physicalDef * 0.10)",
+        "physicalAtk": "floor(0.8 * skillLevel)"
+      },
+      "consumeBeforeSkills": [
+        "spell",
+        "art"
+      ]
+    },
+    {
+      "id": "youdu.status.stealth_lock",
+      "kind": "youdu.stealth_lock",
+      "name": "幽影遁间隔",
+      "category": "debuff",
+      "description": "间隔结束前无法再次获得幽影遁。",
+      "expireSameRound": true,
+      "dispellable": false,
+      "persistWhenDowned": true
+    },
+    {
+      "id": "youdu.status.soul_seal",
+      "kind": "youdu.soul_seal",
+      "name": "死亡禁锢",
+      "category": "debuff",
+      "description": "倒地后无法复活。",
+      "resultModifiers": [
+        { "phase": "strike", "holder": "target", "order": 6, "factor": 1.05, "applierPassive": "youdu.passive.soul_judge.bound",
+          "when": { "requireKind": "physical", "damageOrigins": ["action-direct"] } }
+      ],
+      "expireSameRound": true,
+      "dispellable": false,
+      "persistWhenDowned": true,
+      "blocksRevive": true
+    },
+    {
+      "id": "youdu.status.sacrifice_lock",
+      "kind": "youdu.sacrifice_lock",
+      "name": "舍命·死亡禁锢",
+      "category": "debuff",
+      "description": "舍命渡魂的施法者倒地后无法复活。",
+      "expireSameRound": true,
+      "dispellable": false,
+      "persistWhenDowned": true,
+      "blocksRevive": true
+    },
+    {
+      "id": "youdu.status.rest",
+      "kind": "youdu.rest",
+      "name": "拘灵调息",
+      "category": "buff",
+      "description": "下回合休息。",
+      "dispellable": false,
+      "selfRestriction": "rest",
+      "consumeOnSkippedAction": true
+    },
+    {
+      "id": "youdu.status.emptiness",
+      "kind": "youdu.emptiness",
+      "name": "皆空",
+      "category": "buff",
+      "description": "最多5层，强化经脉所选的驱散或死亡禁锢效果。",
+      "maxStacks": 5,
+      "dispellable": false,
+      "untilBattleEnd": true,
+      "extendable": false
+    },
+    {
+      "id": "youdu.status.soul_chase",
+      "kind": "youdu.soul_chase",
+      "name": "魂契共鸣",
+      "category": "buff",
+      "description": "本回合真实倒地时尝试复活1次。",
+      "persistWhenDowned": true,
+      "expireSameRound": true,
+      "extendable": false,
+      "onOwnerDowned": {
+        "consume": true,
+        "effects": [
+          {
+            "type": "revive",
+            "hp": "min(floor(target.maxHp * (0.50 + 0.10 * known.youdu.passive.soul_judge.return_hp)), target.level * (40 + 5 * known.youdu.passive.soul_judge.return_hp))",
+            "afterRevived": [
+              {
+                "type": "applyStatus",
+                "statusId": "youdu.status.return_force",
+                "duration": 8,
+                "applicationLevel": "floor(1.5 * skillLevel)",
+                "delivery": "attached"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "youdu.status.return_force",
+      "kind": "youdu.return_force",
+      "name": "还魄",
+      "category": "buff",
+      "description": "复活后，物理攻击暂时提高。",
+      "expireSameRound": true,
+      "extendable": false,
+      "attrMods": {
+        "physicalAtk": "skillLevel"
+      }
+    },
+    {
+      "id": "youdu.status.sacrifice",
+      "kind": "youdu.sacrifice",
+      "name": "舍命渡魂",
+      "category": "buff",
+      "description": "主动直接物理伤害结果提高30%。",
+      "resultModifiers": [
+        { "phase": "strike", "holder": "source", "order": 2, "factor": 1.30,
+          "when": { "requireKind": "physical", "damageOrigins": ["action-direct"] } }
+      ],
+      "expireSameRound": true,
+      "priority": 1,
+      "keepLongestDuration": true,
       "extendable": false
     }
   ]

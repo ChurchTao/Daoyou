@@ -1,6 +1,6 @@
-import { InkButton } from '@app/components/ui/InkButton';
-import { inkFieldVariants } from '@app/components/ui/inkFieldStyles';
-import { cn } from '@app/lib/cn';
+import { Textarea } from '@app/components/design-system/input';
+import { Button } from '@app/components/design-system/button';
+
 import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 
 export interface ChatTextComposerProps {
@@ -44,7 +44,8 @@ export function ChatTextComposer({
     const input = textareaRef.current;
     if (!input) return;
     input.style.height = 'auto';
-    input.style.height = `${Math.min(128, Math.max(44, input.scrollHeight))}px`;
+    const borderHeight = input.offsetHeight - input.clientHeight;
+    input.style.height = `${Math.min(128, input.scrollHeight + borderHeight)}px`;
   }, [draft, textareaRef]);
 
   return (
@@ -53,16 +54,14 @@ export function ChatTextComposer({
       <label className="sr-only" htmlFor={inputId}>
         {label}
       </label>
-      <textarea
+      <Textarea
+        resizable={false}
         id={inputId}
         ref={textareaRef}
         rows={1}
         value={draft}
         placeholder={placeholder}
-        className={cn(
-          inkFieldVariants({ variant: 'underlined', size: 'sm' }),
-          'battle-scroll h-auto max-h-32 resize-none py-2',
-        )}
+        size="sm"
         onChange={(event) =>
           onDraftChange(
             Array.from(event.target.value).slice(0, maxChars).join(''),
@@ -88,14 +87,14 @@ export function ChatTextComposer({
               {charCount}/{maxChars}
             </span>
           ) : null}
-          <InkButton
+          <Button
             variant="primary"
             className="min-h-11"
             onClick={onSend}
             disabled={cannotSend}
           >
             {cooldownRemaining > 0 ? `${cooldownRemaining}s` : '发送'}
-          </InkButton>
+          </Button>
         </div>
       </div>
     </div>

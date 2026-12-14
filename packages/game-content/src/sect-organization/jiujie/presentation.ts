@@ -372,10 +372,6 @@ export const JIUJIE_SECT_PRESENTATION: SectPresentationTheme = {
     },
   },
   terms: {
-    pathChanges: '道途裁定',
-    meridianPractice: '天宫参悟',
-    meridianLoadout: '劫法方案',
-    abilityChanges: '神通裁定',
     returnToAffairs: '返回引雷天阶',
   },
 };

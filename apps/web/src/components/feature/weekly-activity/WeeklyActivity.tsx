@@ -1,5 +1,6 @@
+import { Button, ButtonLink } from '@app/components/design-system/button';
 import { GameImage } from '@app/components/ui/GameImage';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import type { ReactElement, ReactNode } from 'react';
 import { Link } from 'react-router';
 import './weekly-activity.css';
@@ -27,9 +28,9 @@ export function WeeklyActivityHeader({
           {place}
         </Link>
         <h1>{title}</h1>
-        <InkButton variant="secondary" disabled={disabled} onClick={onRules}>
+        <Button variant="secondary" disabled={disabled} onClick={onRules}>
           {rulesLabel}
-        </InkButton>
+        </Button>
       </div>
     </header>
   );
@@ -85,12 +86,12 @@ export function WeeklyActivityLobby({
           )}
           <div className="weekly-activity-actions">
             {action}
-            <InkButton
+            <ButtonLink
               variant={action ? 'secondary' : 'primary'}
               href={rankHref}
             >
               查看{rankName}
-            </InkButton>
+            </ButtonLink>
           </div>
           <p className="weekly-activity-schedule">{schedule}</p>
           {children}

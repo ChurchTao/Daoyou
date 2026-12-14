@@ -639,10 +639,6 @@ export const STANDARD_SECT_PRESENTATION: Omit<
   scenes: Object.freeze(STANDARD_SCENES),
   rooms: STANDARD_ROOMS,
   terms: Object.freeze({
-    pathChanges: '流派变化',
-    meridianPractice: '参悟进度',
-    meridianLoadout: '参悟方案',
-    abilityChanges: '神通变化',
     returnToAffairs: '返回事务堂',
     sweepActivity: '清扫山门',
     sweepCanvasLabel: '清扫山门游戏画布',

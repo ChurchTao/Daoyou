@@ -1,0 +1,56 @@
+.trigger[aria-expanded='true'] {
+  color: var(--color-crimson);
+  text-decoration-color: currentColor;
+}
+
+.panel {
+  box-shadow: 0 4px 16px rgb(40 31 18 / 14%);
+}
+
+.panel :is(button, a) {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.tooltip {
+  max-width: min(14rem, var(--available-width));
+  box-shadow: 0 2px 6px rgb(40 31 18 / 12%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tooltip {
+    transition: opacity 100ms ease-out;
+  }
+  .tooltip:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+  }
+  .tooltip[data-ending-style] {
+    transition: opacity 80ms ease-in;
+  }
+
+  .panel {
+    transition:
+      opacity 140ms ease-out,
+      translate 140ms ease-out;
+  }
+  .panel[data-side='top'] {
+    --from-anchor: 0 4px;
+  }
+  .panel[data-side='bottom'] {
+    --from-anchor: 0 -4px;
+  }
+  .panel[data-side='left'] {
+    --from-anchor: 4px 0;
+  }
+  .panel[data-side='right'] {
+    --from-anchor: -4px 0;
+  }
+  .panel:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+    translate: var(--from-anchor);
+  }
+  .panel[data-ending-style] {
+    transition-duration: 100ms;
+    transition-timing-function: ease-in;
+  }
+}

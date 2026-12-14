@@ -1,4 +1,4 @@
-import { tierColorMap } from '@app/components/ui/inkBadgeTiers';
+import { tierColorMap } from '@app/components/design-system/badge-colors';
 import { daoFormationInscriptionOf } from '@daoyou/game-content/equipment/base';
 import {
   DAO_EQUIPMENT_ARTS_V1,

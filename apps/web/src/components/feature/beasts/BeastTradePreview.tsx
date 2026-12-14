@@ -1,4 +1,4 @@
-import { InkModal } from '@app/components/layout';
+import { Dialog } from '@app/components/design-system/dialog';
 import type { BeastTradePreview as Preview } from '@daoyou/game-domain/beasts';
 import {
   BEAST_PROGRESSION,
@@ -133,9 +133,16 @@ export function BeastTradeSlot({ beast }: { beast: Preview }) {
         />
       </button>
       {open && (
-        <InkModal isOpen title={beast.name} onClose={() => setOpen(false)}>
-          <BeastTradeDetails beast={beast} />
-        </InkModal>
+        <Dialog.Root
+          open={true}
+          onOpenChange={(open) => {
+            if (!open) (() => setOpen(false))();
+          }}
+        >
+          <Dialog.Surface title={beast.name}>
+            <BeastTradeDetails beast={beast} />
+          </Dialog.Surface>
+        </Dialog.Root>
       )}
     </>
   );

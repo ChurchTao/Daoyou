@@ -1,3 +1,6 @@
+import { Badge } from '@app/components/design-system/badge';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Drawer } from '@app/components/design-system/drawer';
 import { LocalMapCanvas } from '@app/components/feature/map/LocalMapCanvas';
 import {
   LocalMapText,
@@ -8,14 +11,16 @@ import type {
   LocalMapMarker,
 } from '@app/components/feature/map/LocalMapRuntime';
 import { buildMapLocationActions } from '@app/components/feature/map/mapActions';
-import { MapLocationDrawer } from '@app/components/feature/map/MapLocationDrawer';
+import {
+  MapDirectoryLocation,
+  MapLocationDrawer,
+} from '@app/components/feature/map/MapLocationDrawer';
 import { storyPassageActor } from '@app/components/feature/story/storyPassageActor';
 import {
   StoryPassageAction,
   StoryPassageDetail,
 } from '@app/components/feature/story/StoryPassageDetail';
 import { GameTaskIndicator } from '@app/components/game-shell/GameTaskIndicator';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
 import { useGameSettings } from '@app/lib/game-setting';
 import { usePlayerSession } from '@app/lib/resources/player';
 import { useStory } from '@app/lib/story/useStory';
@@ -59,7 +64,8 @@ export function AtlasArea({
   const { mapMode } = useGameSettings();
   const [requestedDirectory, setDirectoryOpen] = useState(false);
   const controller = useRef<LocalMapController | null>(null);
-  const directoryTrigger = useRef<HTMLButtonElement>(null);
+  const directoryEntry = useRef<{ id: string; top: number } | null>(null);
+  const list = useRef<HTMLUListElement>(null);
   const returnFocus = useRef<HTMLButtonElement>(null);
   const content = getMapAreaContent(area.id);
   const artwork = content?.artwork;
@@ -177,10 +183,12 @@ export function AtlasArea({
   const selectLocation = (id: string, trigger?: HTMLButtonElement) => {
     const entry = entries.find((item) => item.id === id);
     if (!entry) return;
-    returnFocus.current = directoryOpen
-      ? directoryTrigger.current
-      : (trigger ?? null);
-    setDirectoryOpen(false);
+    if (directoryOpen) {
+      directoryEntry.current = {
+        id,
+        top: list.current?.parentElement?.scrollTop ?? 0,
+      };
+    } else returnFocus.current = trigger ?? null;
     navigate(
       atlasAreaHref(
         params,
@@ -195,18 +203,18 @@ export function AtlasArea({
   const missingPlace = placeId && !selectedPlace && !node;
   const storyPlace = content?.places.find(({ id }) => id === storyPlaceId);
   const status = missingPlace ? (
-    <p
-      role="status"
-      className="bg-paper/95 text-ink mx-auto mb-2 w-fit rounded-sm px-3 py-2 text-sm leading-6"
-    >
-      未找到该地点，请从地点名录选择。
-    </p>
+    <div className="bg-paper/95 mx-auto mb-2 w-fit">
+      <ContentState kind="no-results">
+        未找到该地点，请从地点名录选择。
+      </ContentState>
+    </div>
   ) : storyPlace ? (
     <GameTaskIndicator />
   ) : null;
 
   const directory = entries.length ? (
     <ul
+      ref={list}
       aria-label={directoryLabel}
       className="divide-ink/10 divide-y divide-dashed"
     >
@@ -214,6 +222,7 @@ export function AtlasArea({
         <li key={entry.id}>
           <button
             type="button"
+            data-entry={entry.id}
             aria-current={entry.id === storyPlaceId ? 'location' : undefined}
             aria-pressed={entry.id === selectedId}
             className="hover:bg-ink/5 focus-visible:outline-crimson flex min-h-12 w-full items-center gap-3 px-2 py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
@@ -226,9 +235,13 @@ export function AtlasArea({
             <span className="min-w-0 flex-1">
               <strong className="text-sm">{entry.label}</strong>
               {entry.id === source?.id ? (
-                <span className="text-crimson ml-2 text-xs">当前位置</span>
+                <Badge tone="accent" className="ml-1">
+                  当前位置
+                </Badge>
               ) : entry.id === storyPlaceId ? (
-                <span className="text-crimson ml-2 text-xs">主线地点</span>
+                <Badge tone="accent" className="ml-1">
+                  主线地点
+                </Badge>
               ) : null}
               <span className="text-ink-secondary mt-0.5 block text-xs leading-5">
                 {entry.note}
@@ -242,7 +255,7 @@ export function AtlasArea({
       ))}
     </ul>
   ) : (
-    <p className="text-ink-secondary text-sm">此地尚无可到访的地点。</p>
+    <ContentState kind="empty">此地尚无可到访的地点。</ContentState>
   );
   const canvasArtwork = mapMode === 'atlas' ? artwork : undefined;
   const mapTitle = source ? (artwork?.title ?? area.name) : area.name;
@@ -265,10 +278,7 @@ export function AtlasArea({
           fallback={directory}
           onSelect={selectLocation}
           onClear={closeLocation}
-          onOpenDirectory={(trigger) => {
-            directoryTrigger.current = trigger;
-            setDirectoryOpen(true);
-          }}
+          onOpenDirectory={() => setDirectoryOpen(true)}
           onError={() => setDirectoryOpen(false)}
         />
       ) : (
@@ -284,68 +294,100 @@ export function AtlasArea({
         </>
       )}
       {canvasArtwork ? (
-        <InkDetailDrawer
-          isOpen={directoryOpen}
-          onClose={() => setDirectoryOpen(false)}
-          title={directoryLabel}
-          size="sm"
-          overlayClassName="bg-ink/20"
+        <Drawer.Root
+          open={directoryOpen}
+          onOpenChange={(open) => {
+            if (!open) setDirectoryOpen(false);
+          }}
         >
-          {directory}
-        </InkDetailDrawer>
+          <Drawer.Surface
+            title={directoryLabel}
+            initialFocus={() => {
+              const origin = directoryEntry.current;
+              const scroll = list.current?.parentElement;
+              if (!origin || !scroll) return true;
+              directoryEntry.current = null;
+              scroll.scrollTop = origin.top;
+              return (
+                scroll.querySelector<HTMLButtonElement>(
+                  `[data-entry="${CSS.escape(origin.id)}"]`,
+                ) ?? true
+              );
+            }}
+            layout="workspace"
+            size="sm"
+            backdrop="map"
+          >
+            {directory}
+          </Drawer.Surface>
+        </Drawer.Root>
       ) : null}
       {node ? (
-        <InkDetailDrawer
-          isOpen
-          onClose={closeLocation}
-          title={node.name}
-          size="sm"
-          overlayClassName="bg-ink/20"
+        <Drawer.Root
+          open={true}
+          onOpenChange={(open) => {
+            if (!open) closeLocation();
+          }}
         >
-          <AtlasNodePanel
-            location={node}
-            actions={buildMapLocationActions(
-              node,
-              player.data?.activeCultivator?.sectId ?? null,
-              launch,
-            )}
-          />
-        </InkDetailDrawer>
+          <Drawer.Surface
+            title={node.name}
+            closeLabel={requestedDirectory ? '返回' : '收起'}
+            size="sm"
+            backdrop="map"
+          >
+            <AtlasNodePanel
+              location={node}
+              actions={buildMapLocationActions(
+                node,
+                player.data?.activeCultivator?.sectId ?? null,
+                launch,
+              )}
+            />
+          </Drawer.Surface>
+        </Drawer.Root>
       ) : source && selectedPlace ? (
-        <InkDetailDrawer
-          key={selectedPlace.id}
-          isOpen
-          onClose={closeLocation}
-          title={selectedPlace.name}
-          description={selectedPlace.description}
-          size="sm"
-          overlayClassName="bg-ink/20"
+        <Drawer.Root
+          open={true}
+          onOpenChange={(open) => {
+            if (!open) closeLocation();
+          }}
         >
-          {story &&
-          passage?.to.kind === 'area' &&
-          passage.to.areaId === area.id &&
-          passage.to.placeId === selectedPlace.id ? (
-            <StoryPassageAction story={story} passage={passage} />
-          ) : (
-            <p className="text-ink-secondary text-sm leading-7">
-              {selectedPlace.id === source.id
-                ? '你正在这里看图。'
-                : '从出发地的通路无法直达这里。'}
-            </p>
-          )}
-        </InkDetailDrawer>
+          <Drawer.Surface
+            key={selectedPlace.id}
+            title={selectedPlace.name}
+            closeLabel={requestedDirectory ? '返回' : '收起'}
+            description={selectedPlace.description}
+            size="sm"
+            backdrop="map"
+          >
+            {story &&
+            passage?.to.kind === 'area' &&
+            passage.to.areaId === area.id &&
+            passage.to.placeId === selectedPlace.id ? (
+              <StoryPassageAction story={story} passage={passage} />
+            ) : (
+              <p className="text-ink-secondary text-sm leading-7">
+                {selectedPlace.id === source.id
+                  ? '你正在这里看图。'
+                  : '从出发地的通路无法直达这里。'}
+              </p>
+            )}
+          </Drawer.Surface>
+        </Drawer.Root>
       ) : selectedPlace ? (
-        <AtlasPlaceOccupants
-          key={selectedPlace.id}
-          place={selectedPlace}
-          onClose={closeLocation}
-          story={storyAtPlace}
-          journey={
-            storyAtPlace?.passage && passage
-              ? { story: storyAtPlace, passage }
-              : undefined
-          }
-        />
+        <MapDirectoryLocation active={requestedDirectory}>
+          <AtlasPlaceOccupants
+            key={selectedPlace.id}
+            place={selectedPlace}
+            onClose={closeLocation}
+            story={storyAtPlace}
+            journey={
+              storyAtPlace?.passage && passage
+                ? { story: storyAtPlace, passage }
+                : undefined
+            }
+          />
+        </MapDirectoryLocation>
       ) : null}
     </div>
   );
@@ -421,7 +463,9 @@ function AtlasPlaceOccupants({
         if (journey && id === passageActor?.id)
           return <StoryPassageDetail {...journey} />;
         const npc = npcs.find((item) => `npc:${item.id}` === id);
-        const facility = facilities.find((item) => `facility:${item.id}` === id);
+        const facility = facilities.find(
+          (item) => `facility:${item.id}` === id,
+        );
         if (!npc && !facility) return null;
         return (
           <section className="space-y-4">

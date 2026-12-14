@@ -1,4 +1,4 @@
-import { useInkUI } from '@app/components/providers/InkUIProvider';
+import { Toast } from '@app/components/design-system/toast';
 import type { Material } from '@daoyou/game-domain/character';
 import { AlchemyToolWorkspace } from '../AlchemyToolWorkspace';
 import { useAlchemyCraftSession } from '../alchemyCraftContext';
@@ -12,22 +12,22 @@ export function HerbCabinetView({
   onOpenFurnace(): void;
 }) {
   const session = useAlchemyCraftSession();
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const carry = (material: Material, dose: number) => {
     const outcome = session.addMaterialToFurnace(material, dose);
     if (outcome === 'limit-reached') {
-      pushToast({
-        message: '本炉材料种类已满，请先到丹炉调整。',
-        tone: 'warning',
+      addToast({
+        title: '本炉材料种类已满，请先到丹炉调整。',
+        type: 'warning',
       });
       return;
     }
-    pushToast({
-      message:
+    addToast({
+      title:
         outcome === 'already-added'
           ? `【${material.name}】已在炉中，份量已更新。`
           : `已将【${material.name}】添加到丹炉。`,
-      tone: 'success',
+      type: 'success',
     });
     onOpenFurnace();
   };

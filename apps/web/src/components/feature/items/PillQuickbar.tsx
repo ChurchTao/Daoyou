@@ -1,5 +1,7 @@
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui/InkButton';
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Toast } from '@app/components/design-system/toast';
+
 import { useInventoryBag } from '@app/lib/resources/bag';
 import {
   useCultivatorCondition,
@@ -40,7 +42,7 @@ export function PillQuickbar({
   const bag = useInventoryBag();
   const profile = useCultivatorIdentity();
   const condition = useCultivatorCondition();
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const busy = useRef(false);
   const [pending, setPending] = useState(false);
   const title = resources ? '随身药果' : trainingTrack ? '丹药' : '随身丹药';
@@ -101,14 +103,14 @@ export function PillQuickbar({
     try {
       const result = await consumeInventoryItem(item, quantity);
       close();
-      pushToast({ message: result.message, tone: 'success' });
+      addToast({ title: result.message, type: 'success' });
       onUsed?.();
     } catch (error) {
       bag.invalidate();
       close();
-      pushToast({
-        message: error instanceof Error ? error.message : '服用失败，请重试。',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '服用失败，请重试。',
+        type: 'danger',
       });
     } finally {
       busy.current = false;
@@ -132,10 +134,12 @@ export function PillQuickbar({
         {title}
       </h2>
       {bag.error ? (
-        <div role="alert" className="text-crimson text-sm">
-          {bag.error}{' '}
-          <InkButton onClick={() => void bag.reload()}>重试</InkButton>
-        </div>
+        <ContentState
+          kind="error"
+          action={<Button onClick={() => void bag.reload()}>重试</Button>}
+        >
+          {bag.error}
+        </ContentState>
       ) : !bag.data ? (
         <p role="status" className="text-ink-secondary text-sm">
           正在读取……
@@ -177,13 +181,13 @@ export function PillQuickbar({
           />
         </div>
       ) : (
-        <p className="text-ink-secondary py-2 text-sm">
+        <ContentState kind="empty">
           {resources
             ? '储物袋中没有可服用的丹药或灵果。'
             : trainingTrack
               ? '暂无可用丹药'
               : '暂无丹药'}
-        </p>
+        </ContentState>
       )}
     </section>
   );

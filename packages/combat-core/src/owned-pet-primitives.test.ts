@@ -1,3 +1,4 @@
+import { readMemory } from './memory.js';
 import { describe, expect, it } from 'vitest';
 import { createBattle } from './session.js';
 import type { CreateBattleInput, Ruleset, SkillDef } from './types.js';
@@ -18,7 +19,6 @@ const rules: Ruleset = {
     baseDamage: ({ source, target, coeff, power }) =>
       Math.max(1, (source.attrs.physicalAtk - target.attrs.physicalDef) * coeff + power),
     physicalHitChance: () => 1,
-    spellHitChance: () => 1,
     sealHitChance: () => 1,
     fleeChance: () => 0,
   },
@@ -108,11 +108,11 @@ describe('owned pet combat primitives', () => {
       { id: 'ally-pet', name: 'ally-pet', kind: 'pet', ownerId: 'ally', side: 0, slot: 1, attrs: { hp: 100, speed: 70 } },
       { id: 'foe', name: 'foe', kind: 'npc', side: 1, slot: 0, attrs: { hp: 1000, speed: 10 } },
     ] });
-    expect(b.unit('owner').combatFacts?.initial).toBe(1);
-    expect(b.unit('owner').combatFacts?.switch).toBeUndefined();
+    expect(readMemory(b.unit('owner'), 'initial')).toBe(1);
+    expect(readMemory(b.unit('owner'), 'switch')).toBeUndefined();
     b.submit('owner', { type: 'summon', petId: 'reserve' });
     b.lockAndResolve();
-    expect(b.unit('owner').combatFacts?.switch).toBe(1);
+    expect(readMemory(b.unit('owner'), 'switch')).toBe(1);
     expect(b.unit('own-pet').flags.benched).toBe(true);
     expect(b.unit('reserve').flags.benched).toBe(false);
   });
@@ -120,7 +120,10 @@ describe('owned pet combat primitives', () => {
   it('pays exact owned pet HP only when revival can succeed', () => {
     const rescue: SkillDef = {
       id: 'rescue', name: 'rescue', tags: ['passive'], targeting: { side: 'self' }, effects: [],
-      hooks: [{ on: 'onRoundEnd', aim: 'self', when: { sourceHasStandingPet: true, expression: 'ownPetHp > floor((ownPetMaxHp * 3 + 9) / 10)', oncePerBattle: true }, effects: [{ type: 'revive', hpRatio: 0.1, ownedPetHpCostRatio: 0.3 }] }],
+      hooks: [{ on: 'onRoundEnd', aim: 'self', when: { sourceHasStandingPet: true, expression: 'ownPetHp > ceil(0.3 * ownPetMaxHp)' }, effects: [{
+        type: 'revive', hpRatio: 0.1, when: { oncePerBattle: true, expression: 'source.hp <= 0' },
+        afterRevived: [{ type: 'spendHp', power: 'ceil(0.3 * target.maxHp)', targeting: { side: 'ally', mode: 'all', requireOwnedPet: true } }],
+      }] }],
     };
     const b = battle([rescue], ['rescue']);
     b.unit('owner').attrs.hp = 0;

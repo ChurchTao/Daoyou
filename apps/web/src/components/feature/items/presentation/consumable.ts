@@ -1,4 +1,4 @@
-import { tierColorMap } from '@app/components/ui/inkBadgeTiers';
+import { tierColorMap } from '@app/components/design-system/badge-colors';
 import { isBeastRecoveryEffect } from '@daoyou/game-domain/consumables';
 import { ConsumableFactsSchema } from '@daoyou/game-domain/inventory';
 import {

@@ -1,0 +1,82 @@
+[
+  {
+    "id": "windup",
+    "hint": "沉身蓄劲后将单体重击。可驱散蓄劲、防御重击，或趁其收势反攻。",
+    "actions": [
+      {
+        "priority": 90,
+        "skill": "duel.crush",
+        "selfHas": "duel.poised",
+        "target": {
+          "side": "enemy"
+        }
+      },
+      {
+        "priority": 80,
+        "skill": "duel.poised",
+        "round": {
+          "every": 4,
+          "offset": 1
+        },
+        "target": {
+          "side": "self"
+        }
+      }
+    ]
+  },
+  {
+    "id": "measured-bolt",
+    "hint": "偶数回合可用点灵诀攻击。",
+    "actions": [
+      {
+        "priority": 30,
+        "skill": "duel.bolt",
+        "round": {
+          "every": 2,
+          "offset": 0
+        },
+        "target": {
+          "side": "enemy"
+        }
+      }
+    ]
+  },
+  {
+    "id": "screen-partner",
+    "hint": "每三回合为受伤同伴掩阵。可驱散护持或先击破施术者。",
+    "actions": [
+      {
+        "priority": 70,
+        "skill": "duel.screen",
+        "round": {
+          "every": 3,
+          "offset": 0
+        },
+        "target": {
+          "side": "ally",
+          "excludeSelf": true,
+          "injured": true,
+          "order": "lowest-hp",
+          "withoutStatus": "duel.screen"
+        }
+      }
+    ]
+  },
+  {
+    "id": "set-shield",
+    "hint": "从首回合起每三回合举盾一次，可趁机整备。",
+    "actions": [
+      {
+        "priority": 45,
+        "defend": true,
+        "round": {
+          "every": 3,
+          "offset": 1
+        },
+        "target": {
+          "side": "self"
+        }
+      }
+    ]
+  }
+]

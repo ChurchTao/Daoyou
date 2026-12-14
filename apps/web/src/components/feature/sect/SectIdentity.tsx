@@ -1,11 +1,13 @@
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Notice } from '@app/components/design-system/notice';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
-import { InkButton, InkNotice } from '@app/components/ui';
+import { cn } from '@app/lib/cn';
 import type {
   SectContextData,
   SectPromotionEvaluationData,
 } from '@daoyou/contracts/sect';
 import { SECT_RANK_LABELS } from '@daoyou/game-rules/sect-organization';
-import { cn } from '@app/lib/cn';
 import type { ReactNode } from 'react';
 import { getSectIdentityLabels } from './sectIdentityDisplay';
 import {
@@ -128,14 +130,16 @@ export function SectIdentityDialogContent() {
   const promotion = useSectPromotionEvaluationQuery(Boolean(context.data));
 
   if (!context.hasSect && !context.sessionLoading) {
-    return <InkNotice>尚未拜入宗门，当前仍以散修身份行走。</InkNotice>;
+    return <Notice>尚未拜入宗门，当前仍以散修身份行走。</Notice>;
   }
   if (context.error) {
     return (
-      <InkNotice>
+      <ContentState
+        kind="error"
+        action={<Button onClick={() => void context.retry()}>重新核验</Button>}
+      >
         <p>{context.error}</p>
-        <InkButton onClick={() => void context.retry()}>重新核验</InkButton>
-      </InkNotice>
+      </ContentState>
     );
   }
   if (!context.data) {

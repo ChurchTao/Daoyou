@@ -524,7 +524,7 @@ export async function grantDungeonBeastExperience(
           eq(cultivatorBeasts.cultivatorId, state.cultivatorId),
         ),
       );
-    if (!row) throw new Error('经验接收灵兽不存在');
+    if (!row) continue;
     const progressed = gainBeastExp(beastFromRow(row), amount, level);
     observedLevel = Math.max(observedLevel, progressed.level);
     await tx

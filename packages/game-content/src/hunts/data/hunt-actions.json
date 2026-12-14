@@ -1,0 +1,228 @@
+{
+  "strike": [
+    {
+      "priority": 1,
+      "skill": "hunt.strike",
+      "target": {
+        "side": "enemy",
+        "order": "rotate",
+        "preferKind": "player",
+        "onlyPreferredWhenPresent": true
+      }
+    },
+    {
+      "priority": 0,
+      "target": {
+        "side": "enemy",
+        "order": "rotate",
+        "preferKind": "player",
+        "onlyPreferredWhenPresent": true
+      }
+    }
+  ],
+  "bolt": [
+    {
+      "priority": 1,
+      "skill": "hunt.bolt",
+      "target": {
+        "side": "enemy",
+        "order": "rotate",
+        "preferKind": "player",
+        "onlyPreferredWhenPresent": true
+      }
+    },
+    {
+      "priority": 0,
+      "target": {
+        "side": "enemy",
+        "order": "rotate",
+        "preferKind": "player",
+        "onlyPreferredWhenPresent": true
+      }
+    }
+  ],
+  "minionStrike": [
+    {
+      "priority": 1,
+      "skill": "hunt.minion.strike",
+      "target": {
+        "side": "enemy",
+        "order": "rotate"
+      }
+    },
+    {
+      "priority": 0,
+      "target": {
+        "side": "enemy",
+        "order": "rotate"
+      }
+    }
+  ],
+  "minionBolt": [
+    {
+      "priority": 1,
+      "skill": "hunt.minion.bolt",
+      "target": {
+        "side": "enemy",
+        "order": "rotate"
+      }
+    },
+    {
+      "priority": 0,
+      "target": {
+        "side": "enemy",
+        "order": "rotate"
+      }
+    }
+  ],
+  "markAndSlam": [
+    {
+      "priority": 2,
+      "skill": "hunt.slam",
+      "target": {
+        "side": "enemy",
+        "anyStatus": [
+          "hunt.demon.mark"
+        ]
+      }
+    },
+    {
+      "priority": 1,
+      "skill": "hunt.mark",
+      "round": {
+        "every": 2,
+        "offset": 1
+      },
+      "target": {
+        "side": "enemy",
+        "order": "rotate",
+        "preferKind": "player",
+        "onlyPreferredWhenPresent": true
+      }
+    },
+    {
+      "priority": 0,
+      "target": {
+        "side": "enemy",
+        "order": "rotate",
+        "preferKind": "player",
+        "onlyPreferredWhenPresent": true
+      }
+    }
+  ],
+  "protectBoss": [
+    {
+      "priority": 1,
+      "skill": "hunt.heal",
+      "round": {
+        "every": 3,
+        "offset": 1
+      },
+      "maxUses": 3,
+      "target": {
+        "side": "ally",
+        "binding": "boss",
+        "hpAtMost": 0.75
+      }
+    },
+    {
+      "priority": 0,
+      "target": {
+        "side": "enemy",
+        "order": "rotate",
+        "preferKind": "player",
+        "onlyPreferredWhenPresent": true
+      }
+    }
+  ],
+  "python": [
+    {
+      "priority": 3,
+      "skill": "hunt.tail",
+      "selfHas": "hunt.python.coiled",
+      "target": {
+        "side": "enemy",
+        "order": "rotate",
+        "preferKind": "player",
+        "onlyPreferredWhenPresent": true,
+        "count": 2
+      }
+    },
+    {
+      "priority": 2,
+      "skill": "hunt.python.coiled",
+      "round": {
+        "every": 4,
+        "offset": 1
+      },
+      "target": {
+        "side": "self"
+      }
+    },
+    {
+      "priority": 1,
+      "skill": "hunt.strike",
+      "target": {
+        "side": "enemy",
+        "order": "rotate",
+        "preferKind": "player",
+        "onlyPreferredWhenPresent": true
+      }
+    },
+    {
+      "priority": 0,
+      "target": {
+        "side": "enemy",
+        "order": "rotate",
+        "preferKind": "player",
+        "onlyPreferredWhenPresent": true
+      }
+    }
+  ],
+  "tigerBoss": [
+    {
+      "priority": 1,
+      "skill": "hunt.ward",
+      "round": {
+        "every": 3,
+        "offset": 0
+      },
+      "target": {
+        "side": "ally",
+        "binding": "mate"
+      }
+    },
+    {
+      "priority": 0,
+      "target": {
+        "side": "enemy",
+        "order": "rotate",
+        "preferKind": "player",
+        "onlyPreferredWhenPresent": true
+      }
+    }
+  ],
+  "tigerElite": [
+    {
+      "priority": 1,
+      "skill": "hunt.ward",
+      "round": {
+        "every": 3,
+        "offset": 1
+      },
+      "target": {
+        "side": "ally",
+        "binding": "mate"
+      }
+    },
+    {
+      "priority": 0,
+      "target": {
+        "side": "enemy",
+        "order": "rotate",
+        "preferKind": "player",
+        "onlyPreferredWhenPresent": true
+      }
+    }
+  ]
+}

@@ -34,10 +34,19 @@
   "pools": {
     "mystery-bag.common": [
       {
-        "chanceBps": 1800,
+        "chanceBps": 450,
         "type": "spirit_stones",
-        "min": 100000,
-        "max": 500000
+        "quantity": 100000
+      },
+      {
+        "chanceBps": 900,
+        "type": "spirit_stones",
+        "quantity": 300000
+      },
+      {
+        "chanceBps": 450,
+        "type": "spirit_stones",
+        "quantity": 500000
       },
       {
         "chanceBps": 3000,
@@ -79,66 +88,71 @@
         "type": "formation_manual"
       },
       {
-        "chanceBps": 3500,
+        "chanceBps": 875,
         "type": "spirit_stones",
-        "min": 800000,
-        "max": 2000000
+        "quantity": 800000
+      },
+      {
+        "chanceBps": 1750,
+        "type": "spirit_stones",
+        "quantity": 1400000
+      },
+      {
+        "chanceBps": 875,
+        "type": "spirit_stones",
+        "quantity": 2000000
       }
     ],
     "mystery-bag.luxurious": [
       {
-        "chanceBps": 3200,
+        "chanceBps": 3540,
         "type": "spirit_stones",
-        "min": 500000,
-        "max": 650000
+        "quantity": 200000
       },
       {
-        "chanceBps": 2200,
+        "chanceBps": 2300,
         "type": "spirit_stones",
-        "min": 650001,
-        "max": 800000
+        "quantity": 400000
       },
       {
-        "chanceBps": 1600,
+        "chanceBps": 1500,
         "type": "spirit_stones",
-        "min": 800001,
-        "max": 1000000
+        "quantity": 600000
       },
       {
-        "chanceBps": 1300,
+        "chanceBps": 1500,
         "type": "spirit_stones",
-        "min": 1000001,
-        "max": 1350000
+        "quantity": 800000
       },
       {
-        "chanceBps": 800,
+        "chanceBps": 700,
         "type": "spirit_stones",
-        "min": 1350001,
-        "max": 1850000
+        "quantity": 1200000
       },
       {
-        "chanceBps": 450,
+        "chanceBps": 300,
         "type": "spirit_stones",
-        "min": 1850001,
-        "max": 2600000
+        "quantity": 2000000
       },
       {
-        "chanceBps": 250,
+        "chanceBps": 100,
         "type": "spirit_stones",
-        "min": 2600001,
-        "max": 4000000
+        "quantity": 5000000
       },
       {
-        "chanceBps": 130,
+        "chanceBps": 40,
         "type": "spirit_stones",
-        "min": 4000001,
-        "max": 6000000
+        "quantity": 10000000
       },
       {
-        "chanceBps": 70,
+        "chanceBps": 15,
         "type": "spirit_stones",
-        "min": 6000001,
-        "max": 8000000
+        "quantity": 30000000
+      },
+      {
+        "chanceBps": 5,
+        "type": "spirit_stones",
+        "quantity": 80000000
       }
     ],
     "mystery-bag.beastmaster": [
@@ -153,10 +167,19 @@
         "quantity": 1
       },
       {
-        "chanceBps": 2500,
+        "chanceBps": 625,
         "type": "spirit_stones",
-        "min": 400000,
-        "max": 2000000
+        "quantity": 400000
+      },
+      {
+        "chanceBps": 1250,
+        "type": "spirit_stones",
+        "quantity": 1200000
+      },
+      {
+        "chanceBps": 625,
+        "type": "spirit_stones",
+        "quantity": 2000000
       },
       {
         "chanceBps": 2000,
@@ -235,10 +258,19 @@
         "quantity": 1
       },
       {
-        "chanceBps": 1800,
+        "chanceBps": 450,
         "type": "spirit_stones",
-        "min": 1000000,
-        "max": 3000000
+        "quantity": 1000000
+      },
+      {
+        "chanceBps": 900,
+        "type": "spirit_stones",
+        "quantity": 2000000
+      },
+      {
+        "chanceBps": 450,
+        "type": "spirit_stones",
+        "quantity": 3000000
       }
     ]
   }

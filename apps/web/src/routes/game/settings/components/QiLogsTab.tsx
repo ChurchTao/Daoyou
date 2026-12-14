@@ -1,6 +1,8 @@
-import { apiFetch } from '@app/lib/api/fetch';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Pagination } from '@app/components/design-system/pagination';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
-import { InkButton } from '@app/components/ui/InkButton';
+import { apiFetch } from '@app/lib/api/fetch';
+
 import type { QiLogEntry, QiLogsResponse } from '@daoyou/contracts/qi';
 import { useEffect, useState } from 'react';
 import {
@@ -121,12 +123,12 @@ export function QiLogsTab() {
       }
     >
       <div className="grid gap-4">
-        {error ? <SettingsMessage type="error">{error}</SettingsMessage> : null}
+        {error ? <ContentState kind="error">{error}</ContentState> : null}
         {isLoading && logs.length === 0 ? (
           <GameLoadingState message="正在读取天地灵气记录……" variant="inline" />
         ) : null}
         {!isLoading && !error && logs.length === 0 ? (
-          <SettingsMessage>暂无天地灵气记录。</SettingsMessage>
+          <ContentState kind="empty">暂无天地灵气记录。</ContentState>
         ) : null}
 
         {logs.length > 0 ? (
@@ -178,24 +180,18 @@ export function QiLogsTab() {
           <SettingsMessage>
             共 {data?.total ?? 0} 条，每页 {data?.pageSize ?? PAGE_SIZE} 条
           </SettingsMessage>
-          <div className="flex gap-2">
-            <InkButton
-              variant="secondary"
+          <Pagination.Root>
+            <Pagination.Previous
               onClick={() => setPage((current) => Math.max(1, current - 1))}
               disabled={isLoading || page <= 1}
-            >
-              上一页
-            </InkButton>
-            <InkButton
-              variant="secondary"
+            />
+            <Pagination.Next
               onClick={() =>
                 setPage((current) => Math.min(totalPages, current + 1))
               }
               disabled={isLoading || page >= totalPages}
-            >
-              下一页
-            </InkButton>
-          </div>
+            />
+          </Pagination.Root>
         </div>
       </div>
     </SettingsSection>

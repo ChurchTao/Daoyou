@@ -1,4 +1,5 @@
-import { PaperSurface } from '@app/components/ui/PaperSurface';
+import { Radio, RadioGroup } from '@app/components/design-system/choices';
+import { PaperSurface } from '@app/components/design-system/paper-surface';
 import type { PaperTexture } from '@app/lib/game-setting';
 import { useId } from 'react';
 
@@ -21,21 +22,20 @@ export function PaperTextureChoices({
   return (
     <fieldset>
       <legend className="text-ink text-sm leading-6">纸底纹理</legend>
-      <div className="mt-3 grid max-w-2xl grid-cols-2 gap-3 sm:grid-cols-4">
+      <RadioGroup
+        value={value}
+        onValueChange={(next: PaperTexture) => onChange(next)}
+        aria-label="纸底纹理"
+        name={name}
+        className="mt-3 grid max-w-2xl grid-cols-2 gap-3 sm:grid-cols-4"
+      >
         {options.map((option) => (
           <label
             key={option.value}
             className="min-w-0 cursor-pointer text-center"
           >
-            <input
-              type="radio"
-              name={name}
-              value={option.value}
-              checked={value === option.value}
-              onChange={() => onChange(option.value)}
-              className="peer sr-only"
-            />
-            <span className="border-ink/20 peer-checked:border-crimson peer-focus-visible:outline-crimson block overflow-hidden rounded-sm border-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2">
+            <Radio value={option.value} className="peer sr-only" />
+            <span className="border-ink/20 peer-data-checked:border-crimson peer-focus-visible:outline-crimson block overflow-hidden rounded-sm border-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2">
               <PaperSurface
                 as="span"
                 texture={option.value}
@@ -48,12 +48,12 @@ export function PaperTextureChoices({
                 <span className="border-ink/20 w-10 border-t" />
               </PaperSurface>
             </span>
-            <span className="text-ink-secondary peer-checked:text-crimson mt-2 block text-sm leading-6 peer-checked:font-medium">
+            <span className="text-ink-secondary peer-data-checked:text-crimson mt-2 block text-sm leading-6 peer-data-checked:font-medium">
               {option.label}
             </span>
           </label>
         ))}
-      </div>
+      </RadioGroup>
     </fieldset>
   );
 }

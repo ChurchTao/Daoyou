@@ -1,5 +1,7 @@
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { cn } from '@app/lib/cn';
 import type { AchievementView } from '@daoyou/contracts/achievements';
 import { ACHIEVEMENT_CATEGORY_IDS } from '@daoyou/game-domain/achievements';
@@ -72,14 +74,14 @@ export function AchievementPicker({
                   <span className="text-ink min-w-0 flex-1 text-sm leading-6 wrap-anywhere">
                     {achievement.name}
                   </span>
-                  <InkButton
+                  <Button
                     variant="secondary"
                     disabled={disabled}
                     className="min-h-11"
                     onClick={() => onToggle(achievement)}
                   >
                     取消
-                  </InkButton>
+                  </Button>
                 </div>
               </li>
             ))}
@@ -181,9 +183,9 @@ export function AchievementPicker({
           ))}
         </div>
       ) : (
-        <p role="status" className="text-ink-secondary py-4 text-sm leading-7">
+        <ContentState kind="empty">
           尚无可展示的成就，获得后会出现在这里。
-        </p>
+        </ContentState>
       )}
     </div>
   );

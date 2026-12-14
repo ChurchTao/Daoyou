@@ -7,7 +7,7 @@ import type {
   TradeSide,
   TradeView,
 } from '@daoyou/contracts/trades';
-import { DAILY_TRADE_LIMIT } from '@daoyou/contracts/trades';
+import { TRADE_RESET_TALISMAN_SCENARIO } from '@daoyou/game-content/social/config';
 import { InventoryRuleError } from '@daoyou/game-domain/inventory';
 import {
   ConflictException,
@@ -16,8 +16,10 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { consumeBagItemInTransaction } from '@server/cultivator/application/CultivatorConditionApplicationService.js';
 import { publicCultivatorPortrait } from '@server/cultivator/facts.js';
 import { DRIZZLE_DATABASE } from '@server/database/database.service.js';
+import { findBagTalisman } from '@server/inventory/application/BagConsumables.js';
 import { InventoryError } from '@server/inventory/operations.js';
 import type { ActiveCultivatorRef } from '@server/lib/auth/types.js';
 import type {
@@ -31,7 +33,11 @@ import {
   friendTrades as trades,
 } from '@server/lib/drizzle/schema.js';
 import { publishTransactionalMessageBestEffort } from '@server/lib/mq/transactionalMessagePublisher.js';
-import { redisLockKeys, withRedisLock } from '@server/lib/redis/lock.js';
+import {
+  redisLockKeys,
+  withRedisLock,
+  type RedisLeaseContext,
+} from '@server/lib/redis/lock.js';
 import {
   findPlayerMutationRequest,
   insertPlayerMutationRequest,
@@ -48,19 +54,16 @@ import {
 import { socialNotificationSubject } from '@server/social/social-notifications.js';
 import {
   and,
-  count,
   desc,
   eq,
   getTableColumns,
   gt,
-  gte,
   inArray,
   isNull,
-  lt,
   or,
-  sql,
 } from 'drizzle-orm';
 import { createHash } from 'node:crypto';
+import { checkDailyLimit, dailyRemaining } from './trade-allowance.js';
 import {
   assertTradeOfferLimits,
   previewOffer,
@@ -78,35 +81,6 @@ function liveTradesFor(owner: string) {
     inArray(trades.status, ['invited', 'open']),
     gt(trades.expiresAt, new Date()),
   );
-}
-async function dailyRemaining(q: DbExecutor, owner: string, at: Date) {
-  const start = sql`date_trunc('day', ${at.toISOString()}::timestamptz, 'Asia/Shanghai')`;
-  const [row] = await q
-    .select({ completed: count() })
-    .from(trades)
-    .where(
-      and(
-        eq(trades.status, 'completed'),
-        or(eq(trades.senderId, owner), eq(trades.recipientId, owner)),
-        gte(trades.completedAt, start),
-        lt(trades.completedAt, sql`${start} + interval '24 hours'`),
-      ),
-    );
-  return Math.max(0, DAILY_TRADE_LIMIT - row.completed);
-}
-
-// Call after parties() holds both account locks, including at final settlement.
-async function checkDailyLimit(
-  tx: DbTransaction,
-  parties: { id: string; name: string }[],
-  at: Date,
-) {
-  for (const member of parties) {
-    if ((await dailyRemaining(tx, member.id, at)) === 0)
-      throw new ConflictException(
-        `${member.name}今日已成交 ${DAILY_TRADE_LIMIT} 次，北京时间零点后可再交易`,
-      );
-  }
 }
 function view(row: Row): TradeView {
   return {
@@ -299,52 +273,120 @@ export class TradesService {
         ),
       );
   }
-  async invite(actor: ActiveCultivatorRef, targetId: string, id: string) {
-    const result = await this.db.transaction(async (tx) => {
-      const all = await parties(tx, actor, targetId);
-      await checkContact(tx, all);
-      const [prior] = await tx.select().from(trades).where(eq(trades.id, id));
-      if (prior) {
+  async invite(
+    actor: ActiveCultivatorRef,
+    targetId: string,
+    id: string,
+    useTradeTalisman = false,
+  ) {
+    const run = (lease?: RedisLeaseContext) =>
+      this.db.transaction(async (tx) => {
+        const all = await parties(tx, actor, targetId);
+        await checkContact(tx, all);
+        const [prior] = await tx.select().from(trades).where(eq(trades.id, id));
+        if (prior) {
+          if (
+            prior.senderId !== actor.cultivatorId ||
+            prior.recipientId !== targetId
+          )
+            throw new ConflictException('交易申请编号已使用');
+          return { row: prior, ids: [], changes: [] };
+        }
+        const existing = await tx
+          .select()
+          .from(trades)
+          .where(liveTradesFor(actor.cultivatorId));
+        const samePair = existing.find(
+          (row) => row.senderId === targetId || row.recipientId === targetId,
+        );
+        if (samePair) return { row: samePair, ids: [], changes: [] };
+        if (existing.some((row) => row.status === 'open'))
+          throw new ConflictException('已有交易进行中，请稍后再试');
+        if (existing.some((row) => row.senderId === actor.cultivatorId))
+          throw new ConflictException('请先处理已发出的交易申请');
         if (
-          prior.senderId !== actor.cultivatorId ||
-          prior.recipientId !== targetId
+          !(await this.presence.getOnlineCultivatorIds([targetId])).has(
+            targetId,
+          )
         )
-          throw new ConflictException('交易申请编号已使用');
-        return { row: prior, ids: [] };
-      }
-      const existing = await tx
-        .select()
-        .from(trades)
-        .where(liveTradesFor(actor.cultivatorId));
-      const samePair = existing.find(
-        (row) => row.senderId === targetId || row.recipientId === targetId,
-      );
-      if (samePair) return { row: samePair, ids: [] };
-      if (existing.some((row) => row.status === 'open'))
-        throw new ConflictException('已有交易进行中，请稍后再试');
-      if (existing.some((row) => row.senderId === actor.cultivatorId))
-        throw new ConflictException('请先处理已发出的交易申请');
-      if (
-        !(await this.presence.getOnlineCultivatorIds([targetId])).has(targetId)
-      )
-        throw new ConflictException('道友当前离线');
-      await checkDailyLimit(tx, all, new Date());
-      const sender = all.find((p) => p.id === actor.cultivatorId)!;
-      const peer = all.find((p) => p.id === targetId)!;
-      const [row] = await tx
-        .insert(trades)
-        .values({
-          id,
-          senderId: sender.id,
-          recipientId: peer.id,
-          sender: side(sender.id, sender.name),
-          recipient: side(peer.id, peer.name),
-          status: 'invited',
-          expiresAt: new Date(Date.now() + inviteMs),
-        })
-        .returning();
-      return { row, ids: await notices(tx, all, row) };
-    });
+          throw new ConflictException('道友当前离线');
+        const resources: ResourceChangeDescriptor[] = [];
+        if (!(await dailyRemaining(tx, actor.cultivatorId, new Date()))) {
+          const talismans = (
+            await findBagTalisman(
+              actor.cultivatorId,
+              TRADE_RESET_TALISMAN_SCENARIO,
+              tx,
+            )
+          ).filter(
+            (item) =>
+              item.spec.kind === 'talisman' &&
+              item.spec.sessionMode === 'consume_on_action',
+          );
+          if (!lease || !talismans.length)
+            throw new ConflictException({
+              code: 'ACTIVE_TRADES_EXHAUSTED',
+              message: '今日主动交易次数已用尽',
+              talismanCount: talismans.reduce(
+                (sum, item) => sum + item.quantity,
+                0,
+              ),
+            });
+          const [busy] = await tx
+            .select({ id: trades.id })
+            .from(trades)
+            .where(and(liveTradesFor(targetId), eq(trades.status, 'open')))
+            .limit(1);
+          if (busy) throw new ConflictException('对方正在交易，通商符未消耗');
+          const used = await consumeBagItemInTransaction(
+            { actor, consumableId: talismans[0].id, quantity: 1 },
+            tx,
+            lease,
+          );
+          resources.push(...used.resourceChanges);
+        }
+        const sender = all.find((p) => p.id === actor.cultivatorId)!;
+        const peer = all.find((p) => p.id === targetId)!;
+        const [row] = await tx
+          .insert(trades)
+          .values({
+            id,
+            senderId: sender.id,
+            recipientId: peer.id,
+            sender: side(sender.id, sender.name),
+            recipient: side(peer.id, peer.name),
+            status: 'invited',
+            expiresAt: new Date(Date.now() + inviteMs),
+          })
+          .returning();
+        const changes = resources.length
+          ? (
+              await resourceEventCommitter.commit(tx, {
+                source: 'friend_trade',
+                actor,
+                scopeDefaults: {
+                  cultivatorId: actor.cultivatorId,
+                  accountId: actor.userId,
+                },
+                changes: resources,
+                requestId: id,
+              })
+            ).changes
+          : [];
+        const ids = await notices(tx, all, row);
+        lease?.assertHeld();
+        return { row, ids, changes };
+      });
+    const result = useTradeTalisman
+      ? await withRedisLock(
+          {
+            key: redisLockKeys.cultivatorMutation(actor.cultivatorId),
+            context: 'trade-reset',
+          },
+          run,
+        )
+      : await run();
+    publishResourceEvents(result.changes);
     dispatch(result.ids);
     return view(result.row);
   }
@@ -392,7 +434,7 @@ export class TradesService {
           if (row.status !== 'invited' || mine !== row.recipient)
             throw new ConflictException('邀请状态已变化');
           if (action === 'accept') {
-            await checkDailyLimit(tx, all, new Date());
+            await checkDailyLimit(tx, row.senderId, new Date());
             const members = [row.senderId, row.recipientId];
             await expireFriendTrades(tx, members);
             if (row.expiresAt.getTime() <= Date.now())
@@ -441,7 +483,7 @@ export class TradesService {
             if (other.confirmed) {
               try {
                 const completedAt = new Date();
-                await checkDailyLimit(tx, all, completedAt);
+                await checkDailyLimit(tx, row.senderId, completedAt);
                 resources.push(
                   ...(await tx.transaction((savepoint) =>
                     settleTrade(savepoint, [row.sender, row.recipient]),

@@ -1,7 +1,9 @@
+import { Button } from '@app/components/design-system/button';
+import { ChoiceButton } from '@app/components/design-system/choices';
+import { ContentState } from '@app/components/design-system/content-state';
+import { InputField } from '@app/components/design-system/input';
 import { GameLoadingState } from '@app/components/game-shell';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkChoiceButton } from '@app/components/ui/InkChoiceButton';
-import { InkInput } from '@app/components/ui/InkInput';
+
 import type {
   MentorshipMentorView,
   MentorshipRequestView,
@@ -70,35 +72,36 @@ export function MentorDirectory({
               </p>
             )}
             {pending.length > 0 ? (
-              <InkButton
+              <Button
                 variant="secondary"
                 onClick={onRequests}
                 className="min-h-11"
               >
                 查看结缘申请
-              </InkButton>
+              </Button>
             ) : null}
           </div>
         ) : null}
-        <InkInput
+        <InputField
           type="search"
           label="寻找师父"
           placeholder="道号、宗门或擅长方向"
           value={search}
-          onChange={onSearch}
-          className="min-h-11"
+          onValueChange={onSearch}
         />
       </div>
 
       {error ? (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p role="alert" className="text-crimson text-sm leading-6">
-            {error}
-          </p>
-          <InkButton onClick={onRetry} pending={loading} className="min-h-11">
-            重新寻访
-          </InkButton>
-        </div>
+        <ContentState
+          kind="error"
+          action={
+            <Button onClick={onRetry} loading={loading}>
+              重新寻访
+            </Button>
+          }
+        >
+          {error}
+        </ContentState>
       ) : null}
       {loading && !mentors ? (
         <GameLoadingState message="正在寻访收徒的师父……" variant="inline" />
@@ -116,12 +119,15 @@ export function MentorDirectory({
               (request) => request.mentor.id === mentor.cultivatorId,
             );
             return (
-              <InkChoiceButton
+              <ChoiceButton
                 key={mentor.cultivatorId}
-                layout="card"
-                selected={false}
+                pressed={false}
                 onClick={() => onSelect(mentor)}
-                className="focus-visible:outline-crimson flex min-h-11 flex-col gap-4 p-5 focus-visible:outline-2 focus-visible:outline-offset-4"
+                className={
+                  'w-full justify-start text-left whitespace-normal' +
+                  ' ' +
+                  'focus-visible:outline-crimson flex min-h-11 flex-col gap-4 p-5 focus-visible:outline-2 focus-visible:outline-offset-4'
+                }
               >
                 <div className="flex w-full items-start justify-between gap-3">
                   <div className="min-w-0 space-y-1">
@@ -135,7 +141,8 @@ export function MentorDirectory({
                     </p>
                   </div>
                   <p className="text-teal shrink-0 text-sm leading-6">
-                    余 <span className="font-mono">{mentor.remainingSeats}</span>{' '}
+                    余{' '}
+                    <span className="font-mono">{mentor.remainingSeats}</span>{' '}
                     席
                   </p>
                 </div>
@@ -166,35 +173,33 @@ export function MentorDirectory({
                     </span>
                   </span>
                 </div>
-              </InkChoiceButton>
+              </ChoiceButton>
             );
           })}
         </div>
       ) : visible?.length === 0 ? (
-        <div className="space-y-3 py-8 text-center">
-          <p className="text-sm leading-7">
-            {query
-              ? '没有找到符合条件的师父。'
-              : '暂未寻到开放收徒的师父。'}
-          </p>
-          <p className="text-ink-secondary text-sm leading-6">
-            {query ? '换个道号、宗门或方向试试。' : '可稍后再访。'}
-          </p>
-          <InkButton
-            onClick={query ? () => onSearch('') : onRetry}
-            disabled={loading}
-            className="min-h-11"
-          >
-            {query ? '清除搜索' : '重新寻访'}
-          </InkButton>
-        </div>
+        <ContentState
+          kind={query ? 'no-results' : 'empty'}
+          action={
+            <Button
+              onClick={query ? () => onSearch('') : onRetry}
+              disabled={loading}
+            >
+              {query ? '清除搜索' : '重新寻访'}
+            </Button>
+          }
+        >
+          {query
+            ? '没有找到符合条件的师父。换个道号、宗门或方向试试。'
+            : '暂未寻到开放收徒的师父。可稍后再访。'}
+        </ContentState>
       ) : !loading && !error ? (
-        <div className="space-y-3 py-8 text-center">
-          <p className="text-ink-secondary text-sm">名录尚未读取，请再试一次。</p>
-          <InkButton onClick={onRetry} className="min-h-11">
-            重新寻访
-          </InkButton>
-        </div>
+        <ContentState
+          kind="error"
+          action={<Button onClick={onRetry}>重新寻访</Button>}
+        >
+          名录尚未读取，请再试一次。
+        </ContentState>
       ) : null}
     </section>
   );

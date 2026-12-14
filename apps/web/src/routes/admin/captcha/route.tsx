@@ -1,5 +1,18 @@
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkNotice } from '@app/components/ui/InkNotice';
+import { Badge, StatusLabel } from '@app/components/design-system/badge';
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+import { Input } from '@app/components/design-system/input';
+import { Notice } from '@app/components/design-system/notice';
+import { Pagination } from '@app/components/design-system/pagination';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
+
 import type {
   AdminCaptchaCounts,
   AdminCaptchaEvent,
@@ -87,20 +100,17 @@ function CaptchaSummary({ overview }: { overview: AdminCaptchaOverview }) {
         ))}
       </dl>
       {!available && (
-        <InkNotice tone="warning">验证统计暂不可用，请刷新重试。</InkNotice>
+        <Notice tone="warning">验证统计暂不可用，请刷新重试。</Notice>
       )}
-      <details className="border-ink/15 border-b pb-2">
-        <summary className="text-ink-secondary hover:text-ink min-h-11 cursor-pointer py-3 text-sm">
+      <Disclosure className="border-ink/15 border-b pb-2">
+        <DisclosureSummary>
           各场景统计与生效参数
-        </summary>
+        </DisclosureSummary>
         <CaptchaSceneTable scenes={overview.scenes} />
-      </details>
+      </Disclosure>
     </section>
   );
 }
-
-const filterControlClass =
-  'bg-paper border-ink/20 w-full min-w-0 rounded-sm border px-2 py-2';
 
 function FilterSelect({
   name,
@@ -116,18 +126,14 @@ function FilterSelect({
   return (
     <label className="flex min-w-0 flex-col gap-1 text-sm">
       {label}
-      <select
-        name={name}
-        defaultValue={value ?? ''}
-        className={filterControlClass}
-      >
-        <option value="">全部</option>
+      <SelectField name={name} defaultValue={value ?? ''}>
+        <SelectOption value="">全部</SelectOption>
         {options.map(([value, label]) => (
-          <option key={value} value={value}>
+          <SelectOption key={value} value={value}>
             {label}
-          </option>
+          </SelectOption>
         ))}
-      </select>
+      </SelectField>
     </label>
   );
 }
@@ -159,20 +165,18 @@ function EventRow({
         </time>
       </th>
       <td className="px-3 py-2.5">
-        <span
-          className={
+        <StatusLabel
+          tone={
             event.outcome === 'passed'
-              ? 'text-teal font-semibold'
+              ? 'good'
               : event.outcome === 'issued'
-                ? 'text-ink-secondary'
-                : 'text-crimson font-semibold'
+                ? 'neutral'
+                : 'bad'
           }
         >
           {outcomeLabels[event.outcome]}
-        </span>
-        <span className="text-ink-secondary ml-2 text-xs">
-          {stageLabels[event.stage]}
-        </span>
+        </StatusLabel>
+        <Badge className="ml-1">{stageLabels[event.stage]}</Badge>
         {event.reason && (
           <span className="text-ink-secondary block">
             {rejectionLabels[event.reason]}
@@ -192,9 +196,9 @@ function EventRow({
         {captchaDuration(event.serverMs)}
       </td>
       <td className="px-1 py-1 sm:px-3">
-        <InkButton className="min-h-11" onClick={onOpen}>
+        <Button className="min-h-11" onClick={onOpen}>
           详情
-        </InkButton>
+        </Button>
       </td>
     </tr>
   );
@@ -237,20 +241,20 @@ export default function AdminCaptchaPage() {
             : undefined
         }
         actions={
-          <InkButton
+          <Button
             disabled={paging}
-            pending={refreshing}
-            pendingLabel="正在刷新…"
+            loading={refreshing}
+            loadingLabel="正在刷新…"
             onClick={() => void refresh.revalidate()}
           >
             刷新
-          </InkButton>
+          </Button>
         }
       />
       {overview ? (
         <CaptchaSummary overview={overview} />
       ) : (
-        <InkNotice tone="warning">无法读取验证概况，请刷新重试。</InkNotice>
+        <ContentState kind="error">无法读取验证概况，请刷新重试。</ContentState>
       )}
 
       <section
@@ -263,14 +267,14 @@ export default function AdminCaptchaPage() {
             最近验证明细
           </h3>
           {!atLatest && (
-            <InkButton
+            <Button
               className="min-h-11"
               variant="secondary"
               disabled={busy}
               onClick={() => setSearch(filters)}
             >
               回到最新
-            </InkButton>
+            </Button>
           )}
         </div>
         <form
@@ -280,20 +284,18 @@ export default function AdminCaptchaPage() {
         >
           <label className="flex min-w-0 flex-col gap-1 text-sm">
             起始日期
-            <input
+            <Input
               name="from"
               type="date"
               defaultValue={filters.get('from') ?? ''}
-              className={filterControlClass}
             />
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm">
             截止日期
-            <input
+            <Input
               name="to"
               type="date"
               defaultValue={filters.get('to') ?? ''}
-              className={filterControlClass}
             />
           </label>
           <FilterSelect
@@ -323,17 +325,17 @@ export default function AdminCaptchaPage() {
             options={Object.entries(rejectionLabels)}
           />
           <div className="col-span-2 flex gap-3 sm:col-span-3">
-            <InkButton type="submit" disabled={busy}>
+            <Button type="submit" disabled={busy}>
               筛选
-            </InkButton>
+            </Button>
             {filters.size > 0 && (
-              <InkButton
+              <Button
                 variant="secondary"
                 disabled={busy}
                 onClick={() => setSearch({})}
               >
                 清除筛选
-              </InkButton>
+              </Button>
             )}
           </div>
         </form>
@@ -392,20 +394,18 @@ export default function AdminCaptchaPage() {
                 </table>
               </div>
             ) : (
-              <p className="border-ink/15 text-ink-secondary border px-4 py-6 text-sm">
+              <ContentState kind="no-results">
                 {atLatest
                   ? '这个时间范围内没有匹配的验证记录。'
                   : '这一页已无记录，可回到最新查看。'}
-              </p>
+              </ContentState>
             )}
             {(events.newerCursor || events.olderCursor) && (
-              <nav
+              <Pagination.Root
                 aria-label="验证明细分页"
-                className="border-ink/10 flex items-center justify-end gap-3 border-t pt-1"
+                className="border-ink/10 justify-end border-t pt-1"
               >
-                <InkButton
-                  className="min-h-11"
-                  variant="secondary"
+                <Pagination.Previous
                   disabled={busy || !events.newerCursor}
                   onClick={() =>
                     events.newerCursor &&
@@ -416,12 +416,8 @@ export default function AdminCaptchaPage() {
                       ]),
                     )
                   }
-                >
-                  上一页
-                </InkButton>
-                <InkButton
-                  className="min-h-11"
-                  variant="secondary"
+                />
+                <Pagination.Next
                   disabled={busy || !events.olderCursor}
                   onClick={() =>
                     events.olderCursor &&
@@ -432,14 +428,14 @@ export default function AdminCaptchaPage() {
                       ]),
                     )
                   }
-                >
-                  下一页
-                </InkButton>
-              </nav>
+                />
+              </Pagination.Root>
             )}
           </>
         ) : (
-          <InkNotice tone="warning">无法读取验证明细，请刷新重试。</InkNotice>
+          <ContentState kind="error">
+            无法读取验证明细，请刷新重试。
+          </ContentState>
         )}
         <p role="status" className="sr-only">
           {busy

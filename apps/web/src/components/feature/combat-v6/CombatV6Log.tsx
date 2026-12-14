@@ -1,3 +1,4 @@
+import { DisclosureButton } from '@app/components/design-system/disclosure';
 import { memo, useEffect, useRef, useState } from 'react';
 import { compactLogLines, type ActionEntry } from '@daoyou/game-rules/combat/log';
 const LogEntry = memo(function LogEntry({
@@ -116,9 +117,8 @@ export const CombatV6Log = memo(function CombatV6Log({
           return (
             <section key={round}>
               {historical ? (
-                <button
-                  className="cv6-history-round"
-                  aria-expanded={expanded}
+                <DisclosureButton
+                  expanded={expanded}
                   onClick={() => {
                     setFollowing(false);
                     setPausedRound(currentRound);
@@ -131,18 +131,21 @@ export const CombatV6Log = memo(function CombatV6Log({
                     });
                   }}
                 >
-                  {expanded ? '▾' : '▸'}{' '}
-                  {round ? (
-                    <>
-                      第 <span className="font-mono">{round}</span> 回合
-                    </>
-                  ) : (
-                    '开场'
-                  )}{' '}
-                  <small>
-                    <span className="font-mono">{actions.length}</span> 次行动
-                  </small>
-                </button>
+                  <span className="flex items-center justify-between gap-2">
+                    <span>
+                      {round ? (
+                        <>
+                          第 <span className="font-mono">{round}</span> 回合
+                        </>
+                      ) : (
+                        '开场'
+                      )}
+                    </span>
+                    <small>
+                      <span className="font-mono">{actions.length}</span> 次行动
+                    </small>
+                  </span>
+                </DisclosureButton>
               ) : null}
               {expanded
                 ? actions.map((entry, i) => (

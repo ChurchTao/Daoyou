@@ -62,6 +62,7 @@ export function generateEnemyRoster(
           : template.loadout;
         for (const kit of [
           ...(input.addKits ?? []),
+          ...(catalog.ranks?.[group.rank]?.addKits ?? []),
           ...(loadout?.fixed ?? []),
           ...(loadout?.pool?.entries.map((entry) => entry.id) ?? []),
           ...(template.optionalKits?.map(({ id }) => id) ?? []),

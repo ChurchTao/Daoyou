@@ -1,3 +1,6 @@
+import { Button, ButtonLink } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Pagination } from '@app/components/design-system/pagination';
 import { AvatarGallery } from '@app/components/feature/avatar/AvatarGallery';
 import { AvatarLikeControl } from '@app/components/feature/avatar/AvatarLikeControl';
 import { useAvatarLikeRevision } from '@app/components/feature/avatar/avatarLikeState';
@@ -8,8 +11,7 @@ import {
   CultivatorAvatar,
 } from '@app/components/feature/cultivator/CultivatorAvatar';
 import { GameLoadingState } from '@app/components/game-shell';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkNotice } from '@app/components/ui/InkNotice';
+
 import { apiFetch } from '@app/lib/api/fetch';
 import { useAuth } from '@app/lib/auth/useAuth';
 import { useCultivatorIdentity } from '@app/lib/resources/player';
@@ -200,12 +202,12 @@ export function PortraitRanking() {
         {entries.length > 0 && <p>以墨像获赞数取前 100 幅。</p>}
       </header>
       {error && (
-        <InkNotice tone="warning">
-          {error}{' '}
-          <InkButton className="min-h-11" onClick={retry}>
-            重试
-          </InkButton>
-        </InkNotice>
+        <ContentState
+          kind="error"
+          action={<Button onClick={retry}>重试</Button>}
+        >
+          {error}
+        </ContentState>
       )}
       {notice && (
         <p role="status" className="text-ink-secondary text-sm">
@@ -220,10 +222,9 @@ export function PortraitRanking() {
           {entries.slice(0, 3).map(seat)}
         </ol>
       ) : result ? (
-        <div className="portrait-ranking-empty">
-          <h3>此卷尚无墨像</h3>
-          <p>启用墨像后，从道友名片获得第一赞即可参榜。</p>
-        </div>
+        <ContentState kind="empty">
+          此卷尚无墨像。启用墨像后，从道友名片获得第一赞即可参榜。
+        </ContentState>
       ) : null}
 
       {mine && (
@@ -251,17 +252,17 @@ export function PortraitRanking() {
             )}
           </div>
           {mine.hasCollection ? (
-            <InkButton
+            <Button
               className="min-h-11"
               disabled={!identity?.id}
               onClick={() => setGalleryOpen(true)}
             >
               {mine.active ? '头像收藏' : '选用墨像'}
-            </InkButton>
+            </Button>
           ) : (
-            <InkButton className="min-h-11" variant="primary" href={STUDIO}>
+            <ButtonLink className="min-h-11" variant="primary" href={STUDIO}>
               前往写影阁
-            </InkButton>
+            </ButtonLink>
           )}
         </section>
       )}
@@ -293,33 +294,28 @@ export function PortraitRanking() {
               .map(seat)}
           </ol>
           {pageCount > 1 && (
-            <nav className="portrait-ranking-pages" aria-label="墨像名录分页">
-              <InkButton
-                className="min-h-11"
-                variant="secondary"
+            <Pagination.Root
+              className="portrait-ranking-pages"
+              aria-label="墨像名录分页"
+            >
+              <Pagination.Previous
                 disabled={currentPage === 1}
                 onClick={() => {
                   setPage(currentPage - 1);
                   listHeading.current?.focus();
                 }}
-              >
-                上一页
-              </InkButton>
-              <span className="font-mono">
+              />
+              <Pagination.Count>
                 {currentPage} / {pageCount}
-              </span>
-              <InkButton
-                className="min-h-11"
-                variant="secondary"
+              </Pagination.Count>
+              <Pagination.Next
                 disabled={currentPage === pageCount}
                 onClick={() => {
                   setPage(currentPage + 1);
                   listHeading.current?.focus();
                 }}
-              >
-                下一页
-              </InkButton>
-            </nav>
+              />
+            </Pagination.Root>
           )}
         </section>
       )}

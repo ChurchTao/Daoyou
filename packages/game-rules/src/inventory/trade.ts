@@ -1,6 +1,21 @@
 import { findItemDefinition } from '@daoyou/game-content/items';
 import type { BeastLineup, SummonedBeast } from '@daoyou/game-domain/beasts';
 
+/** Beijing midnight bounds both the settlement query and the Redis reset. */
+export function tradeDay(at: Date) {
+  const day = new Date(at.getTime() + 8 * 3600_000).toISOString().slice(0, 10);
+  const start = new Date(`${day}T00:00:00+08:00`);
+  return { day, start, end: new Date(start.getTime() + 86400_000) };
+}
+
+export function remainingActiveTrades(
+  completed: number,
+  baseline: number,
+  limit: number,
+) {
+  return Math.max(0, limit - Math.max(0, completed - baseline));
+}
+
 export function tradeItemBlockReason(item: {
   location: string;
   equipped?: boolean;

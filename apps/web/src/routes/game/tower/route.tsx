@@ -1,20 +1,27 @@
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+import { InfoPopover } from '@app/components/design-system/popover';
+import { Options } from '@app/components/design-system/tabs';
 import {
   combatV6Request,
   mutationBody,
 } from '@app/components/feature/combat-v6/request';
 import { GameSceneFrame } from '@app/components/game-shell';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkTooltip } from '@app/components/ui/InkTooltip';
+
+import type { RealmType } from '@daoyou/constants/realms';
 import type { TowerView } from '@daoyou/contracts/combat/tower';
+import { getTowerBlessingDefinition } from '@daoyou/game-content/tower';
 import type {
   TowerBlessingId,
-  TowerLeaderboardEntry,
   TowerEnemyPreview,
+  TowerLeaderboardEntry,
 } from '@daoyou/game-domain/tower';
-import { getTowerBlessingDefinition } from '@daoyou/game-content/tower';
 import { TOWER_MIN_REALM } from '@daoyou/game-rules/tower';
-import type { RealmType } from '@daoyou/constants/realms';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate } from 'react-router';
 import { TowerLeaderboard } from './components/TowerLeaderboard';
@@ -48,7 +55,7 @@ function TowerBoard() {
   }, [realm]);
   return (
     <>
-      {error ? <p role="alert">{error}</p> : null}
+      {error ? <ContentState kind="error">{error}</ContentState> : null}
       <TowerLeaderboard
         activeRealm={realm}
         entries={entries}
@@ -71,25 +78,31 @@ function EnemyMembers({ enemy }: { enemy: TowerEnemyPreview }) {
       aria-label="敌方阵容"
     >
       {enemy.members.map((member) => (
-        <InkTooltip
+        <InfoPopover
           key={member.id}
           label={`${member.name}，查看机制`}
-          triggerClassName="focus-visible:outline-ink inline-flex min-h-11 min-w-11 cursor-help items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2"
-          triggerContent={
-            <GameIcon
-              value={member.icon}
-              purpose="artwork"
-              className={member.role === 'leader' ? 'text-6xl' : 'text-3xl'}
-            />
+          title={member.name}
+          trigger={
+            <Button
+              variant="icon"
+              className="focus-visible:outline-ink inline-flex min-h-11 min-w-11 cursor-help items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              {
+                <GameIcon
+                  value={member.icon}
+                  purpose="artwork"
+                  className={member.role === 'leader' ? 'text-6xl' : 'text-3xl'}
+                />
+              }
+            </Button>
           }
         >
-          <p className="mb-2">{member.name}</p>
           {member.details.map((detail) => (
             <p key={detail} className="mt-1 text-sm leading-6">
               {detail}
             </p>
           ))}
-        </InkTooltip>
+        </InfoPopover>
       ))}
     </div>
   );
@@ -97,16 +110,16 @@ function EnemyMembers({ enemy }: { enemy: TowerEnemyPreview }) {
 
 function EnemyDetails({ enemy }: { enemy: TowerEnemyPreview }) {
   return (
-    <details className="text-ink-secondary mx-auto max-w-md text-sm">
-      <summary className="hover:text-crimson cursor-pointer leading-7">
+    <Disclosure className="text-ink-secondary mx-auto max-w-md text-sm">
+      <DisclosureSummary>
         {enemy.labels.join(' · ')}
-      </summary>
+      </DisclosureSummary>
       <ul className="mt-3 space-y-2 text-left leading-6">
         {enemy.details.map((detail, i) => (
           <li key={i}>{detail}</li>
         ))}
       </ul>
-    </details>
+    </Disclosure>
   );
 }
 const END_REASONS = {
@@ -195,17 +208,20 @@ export default function TowerRoute() {
       headerMeta={
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           {panel ? (
-            <InkButton variant="secondary" onClick={() => setPanel(null)}>
+            <Button variant="secondary" onClick={() => setPanel(null)}>
               ← 返回挑战
-            </InkButton>
+            </Button>
           ) : (
             <span className="text-ink-secondary text-sm">
               {state?.realm ?? '每周一蜃境新生'}
             </span>
           )}
-          <div
-            role="group"
+          <Options.Group
             aria-label="幻境资讯"
+            value={panel ? [panel] : []}
+            onValueChange={([next]) => {
+              if (next) setPanel(next);
+            }}
             className="flex flex-wrap gap-1"
           >
             {(
@@ -215,38 +231,26 @@ export default function TowerRoute() {
                 ['week', '⚔️', '本周强敌'],
               ] as const
             ).map(([id, icon, label]) => (
-              <button
-                key={id}
-                type="button"
-                aria-label={label}
-                aria-pressed={panel === id}
-                aria-controls="tower-content"
-                onClick={() => setPanel(id)}
-                className={`hover:bg-ink/6 focus-visible:outline-ink inline-flex min-h-11 items-center justify-center gap-1.5 rounded-sm px-2 text-sm whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-3 ${
-                  panel === id
-                    ? 'bg-ink/8 text-ink font-semibold'
-                    : 'text-ink-secondary'
-                }`}
-              >
+              <Options.Item key={id} value={id} aria-controls="tower-content">
                 <GameIcon value={icon} className="text-base" />
                 <span>{label}</span>
-              </button>
+              </Options.Item>
             ))}
-          </div>
+          </Options.Group>
         </div>
       }
     >
       {error ? (
         <p role="alert" className="text-crimson text-sm">
           {error}{' '}
-          <InkButton
+          <Button
             disabled={pending}
             onClick={() =>
               void run(() => combatV6Request<TowerView>('/api/tower/state'))
             }
           >
             刷新恢复
-          </InkButton>
+          </Button>
         </p>
       ) : null}
       <div id="tower-content">
@@ -281,9 +285,9 @@ export default function TowerRoute() {
                   </p>
                 )}
                 <div className="mt-5">
-                  <InkButton
+                  <Button
                     variant="primary"
-                    pending={pending}
+                    loading={pending}
                     disabled={!view.eligible}
                     onClick={() =>
                       void run(() =>
@@ -299,7 +303,7 @@ export default function TowerRoute() {
                         ? '再次入境'
                         : '进入幻境'
                       : `${TOWER_MIN_REALM}境界开放`}
-                  </InkButton>
+                  </Button>
                 </div>
               </>
             ) : choosing ? (
@@ -320,7 +324,7 @@ export default function TowerRoute() {
                       >
                         <GameIcon value={def.icon} className="text-3xl" />
                         <div className="min-w-0 flex-1">
-                          <InkButton
+                          <Button
                             variant="primary"
                             disabled={pending}
                             onClick={() => void act('blessing', choice.id)}
@@ -329,7 +333,7 @@ export default function TowerRoute() {
                             <span className="ml-2 font-mono">
                               ×{choice.nextStacks}
                             </span>
-                          </InkButton>
+                          </Button>
                           <p className="text-ink-secondary mt-1 text-sm leading-6">
                             {def.description}
                           </p>
@@ -373,14 +377,14 @@ export default function TowerRoute() {
                   enemy={enemy}
                 />
                 <div className="mt-5">
-                  <InkButton
+                  <Button
                     variant="primary"
-                    pending={pending}
-                    pendingLabel="蜃影凝聚…"
+                    loading={pending}
+                    loadingLabel="蜃影凝聚…"
                     onClick={() => void act('battle')}
                   >
                     迎战
-                  </InkButton>
+                  </Button>
                 </div>
               </>
             ) : null}
@@ -394,19 +398,27 @@ export default function TowerRoute() {
                 {Object.entries(state.blessings).map(([id, stacks]) => {
                   const def = getTowerBlessingDefinition(id as TowerBlessingId);
                   return (
-                    <InkTooltip
+                    <InfoPopover
                       key={id}
                       label={def.name}
-                      triggerClassName="inline-flex min-h-10 items-center gap-1.5"
-                      triggerContent={
-                        <>
-                          <GameIcon value={def.icon} />
-                          <span className="font-mono text-sm">×{stacks}</span>
-                        </>
+                      trigger={
+                        <Button
+                          variant="icon"
+                          className="inline-flex min-h-10 items-center gap-1.5"
+                        >
+                          {
+                            <>
+                              <GameIcon value={def.icon} />
+                              <span className="font-mono text-sm">
+                                ×{stacks}
+                              </span>
+                            </>
+                          }
+                        </Button>
                       }
                     >
                       {def.description}
-                    </InkTooltip>
+                    </InfoPopover>
                   );
                 })}
               </div>
@@ -432,27 +444,27 @@ export default function TowerRoute() {
             ) : panel === 'leave' ? (
               <div className="space-y-4 text-sm leading-7">
                 <p>本次祝福将散去，已获机缘保留。</p>
-                <InkButton
-                  pending={pending}
+                <Button
+                  loading={pending}
                   onClick={() => {
                     setPanel(null);
                     void act('leave');
                   }}
                 >
                   结束本次挑战
-                </InkButton>
+                </Button>
               </div>
             ) : panel === 'week' ? (
               <div className="space-y-6">
                 <TowerWeeklyEnemies view={view} />
                 {state && !finished ? (
                   <div>
-                    <InkButton
+                    <Button
                       variant="secondary"
                       onClick={() => setPanel('leave')}
                     >
                       结束挑战
-                    </InkButton>
+                    </Button>
                   </div>
                 ) : null}
               </div>

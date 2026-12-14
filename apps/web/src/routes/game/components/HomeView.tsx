@@ -1,3 +1,5 @@
+import { Notice } from '@app/components/design-system/notice';
+import { ButtonLink } from '@app/components/design-system/button';
 import { HomeTradeDock } from '@app/components/feature/trades/TradeInvite';
 import { YieldCard } from '@app/components/feature/cultivator/YieldCard';
 import { useCultivatorDisplayProjection } from '@app/components/feature/cultivator/useCultivatorDisplayProjection';
@@ -13,7 +15,6 @@ import { HomeRoad, type HomeStop } from '@app/components/feature/home/HomeRoad';
 import { HomeRumors } from '@app/components/feature/home/HomeRumors';
 import { getSectIdentityLabels } from '@app/components/feature/sect/sectIdentityDisplay';
 import { GameSceneLoading } from '@app/components/game-shell/GameSceneFrame';
-import { InkButton, InkNotice } from '@app/components/ui';
 import { GameImage } from '@app/components/ui/GameImage';
 import { useTaskList } from '@app/lib/hooks/useTaskList';
 import {
@@ -95,12 +96,12 @@ export function HomeView() {
   if (!cultivator || !body) {
     return (
       <div className="flex h-full items-center justify-center px-4">
-        <InkNotice>
+        <Notice>
           尚未觉醒灵根，无法入驻洞府。
-          <InkButton href="/game/create" variant="primary" className="ml-2">
+          <ButtonLink href="/game/create" variant="primary" className="ml-2">
             前往觉醒
-          </InkButton>
-        </InkNotice>
+          </ButtonLink>
+        </Notice>
       </div>
     );
   }

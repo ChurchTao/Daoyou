@@ -1,5 +1,6 @@
+import { Button } from '@app/components/design-system/button';
 import { useCultivatorDisplayProjection } from '@app/components/feature/cultivator/useCultivatorDisplayProjection';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import {
   EXORCISM_BOSSES,
   EXORCISM_ENCOUNTER_PACK,
@@ -158,13 +159,13 @@ export function ExorcismEncounter({
 
       {/* 窄屏下保持迎战操作可见。 */}
       <footer className="max-lg:bg-sheet max-lg:border-battle-rule-strong flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pt-2 max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:-mx-3 max-lg:border-t max-lg:border-dashed max-lg:px-3 max-lg:pb-3">
-        <InkButton
+        <Button
           variant="primary"
-          pending={processing}
+          loading={processing}
           onClick={() => void onBegin()}
         >
           迎战
-        </InkButton>
+        </Button>
         <p className="text-ink/75 min-w-0 text-sm leading-6 max-lg:order-last max-lg:basis-full max-lg:text-xs max-lg:leading-5 lg:flex-1">
           {resources && resources.hp.percent < 30 && (
             <strong className="text-crimson mr-2">

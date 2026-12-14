@@ -30,6 +30,7 @@ export interface SectMapHotspot {
   locked?: boolean;
   visitor?: {
     description: string;
+    admission?: true;
   };
 }
 
@@ -81,10 +82,6 @@ export interface SectRoomThemeOverride {
 }
 
 export interface SectPresentationTerms {
-  pathChanges: string;
-  meridianPractice: string;
-  meridianLoadout: string;
-  abilityChanges: string;
   returnToAffairs: string;
   sweepActivity: string;
   sweepCanvasLabel: string;

@@ -1,13 +1,11 @@
+import {
+  StatusLabel,
+  type BadgeText,
+} from '@app/components/design-system/badge';
+import { Popover, usePopover } from '@app/components/design-system/popover';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { cn } from '@app/lib/cn';
-import {
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { itemPresentation } from './itemPresentation';
 import { ItemPreview } from './ItemPreview';
 import { type DisplayItem, type PreviewOptions } from './presentation/types.js';
@@ -39,7 +37,7 @@ type SlotProps = {
   customTrigger?: { label: string; render: (item: SlotItem) => ReactNode };
   selected?: boolean;
   disabled?: boolean;
-  badge?: string;
+  badge?: BadgeText;
   /** 左上角标记，例如阵纹室的等级。不改图标、名称和预览。 */
   slotMark?: string;
   emptyLabel?: string;
@@ -147,9 +145,13 @@ export function ItemSlotFace({
         </span>
       ) : null}
       {badge || item?.equipped ? (
-        <span className="text-crimson bg-paper absolute top-0 right-1 text-[10px]">
-          {badge ?? '已装备'}
-        </span>
+        <StatusLabel
+          size="sm"
+          tone={badge?.tone ?? (item?.equipped && !badge ? 'good' : undefined)}
+          className="bg-paper absolute top-0 right-1"
+        >
+          {badge?.text ?? '已装备'}
+        </StatusLabel>
       ) : null}
     </>
   );
@@ -181,7 +183,6 @@ export function ItemSlot({
                 item={item}
                 options={{ ...previewOptions, hideQuantity: true }}
                 quantityLabel={quantityLabel}
-                close={close}
                 actions={children?.(close, focusTrigger)}
               />
             )
@@ -190,7 +191,19 @@ export function ItemSlot({
   );
 }
 
-/** Shared slot and native popover for items and non-inventory rewards. */
+let restoringFocusTo: string | null = null;
+
+function focusPreviewTrigger(id: string) {
+  const previous = restoringFocusTo;
+  restoringFocusTo = id;
+  try {
+    document.getElementById(id)?.focus({ preventScroll: true });
+  } finally {
+    restoringFocusTo = previous;
+  }
+}
+
+/** Shared item and reward slot. Gesture handling belongs to the slot. */
 export function PreviewSlot({
   item,
   selected,
@@ -209,100 +222,42 @@ export function PreviewSlot({
   item?: SlotItem;
   renderPreview: (close: () => void, focusTrigger: () => void) => ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const triggerId = useId();
-  const panel = useRef<HTMLDivElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const { root, trigger, setOpen } = usePopover(!!item);
+  const triggerId = trigger.id;
   const touchTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const touchStart = useRef({ x: 0, y: 0 });
   const longPressed = useRef(false);
   const touchMoved = useRef(false);
   const pointer = useRef('');
-  function cancel() {
-    clearTimeout(timer.current);
-  }
   function cancelTouch() {
     clearTimeout(touchTimer.current);
   }
-  function close() {
-    cancel();
-    panel.current?.hidePopover();
-  }
-  function show() {
-    cancel();
-    if (item) panel.current?.showPopover();
-  }
-  function leave() {
-    cancel();
-    timer.current = setTimeout(close, 220);
-  }
-  useEffect(
-    () => () => {
-      clearTimeout(timer.current);
-      clearTimeout(touchTimer.current);
-    },
-    [],
-  );
-  useLayoutEffect(() => {
-    if (!open) {
-      panel.current?.hidePopover();
-      return;
-    }
-    const position = () => {
-      const element = panel.current;
-      const anchor = trigger.current;
-      if (!element || !anchor) return;
-      const rect = anchor.getBoundingClientRect();
-      const viewport = window.visualViewport;
-      const x = (viewport?.offsetLeft ?? 0) + 8;
-      const y = (viewport?.offsetTop ?? 0) + 8;
-      const width = (viewport?.width ?? window.innerWidth) - 16;
-      const height = (viewport?.height ?? window.innerHeight) - 16;
-      element.style.maxWidth = `${width}px`;
-      element.style.maxHeight = `${height}px`;
-      const size = element.getBoundingClientRect();
-      const left =
-        rect.right + 8 + size.width <= x + width
-          ? rect.right + 8
-          : rect.left - size.width - 8;
-      element.style.left = `${Math.max(x, Math.min(left, x + width - size.width))}px`;
-      element.style.top = `${Math.max(y, Math.min(rect.top, y + height - size.height))}px`;
-    };
-    position();
-    const observer = new ResizeObserver(position);
-    if (panel.current) observer.observe(panel.current);
-    window.addEventListener('scroll', position, true);
-    window.addEventListener('resize', position);
-    window.visualViewport?.addEventListener('resize', position);
-    window.visualViewport?.addEventListener('scroll', position);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('scroll', position, true);
-      window.removeEventListener('resize', position);
-      window.visualViewport?.removeEventListener('resize', position);
-      window.visualViewport?.removeEventListener('scroll', position);
-    };
-  }, [open]);
+  const close = () => setOpen(false);
+  const focusTrigger = () => focusPreviewTrigger(triggerId);
+  useEffect(() => () => clearTimeout(touchTimer.current), []);
+
   return (
-    <>
-      <button
-        ref={trigger}
-        id={triggerId}
+    <Popover.Root {...root}>
+      <Popover.Trigger
+        {...trigger}
         data-guide={guideAnchor}
         type="button"
         aria-label={
           customTrigger?.label ??
-          (item
-            ? `${item.name}${item.subtype ? `，${item.subtype}` : ''}${slotMark ? `，${slotMark}` : ''}，${item.quantity}件`
-            : emptyLabel || '空格')
+          [
+            item
+              ? `${item.name}${item.subtype ? `，${item.subtype}` : ''}${slotMark ? `，${slotMark}` : ''}，${item.quantity}件`
+              : emptyLabel || '空格',
+            badge?.text ?? (item?.equipped ? '已装备' : undefined),
+          ]
+            .filter(Boolean)
+            .join('，')
         }
-        aria-expanded={item ? open : undefined}
         aria-disabled={disabled || (!item && !onQuickAction)}
         tabIndex={!item && !onQuickAction ? -1 : undefined}
         aria-haspopup={item ? 'dialog' : undefined}
         className={cn(
-          'bg-paper border-ink/20 hover:border-crimson/50 @container relative aspect-square min-h-0 min-w-0 cursor-pointer overflow-hidden border text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2',
+          'bg-paper border-ink/20 hover:border-crimson/50 aria-expanded:border-crimson @container relative aspect-square min-h-0 min-w-0 cursor-pointer overflow-hidden border text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2',
           quickOnTouch &&
             'touch-manipulation select-none [-webkit-touch-callout:none]',
           selected && 'outline-crimson/50 outline outline-offset-1',
@@ -318,7 +273,7 @@ export function PreviewSlot({
             cancelTouch();
             touchTimer.current = setTimeout(() => {
               longPressed.current = true;
-              show();
+              setOpen(true);
             }, 500);
           }
         }}
@@ -342,37 +297,36 @@ export function PreviewSlot({
           if (quickOnTouch) touchMoved.current = true;
           cancelTouch();
         }}
-        onPointerEnter={(e) => {
-          if (e.pointerType === 'mouse' && item) {
-            cancel();
-            timer.current = setTimeout(show, 350);
-          }
-        }}
         onPointerLeave={(e) => {
-          if (e.pointerType === 'mouse') leave();
-          else if (e.pointerType === 'touch') cancelTouch();
+          if (e.pointerType === 'touch') cancelTouch();
         }}
         onContextMenu={(e) => {
           if (quickOnTouch) e.preventDefault();
         }}
         onFocus={(e) => {
-          if (e.currentTarget.matches(':focus-visible')) show();
+          if (
+            restoringFocusTo !== triggerId &&
+            e.currentTarget.matches(':focus-visible')
+          )
+            setOpen(true);
         }}
         onKeyDown={(event) => {
           pointer.current = '';
           longPressed.current = false;
           touchMoved.current = false;
-          if (
-            event.key === 'Escape' &&
-            panel.current?.matches(':popover-open')
-          ) {
+          if (event.key === 'Escape' && root.open) {
             event.preventDefault();
             event.stopPropagation();
             close();
           }
         }}
-        onClick={() => {
-          if (longPressed.current || touchMoved.current) {
+        onClick={(event) => {
+          if (
+            longPressed.current ||
+            touchMoved.current ||
+            (!item && !onQuickAction)
+          ) {
+            event.preventBaseUIHandler();
             longPressed.current = false;
             touchMoved.current = false;
             return;
@@ -382,9 +336,10 @@ export function PreviewSlot({
             (pointer.current !== 'touch' || !item || quickOnTouch) &&
             !disabled
           ) {
+            event.preventBaseUIHandler();
             close();
             onQuickAction();
-          } else show();
+          }
         }}
       >
         {customTrigger && item ? (
@@ -399,44 +354,19 @@ export function PreviewSlot({
             actionable={!!onQuickAction}
           />
         )}
-      </button>
-      <div
-        ref={panel}
-        popover="auto"
-        role="dialog"
-        aria-label={item?.name ?? '物品预览'}
-        onToggle={(e) => {
-          if (e.target === e.currentTarget) setOpen(e.newState === 'open');
-        }}
-        onPointerEnter={cancel}
-        onPointerLeave={(e) => {
-          if (
-            e.pointerType === 'mouse' &&
-            !panel.current?.contains(document.activeElement)
-          )
-            leave();
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Tab') e.stopPropagation();
-          if (e.key === 'Escape') {
-            e.preventDefault();
-            e.stopPropagation();
-            trigger.current?.focus();
-            close();
-          }
-        }}
-        className="bg-bgpaper text-ink border-ink/30 fixed inset-auto m-0 w-80 overflow-y-auto overscroll-contain border p-3 text-sm leading-6 [overflow-wrap:anywhere] shadow-xl"
-      >
-        {open && item
-          ? renderPreview(
-              () => setOpen(false),
-              () =>
-                document
-                  .getElementById(triggerId)
-                  ?.focus({ preventScroll: true }),
-            )
-          : null}
-      </div>
-    </>
+      </Popover.Trigger>
+      {item && (
+        <Popover.Surface
+          variant="item"
+          label={item.name}
+          finalFocus={(type) => {
+            if (type === 'keyboard') focusTrigger();
+            return false;
+          }}
+        >
+          {() => renderPreview(close, focusTrigger)}
+        </Popover.Surface>
+      )}
+    </Popover.Root>
   );
 }

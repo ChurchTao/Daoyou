@@ -3,7 +3,7 @@ import { compileFormation } from '@daoyou/game-rules/formations';
 import { recoverPersistentBattleCondition } from './CombatV6PersistentCondition.js';
 import { createHash } from 'node:crypto';
 import type { InvasionBattle, InvasionCard } from '@daoyou/game-domain/invasion';
-import { compileInvasionEncounter } from '@daoyou/game-rules/invasion';
+import { chooseInvasionEnemyCommands, compileInvasionEncounter } from '@daoyou/game-rules/invasion';
 import { chooseEnemyCommand } from '@daoyou/game-rules/combat/enemies';
 import { recordInvasionTerminal } from '@server/invasion/invasion-terminal.js';
 import type { SkillDef, StatusDef } from '@daoyou/combat-core/types';
@@ -693,18 +693,22 @@ export async function stopArenaV6Coordinator() {
 
 function fillPveCommands(runtime: ArenaRuntime) {
   const battle = arenaBattle(runtime);
-  for (const unit of arenaWaitingUnits(runtime).filter((u) => u.side === 1)) {
+  const enemies = arenaWaitingUnits(runtime).filter((unit) => unit.side === 1).map((unit) => {
     const plan = runtime.npcPlans?.[unit.id];
     if (!plan) throw new ArenaV6Error('敌方战局缺少冻结行动方案');
-    const command = chooseEnemyCommand(
-      runtime.state,
-      unit,
-      plan,
-      battle.queryCommands(unit.id, 'preselect'),
-    );
+    return { unit, plan, source: runtime.npcSources?.[unit.id] };
+  });
+  const queryCommands = (id: string) => battle.queryCommands(id, 'preselect');
+  const commands = runtime.invasion
+    ? chooseInvasionEnemyCommands(runtime.state, enemies, queryCommands)
+    : enemies.map(({ unit, plan }) => ({
+        unitId: unit.id,
+        command: chooseEnemyCommand(runtime.state, unit, plan, queryCommands(unit.id)),
+      }));
+  for (const { unitId, command } of commands) {
     if (!command) continue;
-    runtime.commands[unit.id] = {
-      requestId: `npc:${runtime.state.round}:${unit.id}`,
+    runtime.commands[unitId] = {
+      requestId: `npc:${runtime.state.round}:${unitId}`,
       command,
       automatic: true,
     };

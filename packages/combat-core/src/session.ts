@@ -1,9 +1,10 @@
 import { passiveSkills } from "./skills.js"
-import { applyRevive } from "./damage.js"
+import { recoverHp } from "./damage.js"
 import { applyEntryStatuses } from "./status.js"
 import { materializeCommand, rememberCommand } from "./commands.js"
-import type { BattleContext } from "./context.js"
-import { BattlePhase, EventType, HookName, HpZeroOutcome, MatchWinner, ResultReason, Team } from "./enums.js"
+import type { BattleContext, FatalHit } from "./context.js"
+import { freezeBattleDefinition, prepareBattleDefinition } from "./definitions.js"
+import { BattlePhase, EventType, HookName, HpZeroOutcome, MatchWinner, ResultReason, StatusTick, Team } from "./enums.js"
 import { BattleError, ErrorCode } from "./errors.js"
 import { HookBus } from "./hooks.js"
 import { clearRoundFlags, invokeAttackSkills, invokeSkill, lockCommands } from './action.js';
@@ -11,11 +12,16 @@ import { resolveRoundActions } from './pipeline.js';
 import { commandOptions } from './query.js';
 import { teamFled, teamWiped, unitById } from './unit-query.js';
 import { SeededRng } from "./rng.js"
-import { bindDataHooks } from "./passives.js"
+import { expireMemory } from './memory.js';
+import { bindDataHooks, bindStatusReactions } from "./passives.js"
+import { restorePassiveGrants } from './passive-borrowing.js'
+import { restoreBarrierClocks } from './effect-instances.js'
+import { bindResultModifiers } from './modifiers.js';
 import { clearBarriers, tickBarriers } from "./barriers.js"
-import { applyStatus, expireRoundEndStatuses, tickRoundStartStatuses, tickStatuses } from './status.js';
+import { advanceStatusClock, applyStatus } from './status.js';
 import { clearCombatStatuses } from './status-removal.js';
 import type {
+  ActionDefeat,
   BattleEvent,
   BattleResult,
   BattleState,
@@ -28,7 +34,7 @@ import type {
   Unit,
   UnitId,
 } from "./types.js"
-import { cloneUnit, createUnit, canCollectCommand } from "./units.js"
+import { createUnit, canCollectCommand, restoreResourceBalances, snapshotUnit } from "./units.js"
 import { validateLineup } from "./validate.js"
 
 /**
@@ -37,6 +43,8 @@ import { validateLineup } from "./validate.js"
  */
 export class BattleSession {
   private readonly ctx: BattleContext
+  private readonly afterDown: (owner: Unit) => void
+  private readonly events: BattleEvent[]
   private cursor = 0
 
   constructor(
@@ -44,12 +52,21 @@ export class BattleSession {
     restored?: { state: BattleState; events: BattleEvent[] },
   ) {
     const rng = new SeededRng(input.seed)
-    const units = restored
-      ? restored.state.units.map(cloneUnit)
-      : input.units.map((u, i) => createUnit(u, i))
-    const skills = new Map<string, SkillDef>((input.skills ?? []).map((s) => [s.id, s]))
-    const statusDefs = new Map<string, StatusDef>((input.statusDefs ?? []).map((s) => [s.id, s]))
+    const restoredState = restored && structuredClone(restored.state)
+    const units = restoredState?.units ?? input.units.map(createUnit)
+    for (const unit of units) {
+      if (restored) for (const definition of Object.values(unit.skillOverrides)) freezeBattleDefinition(definition)
+      Object.freeze(unit.skillOverrides)
+    }
+    const skills = new Map<string, SkillDef>((input.skills ?? []).map(s => [s.id, prepareBattleDefinition(s)]))
+    if (restored) for (const unit of units) {
+      restorePassiveGrants(unit, skills)
+      restoreResourceBalances(unit)
+      restoreBarrierClocks(unit)
+    }
+    const statusDefs = new Map<string, StatusDef>((input.statusDefs ?? []).map(s => [s.id, prepareBattleDefinition(s)]))
     const events: BattleEvent[] = restored ? structuredClone(restored.events) : []
+    this.events = events
 
     const ctx: BattleContext = {
       rng,
@@ -57,31 +74,24 @@ export class BattleSession {
       skills,
       statusDefs,
       hooks: new HookBus(),
-      events,
-      state: restored
-        ? { ...structuredClone(restored.state), units }
-        : {
+      state: restoredState ?? {
             round: 1,
             phase: BattlePhase.Command,
             units,
             rngState: rng.state,
             versions: { ...input.versions },
           },
-      emit: (event) => {
-        events.push(event)
-        if (event.type === EventType.ActionFailed && ctx.currentAction?.sourceId === event.unitId) {
-          ctx.currentAction.failed = true
-        }
-      },
-      applyHpZero: (unit, source, skillId, kind, origin) => this.applyHpZero(unit, source, skillId, kind, origin),
+      emit: (event) => { events.push(event) },
+      applyHpZero: (unit, cause) => this.applyHpZero(unit, cause),
       checkEnd: (reason) => this.finishIfNeeded(reason),
-      suppressHooks: 0,
       invokeAttackSkills: (source, skill, targets) => invokeAttackSkills(ctx, source, skill, targets),
-      invokeSkill: (source, skillId, targets) => invokeSkill(ctx, source, skillId, targets),
+      invokeSkill: (source, skillId, targets, options) => invokeSkill(ctx, source, skillId, targets, options),
     }
     this.ctx = ctx
     if (restored) rng.state = restored.state.rngState
     bindDataHooks(this.ctx)
+    bindResultModifiers(this.ctx)
+    this.afterDown = bindStatusReactions(ctx)
 
     if (!restored) {
       this.ctx.emit({
@@ -126,13 +136,13 @@ export class BattleSession {
 
   /** 开战以来的完整战报，UI/录像按顺序播放即可，不要重算规则。 */
   log(): readonly BattleEvent[] {
-    return this.ctx.events
+    return this.events
   }
 
   /** 取出尚未消费的事件；适合逐回合驱动动画。 */
   drain(): BattleEvent[] {
-    const next = this.ctx.events.slice(this.cursor)
-    this.cursor = this.ctx.events.length
+    const next = this.events.slice(this.cursor)
+    this.cursor = this.events.length
     return next
   }
 
@@ -144,7 +154,7 @@ export class BattleSession {
       rngState: this.ctx.rng.state,
       versions: { ...this.ctx.state.versions },
       result: this.ctx.state.result ? { ...this.ctx.state.result } : undefined,
-      units: this.ctx.state.units.map(cloneUnit),
+      units: this.ctx.state.units.map(snapshotUnit),
     }
   }
 
@@ -166,7 +176,7 @@ export class BattleSession {
       throw new BattleError(ErrorCode.UnitCannotAct, `单位 ${unitId} 无法行动`)
     }
     const resolved = materializeCommand(this.ctx, unit, command)
-    rememberCommand(unit, resolved)
+    rememberCommand(this.ctx, unit, resolved)
     this.ctx.emit({ type: EventType.CommandAccepted, unitId, command: resolved })
     this.syncRng()
   }
@@ -183,17 +193,17 @@ export class BattleSession {
     this.ctx.state.phase = BattlePhase.Resolve
     lockCommands(this.ctx)
     resolveRoundActions(this.ctx, afterAction
-      ? () => afterAction(this.snapshot(), this.ctx.events.length - 1)
+      ? () => afterAction(this.snapshot(), this.events.length - 1)
       : undefined)
 
     if (!this.ctx.state.result) {
-      tickStatuses(this.ctx)
+      advanceStatusClock(this.ctx, StatusTick.RoundEnd)
       tickBarriers(this.ctx)
     }
 
     this.ctx.emit({ type: EventType.RoundEnd, round: this.ctx.state.round })
     this.ctx.hooks.emit(HookName.OnRoundEnd)
-    expireRoundEndStatuses(this.ctx)
+    advanceStatusClock(this.ctx, 'afterRoundEnd')
     this.finishIfNeeded()
 
     if (this.ctx.state.result) {
@@ -208,16 +218,19 @@ export class BattleSession {
     }
 
     this.ctx.state.round += 1
-    for (const unit of this.ctx.state.units) clearRoundFlags(unit)
+    for (const unit of this.ctx.state.units) {
+      expireMemory(unit, this.ctx.state.round);
+      clearRoundFlags(unit);
+    }
     this.ctx.state.phase = BattlePhase.Command
     this.ctx.emit({ type: EventType.RoundStart, round: this.ctx.state.round })
     for (const unit of this.ctx.state.units) {
       if (unit.flags.reviveAtRound !== undefined && unit.flags.reviveAtRound <= this.ctx.state.round && !unit.flags.benched && !unit.flags.escaped) {
-        if (applyRevive(this.ctx, unit, unit, unit.attrs.maxHp, true)) unit.flags.reviveAtRound = undefined
+        if (recoverHp(this.ctx, unit, unit, unit.attrs.maxHp, { mode: 'revive', natural: true }).revived) unit.flags.reviveAtRound = undefined
       }
     }
     this.ctx.hooks.emit(HookName.OnRoundStart)
-    tickRoundStartStatuses(this.ctx)
+    advanceStatusClock(this.ctx, StatusTick.RoundStart)
     this.finishIfNeeded()
     this.syncRng()
   }
@@ -239,17 +252,26 @@ export class BattleSession {
    * 先触发 onFatal（涅槃重生等可在此把气血拉回正），仍 <=0 才倒地/死亡。
    * 人物倒地可被复活；召唤兽/NPC 本场死亡，不能再召。
    */
-  private applyHpZero(unit: Unit, source?: Unit, skillId?: string, kind?: import("./enums.js").DamageKind, origin?: import("./enums.js").DamageOrigin): void {
-    if (unit.flags.dead || unit.flags.downed) return
-    if (source && this.ctx.currentAction && source.id === this.ctx.currentAction.sourceId)
-      (this.ctx.currentAction.hpZeroTargetIds ??= []).push(unit.id)
-    this.ctx.hooks.emit(HookName.OnFatal, { source, target: unit, skillId, kind, origin })
-    if (unit.attrs.hp > 0) return
+  private applyHpZero(unit: Unit, { source, skillId, kind, origin, directPhysical }: FatalHit): boolean {
+    if (unit.flags.dead || unit.flags.downed) return false
+    const action = this.ctx.currentAction;
+    const defeat: ActionDefeat = { targetId: unit.id, outcome: 'zero' };
+    if (action && source?.id === action.sourceId) (action.defeats ??= []).push(defeat);
+    const event = { source, target: unit, skillId, kind, origin };
+    const previousFatalTarget = this.ctx.fatalTarget;
+    this.ctx.fatalTarget = unit;
+    try {
+      this.ctx.hooks.emit(HookName.OnFatal, { ...event, directPhysical });
+    } finally {
+      this.ctx.fatalTarget = previousFatalTarget;
+    }
+    if (unit.attrs.hp > 0) return false
     const delay = passiveSkills(this.ctx.skills, unit).find(s => s.innate?.delayedRevivalRounds)?.innate?.delayedRevivalRounds
     const ban = source && passiveSkills(this.ctx.skills, source).some(s => s.innate?.preventDelayedRevival)
     if (delay && !ban) unit.flags.reviveAtRound = this.ctx.state.round + delay
     else unit.flags.reviveAtRound = undefined
     const outcome = this.ctx.rules.hpZeroOutcome(unit)
+    this.ctx.hooks.emit(HookName.OnBeforeDown, { ...event });
     unit.attrs.hp = 0
     if (outcome === HpZeroOutcome.Downed) {
       unit.flags.downed = true
@@ -258,11 +280,19 @@ export class BattleSession {
       unit.flags.dead = true
       this.ctx.emit({ type: EventType.UnitDead, unitId: unit.id })
     }
-    if (source && this.ctx.currentAction && source.id === this.ctx.currentAction.sourceId) (this.ctx.currentAction.killedTargetIds ??= []).push(unit.id)
-    this.ctx.hooks.emit(HookName.OnDeath, { source, target: unit, skillId, kind, origin })
+    defeat.outcome = 'defeated';
+    this.ctx.hooks.emit(HookName.OnDeath, { ...event });
     clearCombatStatuses(this.ctx, unit)
     clearBarriers(this.ctx, unit)
+    if (unit.flags.downed) {
+      this.ctx.hooks.emit(HookName.AfterDown, { ...event });
+      this.afterDown(unit);
+    }
     this.finishIfNeeded(ResultReason.Wipe)
+    // Downed reactions may revive the unit after its defeat was confirmed.
+    const remainsDefeated = unit.flags.downed || unit.flags.dead;
+    if (directPhysical && remainsDefeated) defeat.outcome = 'directPhysical';
+    return remainsDefeated;
   }
 
   private finishIfNeeded(preferred?: BattleResult["reason"]): void {
@@ -310,10 +340,7 @@ export function restoreBattle(
   state: BattleState,
   events: BattleEvent[],
 ): BattleSession {
-  return new BattleSession(input, {
-    state: structuredClone(state),
-    events: structuredClone(events),
-  })
+  return new BattleSession(input, { state, events })
 }
 
 /** 开打入口。技能表同 id 后写覆盖（测试覆盖传承灵印概率）；单位 id 不可重复。 */

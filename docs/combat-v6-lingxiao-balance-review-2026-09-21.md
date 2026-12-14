@@ -1,6 +1,6 @@
 # 红尘剑宗 V6 技能与流派审查
 
-> 后续落地：基础模组已按[经典节奏还原方案](./combat-v6-lingxiao-datang-sect-design.md#3-基础主动技能)调整。本文保留改造前审查记录；经脉强度审查仍待下一轮。
+> 本文记录 2026-09-21 的旧版 V6 审查。现行神通、经脉与数值见[红尘剑宗手游迁移方案](combat-v6-lingxiao-mobile-migration-plan.md)。
 
 > 日期：2026-09-21。范围：当前 V6 的 10 个主动技能、双流派 42 个节点，以及相关编译、伤害、状态和剑意结算逻辑。
 > 本文为审查与设计建议，不是已批准的改版方案；不修改当前配置、机制或存档。机制结论来自代码路径检查，数值比较为限定条件下的公式分析，不代表跨宗门实战胜率。
@@ -16,15 +16,6 @@
 3. **同层选择预算失衡**：新主动技能、永久增加一段攻击，与一次性追击、下一段小幅增伤放在相近甚至相同的竞争位置。
 4. **部分收益容易溢出或重复**：命中堆叠很快触顶；高频刷新惊鸿时，延长持续时间的价值有限。
 5. **名称有意象，却没有稳定地传达动作**：「凝罡」实际只加命中，「开天门」实际缺少终式独有机制；「斩尘证道」也与宗门“不求无尘，但求无愧”的背景存在张力。
-
-当前事实入口：
-
-- [技能与状态配置](../packages/shared/src/engine/combat-v6/content/data/lingxiao-combat.json)
-- [双流派配置](../packages/shared/src/engine/combat-v6/content/data/lingxiao-paths.json)
-- [宗门编译器](../packages/shared/src/engine/combat-v6/content/compiler.ts)
-- [物理与命中公式](../packages/shared/src/engine/combat-v6/rules-daoyou/formulas.ts)
-
-旧社会内容目录中的《此剑平生》、照影游尘、守拙藏锋不是本轮 V6 的技能和流派事实。该目录的 [DESIGN.md](../packages/shared/src/engine/sect/content/lingxiao/DESIGN.md) 仅用于参考宗门主题，不能据此认定 V6 已有剑痕、承势等机制。
 
 ## 2. 优先修复的机制与配置问题
 

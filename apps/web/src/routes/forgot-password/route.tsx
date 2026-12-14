@@ -1,3 +1,5 @@
+import { Button, ButtonLink } from '@app/components/design-system/button';
+import { InputField } from '@app/components/design-system/input';
 import {
   AuthPageShell,
   AuthCaptchaField,
@@ -7,8 +9,7 @@ import {
   useCaptchaField,
   validateEmailField,
 } from '@app/components/auth';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkInput } from '@app/components/ui/InkInput';
+
 import { useAuth, type AuthActionError } from '@app/lib/auth/authContext';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
@@ -17,7 +18,7 @@ export default function ForgotPasswordRoute() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { requestPasswordReset } = useAuth();
-  const { showDialog, showErrorDialog } = useAuthFeedback();
+  const { dialogOutlet, showDialog, showErrorDialog } = useAuthFeedback();
   const {
     captchaRef,
     captchaError,
@@ -74,60 +75,63 @@ export default function ForgotPasswordRoute() {
   };
 
   return (
-    <AuthPageShell
-      title="【找回密码】"
-      lead="输入邮箱，接收密码重置链接。"
-      backHref="/login/password"
-      footer={
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          <InkButton href="/login/password" variant="ghost">
-            返回密码登录
-          </InkButton>
-          <InkButton
-            href={buildEmailOtpTarget('/login/email', { email })}
-            variant="secondary"
-          >
-            改用邮箱验证码
-          </InkButton>
-        </div>
-      }
-    >
-      <form
-        className="space-y-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void handleSubmit();
-        }}
+    <>
+      <AuthPageShell
+        title="【找回密码】"
+        lead="输入邮箱，接收密码重置链接。"
+        backHref="/login/password"
+        footer={
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <ButtonLink href="/login/password" variant="ghost">
+              返回密码登录
+            </ButtonLink>
+            <ButtonLink
+              href={buildEmailOtpTarget('/login/email', { email })}
+              variant="secondary"
+            >
+              改用邮箱验证码
+            </ButtonLink>
+          </div>
+        }
       >
-        <InkInput
-          label="邮箱"
-          type="email"
-          autoComplete="email"
-          value={email}
-          onChange={(value) => {
-            setEmail(value);
-            setErrors({ email: undefined });
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleSubmit();
           }}
-          placeholder="例：player@example.com"
-          error={errors.email}
-          disabled={loading}
-        />
-        <AuthCaptchaField
-          action="password-reset"
-          error={captchaError}
-          captchaRef={captchaRef}
-          onPayloadChange={setCaptchaPayload}
-        />
-        <InkButton
-          type="submit"
-          variant="primary"
-          pending={loading}
-          pendingLabel="发送中……"
-          className="w-full text-center"
         >
-          发送重设链接
-        </InkButton>
-      </form>
-    </AuthPageShell>
+          <InputField
+            label="邮箱"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onValueChange={(value) => {
+              setEmail(value);
+              setErrors({ email: undefined });
+            }}
+            placeholder="例：player@example.com"
+            error={errors.email}
+            disabled={loading}
+          />
+          <AuthCaptchaField
+            action="password-reset"
+            error={captchaError}
+            captchaRef={captchaRef}
+            onPayloadChange={setCaptchaPayload}
+          />
+          <Button
+            type="submit"
+            variant="primary"
+            loading={loading}
+            loadingLabel="发送中……"
+            className="w-full text-center"
+          >
+            发送重设链接
+          </Button>
+        </form>
+      </AuthPageShell>
+      {dialogOutlet}
+    </>
   );
 }

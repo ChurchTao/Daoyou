@@ -271,6 +271,7 @@ export const enemyPackSchema = z.strictObject({
         name,
         trainingProfile: id.optional(),
         scale: enemyStatScale.optional(),
+        addKits: ids.optional(),
       }),
     )
     .optional(),

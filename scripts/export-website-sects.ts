@@ -30,7 +30,9 @@ const require = createRequire(import.meta.url);
 const atlasEntry = require.resolve('@daoyou/game-rules/sects/atlas');
 const bundled = await build({
   stdin: {
-    contents: `export { previewSectAtlasBuild, previewSectAtlasSkill, toggleSectAtlasNode } from '@daoyou/game-rules/sects/atlas';\nexport const SECT_ATLAS_SOURCE_HASH = ${JSON.stringify(sourceHashPlaceholder)};`,
+    contents: `export { combatTerm, combatStatusTerm, parseCombatDescription } from '@daoyou/game-content/combat/terms';
+export { getLevelRealmStage } from '@daoyou/game-domain/progression';
+export { previewSectAtlasBuild, previewSectAtlasSkill, toggleSectAtlasNode } from '@daoyou/game-rules/sects/atlas';\nexport const SECT_ATLAS_SOURCE_HASH = ${JSON.stringify(sourceHashPlaceholder)};`,
     resolveDir: repositoryRoot,
     sourcefile: 'website-sect-preview.js',
   },
@@ -144,6 +146,14 @@ export type SectAtlasBuildPreview = {
   panel: {attr: string; mode: 'add' | 'multiply'; value: number; sourceFact?: string}[];
   resources: SectAtlasSect['resources'];
 };
+export type CombatTerm = Readonly<{ name: string; description: string }>;
+export declare function combatTerm(name: string): CombatTerm | undefined;
+export declare function combatStatusTerm(id: string): CombatTerm | undefined;
+export declare function parseCombatDescription(text: string): Array<
+  | { kind: 'text' | 'number'; text: string }
+  | { kind: 'term'; term: CombatTerm }
+>;
+export declare function getLevelRealmStage(level: number): { realm: string; stage: string; label: string };
 export declare const SECT_ATLAS_SOURCE_HASH: string;
 export declare function previewSectAtlasBuild(input: SectAtlasBuildInput): SectAtlasBuildPreview;
 export declare function previewSectAtlasSkill(input: SectAtlasSkillInput): SectAtlasSkillPreview;

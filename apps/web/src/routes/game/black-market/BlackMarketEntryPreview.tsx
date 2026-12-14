@@ -1,5 +1,6 @@
+import { Notice } from '@app/components/design-system/notice';
+import { Button } from '@app/components/design-system/button';
 import { GameLoadingState } from '@app/components/game-shell';
-import { InkButton, InkNotice } from '@app/components/ui';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import type {
   BlackMarketNpcSummary,
@@ -77,8 +78,8 @@ export function BlackMarketEntryPreview({
           </div>
         ) : (
           <div className="mt-8 space-y-5">
-            {retryableMessage ? <InkNotice>{retryableMessage}</InkNotice> : null}
-            {error ? <InkNotice>{error}</InkNotice> : null}
+            {retryableMessage ? <Notice>{retryableMessage}</Notice> : null}
+            {error ? <Notice>{error}</Notice> : null}
             <div className="text-sm leading-7">
               {existingEntry ? (
                 <p className="text-ink-secondary">今日的入场凭证仍然有效，不会再次收费。</p>
@@ -96,9 +97,9 @@ export function BlackMarketEntryPreview({
                 </div>
               )}
             </div>
-            <InkButton variant="primary" onClick={onEnter} disabled={busy}>
+            <Button variant="primary" onClick={onEnter} disabled={busy}>
               {actionLabel(npc.status)}
-            </InkButton>
+            </Button>
           </div>
         )}
       </div>

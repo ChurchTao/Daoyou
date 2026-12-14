@@ -1,7 +1,8 @@
+import { Button } from '@app/components/design-system/button';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { GameImage } from '@app/components/ui/GameImage';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import type { InventoryView } from '@daoyou/contracts/inventory';
 import { compileDaoEquipmentSpecialLoadoutV1 } from '@daoyou/game-rules/equipment/projection';
 import type {
@@ -58,7 +59,7 @@ export function EquipmentAction({
       {reason ? (
         <p className="text-ink-secondary basis-full text-xs">{reason}</p>
       ) : null}
-      <InkButton disabled={pending || !result || !result.ok} onClick={onEquip}>
+      <Button disabled={pending || !result || !result.ok} onClick={onEquip}>
         {item.equipped
           ? '卸下'
           : equipped.some(
@@ -68,7 +69,7 @@ export function EquipmentAction({
               )
             ? '替换'
             : '装备'}
-      </InkButton>
+      </Button>
     </>
   );
 }
@@ -126,7 +127,9 @@ export function EquipmentRack({
                       <GameIcon value={icons[slot]} className="opacity-30" />
                     }
                     disabled={pending}
-                    badge={item ? '穿' : undefined}
+                    badge={
+                      item ? { text: '穿', tone: 'good' as const } : undefined
+                    }
                     className="block w-full"
                     onQuickAction={!item ? () => onSlot(slot) : undefined}
                   >

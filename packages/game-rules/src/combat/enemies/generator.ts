@@ -411,6 +411,7 @@ export function generateEnemy(
       : template.loadout;
   const kitIds = [
     ...(loadout?.fixed ?? []),
+    ...(rankOf(catalog, input.rank)?.addKits ?? []),
     ...(variant?.addKits ?? []),
     ...(input.addKits ?? []),
   ];
@@ -455,6 +456,7 @@ export function generateEnemy(
     },
     input,
   );
+  if (template.id === 'boss') result.unit.tags = [...(result.unit.tags ?? []), 'enemy.boss'];
   const traitHints = traits.flatMap((id) => {
     const trait = catalog.statTraits?.[id];
     return trait?.hint ? [{ name: trait.name, ...trait.hint }] : [];

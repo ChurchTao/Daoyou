@@ -1,15 +1,22 @@
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { InputField } from '@app/components/design-system/input';
+import { QuantityInput } from '@app/components/design-system/quantity-input';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
 import {
   InventoryGrid,
   ItemSlot,
 } from '@app/components/feature/items/ItemSlot';
 import { GameLoadingState } from '@app/components/game-shell';
-import { InkButton, InkInput, InkNotice, InkQuantityInput, InkSelect } from '@app/components/ui';
+import { findItemDefinition } from '@daoyou/game-content/items';
+import { getGameConceptInfo } from '@daoyou/game-content/presentation/concepts';
 import {
   ITEM_EXCHANGE_CART_MAX_LINES,
   type ItemExchangeShopItemView,
 } from '@daoyou/game-domain/shops/exchange';
-import { findItemDefinition } from '@daoyou/game-content/items';
-import { getGameConceptInfo } from '@daoyou/game-content/presentation/concepts';
 import { useState } from 'react';
 import {
   affordableExchangeCount,
@@ -67,7 +74,8 @@ export function ItemExchangeShelf({
   const currency = getGameConceptInfo(currencyConcept);
   if (loading && items.length === 0)
     return <GameLoadingState message={loadingText} variant="inline" />;
-  if (!items.length) return <InkNotice>{emptyText}</InkNotice>;
+  if (!items.length)
+    return <ContentState kind="empty">{emptyText}</ContentState>;
   const visible = items.filter(
     (shop) =>
       shop.item &&
@@ -80,16 +88,18 @@ export function ItemExchangeShelf({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-3">
-        <InkInput label="搜索商品" value={query} onChange={setQuery} />
-        <InkSelect label="物品分类" value={kind} onChange={setKind}>
+        <InputField label="搜索商品" value={query} onValueChange={setQuery} />
+        <SelectField label="物品分类" value={kind} onValueChange={setKind}>
           {Object.entries(kinds).map(([value, label]) => (
-            <option key={value} value={value}>
+            <SelectOption key={value} value={value}>
               {label}
-            </option>
+            </SelectOption>
           ))}
-        </InkSelect>
+        </SelectField>
       </div>
-      {!visible.length && <InkNotice>没有匹配的商品</InkNotice>}
+      {!visible.length && (
+        <ContentState kind="no-results">没有匹配的商品</ContentState>
+      )}
       <InventoryGrid>
         {visible.map((shop) => {
           const count = cart.counts[shop.id];
@@ -105,11 +115,11 @@ export function ItemExchangeShelf({
                 selected={Boolean(count)}
                 badge={
                   soldOut
-                    ? '已罄'
+                    ? { text: '已罄' }
                     : count && count > 1
-                      ? `${count}次`
+                      ? { text: `${count}次`, tone: 'accent' as const }
                       : count
-                        ? '已选'
+                        ? { text: '已选', tone: 'accent' as const }
                         : undefined
                 }
                 onQuickAction={
@@ -172,13 +182,13 @@ export function ItemExchangeShelf({
             ) : null}
           </span>
           <div className="flex items-center gap-3">
-            <InkButton disabled={pending} onClick={() => cart.clear()}>
+            <Button disabled={pending} onClick={() => cart.clear()}>
               清空选择
-            </InkButton>
-            <InkButton
+            </Button>
+            <Button
               disabled={pending || insufficient > 0 || balance === undefined}
-              pending={pending}
-              pendingLabel="正在兑换……"
+              loading={pending}
+              loadingLabel="正在兑换……"
               onClick={onCheckout}
             >
               {balance === undefined
@@ -186,7 +196,7 @@ export function ItemExchangeShelf({
                 : insufficient
                   ? `${currency.label}不足`
                   : '兑换所选'}
-            </InkButton>
+            </Button>
           </div>
         </div>
       ) : null}
@@ -236,12 +246,12 @@ function ExchangePreviewActions({
         </p>
       )}
       {adjustable ? (
-        <InkQuantityInput
+        <QuantityInput
           label="兑换次数"
           value={value}
           max={Math.max(max, selectedCount ?? 1)}
           disabled={pending}
-          onChange={(nextValue) => {
+          onValueChange={(nextValue) => {
             const next = Number(nextValue);
             if (Number.isInteger(next) && next >= 1) {
               onCount(next);
@@ -252,7 +262,7 @@ function ExchangePreviewActions({
           }}
         />
       ) : null}
-      <InkButton
+      <Button
         disabled={
           pending ||
           (selectedCount
@@ -276,7 +286,7 @@ function ExchangePreviewActions({
               : max < 1
                 ? `${currencyLabel}不足`
                 : '加入选购'}
-      </InkButton>
+      </Button>
     </div>
   );
 }

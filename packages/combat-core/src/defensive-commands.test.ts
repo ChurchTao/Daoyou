@@ -1,3 +1,5 @@
+import { readMemory } from './memory.js';
+import { barriersOf } from './effect-instances.js';
 import { describe, expect, it } from 'vitest';
 import { CommandType, DamageKind, EffectType, EventType, HookAim, HookName, HpZeroOutcome, SkillTag, TargetSide } from './enums.js';
 import { createBattle } from './session.js';
@@ -23,7 +25,7 @@ function setup(skills: SkillDef[] = [defense]) {
         physicalBase: (attack, defense) => attack - defense,
         spellBase: (attack, defense, power) => attack - defense + power,
         baseDamage: ({ source, kind, power }) => kind === DamageKind.Fixed ? power : source.attrs.physicalAtk,
-        physicalHitChance: () => 1, spellHitChance: () => 1, sealHitChance: () => 1, fleeChance: () => 0,
+        physicalHitChance: () => 1, sealHitChance: () => 1, fleeChance: () => 0,
       },
       hpZeroOutcome: () => HpZeroOutcome.Dead,
       decideCommand: () => ({ type: CommandType.Defend }),
@@ -49,7 +51,7 @@ describe('defensive commands at round lock', () => {
     battle.submit('enemy', { type: CommandType.Attack, target: 'defender' });
     battle.lockAndResolve();
     expect(battle.unit('defender').attrs.hp).toBe(990);
-    expect(battle.unit('defender').combatFacts?.prepared).toBe(2);
+    expect(readMemory(battle.unit('defender'), 'prepared')).toBe(2);
     const log = battle.log();
     expect(log.findIndex(event => event.type === EventType.BarrierChanged)).toBeLessThan(
       log.findIndex(event => event.type === EventType.ActionStart && event.unitId === 'enemy'),
@@ -97,8 +99,8 @@ describe('defensive commands at round lock', () => {
       battle.submit('enemy', { type: CommandType.Attack, target: 'defender' });
       battle.lockAndResolve();
       expect(battle.unit('defender').attrs.hp).toBe(900);
-      expect(battle.unit('defender').barriers).toEqual([]);
-      expect(battle.unit('defender').combatFacts?.prepared).toBeUndefined();
+      expect(barriersOf(battle.unit('defender'))).toEqual([]);
+      expect(readMemory(battle.unit('defender'), 'prepared')).toBeUndefined();
       expect(battle.unit('defender').flags.skipNextAction).toBe(false);
       expect(
         battle
@@ -120,7 +122,7 @@ describe('defensive commands at round lock', () => {
     battle.submit('defender', { type: 'defend' });
     battle.submit('enemy', { type: 'defend' });
     battle.lockAndResolve();
-    expect(battle.unit('defender').barriers).toEqual([]);
+    expect(barriersOf(battle.unit('defender'))).toEqual([]);
     expect(battle.log()).not.toContainEqual(expect.objectContaining({ type: 'actionStart', unitId: 'defender' }));
   });
 
@@ -134,7 +136,7 @@ describe('defensive commands at round lock', () => {
             on: HookName.AfterDefend,
             sourceIsSelf: true,
             targeting: { side: TargetSide.Enemy, mode: 'all' },
-            effects: [{ type: EffectType.FixedHit, power: 2000 }],
+            effects: [{ type: EffectType.Strike, kind: 'fixed', power: 2000 }],
           },
         ],
       };
@@ -208,7 +210,7 @@ describe('defensive commands at round lock', () => {
             event.type === EventType.BarrierChanged,
         ),
       ).toBe(false);
-      expect(battle.unit('ally').barriers).toEqual([]);
+      expect(barriersOf(battle.unit('ally'))).toEqual([]);
     }
   });
 });

@@ -1,9 +1,11 @@
+import { TierBadge } from '@app/components/design-system/badge';
+import { tierColorMap } from '@app/components/design-system/badge-colors';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Notice } from '@app/components/design-system/notice';
 import { FateDetailModal } from '@app/components/feature/fates/FateDetailModal';
-import { InkBadge, InkNotice } from '@app/components/ui';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { tierColorMap } from '@app/components/ui/inkBadgeTiers';
-import { useCultivatorIdentity } from '@app/lib/resources/player';
 import { cn } from '@app/lib/cn';
+import { useCultivatorIdentity } from '@app/lib/resources/player';
 import { getElementInfo } from '@daoyou/game-content/presentation/concepts';
 import type { Cultivator } from '@daoyou/game-domain/character';
 import { useState } from 'react';
@@ -15,8 +17,9 @@ export function CultivatorBiography() {
   const [detailFate, setDetailFate] = useState<
     Cultivator['pre_heaven_fates'][number] | null
   >(null);
-  if (profile.error) return <InkNotice>{profile.error}</InkNotice>;
-  if (!cultivator) return <InkNotice>正在读取先天设定……</InkNotice>;
+  if (profile.error)
+    return <ContentState kind="error">{profile.error}</ContentState>;
+  if (!cultivator) return <Notice>正在读取先天设定……</Notice>;
 
   return (
     <div className="space-y-8 text-sm leading-6">
@@ -40,7 +43,7 @@ export function CultivatorBiography() {
                     {root.element}灵根
                   </span>
                   {root.grade ? (
-                    <InkBadge
+                    <TierBadge
                       tier={root.grade}
                       className="px-0 whitespace-nowrap"
                     />
@@ -56,7 +59,7 @@ export function CultivatorBiography() {
             ))}
           </dl>
         ) : (
-          <p className="text-ink-secondary">暂无灵根记录。</p>
+          <ContentState kind="empty">暂无灵根记录。</ContentState>
         )}
       </section>
       <section aria-labelledby="innate-fates-heading">
@@ -83,7 +86,7 @@ export function CultivatorBiography() {
                         {fate.name}
                       </h4>
                       {fate.quality ? (
-                        <InkBadge
+                        <TierBadge
                           tier={fate.quality}
                           className="px-0 whitespace-nowrap"
                         />
@@ -103,7 +106,7 @@ export function CultivatorBiography() {
             })}
           </div>
         ) : (
-          <p className="text-ink-secondary">暂无先天命格记录。</p>
+          <ContentState kind="empty">暂无先天命格记录。</ContentState>
         )}
       </section>
       <section aria-labelledby="innate-biography-heading">

@@ -2,7 +2,9 @@ import { DEFAULT_DAMAGE_TAKEN, DEFAULT_HIT, MIN_HP, MIN_MAX_HP } from "./constan
 import { DamageKind } from "./enums.js"
 import { clamp01, finiteOr } from "./math.js"
 import { overridesFrom } from "./skills.js"
-import type { Attrs, CombatResourceState, LineupUnit, StatusInstance, Unit } from "./types.js"
+import type { Attrs, CombatResourceState, LineupUnit, StatusInstance, Unit, UnitResource } from "./types.js"
+import { statusesOf } from './effect-instances.js';
+export { appendStatusInstance, barrierRounds, barrierStatusOf, barriersOf, placeBarrierInstance, removeBarrierInstances, removeStatusInstances, statusesOf } from './effect-instances.js';
 
 /** 入场缺省属性。命中默认 100，保证木桩对打不因 0 命中而全空。 */
 export const DEFAULT_ATTRS: Attrs = {
@@ -62,9 +64,8 @@ export function createUnit(input: LineupUnit, index: number): Unit {
     skillUses: {},
     cooldowns: {},
     resources: normalizeResources(input.resources),
-    barriers: [],
     marks: [],
-    statuses: [],
+    effectInstances: [],
     flags: {
       defending: false,
       auto: false,
@@ -82,56 +83,47 @@ export function isStanding(unit: Unit): boolean {
   return !unit.flags.dead && !unit.flags.downed && !unit.flags.escaped && !unit.flags.benched
 }
 
-export function isActionable(unit: Unit): boolean {
-  return isStanding(unit)
-}
-
 export function canCollectCommand(unit: Unit, deferred = false): boolean {
   return isStanding(unit) || (deferred && unit.kind === 'player' && !unit.flags.dead && !unit.flags.escaped && !unit.flags.benched)
 }
 
-export function cloneUnit(unit: Unit): Unit {
-  return {
-    ...unit,
-    ...(unit.pendingRetaliationFatal ? { pendingRetaliationFatal: { ...unit.pendingRetaliationFatal } } : {}),
-    attrs: { ...unit.attrs },
-    combatFacts: { ...unit.combatFacts },
-    ...(unit.hpDamageThisRound ? { hpDamageThisRound: { ...unit.hpDamageThisRound } } : {}),
-    ...(unit.hpLossThisRound ? { hpLossThisRound: { ...unit.hpLossThisRound } } : {}),
-    ...(unit.actionHistory ? { actionHistory: structuredClone(unit.actionHistory) } : {}),
-    skillUses: { ...unit.skillUses },
-    ...(unit.skillsUsedThisRound ? { skillsUsedThisRound: { ...unit.skillsUsedThisRound, skillIds: [...unit.skillsUsedThisRound.skillIds] } } : {}),
-    cooldowns: { ...unit.cooldowns },
-    skills: [...unit.skills],
-    passives: [...unit.passives],
-    skillLevels: { ...unit.skillLevels },
-    skillOverrides: { ...unit.skillOverrides },
-    tags: [...unit.tags],
-    resources: unit.resources.map((resource) => ({ ...resource })),
-    barriers: unit.barriers.map((barrier) => ({ ...barrier })),
-    marks: [...unit.marks],
-    statuses: unit.statuses.map((s) => ({ ...s, attrMods: { ...s.attrMods }, ...(s.snapshotModifiers ? { snapshotModifiers: structuredClone(s.snapshotModifiers) } : {}) })),
-    flags: { ...unit.flags, ...(unit.flags.statusImmunityThroughRound ? { statusImmunityThroughRound: { ...unit.flags.statusImmunityThroughRound } } : {}) },
-    command: unit.command ? { ...unit.command } : undefined,
-    lastCommand: unit.lastCommand ? { ...unit.lastCommand } : undefined,
-  }
+/** Definitions are immutable for the lifetime of a session. */
+export function snapshotUnit(unit: Unit): Unit {
+  const snapshot = structuredClone({ ...unit, skillOverrides: {} }) as Unit;
+  snapshot.skillOverrides = { ...unit.skillOverrides };
+  return snapshot;
 }
 
-function normalizeResources(resources: CombatResourceState[] | undefined): CombatResourceState[] {
+function normalizeResources(resources: CombatResourceState[] | undefined): UnitResource[] {
   const seen = new Set<string>()
-  const result: CombatResourceState[] = []
+  const result: UnitResource[] = []
   for (const resource of resources ?? []) {
     if (!resource.id || seen.has(resource.id)) continue
     seen.add(resource.id)
     const max = resource.max === null ? null : Math.max(0, Math.floor(finiteOr(resource.max, 0)))
     const current = Math.min(max ?? Number.MAX_SAFE_INTEGER, Math.max(0, Math.floor(finiteOr(resource.current, 0))))
-    result.push({ id: resource.id, name: resource.name, current, max })
+    result.push(resource.positions ? { id: resource.id, name: resource.name, max, positions: [...resource.positions] }
+      : { id: resource.id, name: resource.name, current, max })
   }
   return result
 }
 
-export function resourceOf(unit: Unit, id: string): CombatResourceState | undefined {
+export function resourceOf(unit: Unit, id: string): UnitResource | undefined {
   return unit.resources.find((resource) => resource.id === id)
+}
+
+export function resourceBalance(resource: UnitResource | undefined): number {
+  return resource?.positions?.length ?? resource?.current ?? 0;
+}
+
+export function resourceView(resource: UnitResource): CombatResourceState {
+  const { id, name, max, positions } = resource;
+  return { id, name, current: resourceBalance(resource), max, ...(positions && { positions: [...positions] }) };
+}
+
+export function restoreResourceBalances(unit: Unit): void {
+  // Prior snapshots stored both the ordered positions and their count.
+  for (const resource of unit.resources) if (resource.positions) delete resource.current;
 }
 
 export function recoverableHp(unit: Unit): number {
@@ -153,9 +145,9 @@ export function emptyStatusMods(): Pick<
 }
 
 /** 面板 + 状态加减。出手速度、伤害计算都走这里，不要直接读 unit.attrs.speed。 */
-export function effectiveAttrs(unit: Unit): Attrs {
+export function effectiveAttrs(unit: Unit, statuses = statusesOf(unit)): Attrs {
   const attrs = { ...unit.attrs }
-  for (const status of unit.statuses) {
+  for (const status of statuses) {
     attrs.speed += status.speedMod
     for (const [key, value] of Object.entries(status.attrMods) as Array<[keyof Attrs, number]>) {
       // Maximum HP is already materialized by applyStatus/removeStatus.
@@ -172,7 +164,7 @@ export function effectiveSpeed(unit: Unit): number {
 export function damageTakenFactor(unit: Unit, kind: DamageKind): number {
   if (kind === DamageKind.Fixed) return DEFAULT_DAMAGE_TAKEN
   let factor = DEFAULT_DAMAGE_TAKEN
-  for (const status of unit.statuses) {
+  for (const status of statusesOf(unit)) {
     factor *= kind === DamageKind.Physical ? status.damageTakenPhysical : status.damageTakenSpell
   }
   return factor
@@ -181,13 +173,13 @@ export function damageTakenFactor(unit: Unit, kind: DamageKind): number {
 export function healTakenFactor(unit: Unit): number {
   let factor = DEFAULT_DAMAGE_TAKEN
   const kinds = new Map<string, number>()
-  for (const status of unit.statuses) kinds.set(status.kind, Math.min(kinds.get(status.kind) ?? status.healTaken, status.healTaken))
+  for (const status of statusesOf(unit)) kinds.set(status.kind, Math.min(kinds.get(status.kind) ?? status.healTaken, status.healTaken))
   for (const value of kinds.values()) factor *= value
   return factor
 }
 
 export function healDealtFactor(unit: Unit): number {
   let factor = DEFAULT_DAMAGE_TAKEN
-  for (const status of unit.statuses) factor *= status.healDealt
+  for (const status of statusesOf(unit)) factor *= status.healDealt
   return factor
 }

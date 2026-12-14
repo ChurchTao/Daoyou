@@ -1,4 +1,5 @@
-import { InkButton } from '@app/components/ui';
+import { Button } from '@app/components/design-system/button';
+
 import type { ReactNode } from 'react';
 
 export function AlchemyToolWorkspace({
@@ -18,9 +19,9 @@ export function AlchemyToolWorkspace({
     <section className="space-y-4 text-sm">
       <header className="border-ink/10 flex items-center justify-between gap-3 border-b pb-3">
         <h3 className="font-medium">{title}</h3>
-        <InkButton onClick={onBack} disabled={backDisabled}>
+        <Button onClick={onBack} disabled={backDisabled}>
           返回{backLabel}
-        </InkButton>
+        </Button>
       </header>
       {children}
     </section>

@@ -1,3 +1,4 @@
+import { Tabs, TabStrip } from '@app/components/design-system/tabs';
 import { AdminPageHeader } from '@app/routes/admin/_components/AdminPage';
 import { useState } from 'react';
 import { ManualPanel } from './ManualPanel';
@@ -22,33 +23,33 @@ export default function SponsorshipAdminPage() {
         title="功德簿管理"
         description="处理爱发电订单，并分别维护功德档位、订阅物资和历史补记。"
       />
-      <div className="border-ink/10 flex flex-wrap gap-5 border-b pb-3 text-sm">
-        {TABS.map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            className={
-              tab === id
-                ? 'text-crimson font-semibold'
-                : 'text-ink-secondary hover:text-ink'
-            }
-            onClick={() => {
-              setNotice('');
-              setTab(id);
-            }}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      {notice && (
-        <p className="border-ink/10 text-sm" role="status">
-          {notice}
-        </p>
-      )}
-      {tab === 'orders' && <OrdersPanel onNotice={setNotice} />}
-      {tab === 'plans' && <PlansPanel onNotice={setNotice} />}
-      {tab === 'manual' && <ManualPanel onNotice={setNotice} />}
+      <Tabs.Root
+        value={tab}
+        onValueChange={(value: Tab) => {
+          setNotice('');
+          setTab(value);
+        }}
+      >
+        <TabStrip
+          label="功德簿管理"
+          options={TABS.map(([value, label]) => ({ value, label }))}
+          className="mb-4"
+        />
+        {notice && (
+          <p className="border-ink/10 text-sm" role="status">
+            {notice}
+          </p>
+        )}
+        <Tabs.Panel value="orders">
+          <OrdersPanel onNotice={setNotice} />
+        </Tabs.Panel>
+        <Tabs.Panel value="plans">
+          <PlansPanel onNotice={setNotice} />
+        </Tabs.Panel>
+        <Tabs.Panel value="manual">
+          <ManualPanel onNotice={setNotice} />
+        </Tabs.Panel>
+      </Tabs.Root>
     </div>
   );
 }

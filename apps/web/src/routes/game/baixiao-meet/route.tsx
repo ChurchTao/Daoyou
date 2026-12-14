@@ -1,3 +1,6 @@
+import { Button } from '@app/components/design-system/button';
+import { Drawer } from '@app/components/design-system/drawer';
+import { Toast } from '@app/components/design-system/toast';
 import {
   BaixiaoFeedbackToast,
   BaixiaoHandPanel,
@@ -13,11 +16,9 @@ import {
   WeeklyActivityLobby,
 } from '@app/components/feature/weekly-activity/WeeklyActivity';
 import { GameLoadingState } from '@app/components/game-shell';
-import { useInkUI } from '@app/components/providers/useInkUI';
-import { InkButton } from '@app/components/ui';
+
 import { loadCapWidget } from '@app/components/ui/captcha/capLoader';
 import { GameImage } from '@app/components/ui/GameImage';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
 import { InkLoadingBar } from '@app/components/ui/InkLoadingBar';
 import { resolveApiUrl } from '@app/lib/api/url';
 import type {
@@ -84,16 +85,12 @@ function Lobby({
   const phase =
     status.phase === 'open' && now >= status.closesAt ? 'closed' : status.phase;
   const state = activityState(phase, status.opensAt, status.closesAt);
-  const ongoing = Boolean(status.session && !status.session.finished);
-  const canStart = phase === 'open' && !status.otherCharacter && !ongoing;
-  const deviceNote = ongoing
-    ? '请回到手机或平板继续作答，本场仍在计时。'
-    : '请使用手机或平板入场答题，浏览本页不占参赛次数。';
+  const canStart = phase === 'open' && !status.otherCharacter;
   return (
     <WeeklyActivityLobby
       art={hallArt}
       place="大晋 · 晋京"
-      title={ongoing ? '本场作答中' : state.title}
+      title={state.title}
       note={status.otherCharacter ? '本账号已用另一位角色参赛。' : state.note}
       schedule="北京时间每周一 00:00 换期"
       facts={[
@@ -102,22 +99,19 @@ function Lobby({
         '不限境界 · 免费参赛',
       ]}
       admission={
-        !status.deviceCanPlay && (ongoing || canStart)
-          ? deviceNote
-          : canStart &&
-            `每账号每期一场，入场即开始计时。作答时失焦罚时 ${focusPenaltySeconds} 秒，累计 10 次失误即淘汰。`
+        canStart &&
+        `每账号每期一场，入场即开始计时。作答时失焦罚时 ${focusPenaltySeconds} 秒，累计 10 次失误即淘汰。`
       }
       action={
-        status.deviceCanPlay &&
         canStart && (
-          <InkButton
+          <Button
             variant="primary"
-            pending={busy}
-            pendingLabel="正在入场…"
+            loading={busy}
+            loadingLabel="正在入场…"
             onClick={start}
           >
             入场答题
-          </InkButton>
+          </Button>
         )
       }
       rankHref={rankingHref}
@@ -128,50 +122,58 @@ function Lobby({
 
 function Rules({ open, close }: { open: boolean; close: () => void }) {
   return (
-    <InkDetailDrawer isOpen={open} title="游玩规则" size="md" onClose={close}>
-      <div className="weekly-activity-rules">
-        <section>
-          <h3>入场与作答</h3>
-          <p>
-            正式答题限手机和平板。每账号每期免费参赛一次，入场后开始计时，锁定本期参赛角色。全场{' '}
-            {sessionMinutes} 分钟，每题最多 {BAIXIAO_QUESTION_MS / 1000} 秒。
-          </p>
-          <p>答错或超时各记一次失误，罚时 20 秒。累计 10 次失误即淘汰。</p>
-          <p>
-            作答时每次失焦计入 {focusPenaltySeconds}{' '}
-            秒罚时。返回后仍可作答原题， 本题和全场倒计时照常进行。
-          </p>
-          <p>
-            每卷 25
-            题，按题类和难度随机抽取。换期前开局可用完本场时间，成绩计入开局当周。
-          </p>
-          <p>
-            答错或超时后可以查看答案和解析。回顾时本题停表，本场继续计时，回顾耗时不计入成绩。
-          </p>
-        </section>
-        <section>
-          <h3>对策卡</h3>
-          <p>
-            开场获得免答卡 1 张、天机卡与挑战卡各 2 张。每连对 4
-            题，从三种卡中等概率补一张。
-          </p>
-          <p>
-            免答卡直接判对。天机卡有 50%
-            概率判对。这两种卡都按出卡前的用时计分。
-          </p>
-          <p>
-            挑战卡邀考官交手。胜计 25 秒。战败、平局或逃离计 45 秒，另罚 20 秒。
-          </p>
-        </section>
-        <section>
-          <h3>通关与排名</h3>
-          <p>
-            限时内完成 25 题且失误少于 10
-            次即可通关。榜单按作答计时与罚时之和排名，比较至十分之一秒。同用时答对多者在前，仍相同则并列。
-          </p>
-        </section>
-      </div>
-    </InkDetailDrawer>
+    <Drawer.Root
+      open={open}
+      onOpenChange={(open) => {
+        if (!open) close();
+      }}
+    >
+      <Drawer.Surface title="游玩规则" size="md">
+        <div className="weekly-activity-rules">
+          <section>
+            <h3>入场与作答</h3>
+            <p>
+              每账号每期免费参赛一次，入场后开始计时，锁定本期参赛角色。全场{' '}
+              {sessionMinutes} 分钟，每题最多 {BAIXIAO_QUESTION_MS / 1000} 秒。
+            </p>
+            <p>答错或超时各记一次失误，罚时 20 秒。累计 10 次失误即淘汰。</p>
+            <p>
+              作答时每次失焦计入 {focusPenaltySeconds}{' '}
+              秒罚时。返回后仍可作答原题， 本题和全场倒计时照常进行。
+            </p>
+            <p>
+              每卷 25
+              题，按题类和难度随机抽取。换期前开局可用完本场时间，成绩计入开局当周。
+            </p>
+            <p>
+              答错或超时后可以查看答案和解析。回顾时本题停表，本场继续计时，回顾耗时不计入成绩。
+            </p>
+          </section>
+          <section>
+            <h3>对策卡</h3>
+            <p>
+              开场获得免答卡 1 张、天机卡与挑战卡各 2 张。每连对 4
+              题，从三种卡中等概率补一张。
+            </p>
+            <p>
+              免答卡直接判对。天机卡有 50%
+              概率判对。这两种卡都按出卡前的用时计分。
+            </p>
+            <p>
+              挑战卡邀考官交手。胜计 25 秒。战败、平局或逃离计 45 秒，另罚 20
+              秒。
+            </p>
+          </section>
+          <section>
+            <h3>通关与排名</h3>
+            <p>
+              限时内完成 25 题且失误少于 10
+              次即可通关。榜单按作答计时与罚时之和排名，比较至十分之一秒。同用时答对多者在前，仍相同则并列。
+            </p>
+          </section>
+        </div>
+      </Drawer.Surface>
+    </Drawer.Root>
   );
 }
 
@@ -347,6 +349,7 @@ function SeatVerification({
           error instanceof Error &&
           (('code' in error && error.code === 'instr_blocked') ||
             error.message === 'instr_automated_browser' ||
+            error.message === 'instr_automated_interaction' ||
             error.message === 'behavior_automated' ||
             error.message === 'behavior_agent');
         setState(blocked ? 'blocked' : 'retry');
@@ -376,7 +379,7 @@ function SeatVerification({
     <div className="baixiao-between gap-3 px-4">
       {state === 'blocked' ? (
         <p className="text-crimson text-sm" role="status">
-          这个浏览器没能通过核验。请换用手机或平板的浏览器继续答题。
+          这个浏览器没能通过核验。请换用其他浏览器继续答题。
         </p>
       ) : state === 'retry' ? (
         <p className="text-crimson text-sm" role="status">
@@ -392,7 +395,7 @@ function SeatVerification({
         </p>
       )}
       {state === 'retry' && !meet.error && (
-        <InkButton
+        <Button
           disabled={!canContinue}
           onClick={() => {
             // The previous verification may have succeeded before its response was lost.
@@ -403,8 +406,27 @@ function SeatVerification({
           }}
         >
           再试一次
-        </InkButton>
+        </Button>
       )}
+    </div>
+  );
+}
+
+function BaixiaoConnectionError({
+  meet,
+}: {
+  meet: ReturnType<typeof useBaixiao>;
+}) {
+  if (!meet.error) return null;
+
+  return (
+    <div className="border-ink/15 flex flex-wrap items-center gap-x-3 border-b py-2">
+      <p role="alert" className="text-crimson min-w-0 flex-1 text-sm leading-6">
+        {meet.error}
+      </p>
+      <Button variant="primary" className="min-h-11" onClick={meet.recover}>
+        重连
+      </Button>
     </div>
   );
 }
@@ -446,6 +468,7 @@ function QuestionSeat({
       <Landscape turn={latest?.position ?? -1} />
       <div className="baixiao-seat">
         <Timer session={session} now={meet.now} verifying={verify} />
+        <BaixiaoConnectionError meet={meet} />
         <section
           className="baixiao-paper"
           aria-label="作答区"
@@ -488,10 +511,10 @@ function QuestionSeat({
           (review ? (
             <footer className="baixiao-review-footer">
               {!session.finished && <p>回顾时本场继续计时</p>}
-              <InkButton
+              <Button
                 variant="primary"
-                pending={!session.finished && meet.busy}
-                pendingLabel="正在取题…"
+                loading={!session.finished && meet.busy}
+                loadingLabel="正在取题…"
                 disabled={
                   !session.finished && (!meet.foreground || !!meet.error)
                 }
@@ -503,7 +526,7 @@ function QuestionSeat({
                 }}
               >
                 {session.finished ? '查看本场成绩' : '下一关'}
-              </InkButton>
+              </Button>
             </footer>
           ) : (
             <BaixiaoHandPanel
@@ -533,7 +556,6 @@ function BaixiaoScreen({ meet }: { meet: ReturnType<typeof useBaixiao> }) {
       />
     );
   if (
-    meet.status?.deviceCanPlay &&
     session &&
     (!session.finished || (session.review && viewedResult !== session.endsAt))
   )
@@ -554,6 +576,7 @@ function BaixiaoScreen({ meet }: { meet: ReturnType<typeof useBaixiao> }) {
         rulesLabel="游玩规则"
         disabled={meet.busy}
       />
+      <BaixiaoConnectionError meet={meet} />
       {!meet.status && !meet.error && (
         <GameLoadingState variant="scene" message="正在读取赛况…" />
       )}
@@ -596,48 +619,34 @@ function FocusPenaltyToast({
 }) {
   const reported = useRef(count);
   const toast = useRef<string | null>(null);
-  const { pushToast, dismissToast } = useInkUI();
+  const { add: addToast, close: closeToast } = Toast.useToastManager();
   useEffect(() => {
     if (!foreground || count <= reported.current) return;
     const delta = count - reported.current;
     reported.current = count;
-    if (toast.current) dismissToast(toast.current);
-    toast.current = pushToast({
-      tone: 'warning',
-      duration: 3000,
-      message: `作答窗口失焦，加 ${delta * focusPenaltySeconds} 秒罚时 · 累计用时 ${baixiaoTime(totalMs)}`,
+    if (toast.current) closeToast(toast.current);
+    toast.current = addToast({
+      type: 'warning',
+      timeout: 3000,
+      title: `作答窗口失焦，加 ${delta * focusPenaltySeconds} 秒罚时 · 累计用时 ${baixiaoTime(totalMs)}`,
     });
-  }, [count, dismissToast, foreground, pushToast, totalMs]);
+  }, [count, closeToast, foreground, addToast, totalMs]);
   useEffect(
     () => () => {
-      if (toast.current) dismissToast(toast.current);
+      if (toast.current) closeToast(toast.current);
     },
-    [dismissToast],
+    [closeToast],
   );
   return null;
 }
 
 export default function BaixiaoMeetRoute() {
   const meet = useBaixiao();
-  const { error, recover } = meet;
-  const { pushToast, dismissToast } = useInkUI();
   const session = meet.status?.session;
-  useEffect(() => {
-    if (!error) return;
-    const id = pushToast({
-      message: error,
-      tone: 'warning',
-      duration: 0,
-      dismissible: false,
-      actionLabel: '重连',
-      onAction: recover,
-    });
-    return () => dismissToast(id);
-  }, [dismissToast, error, pushToast, recover]);
   return (
     <>
       <BaixiaoScreen meet={meet} />
-      {meet.status?.deviceCanPlay && session && !session.finished && (
+      {session && !session.finished && (
         <FocusPenaltyToast
           key={session.endsAt}
           count={session.score.focusPenalties ?? 0}

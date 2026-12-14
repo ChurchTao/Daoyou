@@ -154,7 +154,7 @@ describe('场景难度定标', () => {
               (rounds[Math.floor((rounds.length - 1) / 2)] +
                 rounds[Math.floor(rounds.length / 2)]) /
               2,
-            longest: rounds.at(-1)!,
+            upperQuartile: rounds[Math.ceil(rounds.length * 0.75) - 1],
           },
         ];
       }),
@@ -180,7 +180,9 @@ describe('场景难度定标', () => {
     }
     expect(summary.mine_patrol.median).toBeLessThan(summary.elder_trial.median);
     expect(summary.exam.median).toBeLessThan(summary.elder_trial.median);
-    expect(summary.boss.median).toBeGreaterThan(summary.elite.median);
+    // Short fights can tie at the median after a faster opening. The longer fights must still separate.
+    expect(summary.boss.median).toBeGreaterThanOrEqual(summary.elite.median);
+    expect(summary.boss.upperQuartile).toBeGreaterThan(summary.elite.upperQuartile);
     expect(summary['boss-unprepared'].wins).toBeLessThan(
       summary['boss-danger'].wins,
     );

@@ -1,8 +1,8 @@
+import { tierColorMap } from '@app/components/design-system/badge-colors';
 import { BeastTradeDetails } from '@app/components/feature/beasts/BeastTradePreview';
 import { ItemPreviewView } from '@app/components/feature/items/ItemPreviewView';
 import { ItemSlot, PreviewSlot } from '@app/components/feature/items/ItemSlot';
 import type { ItemPreviewModel } from '@app/components/feature/items/presentation/types';
-import { tierColorMap } from '@app/components/ui/inkBadgeTiers';
 import { BEAST_SPECIES } from '@daoyou/game-content/beasts';
 import { getGameConceptIcon } from '@daoyou/game-content/presentation/concepts';
 import type { MailAttachment } from '@daoyou/game-domain/mail';
@@ -37,7 +37,9 @@ export function MailAttachmentSlot({
           icon: species?.icon ?? '🐾',
           color: 'text-ink',
         }}
-        badge={beast.isMutant ? '变异' : undefined}
+        badge={
+          beast.isMutant ? { text: '变异', tone: 'rare' as const } : undefined
+        }
         renderPreview={() => <BeastTradeDetails beast={beast} />}
       />
     );
@@ -93,7 +95,7 @@ export function MailAttachmentSlot({
         icon,
         color,
       }}
-      renderPreview={(close) => <ItemPreviewView model={model} close={close} />}
+      renderPreview={() => <ItemPreviewView model={model} />}
     />
   );
 }

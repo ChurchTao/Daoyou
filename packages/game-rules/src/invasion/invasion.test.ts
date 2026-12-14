@@ -1,5 +1,5 @@
 import { evalExpr } from '@daoyou/combat-core/expr';
-import type { LineupUnit } from '@daoyou/combat-core/types';
+import type { Command, LineupUnit, SkillDef } from '@daoyou/combat-core/types';
 import {
   INVASION_CARD_SKILLS,
   INVASION_CARD_STATUSES,
@@ -81,6 +81,68 @@ describe('古魔入侵', () => {
         ?.target,
     ).toMatchObject({ side: 'ally', excludeSelf: true, order: 'lowest-hp' });
     expect(guard.plan.bindings).toEqual({});
+  });
+
+  it('禁术只封神通，器诀与防御按原指令结算', () => {
+    const skill: SkillDef = {
+      id: 'spell',
+      name: '神通',
+      tags: ['spell'],
+      targeting: { side: 'self' },
+      effects: [],
+    };
+    const art: SkillDef = { ...skill, id: 'art', name: '器诀', tags: ['art'] };
+    const commands: Command[] = [
+      { type: 'skill', skillId: skill.id, targets: ['player'] },
+      { type: 'skill', skillId: art.id, targets: ['player'] },
+      { type: 'defend' },
+    ];
+    for (const command of commands) {
+      const battle = arenaBattle({
+        seed: 7,
+        units: [
+          {
+            id: 'player',
+            name: '修士',
+            kind: 'player',
+            side: 0,
+            attrs: { hp: 1000 },
+            skills: [skill.id, art.id],
+          },
+          {
+            id: 'enemy',
+            name: '封咒魔卒',
+            kind: 'npc',
+            side: 1,
+            attrs: { hp: 1000 },
+          },
+        ],
+        skills: [skill, art],
+        statusDefs: [catalog.statusDefs.get('enemy.seal')!],
+      });
+      battle.applyStatus('player', 'enemy.seal', 1, 'enemy');
+      battle.submit('player', command);
+      battle.submit('enemy', { type: 'defend' });
+      battle.lockAndResolve();
+
+      const actions = battle
+        .log()
+        .filter(
+          (event) => event.type === 'actionStart' && event.unitId === 'player',
+        );
+      if (command.type === 'skill' && command.skillId === skill.id) {
+        expect(actions).toEqual([]);
+        expect(battle.log()).toContainEqual(
+          expect.objectContaining({
+            type: 'actionFailed',
+            unitId: 'player',
+            reason: 'seal-skills',
+          }),
+        );
+      } else {
+        expect(actions).toEqual([expect.objectContaining({ command })]);
+      }
+    }
   });
 
   it('新版在第 10、19、28 波切换难度，第 40 波后持续增长', () => {

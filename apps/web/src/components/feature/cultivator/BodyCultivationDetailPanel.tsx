@@ -1,6 +1,11 @@
+import { ContentState } from '@app/components/design-system/content-state';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+import { Progress } from '@app/components/design-system/progress';
 import { PillQuickbar } from '@app/components/feature/items/PillQuickbar';
 import { GameSceneLoading } from '@app/components/game-shell/GameSceneFrame';
-import { InkNotice } from '@app/components/ui';
 import { GameImage } from '@app/components/ui/GameImage';
 import { cn } from '@app/lib/cn';
 import {
@@ -66,10 +71,7 @@ function TrackEffects({
   track: BodyCultivationTrackSummary;
   levelCap: number;
 }) {
-  const { effect, primary, secondary } = getTrackEffects(
-    track,
-    track.level,
-  );
+  const { effect, primary, secondary } = getTrackEffects(track, track.level);
   const next = getTrackEffects(track, track.level + 1);
   const hasNext = track.level < bodyTrainingLevelCap();
   return (
@@ -147,11 +149,15 @@ export function BodyCultivationDetailPanel() {
   >('body.skin');
   const [pending, setPending] = useState(false);
   if (profile.error || condition.error)
-    return <InkNotice>{profile.error || condition.error}</InkNotice>;
+    return (
+      <ContentState kind="error">
+        {profile.error || condition.error}
+      </ContentState>
+    );
   if ((!identity || !condition.data) && (profile.loading || condition.loading))
     return <GameSceneLoading message="正在读取修炼进度……" />;
   if (!identity || !condition.data)
-    return <InkNotice>尚无角色资料。</InkNotice>;
+    return <ContentState kind="empty">尚无角色资料。</ContentState>;
   const summary = getBodyCultivationSummary(condition.data, {
     cultivatorRealm: identity.realm,
   });
@@ -282,22 +288,12 @@ export function BodyCultivationDetailPanel() {
               </span>
             ) : null}
           </div>
-          <div
-            role="progressbar"
+          <Progress
             aria-label={track ? '修炼进度' : '洗髓进度'}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={percent}
-            className="bg-ink/10 h-1.5 overflow-hidden"
-          >
-            <div
-              className={cn(
-                'h-full transition-all',
-                track ? 'bg-crimson/80' : 'bg-teal',
-              )}
-              style={{ width: `${percent}%` }}
-            />
-          </div>
+            size="thick"
+            max={100}
+            value={percent}
+          />
         </div>
         <div className="mt-5">
           <PillQuickbar
@@ -307,10 +303,10 @@ export function BodyCultivationDetailPanel() {
             onPendingChange={setPending}
           />
         </div>
-        <details className="text-ink-secondary mt-4 text-xs">
-          <summary className="min-h-9 cursor-pointer content-center focus-visible:outline-2 focus-visible:outline-offset-2">
+        <Disclosure className="text-ink-secondary mt-4 text-xs">
+          <DisclosureSummary>
             效果说明
-          </summary>
+          </DisclosureSummary>
           <div className="mt-1 space-y-2 leading-6">
             {track ? (
               track.key === 'qi_blood' ? (
@@ -326,12 +322,14 @@ export function BodyCultivationDetailPanel() {
                         DaoyouRule.cultivateRate *
                           DaoyouRule.cultivateLevelScale *
                           100,
-                      )}%
+                      )}
+                      %
                     </span>{' '}
                     与{' '}
                     <span className="font-mono">
                       {number(
-                        DaoyouRule.cultivateFlat * DaoyouRule.cultivateLevelScale,
+                        DaoyouRule.cultivateFlat *
+                          DaoyouRule.cultivateLevelScale,
                       )}
                     </span>{' '}
                     点伤害，持续成长至满级。普通固伤也受法术修炼差影响；百分比扣血、反震和伤势不受此修正。结算伤害最低为{' '}
@@ -345,7 +343,8 @@ export function BodyCultivationDetailPanel() {
                         {number(
                           DaoyouRule.sealCultivateRate *
                             DaoyouRule.cultivateLevelScale,
-                        )}%
+                        )}
+                        %
                       </span>
                       ；最终命中仍受双方等级、命中、抵抗属性与概率边界影响。
                     </p>
@@ -360,7 +359,7 @@ export function BodyCultivationDetailPanel() {
               </p>
             )}
           </div>
-        </details>
+        </Disclosure>
       </section>
     </div>
   );

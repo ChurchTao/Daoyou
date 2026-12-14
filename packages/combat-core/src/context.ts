@@ -1,7 +1,10 @@
 /** 一场战斗的可变上下文。不要把 Host（时钟、UI）塞进来。 */
-import type { HookBus } from "./hooks.js"
+import { DamageOrigin, EventType } from "./enums.js"
+import type { HookBus, HookContext } from "./hooks.js"
 import type { SeededRng } from "./rng.js"
 import type {
+  ActionDefeat,
+  ActionImpact,
   BattleEvent,
   BattleResult,
   BattleState,
@@ -14,58 +17,119 @@ import type {
   UnitId,
 } from "./types.js"
 
+export type FatalHit = Pick<HookContext, 'source' | 'skillId' | 'kind' | 'origin' | 'directPhysical'>;
+type ReactionPolicy = { suppressHitHooks?: boolean; retaliation?: boolean };
+
+/** The facts shared by live queries and a redacted observation. */
+export type BattleReadContext = Pick<BattleContext,
+  'skills' | 'statusDefs' | 'currentAction' | 'invocations' | 'pendingActionIds' | 'firstStandingPlayerId'> & {
+    state: Pick<BattleState, 'round' | 'units'> & Partial<Pick<BattleState, 'result'>>
+  }
+
 export type BattleContext = {
   state: BattleState
   rng: SeededRng
   rules: Ruleset
-  skills: Map<SkillId, SkillDef>
-  statusDefs: Map<StatusId, StatusDef>
+  skills: ReadonlyMap<SkillId, SkillDef>
+  statusDefs: ReadonlyMap<StatusId, StatusDef>
   hooks: HookBus
-  events: BattleEvent[]
   emit: (event: BattleEvent) => void
-  applyHpZero: (unit: Unit, source?: Unit, skillId?: SkillId, kind?: import("./enums.js").DamageKind, origin?: import("./enums.js").DamageOrigin) => void
+  applyHpZero: (unit: Unit, cause: FatalHit) => boolean
+  fatalTarget?: Unit
   checkEnd: (reason?: BattleResult["reason"]) => void
-  /** >0 时命中不再触发 afterHit/onBeHit，避免连击/反击/反震互爆 */
-  suppressHooks: number
-  retaliationDepth?: number
+  reactions?: ({ definition: object; ownerId: UnitId } & ReactionPolicy)[]
   invokeAttackSkills: (source: Unit, skill: SkillDef, targets: Unit[]) => void
-  invokeSkill?: (source: Unit, skillId: SkillId, targets: Unit[]) => void
-  invokingAttackSkills?: boolean
-  /** One root command, including invoked child skills and native spell repeats. */
-  hostileAction?: { sourceId: UnitId; interceptedTargetIds: UnitId[] }
-  /** 当前这次出手；OnHitCalc / when.skillIds 读这里。 */
+  invokeSkill?: (source: Unit, skillId: SkillId, targets: Unit[], options?: InvokedSkillOptions) => void
+  invocations?: readonly ('skill' | 'attack-sequence')[]
+  firstStandingPlayerId?: UnitId
+  pendingActionIds?: Set<UnitId>
+  turnOrderIds?: UnitId[]
+  /** Includes child casts and native repeats. The tail closes before deferred work runs. */
+  commandScope?: { sourceId: UnitId; interceptedTargetIds: Set<UnitId>; settlements?: (() => void)[] }
+  /** 当前这次施法；OnHitCalc / when.skillIds 读这里。 */
   currentAction?: {
-    interceptedTargetIds?: UnitId[]
+    standaloneInterceptions?: Set<UnitId>
     allyPetSkillUnused?: boolean
-    triggeredTargets?: string[]
     normalTargetIds?: UnitId[]
     initialOwnedStatusKindsByTarget?: Record<UnitId, string[]>
     splashTargetIds?: Record<string, UnitId[]>
     initialSourceStatusIds?: string[]
+    initialSourceAttrs?: Readonly<Unit['attrs']>
+    initialSourceFacts?: Readonly<Record<string, number>>
     initialHpRatio?: number
-    killedTargetIds?: UnitId[]
-    hpZeroTargetIds?: UnitId[]
+    paidHpCost?: number
+    paidBarrierId?: string
+    paidMpCost?: number
+    previousRoundIdle?: boolean
+    defeats?: ActionDefeat[]
+    physicalStrikeAttempts?: number
+    marks?: Record<string, number | boolean>
+    physicalSegments?: Array<import('./damage.js').StrikeInput>
     skillId: SkillId
     sourceId: UnitId
     primaryTargetId?: UnitId
+    requestedPrimaryId?: UnitId
     targetIds: UnitId[]
-    /** 同步行动内的资源获取计数；行动结束即销毁。 */
-    resourceGains: Record<string, number>
     /** 独立气血恢复的行动内累计量；行动结束即销毁。 */
     hpRestoreGains: Record<string, number>
     /** Valid direct healing effects, including healing an already full target. */
     healedTargetIds?: UnitId[]
-    impactDamageByTarget: Record<UnitId, number>
+    impacts: Record<UnitId, ActionImpact & { directPhysicalHit?: true; receivedDirectHpDamage?: true }>
+    beforeSpellRepeat?: {
+      impacts: Readonly<Record<UnitId, Readonly<ActionImpact>>>
+      defeatedIds: UnitId[]
+      resourceBalances: Record<string, number>
+    }
     /** 本次主目标非比例、非派生直接伤害的实际扣血。 */
     primaryHpDamage?: number
-    incomingAttackTargetIds?: UnitId[]
     hasPhysicalOrSpellImpact?: boolean
-    initialStatusIdsByTarget: Record<UnitId, string[]>
-    initialStatusKindsByTarget: Record<UnitId, string[]>
+    damageFactorStatusesUsed?: Set<import('./types.js').StatusInstance>
+    initialTargetStatuses: Record<UnitId, readonly string[]>
     /** 主效果产生 ActionFailed 后禁止 successEffects。 */
     spellRepeatFactor?: number
     failed: boolean
   }
-  /** 最近一次打击扣血，给后续「按伤害扣蓝」用。 */
-  lastStrikeDamage?: number
+}
+
+export type InvokedSkillOptions = {
+  waiveMpCost?: true;
+  initialActionFacts?: Readonly<Record<string, number>>;
+};
+
+const MAX_REACTION_DEPTH = 32;
+
+/** A synchronous response may trigger other responses, up to a finite depth. */
+export function runReaction(ctx: BattleContext, definition: object, ownerId: UnitId, settle: () => void, policy?: ReactionPolicy): void {
+  const active = ctx.reactions ??= [];
+  if (active.length >= MAX_REACTION_DEPTH || active.some(response => response.definition === definition && response.ownerId === ownerId)) return;
+  active.push({ definition, ownerId, ...policy });
+  try {
+    settle();
+  } finally {
+    active.pop();
+  }
+}
+
+export function effectOrigin(ctx: BattleContext): DamageOrigin {
+  return ctx.reactions?.some(response => response.suppressHitHooks) ? DamageOrigin.HookDerived : DamageOrigin.ActionDirect;
+}
+
+/** Mark the action before projecting its failure to the battle log. */
+export function failAction(ctx: BattleContext, unitId: UnitId, reason: string): void {
+  if (ctx.currentAction?.sourceId === unitId) ctx.currentAction.failed = true;
+  ctx.emit({ type: EventType.ActionFailed, unitId, reason });
+}
+
+function reachedOutcome(outcome: ActionDefeat['outcome'], minimum: ActionDefeat['outcome']): boolean {
+  return minimum === 'zero' || (minimum === 'defeated' ? outcome !== 'zero' : outcome === 'directPhysical');
+}
+
+export function hasActionDefeat(rows: readonly ActionDefeat[] | undefined, minimum: ActionDefeat['outcome'], targetId?: UnitId): boolean {
+  return rows?.some(row => (targetId === undefined || row.targetId === targetId) && reachedOutcome(row.outcome, minimum)) ?? false;
+}
+
+export function actionDefeatIds(rows: readonly ActionDefeat[] | undefined, minimum: ActionDefeat['outcome']): UnitId[] {
+  const ids: UnitId[] = [];
+  for (const row of rows ?? []) if (reachedOutcome(row.outcome, minimum)) ids.push(row.targetId);
+  return ids;
 }

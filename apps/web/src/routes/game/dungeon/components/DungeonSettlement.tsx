@@ -1,14 +1,15 @@
+import { Badge } from '@app/components/design-system/badge';
+import { Button } from '@app/components/design-system/button';
+import { Card } from '@app/components/design-system/card';
 import { RewardItemGrid } from '@app/components/feature/items/RewardItemGrid';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkCard } from '@app/components/ui/InkCard';
-import { InkTag } from '@app/components/ui/InkTag';
-import { SpiritStones } from '@app/components/ui/SpiritStones';
-import type { ResourceOperation } from '@daoyou/game-domain/resources';
-import type { DungeonSettlement as DungeonSettlementType } from '@daoyou/game-domain/dungeon';
-import { getResourceTypeInfo } from '@daoyou/game-content/presentation/concepts';
-import type { MysteryPlayerView } from '@daoyou/game-domain/dungeon/mystery';
+
 import { DungeonMysteryResult } from '@app/components/feature/dungeon/DungeonMysteryResult';
+import { SpiritStones } from '@app/components/ui/SpiritStones';
+import { getResourceTypeInfo } from '@daoyou/game-content/presentation/concepts';
+import type { DungeonSettlement as DungeonSettlementType } from '@daoyou/game-domain/dungeon';
 import type { ExorcismRunState } from '@daoyou/game-domain/dungeon/exorcism';
+import type { MysteryPlayerView } from '@daoyou/game-domain/dungeon/mystery';
+import type { ResourceOperation } from '@daoyou/game-domain/resources';
 import { ExorcismResult } from './ExorcismResult';
 
 interface DungeonSettlementProps {
@@ -36,23 +37,23 @@ export function DungeonSettlement({
   };
 
   const confirmButton = (
-    <InkButton
+    <Button
       onClick={handleConfirm}
       variant="primary"
       className="mt-4 block w-full text-center"
     >
       返回洞府
-    </InkButton>
+    </Button>
   );
 
   if (!settlement && !mysteryResult && realGains.length === 0) {
     return (
-      <InkCard variant={exorcism ? 'plain' : undefined} className="space-y-5 p-4">
+      <Card variant={exorcism ? 'plain' : undefined} className="space-y-5 p-4">
         <p className="text-ink/80 leading-relaxed">
           {exorcism ? '除祟已结束。' : '探索已结束。'}
         </p>
         {confirmButton}
-      </InkCard>
+      </Card>
     );
   }
 
@@ -86,7 +87,7 @@ export function DungeonSettlement({
   const items = settlement?.inventoryRewards ?? [];
 
   return (
-    <InkCard
+    <Card
       variant={exorcism ? 'plain' : undefined}
       className="space-y-5 overflow-hidden p-4"
     >
@@ -96,28 +97,26 @@ export function DungeonSettlement({
           tags={settlement?.settlement?.performance_tags ?? []}
         />
       ) : (
-      <div className="border-ink/15 border border-dashed p-4">
-        <div className="text-ink-secondary text-xs tracking-[0.2em]">
-          天机判词
-        </div>
-        <div className="mt-2">
-          <div className="flex items-center justify-between">
-            <div className="text-2xl font-semibold">
-              {tierTheme[tier]?.title}
+        <div className="border-ink/15 border border-dashed p-4">
+          <div className="text-ink-secondary text-xs tracking-[0.2em]">
+            天机判词
+          </div>
+          <div className="mt-2">
+            <div className="flex items-center justify-between">
+              <div className="text-2xl font-semibold">
+                {tierTheme[tier]?.title}
+              </div>
+              <div className="text-ink-secondary">
+                评价 <span className="text-crimson ml-1 text-3xl">{tier}</span>
+              </div>
             </div>
-            <div className="text-ink-secondary">
-              评价 <span className="text-crimson ml-1 text-3xl">{tier}</span>
+            <div className="mt-2 space-x-1">
+              {settlement?.settlement?.performance_tags?.map((tag, index) => (
+                <Badge key={`${tag}-${index}`}>{tag}</Badge>
+              ))}
             </div>
           </div>
-          <div className="mt-2 space-x-1">
-            {settlement?.settlement?.performance_tags?.map((tag, index) => (
-              <InkTag key={`${tag}-${index}`} variant="outline">
-                {tag}
-              </InkTag>
-            ))}
-          </div>
         </div>
-      </div>
       )}
 
       <p className="text-ink/80 leading-relaxed">
@@ -137,7 +136,15 @@ export function DungeonSettlement({
                 {gain.info.label}
               </div>
               <div className="mt-1 text-lg font-semibold">
-                {gain.type === 'spirit_stones' ? <>+<SpiritStones amount={gain.value} /></> : <>{gain.info.icon} +{gain.value.toLocaleString()}</>}
+                {gain.type === 'spirit_stones' ? (
+                  <>
+                    +<SpiritStones amount={gain.value} />
+                  </>
+                ) : (
+                  <>
+                    {gain.info.icon} +{gain.value.toLocaleString()}
+                  </>
+                )}
               </div>
             </div>
           ))
@@ -160,6 +167,6 @@ export function DungeonSettlement({
       </div>
 
       {confirmButton}
-    </InkCard>
+    </Card>
   );
 }

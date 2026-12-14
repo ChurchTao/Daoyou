@@ -1,4 +1,5 @@
-import { InkButton } from '@app/components/ui/InkButton';
+import { ButtonLink } from '@app/components/design-system/button';
+
 import { resolveGameScene } from '@app/lib/router/routeTitle';
 import { useStory } from '@app/lib/story/useStory';
 import { storySceneOpen } from '@daoyou/game-domain/story/gates';
@@ -28,12 +29,12 @@ export function SceneGate({ children }: { children: ReactNode }) {
       <p className="text-ink-secondary text-sm leading-7">
         跟着主线走，走到了自然会开。
       </p>
-      <InkButton
+      <ButtonLink
         href={story?.location ? story.href : '/game'}
         variant="primary"
       >
         {story?.location ? '回主线地点' : '回洞府'}
-      </InkButton>
+      </ButtonLink>
     </div>
   );
 }

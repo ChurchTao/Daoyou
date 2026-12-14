@@ -39,7 +39,7 @@ pnpm run db:migrate
 ```
 
 - `dev[:api|:web]` selects `env/local.env`; `prd[:api|:web]` selects `env/staging.env`. Node/Nest explicitly loads the selected file; maintenance scripts use `node --env-file=... --import tsx`.
-- `pnpm run build` uses Turbo to build the independent API and Web packages; Nest CLI 12 builds `apps/api` with its default tsc builder; libraries are compiled in dependency order with tsc and export JavaScript/declarations from dist; Vite builds `apps/web`. The old V5 resolver Worker target was retired in Phase 10H. Preserve the remaining CI/CD entrypoints.
+- `pnpm run build` uses Turbo to build the independent API and Web packages; Nest CLI 12 builds `apps/api` with its default tsc builder; libraries are compiled in dependency order with tsc and export JavaScript/declarations from dist; Vite builds `apps/web`. Preserve the existing CI/CD entrypoints.
 - Vitest uses node environment and discovers pure logic tests under `packages/*/src`; tests move with their owning domain during package extraction.
 - Docker runtime contains Node, the pnpm-deployed API production dependencies, package metadata and `dist`; Cap uses the optional server-side `CAP_SECRET` and self-hosted widget assets.
 - GitHub Actions only builds and pushes the API image on tag pushes, always publishing latest; quality checks are run locally as needed.
@@ -86,6 +86,8 @@ pnpm run db:migrate
 
 ## Frontend Rules
 
+- 通用操作、表单控件、同页页签、折叠、滚动区、浮层、分页和主题容器从 `@app/components/design-system/*` 导入。业务通过主题组件使用 Base UI 的组合、受控状态和事件，通知使用 `Toast.useToastManager()`，弹窗归属触发它的组件或玩法。主题原子提供统一外观与状态，场景在调用侧组合布局和业务行为。同一组件新增变体须对应通用语义，场景旧外观通过统一主题调整。组件选用和玩法特例遵循 [主流程场景 UI](.agents/skills/daoyou-game-ui/SKILL.md)。
+
 - 新增或迁移图标渲染统一使用 `apps/web/src/components/ui/GameIcon.tsx`：emoji 直接传值，SVG／WebP／PNG 使用 `icon:名称`；素材统一放在 `apps/web/public/assets/icons/`，名称与路径只在 `components/ui/icons/registry.ts` 注册，业务组件不得自行解析协议或直接引用图标文件。见 `docs/game-icons.md`。
 
 - Numeric data uses Tailwind default `font-mono`; prose inherits the body font. Keep quantity weight/spacing local (`font-semibold tracking-tight`), and do not override `--font-mono` or add numeric font tokens/classes. See `docs/numeric-typography.md`.
@@ -113,7 +115,7 @@ pnpm run db:migrate
 - Active V6 combat is Redis-authoritative; durable history uses `combat_replay_archives` / `combat_replay_participants`, with NATS-backed terminal/replay delivery.
 - Character persistent state is `cultivators.condition`. Bag consumable facts (including `spec`) are stored in `inventory_items.instance_data`; residual old tables are not the V6 bag authority.
 - Character permanent attributes remain vitality, strength, spirit, endurance, speed, willpower. Current projection is `projectCharacterToCombatV6`; display shares that V6 pipeline.
-- V6 core must stay independent of rules/projection/content and must not import battle-v5 or creation-v2. Do not restore old ability/tag/product projection machinery for new V6 behavior.
+- V6 core must stay independent of rules, projection and content.
 - Legacy tables/types can remain without being current authorities. Check runtime callers and `docs/combat-v6-legacy-table-retirement.md` before migration/deletion; `/api/battle-records/*` is removed; do not restore legacy history routes.
 
 ## High-Risk Areas

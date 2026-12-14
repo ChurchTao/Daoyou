@@ -1,6 +1,11 @@
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
 import { CultivatorAvatar } from '@app/components/feature/cultivator/CultivatorAvatar';
 import { GameLoadingState } from '@app/components/game-shell';
-import { InkButton, InkNotice, InkSelect } from '@app/components/ui';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import type { ReactNode } from 'react';
 import './weekly-leaderboard.css';
@@ -29,12 +34,16 @@ export function WeeklyBoardPending({
   onRetry: () => void;
 }) {
   return error ? (
-    <InkNotice tone="warning">
-      {error}{' '}
-      <InkButton variant="secondary" onClick={onRetry}>
-        重试
-      </InkButton>
-    </InkNotice>
+    <ContentState
+      kind="error"
+      action={
+        <Button variant="secondary" onClick={onRetry}>
+          重试
+        </Button>
+      }
+    >
+      {error}
+    </ContentState>
   ) : (
     <GameLoadingState variant="inline" message={`正在读取${name}…`} />
   );
@@ -74,15 +83,15 @@ export function WeeklyBoard({
             <p className="weekly-rank-subject">{heading.subject}</p>
           )}
         </div>
-        <InkSelect
+        <SelectField
           label="榜单期次"
           value={previous ? 'previous' : 'current'}
-          onChange={onPeriodChange}
+          onValueChange={onPeriodChange}
           containerClassName="weekly-rank-period"
         >
-          <option value="current">本周</option>
-          <option value="previous">上周</option>
-        </InkSelect>
+          <SelectOption value="current">本周</SelectOption>
+          <SelectOption value="previous">上周</SelectOption>
+        </SelectField>
       </header>
       {children}
     </section>
@@ -105,8 +114,10 @@ export function WeeklyBoardEmpty({
         purpose="artwork"
         className="weekly-rank-furnace"
       />
-      <h3>{title}</h3>
-      {note && <p>{note}</p>}
+      <ContentState kind="empty">
+        {title}
+        {note && <div>{note}</div>}
+      </ContentState>
     </div>
   );
 }

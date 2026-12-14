@@ -1,18 +1,16 @@
-import { InkButton } from '@app/components/ui/InkButton';
-import { cn } from '@app/lib/cn';
-import { useBodyScrollLock } from '@app/lib/hooks/useBodyScrollLock';
-import { useOverlayViewport } from '@app/lib/hooks/useOverlayViewport';
-import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { Button } from '@app/components/design-system/button';
+import { Dialog, DialogActions } from '@app/components/design-system/dialog';
 
-/** Native dialogs keep focus and Escape scoped to the active editor or picker. */
+import type { ReactNode } from 'react';
+
 export function AdminDialog({
   open,
   onClose,
   title,
   children,
   footer,
-  wide = false,
+  size = 'default',
+  closeLabel = '关闭',
   busy = false,
   error,
 }: {
@@ -21,69 +19,40 @@ export function AdminDialog({
   title: string;
   children: ReactNode;
   footer?: ReactNode;
-  wide?: boolean;
+  size?: 'default' | 'wide' | 'full';
+  closeLabel?: string;
   busy?: boolean;
   error?: string;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-  useBodyScrollLock(open);
-  useOverlayViewport(ref, open);
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    else if (!open && dialog.open) dialog.close();
-    return () => {
-      if (dialog.open) dialog.close();
-    };
-  }, [open]);
-  return createPortal(
-    <dialog
-      ref={ref}
-      aria-labelledby={titleId}
-      onKeyDown={(event) => {
-        if (event.key !== 'Escape' || event.defaultPrevented) return;
-        event.preventDefault();
-        event.stopPropagation();
-        if (!busy) onClose();
+  return (
+    <Dialog.Root
+      open={open}
+      busy={busy}
+      onOpenChange={(next) => {
+        if (!next) onClose();
       }}
-      onCancel={(event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        if (!busy) onClose();
-      }}
-      className={cn(
-        'bg-bgpaper text-ink border-ink/20 fixed inset-0 m-auto max-h-[calc(var(--overlay-viewport-height,100dvh)*0.9)] w-[calc(var(--overlay-viewport-width,100vw)-1.5rem)] max-w-xl overflow-hidden border p-0 shadow-xl backdrop:bg-black/40',
-        wide && 'max-w-4xl',
-      )}
     >
-      {open && (
-        <div className="flex max-h-[calc(var(--overlay-viewport-height,100dvh)*0.9)] flex-col">
-          <header className="border-ink/10 flex shrink-0 items-center justify-between gap-4 border-b px-5 py-4">
-            <h3 id={titleId} className="text-lg font-semibold">
-              {title}
-            </h3>
-            <InkButton disabled={busy} onClick={onClose}>
-              关闭
-            </InkButton>
-          </header>
-          <div className="battle-scroll min-h-0 overflow-y-auto overscroll-contain p-5">
-            {children}
-          </div>
-          {error && (
-            <p role="alert" className="text-crimson shrink-0 px-5 py-3 text-sm">
-              {error}
-            </p>
-          )}
-          {footer && (
-            <footer className="border-ink/10 flex shrink-0 flex-wrap items-center justify-end gap-3 border-t px-5 py-3">
+      <Dialog.Surface
+        title={title}
+        size={size}
+        footer={
+          <>
+            {error && (
+              <p role="alert" className="text-crimson mb-2 text-sm">
+                {error}
+              </p>
+            )}
+            <DialogActions>
+              <Dialog.Close render={<Button variant="secondary" />}>
+                {closeLabel}
+              </Dialog.Close>
               {footer}
-            </footer>
-          )}
-        </div>
-      )}
-    </dialog>,
-    document.body,
+            </DialogActions>
+          </>
+        }
+      >
+        {children}
+      </Dialog.Surface>
+    </Dialog.Root>
   );
 }

@@ -1,4 +1,15 @@
-import { InkButton } from '@app/components/ui/InkButton';
+import { Button } from '@app/components/design-system/button';
+import { Checkbox } from '@app/components/design-system/choices';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
+import { Input } from '@app/components/design-system/input';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
+
 import type { SponsorshipSubscriptionSummary } from '@daoyou/contracts/sponsorship';
 import {
   SPONSORSHIP_TIER_IDS,
@@ -14,6 +25,16 @@ export function ManualPanel({
   onNotice: (message: string) => void;
 }) {
   const [busy, setBusy] = useState(false);
+  const [confirmation, setConfirmation] = useState<'transfer' | 'grant' | null>(
+    null,
+  );
+  const [confirmationError, setConfirmationError] = useState('');
+
+  const closeConfirmation = () => {
+    setConfirmation(null);
+    setConfirmationError('');
+  };
+
   const [subscriptions, setSubscriptions] = useState<
     SponsorshipSubscriptionSummary[]
   >([]);
@@ -68,13 +89,9 @@ export function ManualPanel({
   };
 
   const transfer = async () => {
-    if (!selectedSubscription) return;
-    if (
-      !window.confirm(
-        `确认将「${selectedSubscription.name}」从${selectedSubscription.cultivatorName ?? '未分配角色'}转移到角色 ${cultivatorId.trim()}？历史功德不迁移，当日已发物资不重复发放。`,
-      )
-    )
-      return;
+    if (busy || !selectedSubscription) return;
+    let transferred = false;
+    setConfirmationError('');
     setBusy(true);
     try {
       await sponsorshipRequest(
@@ -88,22 +105,27 @@ export function ManualPanel({
           }),
         },
       );
+      transferred = true;
+      setCultivatorId('');
+      closeConfirmation();
       setSubscriptions(
         await sponsorshipRequest<SponsorshipSubscriptionSummary[]>(
           '/api/admin/sponsorship/subscriptions',
         ),
       );
-      setCultivatorId('');
       onNotice('订阅受益角色已转移，历史订单与功德记录保留原归属');
     } catch (error) {
-      onNotice(error instanceof Error ? error.message : '转移失败');
+      const message = error instanceof Error ? error.message : '转移失败';
+      if (!transferred) setConfirmationError(message);
+      onNotice(transferred ? `订阅已转移，刷新订阅失败：${message}` : message);
     } finally {
       setBusy(false);
     }
   };
 
   const grant = async () => {
-    if (!window.confirm('确认向该角色补记一笔历史功德？')) return;
+    if (busy) return;
+    setConfirmationError('');
     setBusy(true);
     try {
       await sponsorshipRequest('/api/admin/sponsorship/manual-grants', {
@@ -119,15 +141,20 @@ export function ManualPanel({
           sendMail,
         }),
       });
+      closeConfirmation();
       setGrantCultivatorId('');
       setSupportedAt('');
       onNotice('历史功德已补记');
     } catch (error) {
-      onNotice(error instanceof Error ? error.message : '补记失败');
+      const message = error instanceof Error ? error.message : '补记失败';
+      setConfirmationError(message);
+      onNotice(message);
     } finally {
       setBusy(false);
     }
   };
+
+  const transferring = confirmation === 'transfer';
 
   return (
     <div className="divide-ink/10 divide-y">
@@ -136,14 +163,14 @@ export function ManualPanel({
         <p className="text-ink-secondary mt-1 max-w-xl text-sm">
           按已履约、且不早于自动处理起点的订阅订单，向爱发电核对到期时间。
         </p>
-        <InkButton
+        <Button
           className="mt-3"
           variant="primary"
           disabled={busy}
           onClick={() => void sync()}
         >
           开始同步
-        </InkButton>
+        </Button>
       </section>
       <section className="py-6">
         <h3 className="text-lg">转移订阅受益角色</h3>
@@ -153,37 +180,38 @@ export function ManualPanel({
         <div className="mt-3 grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] md:items-end">
           <label className="text-sm">
             订阅权益（最近更新的 200 条）
-            <select
-              className="mt-1 w-full border p-2 text-sm"
+            <SelectField
+              containerClassName="mt-1"
               value={subscriptionId}
               disabled={busy}
-              onChange={(event) => setSubscriptionId(event.target.value)}
+              onValueChange={(nextValue) => setSubscriptionId(nextValue)}
             >
-              <option value="">请选择订阅</option>
+              <SelectOption value="">请选择订阅</SelectOption>
               {subscriptions.map((term) => (
-                <option key={term.id} value={term.id}>
+                <SelectOption key={term.id} value={term.id}>
                   {term.name} · {term.cultivatorName ?? '未分配'} ·{' '}
                   {term.providerUserId}
-                </option>
+                </SelectOption>
               ))}
-            </select>
+            </SelectField>
           </label>
           <label className="text-sm">
             目标角色 ID
-            <input
-              className="mt-1 w-full border p-2 font-mono text-sm"
-              value={cultivatorId}
-              disabled={busy}
-              onChange={(event) => setCultivatorId(event.target.value)}
-            />
+            <div className="mt-1">
+              <Input
+                value={cultivatorId}
+                disabled={busy}
+                onValueChange={(nextValue) => setCultivatorId(nextValue)}
+              />
+            </div>
           </label>
-          <InkButton
+          <Button
             variant="primary"
             disabled={busy || !selectedSubscription || !cultivatorId.trim()}
-            onClick={() => void transfer()}
+            onClick={() => setConfirmation('transfer')}
           >
             转移订阅
-          </InkButton>
+          </Button>
         </div>
       </section>
       <section className="pt-6">
@@ -194,67 +222,115 @@ export function ManualPanel({
         <div className="mt-3 flex flex-wrap items-end gap-3">
           <label className="text-sm">
             角色 ID
-            <input
-              className="mt-1 w-72 border p-2 font-mono text-sm"
-              value={grantCultivatorId}
-              disabled={busy}
-              onChange={(event) => setGrantCultivatorId(event.target.value)}
-            />
+            <div className="mt-1 w-72 max-w-full">
+              <Input
+                value={grantCultivatorId}
+                disabled={busy}
+                onValueChange={(nextValue) => setGrantCultivatorId(nextValue)}
+              />
+            </div>
           </label>
           <label className="text-sm">
             档位
-            <select
-              className="mt-1 border p-2 text-sm"
+            <SelectField
+              containerClassName="mt-1"
               value={tier}
               disabled={busy}
-              onChange={(event) =>
-                setTier(event.target.value as SponsorshipTierId)
+              onValueChange={(nextValue) =>
+                setTier(nextValue as SponsorshipTierId)
               }
             >
               {SPONSORSHIP_TIER_IDS.map((item) => (
-                <option key={item} value={item}>
+                <SelectOption key={item} value={item}>
                   {SPONSORSHIP_TIER_META[item].name}
-                </option>
+                </SelectOption>
               ))}
-            </select>
+            </SelectField>
           </label>
           <label className="text-sm">
             支持时间
-            <input
-              className="mt-1 border p-2 text-sm"
-              type="datetime-local"
-              value={supportedAt}
-              disabled={busy}
-              onChange={(event) => setSupportedAt(event.target.value)}
-            />
+            <div className="mt-1">
+              <Input
+                type="datetime-local"
+                value={supportedAt}
+                disabled={busy}
+                onValueChange={(nextValue) => setSupportedAt(nextValue)}
+              />
+            </div>
           </label>
           <label className="flex items-center gap-2 pb-2 text-sm">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={publicListing}
               disabled={busy}
-              onChange={(event) => setPublicListing(event.target.checked)}
+              onCheckedChange={(checked) => setPublicListing(checked)}
             />
             公开留名
           </label>
           <label className="flex items-center gap-2 pb-2 text-sm">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={sendMail}
               disabled={busy}
-              onChange={(event) => setSendMail(event.target.checked)}
+              onCheckedChange={(checked) => setSendMail(checked)}
             />
             寄送谢信
           </label>
-          <InkButton
+          <Button
             variant="primary"
             disabled={busy || !grantCultivatorId.trim()}
-            onClick={() => void grant()}
+            onClick={() => setConfirmation('grant')}
           >
             补记
-          </InkButton>
+          </Button>
         </div>
       </section>
+      <AlertDialog.Root
+        open={confirmation !== null}
+        busy={busy}
+        onOpenChange={(open) => {
+          if (!open) closeConfirmation();
+        }}
+      >
+        <AlertDialog.Surface
+          title={transferring ? '转移订阅受益角色' : '补记历史功德'}
+          footer={
+            <>
+              {confirmationError && (
+                <p role="alert" className="text-crimson mb-2 text-sm">
+                  {confirmationError}
+                </p>
+              )}
+              <DialogActions>
+                <AlertDialog.Close render={<Button variant="secondary" />}>
+                  取消
+                </AlertDialog.Close>
+                <Button
+                  variant="primary"
+                  loading={busy}
+                  onClick={() => void (transferring ? transfer() : grant())}
+                >
+                  {transferring ? '确认转移' : '确认补记'}
+                </Button>
+              </DialogActions>
+            </>
+          }
+        >
+          {transferring ? (
+            <p>
+              将「{selectedSubscription?.name}」从
+              {selectedSubscription?.cultivatorName ??
+                '未分配角色'}转移到角色 {cultivatorId.trim()}
+              。历史功德不迁移，当日已发物资不重复发放。
+            </p>
+          ) : (
+            <p>
+              向角色 {grantCultivatorId.trim()} 补记一笔「
+              {SPONSORSHIP_TIER_META[tier].name}」历史功德。
+              {publicListing ? '公开留名' : '不公开留名'}，
+              {sendMail ? '寄送谢信' : '不寄送谢信'}。
+            </p>
+          )}
+        </AlertDialog.Surface>
+      </AlertDialog.Root>
     </div>
   );
 }

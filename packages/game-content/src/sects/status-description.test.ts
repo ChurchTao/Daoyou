@@ -1,41 +1,58 @@
 import { describe, expect, it } from 'vitest';
-import bailu from './data/bailu-combat.json' with { type: 'json' };
-import jiujie from './data/jiujie-combat.json' with { type: 'json' };
-import lingxiao from './data/lingxiao-combat.json' with { type: 'json' };
-import tianyan from './data/tianyan-skills.json' with { type: 'json' };
-import wanqiao from './data/wanqiao-combat.json' with { type: 'json' };
-import wuxiang from './data/wuxiang-combat.json' with { type: 'json' };
-import xiaoyue from './data/xiaoyue-combat.json' with { type: 'json' };
-import youdu from './data/youdu-combat.json' with { type: 'json' };
-import { COMBAT_V6_SECT_DEFINITIONS, sectStatusDetails } from './registry.js';
+import {
+  combatStatusTerm,
+  combatTerm,
+  parseCombatDescription,
+} from '../combat/terms.js';
+import { COMBAT_V6_SECT_DEFINITIONS } from './registry.js';
+import { TIANYAN_REACTIONS } from './tianyan-foundation.js';
 
-const token = /\[\[([a-z0-9_.]+)\]\]/g;
-const descriptions = [bailu, jiujie, lingxiao, wanqiao, wuxiang, xiaoyue, youdu, tianyan]
-  .flatMap((pack) => [
-    ...(pack.skills ?? []),
-    ...('elemental' in pack ? pack.elemental.map((entry) => entry.skill) : []),
-  ])
-  .map((skill) => skill.description ?? '');
+describe('战斗术语解析', () => {
+  it('按最长术语拆分并保留数值、标点和未知引用', () => {
+    expect(
+      parseCombatDescription('新月步5回合，12.5%[[unknown.status]]'),
+    ).toEqual([
+      { kind: 'term', term: combatTerm('新月步') },
+      { kind: 'number', text: '5' },
+      { kind: 'text', text: '回合，' },
+      { kind: 'number', text: '12.5%' },
+      { kind: 'text', text: '[[unknown.status]]' },
+    ]);
+  });
 
-describe('宗门状态说明引用', () => {
-  it('技能文案里的状态标记都能打开对应说明', () => {
-    const details = sectStatusDetails();
-    const referenced = descriptions.flatMap((text) =>
-      [...text.matchAll(token)].map((match) => match[1]),
+  it('同名状态按显式 ID 区分，简称复用指定状态', () => {
+    const variants = COMBAT_V6_SECT_DEFINITIONS.lingxiao.statuses.filter(
+      (s) => s.name === '重创',
     );
-    expect(referenced.length).toBeGreaterThan(0);
-    const configured = new Map(
-      Object.values(COMBAT_V6_SECT_DEFINITIONS).flatMap((definition) =>
-        definition.statuses
-          .filter((status) => status.description)
-          .map((status) => [status.id, status.description] as const),
-      ),
-    );
-    for (const id of referenced) {
-      expect(details[id], id).toEqual({
-        name: expect.any(String),
-        description: configured.get(id),
-      });
+    expect(variants.length).toBeGreaterThan(1);
+    for (const { id, name, description } of variants) {
+      expect(parseCombatDescription(`[[${id}]]`)).toEqual([
+        { kind: 'term', term: { name, description } },
+      ]);
     }
+    expect(combatTerm('冰冻')).toEqual({
+      name: '冰冻',
+      description: combatStatusTerm('guanghan.status.ice')!.description,
+    });
+  });
+
+  it('所有宗门技能的状态引用及天衍生克分支均可解析', () => {
+    const ids = Object.values(COMBAT_V6_SECT_DEFINITIONS)
+      .flatMap((sect) => [
+        ...sect.skills,
+        ...sect.paths.flatMap((path) => [
+          ...(path.grantSkills ?? []),
+          ...path.nodes.flatMap((node) => node.grantSkills ?? []),
+        ]),
+      ])
+      .flatMap(({ definition }) =>
+        [
+          ...(definition.description ?? '').matchAll(/\[\[([a-z0-9_.]+)\]\]/g),
+        ].map((match) => match[1]),
+      );
+    expect(ids.length).toBeGreaterThan(0);
+    for (const id of ids) expect(combatStatusTerm(id), id).toBeDefined();
+    for (const { name } of Object.values(TIANYAN_REACTIONS).flat())
+      expect(combatTerm(name), name).toBeDefined();
   });
 });

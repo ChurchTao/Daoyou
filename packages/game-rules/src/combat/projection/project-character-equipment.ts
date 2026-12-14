@@ -9,7 +9,7 @@ import { type CombatV6VersionStamp, type LineupUnit } from '@daoyou/combat-core/
 import { daoFormationInscriptionOf, DAO_FORMATION_INSCRIPTION_ID } from '@daoyou/game-content/equipment/base';
 import { daoFormationPanel } from '../../equipment/inscriptions.js';
 import { type DaoEquipmentInstanceV1 } from '@daoyou/game-domain/equipment';
-import { compileDaoEquipmentSpecialLoadoutV1 } from '../../equipment/compiler.js';
+import { compileDaoEquipmentSpecialLoadoutV1, discountRageCost } from '../../equipment/compiler.js';
 import { floorPanelValue } from '../panel-contribution.js';
 import { compileBodyCultivationV6 } from "./body-cultivation-v6.js"
 import { compileCharacterPanelV1 } from "./character-panel-v1.js"
@@ -134,22 +134,26 @@ export function projectCharacterEquipment(
 
   const effectiveAttributes = { ...input.cultivator.attributes }
   for (const key of ATTRIBUTE_KEYS) effectiveAttributes[key] += equipment.projection.attributeBonuses[key]
+  const sect = input.sect
+    ? compileCurrentSectCombatV6({ progress: input.sect, characterLevel: base.unit.level ?? 0 })
+    : undefined
+  if (sect?.ok) {
+    effectiveAttributes.strength += sect.projection.attributeBonuses?.strength ?? 0
+    effectiveAttributes.speed += sect.projection.attributeBonuses?.speed ?? 0
+  }
   const characterPanel = compileCharacterPanelV1(effectiveAttributes)
   const equipmentContribution = (item: DaoEquipmentInstanceV1 | undefined, attr: 'maxHp' | 'physicalDef' | 'physicalAtk') =>
     [...(item?.baseStats ?? []), ...daoFormationPanel(item)].filter(r => r.attr === attr).reduce((sum, r) => sum + r.value, 0)
   const weaponXuanfeng = input.equipment.weapon?.formationInscriptions.flatMap(formation =>
     formation?.patternId === DAO_FORMATION_INSCRIPTION_ID.Xuanfeng ? [formation] : []) ?? []
   const meridianEquipmentFacts = {
-    metalEquipmentCount: [input.equipment.weapon, input.equipment.armor].filter(item => item?.element === '金').length,
     woodEquipmentCount: [input.equipment.weapon, input.equipment.armor].filter(item => item?.element === '木').length,
     fireEquipmentCount: [input.equipment.weapon, input.equipment.armor].filter(item => item?.element === '火').length,
+    lingyaoMagicAtk: Object.values(input.equipment).reduce((sum, equipment) => sum + (equipment?.formationInscriptions ?? []).reduce((subtotal, formation) => subtotal + (formation?.patternId === DAO_FORMATION_INSCRIPTION_ID.Lingyao ? formation.level * daoFormationInscriptionOf(DAO_FORMATION_INSCRIPTION_ID.Lingyao)!.valuePerLevel : 0), 0), 0),
     changshengMaxHp: Object.values(input.equipment).reduce((sum, item) => sum + (item?.formationInscriptions ?? []).reduce((subtotal, formation) => subtotal + (formation?.patternId === DAO_FORMATION_INSCRIPTION_ID.Changsheng ? formation.level * daoFormationInscriptionOf(DAO_FORMATION_INSCRIPTION_ID.Changsheng)!.valuePerLevel : 0), 0), 0),
   }
 
   const training = compileBodyCultivationV6(input.cultivator.condition?.tracks.bodyCultivation, characterPanel)
-  const sect = input.sect
-    ? compileCurrentSectCombatV6({ progress: input.sect, characterLevel: base.unit.level ?? 0 })
-    : undefined
   const diagnostics = [
     ...base.diagnostics,
     ...equipment.projection.diagnostics,
@@ -176,6 +180,13 @@ export function projectCharacterEquipment(
     .filter((art) => equipment.projection.grantedArtIds.includes(art.id))
     .map((art) => art.skill.id)
   const artSkillLevels = Object.fromEntries(artSkillIds.map((id) => [id, 0]))
+  const sectOverrides = new Map(sect?.projection.skillOverrides.map(skill => [skill.id, skill]));
+  if (equipment.projection.rageCostFactor !== 1) {
+    for (const id of sect?.projection.equipmentRageDiscountSkillIds ?? []) {
+      const skill = sectOverrides.get(id) ?? sect?.projection.skills.find(definition => definition.id === id);
+      if (skill) sectOverrides.set(id, discountRageCost(skill, equipment.projection.rageCostFactor));
+    }
+  }
   return {
     ok: true,
     ...(includeEffectiveAttributes ? { effectiveAttributes } : {}),
@@ -185,7 +196,7 @@ export function projectCharacterEquipment(
       skills: [...(sect?.projection.activeSkillIds ?? []), ...artSkillIds],
       passives: [...(sect?.projection.passiveSkillIds ?? []), ...equipment.projection.passiveSkillIds],
       skillLevels: { ...sect?.projection.skillLevels, ...artSkillLevels },
-      skillOverrides: [...(sect?.projection.skillOverrides ?? []), ...equipment.projection.skillOverrides],
+      skillOverrides: [...sectOverrides.values(), ...equipment.projection.skillOverrides],
       resources: [
         ...(sect?.projection.resources ?? []),
         {
@@ -198,16 +209,9 @@ export function projectCharacterEquipment(
       ],
       combatFacts: {
         ...meridianEquipmentFacts,
-        wanqiao_undertone_level: input.sect?.methods['wanqiao.method.undertone'] ?? 0,
-        ...(input.sect?.sectId === "jiujie" ? {
-        spiritPoints: effectiveAttributes.spirit,
-        thunderMethodLevel: input.sect?.methods['jiujie.method.thunder'] ?? 0,
-        metalWindThunderEquipmentCount: [input.equipment.weapon, input.equipment.armor].filter(e => e?.element && ['金', '风', '雷'].includes(e.element)).length,
-        lingyaoMagicAtk: Object.values(input.equipment).reduce((sum, equipment) => sum + (equipment?.formationInscriptions ?? []).reduce((subtotal, formation) => subtotal + (formation?.patternId === DAO_FORMATION_INSCRIPTION_ID.Lingyao ? formation.level * daoFormationInscriptionOf(DAO_FORMATION_INSCRIPTION_ID.Lingyao)!.valuePerLevel : 0), 0), 0),
-        } : {}),
+        ...sect?.projection.combatFacts,
         beltMaxHp: equipmentContribution(input.equipment.belt, 'maxHp'),
         beltPhysicalDef: equipmentContribution(input.equipment.belt, 'physicalDef'),
-        wuxiang_wind_weapon: input.equipment.weapon?.element === '风' ? 1 : 0,
         weaponDamage: equipmentContribution(input.equipment.weapon, 'physicalAtk'),
         metalFireWindEquipmentCount: [input.equipment.weapon, input.equipment.armor].filter(e => e?.element && MERIDIAN_EQUIPMENT_ELEMENTS.has(e.element)).length,
         weaponXuanfengLevel: Math.max(0, ...weaponXuanfeng.map(formation => formation.level)),

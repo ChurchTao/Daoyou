@@ -1,3 +1,8 @@
+import { Button, ButtonLink } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Textarea } from '@app/components/design-system/input';
+import { Notice } from '@app/components/design-system/notice';
+import { OptionStrip } from '@app/components/design-system/tabs';
 import { AvatarGallery } from '@app/components/feature/avatar/AvatarGallery';
 import {
   AVATAR_API,
@@ -13,9 +18,8 @@ import {
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
 import { AppViewportColor } from '@app/components/layout/AppViewportColor';
 import { GameImage } from '@app/components/ui/GameImage';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { InkLoadingBar } from '@app/components/ui/InkLoadingBar';
-import { InkNotice } from '@app/components/ui/InkNotice';
 import { apiFetch } from '@app/lib/api/fetch';
 import { useInventoryBag } from '@app/lib/resources/bag';
 import { useResourceMutation } from '@app/lib/resources/mutations';
@@ -74,14 +78,18 @@ export default function PortraitStudioRoute() {
         />
       ) : (
         <div className="portrait-studio-content">
-          <InkButton href={back.href} variant="secondary" className="min-h-11">
+          <ButtonLink href={back.href} variant="secondary" className="min-h-11">
             {back.label}
-          </InkButton>
+          </ButtonLink>
           {profile.error ? (
-            <InkNotice tone="warning">
+            <ContentState
+              kind="error"
+              action={
+                <Button onClick={() => void profile.reload()}>重试</Button>
+              }
+            >
               暂时无法读取角色。
-              <InkButton onClick={() => void profile.reload()}>重试</InkButton>
-            </InkNotice>
+            </ContentState>
           ) : (
             <GameLoadingState variant="inline" message="正在准备画案……" />
           )}
@@ -205,22 +213,24 @@ function PortraitStudio({
   return (
     <div className="portrait-studio-content">
       <nav className="portrait-studio-nav" aria-label="画室导航">
-        <InkButton variant="secondary" href={back.href} className="min-h-11">
+        <ButtonLink variant="secondary" href={back.href} className="min-h-11">
           {back.label}
-        </InkButton>
-        <InkButton className="min-h-11" onClick={() => setGalleryOpen(true)}>
+        </ButtonLink>
+        <Button className="min-h-11" onClick={() => setGalleryOpen(true)}>
           头像收藏
-        </InkButton>
+        </Button>
       </nav>
       <header className="portrait-studio-heading">
         <h1>写影阁</h1>
       </header>
       {!collection.view ? (
         collection.error ? (
-          <InkNotice tone="warning">
+          <ContentState
+            kind="error"
+            action={<Button onClick={collection.reload}>重试</Button>}
+          >
             {collection.error}
-            <InkButton onClick={collection.reload}>重试</InkButton>
-          </InkNotice>
+          </ContentState>
         ) : (
           <GameLoadingState variant="inline" message="正在准备画案……" />
         )
@@ -295,19 +305,19 @@ function PortraitStudio({
                 </p>
               ) : null}
               <div className="portrait-studio-actions">
-                <InkButton
+                <Button
                   variant="primary"
                   className="portrait-studio-primary min-h-11"
                   disabled={cultivator.avatarId === result.id}
-                  pending={equipping}
-                  pendingLabel="启用中……"
+                  loading={equipping}
+                  loadingLabel="启用中……"
                   onClick={() => void equip(result.id)}
                 >
                   {cultivator.avatarId === result.id
                     ? '当前使用中'
                     : '启用此头像'}
-                </InkButton>
-                <InkButton
+                </Button>
+                <Button
                   variant="secondary"
                   className="min-h-11"
                   onClick={() => {
@@ -316,7 +326,7 @@ function PortraitStudio({
                   }}
                 >
                   再绘一幅
-                </InkButton>
+                </Button>
               </div>
             </section>
           ) : (
@@ -328,12 +338,12 @@ function PortraitStudio({
               }}
             >
               {job?.status === 'failed' ? (
-                <InkNotice tone="warning">
+                <Notice tone="warning">
                   {failureMessages[job.failure ?? 'generation']}{' '}
                   {job.refundLocation
                     ? `写影符已退至${job.refundLocation === 'bag' ? '储物袋' : '储藏室'}。`
                     : '写影符正在退还。'}
-                </InkNotice>
+                </Notice>
               ) : null}
               <div className="portrait-studio-writing">
                 <div className="flex items-end justify-between gap-3">
@@ -347,7 +357,7 @@ function PortraitStudio({
                     {draft.length} / {AVATAR_DESCRIPTION_LIMIT}
                   </span>
                 </div>
-                <textarea
+                <Textarea
                   id="portrait-description"
                   aria-label="人物外观"
                   aria-describedby="portrait-description-hint"
@@ -373,26 +383,16 @@ function PortraitStudio({
                 aria-label="笔下灵感"
               >
                 <h2 className="text-sm font-semibold">笔下灵感</h2>
-                <div
-                  className="portrait-studio-categories"
-                  aria-label="灵感分类"
-                  role="group"
-                >
-                  {(
+                <OptionStrip
+                  label="灵感分类"
+                  value={category}
+                  onValueChange={setCategory}
+                  options={(
                     Object.keys(
                       portraitKeywords,
                     ) as (keyof typeof portraitKeywords)[]
-                  ).map((group) => (
-                    <button
-                      type="button"
-                      key={group}
-                      aria-pressed={group === category}
-                      onClick={() => setCategory(group)}
-                    >
-                      {group}
-                    </button>
-                  ))}
-                </div>
+                  ).map((value) => ({ value, label: value }))}
+                />
                 <div className="portrait-studio-words">
                   {portraitKeywords[category].map((word) => (
                     <button
@@ -414,12 +414,14 @@ function PortraitStudio({
                   {!collection.view.generationEnabled ? (
                     '绘制暂未开放。'
                   ) : bag.error ? (
-                    <>
-                      <span>暂时无法读取储物袋。</span>
-                      <InkButton onClick={() => void bag.reload()}>
-                        重试
-                      </InkButton>
-                    </>
+                    <ContentState
+                      kind="error"
+                      action={
+                        <Button onClick={() => void bag.reload()}>重试</Button>
+                      }
+                    >
+                      暂时无法读取储物袋。
+                    </ContentState>
                   ) : bag.loading && !bag.data ? (
                     '正在读取写影符……'
                   ) : pausedForRefund ? (
@@ -444,17 +446,17 @@ function PortraitStudio({
                   </p>
                 ) : null}
                 <div className="portrait-studio-actions">
-                  <InkButton
+                  <Button
                     type="submit"
                     className="portrait-studio-primary min-h-11"
                     variant="primary"
-                    pending={submitting}
+                    loading={submitting}
                     disabled={unavailable || draft.trim().length < 2}
                   >
                     落笔绘制
-                  </InkButton>
+                  </Button>
                   {job?.status === 'ready' ? (
-                    <InkButton
+                    <Button
                       variant="secondary"
                       className="min-h-11"
                       onClick={() => {
@@ -463,7 +465,7 @@ function PortraitStudio({
                       }}
                     >
                       查看上次成图
-                    </InkButton>
+                    </Button>
                   ) : null}
                 </div>
               </div>

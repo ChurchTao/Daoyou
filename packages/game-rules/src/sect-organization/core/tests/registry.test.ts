@@ -19,15 +19,15 @@ function withDefinition(
   };
 }
 describe('宗门目录校验', () => {
-  it('拒绝入宗未知心法', () => {
+  it('拒绝负数初始贡献', () => {
     expect(
       () =>
         new SectRegistry([
           withDefinition((d) => {
-            d.onboarding.initialMethods.unknown = 1;
+            d.onboarding.initialContribution = -1;
           }),
         ]),
-    ).toThrow('未知心法');
+    ).toThrow('入宗贡献无效');
   });
 });
 

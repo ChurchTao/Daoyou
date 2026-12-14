@@ -1,12 +1,11 @@
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Pagination } from '@app/components/design-system/pagination';
+import { OptionStrip } from '@app/components/design-system/tabs';
 import { CombatV6HistoryList } from '@app/components/feature/combat-v6/CombatV6HistoryList';
 import { combatV6HistorySources as sources } from '@app/components/feature/combat-v6/presentation';
 import { combatV6Request } from '@app/components/feature/combat-v6/request';
-import {
-  GameLoadingState,
-  GameSceneFrame,
-  GameSceneTabs,
-} from '@app/components/game-shell';
-import { InkButton, InkNotice } from '@app/components/ui';
+import { GameLoadingState, GameSceneFrame } from '@app/components/game-shell';
 import { usePlayerSession } from '@app/lib/resources/player';
 import type { CombatV6HistoryPage } from '@daoyou/contracts/combat/replays';
 import { useEffect, useState } from 'react';
@@ -25,10 +24,10 @@ export default function BattleHistoryRoute() {
     : '';
   return (
     <GameSceneFrame variant="lite">
-      <GameSceneTabs
-        activeValue={selected}
-        onChange={(value) => setParams(value ? { source: value } : {})}
-        items={[
+      <OptionStrip
+        value={selected}
+        onValueChange={(value) => setParams(value ? { source: value } : {})}
+        options={[
           { label: '全部', value: '' },
           ...Object.entries(sources).map(([value, label]) => ({
             value,
@@ -78,45 +77,48 @@ function HistoryPage({
   }, [source, page, attempt]);
   if (error)
     return (
-      <div role="alert">
-        <InkNotice>{error}</InkNotice>
-        <InkButton
-          onClick={() => {
-            setError('');
-            setAttempt((n) => n + 1);
-          }}
-        >
-          重试
-        </InkButton>
-      </div>
+      <ContentState
+        kind="error"
+        action={
+          <Button
+            onClick={() => {
+              setError('');
+              setAttempt((n) => n + 1);
+            }}
+          >
+            重试
+          </Button>
+        }
+      >
+        战绩读取失败。{error}
+      </ContentState>
     );
   if (!data)
     return <GameLoadingState message="正在翻阅战绩……" variant="inline" />;
   return (
     <>
       {!data.items.length ? (
-        <InkNotice>
+        <ContentState kind={source ? 'no-results' : 'empty'}>
           {source
             ? '此类玩法尚无战绩，试试其他分类。'
             : '尚无战绩，结束斗法后可在此翻阅。'}
-        </InkNotice>
+        </ContentState>
       ) : (
         <CombatV6HistoryList items={data.items} />
       )}
-      <nav
-        aria-label="战绩分页"
-        className="flex items-center justify-between gap-3 pt-3 text-sm"
-      >
-        <InkButton disabled={page === 1} onClick={() => onPage(page - 1)}>
-          上一页
-        </InkButton>
-        <span className="text-ink-secondary">
+      <Pagination.Root aria-label="战绩分页" className="pt-3">
+        <Pagination.Previous
+          disabled={page === 1}
+          onClick={() => onPage(page - 1)}
+        />
+        <Pagination.Count>
           第 <span className="font-mono">{page}</span> 页
-        </span>
-        <InkButton disabled={!data.hasMore} onClick={() => onPage(page + 1)}>
-          下一页
-        </InkButton>
-      </nav>
+        </Pagination.Count>
+        <Pagination.Next
+          disabled={!data.hasMore}
+          onClick={() => onPage(page + 1)}
+        />
+      </Pagination.Root>
     </>
   );
 }

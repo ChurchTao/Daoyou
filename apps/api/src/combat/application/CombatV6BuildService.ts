@@ -251,7 +251,8 @@ export async function assembleCombatV6TrainingPlayer(
     );
   const player: CombatV6TrainingPlayerInput = {
     autoStrategy: (await readCustomAutoStrategy(cultivatorId, build.sect.activePathId, q))
-      ?? defaultAutoStrategy(build.sect.activePathId),
+      ?? defaultAutoStrategy(build.sect.activePathId, build.sect.meridianDepth === 7 && build.sect.meridianLoadouts.some(loadout =>
+        loadout.pathId === build.sect.activePathId && loadout.nodeIds.includes('xiaoyue.node.bond.gather'))),
     portrait: cultivator.gender === '女' ? 'icon:cultivator-female-avatar' : 'icon:cultivator-male-avatar',
     avatarId: cultivator.avatarId ?? undefined,
     cultivator: {

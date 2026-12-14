@@ -1,3 +1,4 @@
+import { Radio, RadioGroup } from '@app/components/design-system/choices';
 import { cn } from '@app/lib/cn';
 import type { ColorScheme } from '@app/lib/game-setting';
 import { useId } from 'react';
@@ -20,23 +21,22 @@ export function AppearanceChoices({
   return (
     <fieldset>
       <legend className="text-ink text-sm leading-6">外观主题</legend>
-      <div className="mt-3 grid max-w-md grid-cols-3 gap-3">
+      <RadioGroup
+        value={value}
+        onValueChange={(next: ColorScheme) => onChange(next)}
+        aria-label="外观主题"
+        name={`${id}-color-scheme`}
+        className="mt-3 grid max-w-md grid-cols-3 gap-3"
+      >
         {options.map((option) => (
           <label
             key={option.value}
             className="min-w-0 cursor-pointer text-center"
           >
-            <input
-              type="radio"
-              name={`${id}-color-scheme`}
-              value={option.value}
-              checked={option.value === value}
-              onChange={() => onChange(option.value)}
-              className="peer sr-only"
-            />
+            <Radio value={option.value} className="peer sr-only" />
             <span
               aria-hidden="true"
-              className="border-ink/20 peer-checked:border-crimson peer-focus-visible:outline-crimson flex aspect-[8/5] overflow-hidden rounded-sm border-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2"
+              className="border-ink/20 peer-data-checked:border-crimson peer-focus-visible:outline-crimson flex aspect-[8/5] overflow-hidden rounded-sm border-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2"
             >
               {option.previews.map((theme) => (
                 <span
@@ -59,12 +59,12 @@ export function AppearanceChoices({
                 </span>
               ))}
             </span>
-            <span className="text-ink-secondary peer-checked:text-crimson mt-2 block text-sm leading-6 peer-checked:font-medium">
+            <span className="text-ink-secondary peer-data-checked:text-crimson mt-2 block text-sm leading-6 peer-data-checked:font-medium">
               {option.label}
             </span>
           </label>
         ))}
-      </div>
+      </RadioGroup>
     </fieldset>
   );
 }

@@ -9,6 +9,8 @@ import {
 // 演出里按宗门换人的角色：填词的名字对应宗门哪间屋里的哪个人。
 const SECT_CAST = {
   path_teacher: ['paths', 'guide'],
+  archive_keeper: ['archive', 'keeper'],
+  gate_guide: ['gate', 'keeper'],
   receptionist: ['hall', 'registry'],
   alchemy_teacher: ['alchemy', 'keeper'],
   forge_teacher: ['refinery', 'keeper'],
@@ -72,6 +74,7 @@ export function storyPerformanceContext(
     origin: cultivator.origin?.trim() || '来历不详',
     path_teacher: actorName('paths', 'guide', '引道长老'),
     archive_keeper: actorName('archive', 'keeper', '守阁长老'),
+    gate_guide: actorName('gate', 'keeper', '山门弟子'),
     archive_name:
       presentation?.map.hotspots.find(({ id }) => id === 'archive')?.label ??
       '传承阁',

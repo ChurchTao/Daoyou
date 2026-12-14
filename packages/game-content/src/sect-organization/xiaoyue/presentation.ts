@@ -125,10 +125,6 @@ export const XIAOYUE_SECT_PRESENTATION: SectPresentationTheme = {
     },
   },
   terms: {
-    pathChanges: '所悟变化',
-    meridianPractice: '观形参悟',
-    meridianLoadout: '参悟方案',
-    abilityChanges: '战法变化',
     returnToAffairs: '返回山务堂',
   },
 };

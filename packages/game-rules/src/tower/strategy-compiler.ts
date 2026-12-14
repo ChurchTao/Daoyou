@@ -11,6 +11,7 @@ import type { RealmType } from '@daoyou/constants/realms';
 import {
   TOWER_ENCOUNTER_PACK as pack,
   TOWER_CATALOG,
+  TOWER_NORMAL_SKILLS,
   TOWER_SKILLS,
   TOWER_STATUS_DEFS,
   type TowerModifier,
@@ -38,34 +39,6 @@ function bindReferences<T>(value: T, refs: Map<string, string>): T {
   return value;
 }
 
-function softenPreview(skills: SkillDef[]) {
-  for (const skill of skills) {
-    if (skill.id.startsWith('tower.heavy')) {
-      skill.effects = skill.effects.map((effect) =>
-        effect.type === 'physicalHit' && typeof effect.coeff === 'number'
-          ? { ...effect, coeff: Math.round(effect.coeff * 45) / 100 }
-          : effect,
-      );
-    }
-    if (skill.id.startsWith('tower.wave')) {
-      skill.effects = skill.effects.map((effect) =>
-        effect.type === 'spellHit' && typeof effect.power === 'number'
-          ? { ...effect, power: Math.round(effect.power * 0.45) }
-          : effect,
-      );
-    }
-    if (!skill.id.startsWith('tower.mirror-master') || !skill.hooks) continue;
-    skill.hooks = skill.hooks.map((hook) => ({
-      ...hook,
-      effects: hook.effects.map((effect) =>
-        effect.type === 'modifyStrike' && typeof effect.factor === 'string'
-          ? { ...effect, factor: effect.factor.replace('0.4', '0.2') }
-          : effect,
-      ),
-    }));
-  }
-}
-
 export function compileTowerStrategy(
   realm: RealmType,
   f: TowerFloorStrategy,
@@ -80,7 +53,8 @@ export function compileTowerStrategy(
   const { scaling } = pack;
   const preview = towerStrategyPreview(f);
 
-  const skills: SkillDef[] = structuredClone(TOWER_SKILLS);
+  const catalogSkills = f.kind === 'normal' ? TOWER_NORMAL_SKILLS : TOWER_SKILLS;
+  const skills: SkillDef[] = structuredClone(catalogSkills);
   const statusDefs: StatusDef[] = structuredClone(TOWER_STATUS_DEFS);
   const passives = new Map(
     f.enemies.map((e) => [
@@ -112,7 +86,7 @@ export function compileTowerStrategy(
         for (const id of [relation.targetPassive, relation.sourcePassive])
           skills.push(
             bindReferences(
-              TOWER_SKILLS.find((s) => s.id === id)!,
+              catalogSkills.find((s) => s.id === id)!,
               refs,
             ),
           );
@@ -122,7 +96,6 @@ export function compileTowerStrategy(
       passives.get(enemy.id)!.add(relation.sourcePassive + suffix);
     }
   }
-  if (f.kind === 'normal') softenPreview(skills);
   const encounter = assembleEnemies(
     f.enemies.map((e, slot) => {
       const archetype = TOWER_CATALOG.archetypes[e.archetype];
@@ -246,7 +219,8 @@ export function compileTowerStrategy(
         statusDefs,
         passives: [...passives.get(e.id)!],
         facts: {
-          tags: [e.role === 'support' ? 'tower-support' : 'tower-leader'],
+          tags: [e.role === 'support' ? 'tower-support' : 'tower-leader',
+            ...(f.kind === 'boss' && e.role !== 'support' ? ['enemy.boss'] : [])],
         },
       });
     }),

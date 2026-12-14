@@ -122,7 +122,8 @@ export function openMysteryBag(
               eq(cultivators.id, cultivatorId),
               eq(cultivators.userId, userId),
             ),
-          );
+          )
+          .for('no key update');
         if (!wallet || wallet.balance + maxStones > SPIRIT_STONE_CEILING)
           throw new InventoryError(
             '灵石余额接近上限，请先留出足够空间领取奖池中的灵石',
@@ -154,7 +155,7 @@ export function openMysteryBag(
         },
       ];
       if (reward.type === 'spirit_stones') {
-        const quantity = randomInt(reward.min, reward.max + 1);
+        const { quantity } = reward;
         const spiritStones = await updateSpiritStones(
           userId,
           cultivatorId,

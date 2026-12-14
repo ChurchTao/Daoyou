@@ -1,10 +1,15 @@
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
-import { InkNotice } from '@app/components/ui/InkNotice';
-import { InkSelect } from '@app/components/ui/InkSelect';
-import { InkSwitch } from '@app/components/ui/InkSwitch';
-import { InkTabs } from '@app/components/ui/InkTabs';
-import { InkTag } from '@app/components/ui/InkTag';
+import { Badge, StatusLabel } from '@app/components/design-system/badge';
+import { Button } from '@app/components/design-system/button';
+import { Switch } from '@app/components/design-system/choices';
+import { Drawer } from '@app/components/design-system/drawer';
+import { Notice } from '@app/components/design-system/notice';
+import { Pagination } from '@app/components/design-system/pagination';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
+import { Tabs, TabStrip } from '@app/components/design-system/tabs';
+
 import { apiFetch } from '@app/lib/api/fetch';
 import type {
   AdminDungeonEnqueueResult,
@@ -86,38 +91,43 @@ export default function DungeonScenariosRoute() {
       <AdminPageHeader
         title="云游剧本管理"
         description="解谜副本剧本库的库存、剧本与生成任务。停用只是不再被选中，不删除。"
-        actions={
-          <InkButton onClick={() => setRefresh((n) => n + 1)}>刷新</InkButton>
-        }
+        actions={<Button onClick={() => setRefresh((n) => n + 1)}>刷新</Button>}
       />
       <GenerationControl refresh={refresh} run={run} onError={setError} />
-      <InkTabs
-        items={[
-          { value: 'slots', label: '库存总览' },
-          { value: 'library', label: '剧本库' },
-          { value: 'jobs', label: '生成任务' },
-        ]}
-        activeValue={tab}
-        onChange={(value) => setTab(value as Tab)}
-      />
-      {message ? <InkNotice tone="info">{message}</InkNotice> : null}
-      {error ? <InkNotice tone="danger">{error}</InkNotice> : null}
+      <Tabs.Root value={tab} onValueChange={(value) => setTab(value as Tab)}>
+        <TabStrip
+          label="秘境剧本"
+          options={[
+            { value: 'slots', label: '库存总览' },
+            { value: 'library', label: '剧本库' },
+            { value: 'jobs', label: '生成任务' },
+          ]}
+        />
+        <Tabs.Panel value={tab}>
+          {message ? <Notice tone="info">{message}</Notice> : null}
+          {error ? <Notice tone="danger">{error}</Notice> : null}
 
-      {tab === 'slots' ? (
-        <SlotsTab refresh={refresh} run={run} onError={setError} />
-      ) : tab === 'library' ? (
-        <LibraryTab refresh={refresh} onOpen={setDetailId} onError={setError} />
-      ) : (
-        <JobsTab refresh={refresh} run={run} onError={setError} />
-      )}
+          {tab === 'slots' ? (
+            <SlotsTab refresh={refresh} run={run} onError={setError} />
+          ) : tab === 'library' ? (
+            <LibraryTab
+              refresh={refresh}
+              onOpen={setDetailId}
+              onError={setError}
+            />
+          ) : (
+            <JobsTab refresh={refresh} run={run} onError={setError} />
+          )}
 
-      <ScenarioDetail
-        id={detailId}
-        refresh={refresh}
-        onClose={() => setDetailId(null)}
-        run={run}
-        onError={setError}
-      />
+          <ScenarioDetail
+            id={detailId}
+            refresh={refresh}
+            onClose={() => setDetailId(null)}
+            run={run}
+            onError={setError}
+          />
+        </Tabs.Panel>
+      </Tabs.Root>
     </div>
   );
 }
@@ -191,7 +201,7 @@ function GenerationControl({
     <section className="border-ink/15 space-y-2 border-b pb-4">
       <div className="flex items-center gap-3">
         <h2 className="font-semibold">剧本生成</h2>
-        <InkSwitch
+        <Switch
           aria-label="开启剧本生成"
           checked={data?.enabled ?? false}
           disabled={!data || loading || saving}
@@ -234,25 +244,19 @@ function Pager({
   const pages = Math.max(1, Math.ceil(total / pageSize));
   if (pages <= 1) return null;
   return (
-    <div className="flex items-center gap-3 text-sm">
-      <InkButton
-        variant="ghost"
+    <Pagination.Root>
+      <Pagination.Previous
         disabled={page <= 1}
         onClick={() => onChange(page - 1)}
-      >
-        上一页
-      </InkButton>
-      <span className="font-mono">
+      />
+      <Pagination.Count>
         {page} / {pages}
-      </span>
-      <InkButton
-        variant="ghost"
+      </Pagination.Count>
+      <Pagination.Next
         disabled={page >= pages}
         onClick={() => onChange(page + 1)}
-      >
-        下一页
-      </InkButton>
-    </div>
+      />
+    </Pagination.Root>
   );
 }
 
@@ -284,7 +288,7 @@ function SlotsTab({
           <span className="font-mono">{data.maxPendingPerNode}</span>
           ，节点间并发）
         </span>
-        <InkButton
+        <Button
           variant="primary"
           disabled={loading}
           onClick={() =>
@@ -302,7 +306,7 @@ function SlotsTab({
           }
         >
           全部预热到 {data.warmupPerSlot} 本
-        </InkButton>
+        </Button>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[720px] text-left text-sm">
@@ -343,7 +347,7 @@ function SlotsTab({
                     : '—'}
                 </td>
                 <td className="py-2 text-right">
-                  <InkButton
+                  <Button
                     variant="ghost"
                     onClick={() =>
                       void run(async () =>
@@ -363,7 +367,7 @@ function SlotsTab({
                     }
                   >
                     补一本
-                  </InkButton>
+                  </Button>
                 </td>
               </tr>
             ))}
@@ -418,51 +422,51 @@ function LibraryTab({
   return (
     <section className="space-y-4">
       <div className="grid gap-3 md:grid-cols-4">
-        <InkSelect
+        <SelectField
           label="节点"
           value={mapNodeId}
-          onChange={(value) => {
+          onValueChange={(value) => {
             setMapNodeId(value);
             set({});
           }}
         >
-          <option value="">全部</option>
+          <SelectOption value="">全部</SelectOption>
           {(slots?.nodes ?? []).map(({ id, name }) => (
-            <option key={id} value={id}>
+            <SelectOption key={id} value={id}>
               {name}
-            </option>
+            </SelectOption>
           ))}
-        </InkSelect>
-        <InkSelect
+        </SelectField>
+        <SelectField
           label="案型"
           value={filters.templateId}
-          onChange={(value) => set({ templateId: value })}
+          onValueChange={(value) => set({ templateId: value })}
         >
-          <option value="">全部</option>
+          <SelectOption value="">全部</SelectOption>
           {(slots?.templates ?? []).map(({ id, name }) => (
-            <option key={id} value={id}>
+            <SelectOption key={id} value={id}>
               {name}
-            </option>
+            </SelectOption>
           ))}
-        </InkSelect>
-        <InkSelect
+        </SelectField>
+        <SelectField
           label="状态"
           value={filters.status}
-          onChange={(value) => set({ status: value })}
+          onValueChange={(value) => set({ status: value })}
         >
-          <option value="">全部</option>
-          <option value="active">在用</option>
-          <option value="retired">停用</option>
-        </InkSelect>
-        <InkSelect
+          <SelectOption value="">全部</SelectOption>
+          <SelectOption value="active">在用</SelectOption>
+          <SelectOption value="retired">停用</SelectOption>
+        </SelectField>
+        <SelectField
           label="来源"
           value={filters.source}
-          onChange={(value) => set({ source: value })}
+          onValueChange={(value) => set({ source: value })}
         >
-          <option value="">全部</option>
-          <option value="generated">生成</option>
-          <option value="seed">保底</option>
-        </InkSelect>
+          <SelectOption value="">全部</SelectOption>
+          <SelectOption value="generated">生成</SelectOption>
+          <SelectOption value="seed">保底</SelectOption>
+        </SelectField>
       </div>
       <p className="text-ink-secondary text-sm">
         共 <span className="font-mono">{data?.total ?? 0}</span> 本
@@ -489,14 +493,12 @@ function LibraryTab({
                 <td className="py-2 pr-3">
                   {row.title}
                   {row.status === 'retired' ? (
-                    <InkTag className="ml-2" tone="neutral">
-                      停用
-                    </InkTag>
+                    <StatusLabel className="ml-2">停用</StatusLabel>
                   ) : null}
                   {row.source === 'seed' ? (
-                    <InkTag className="ml-2" tone="neutral">
+                    <Badge className="ml-2" tone="neutral">
                       保底
-                    </InkTag>
+                    </Badge>
                   ) : null}
                 </td>
                 <td className="text-ink-secondary py-2 pr-3">
@@ -515,9 +517,9 @@ function LibraryTab({
                   {day(row.createdAt)}
                 </td>
                 <td className="py-2 text-right">
-                  <InkButton variant="ghost" onClick={() => onOpen(row.id)}>
+                  <Button variant="ghost" onClick={() => onOpen(row.id)}>
                     详情
-                  </InkButton>
+                  </Button>
                 </td>
               </tr>
             ))}
@@ -564,21 +566,21 @@ function JobsTab({
   return (
     <section className="space-y-4">
       <div className="max-w-xs">
-        <InkSelect
+        <SelectField
           label="状态"
           value={status}
-          onChange={(value) => {
+          onValueChange={(value) => {
             setStatus(value);
             setPage(1);
           }}
         >
-          <option value="">全部</option>
+          <SelectOption value="">全部</SelectOption>
           {Object.entries(JOB_STATUS).map(([value, label]) => (
-            <option key={value} value={value}>
+            <SelectOption key={value} value={value}>
               {label}
-            </option>
+            </SelectOption>
           ))}
-        </InkSelect>
+        </SelectField>
       </div>
       <p className="text-ink-secondary text-sm">
         共 <span className="font-mono">{data?.total ?? 0}</span> 条
@@ -627,7 +629,7 @@ function JobsTab({
                 </td>
                 <td className="py-2 text-right">
                   {job.status === 'failed' ? (
-                    <InkButton
+                    <Button
                       variant="ghost"
                       onClick={() =>
                         void run(async () => {
@@ -640,7 +642,7 @@ function JobsTab({
                       }
                     >
                       重试
-                    </InkButton>
+                    </Button>
                   ) : null}
                 </td>
               </tr>
@@ -692,121 +694,130 @@ function ScenarioDetail({
   const liars = c?.npcs.filter((n) => n.reactions.some((r) => r.exposesLie));
 
   return (
-    <InkDetailDrawer
-      isOpen={id !== null}
-      onClose={onClose}
-      size="lg"
-      title={shown?.title ?? '剧本详情'}
-      description={
-        shown
-          ? `${shown.nodeName} · ${shown.templateName} · 变体 ${shown.variant} · 版本 ${shown.generatorVersion}`
-          : undefined
-      }
-      footer={
-        shown ? (
-          <InkButton
-            variant={shown.status === 'active' ? 'secondary' : 'primary'}
-            onClick={() =>
-              void run(async () => {
-                const next = shown.status === 'active' ? 'retired' : 'active';
-                await request(
-                  `/api/admin/dungeon-scenarios/${shown.id}/status`,
-                  {
-                    method: 'POST',
-                    body: JSON.stringify({ status: next }),
-                  },
-                );
-                return next === 'retired'
-                  ? '已停用：之后不会再被选中。'
-                  : '已恢复为在用。';
-              })
-            }
-          >
-            {shown.status === 'active' ? '停用此本' : '恢复在用'}
-          </InkButton>
-        ) : null
-      }
+    <Drawer.Root
+      open={id !== null}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
     >
-      {!c ? (
-        <p className="text-ink-secondary text-sm">加载中……</p>
-      ) : (
-        <div className="space-y-5 text-sm leading-7">
-          <p className="text-ink-secondary">
-            游玩 {shown.playCount} · 完成 {shown.completionCount} · 均分{' '}
-            {shown.averageScore ?? '—'} · 审校问题 {shown.reviewIssueCount} ·
-            创建 {day(shown.createdAt)}
-            {shown.retiredAt ? ` · 停用 ${day(shown.retiredAt)}` : ''}
-          </p>
-          <section>
-            <h4 className="font-semibold">真相</h4>
-            <p>{c.truth}</p>
-          </section>
-          <section>
-            <h4 className="font-semibold">开场</h4>
-            <p>{c.brief.opening}</p>
-          </section>
-          <section>
-            <h4 className="font-semibold">人物</h4>
-            <ul className="space-y-1">
-              {c.npcs.map((n) => (
-                <li key={n.id}>
-                  <span className="font-semibold">{n.name}</span>
-                  <span className="text-ink-secondary">
-                    {' '}
-                    · {n.title} · {roleOf(n.role)}
-                    {n.portrait ? ` · 立绘 ${n.portrait}` : ''}
-                    {liars?.some((l) => l.id === n.id) ? ' · 说谎者' : ''}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-          <section>
-            <h4 className="font-semibold">结案题</h4>
-            <ul className="space-y-1">
-              {c.questions.map((q) => (
-                <li key={q.id}>
-                  <span className="text-ink-secondary">{promptOf(q.id)}：</span>
-                  {labelOf(q.id, q.answer)}
-                </li>
-              ))}
-            </ul>
-          </section>
-          <section>
-            <h4 className="font-semibold">关键线索</h4>
-            <ul className="space-y-1">
-              {c.clues
-                .filter((x) => x.key)
-                .map((x) => (
-                  <li key={x.id}>
-                    <span className="font-semibold">{x.name}</span>
+      <Drawer.Surface
+        layout="workspace"
+        size="lg"
+        title={shown?.title ?? '剧本详情'}
+        description={
+          shown
+            ? `${shown.nodeName} · ${shown.templateName} · 变体 ${shown.variant} · 版本 ${shown.generatorVersion}`
+            : undefined
+        }
+        footer={
+          shown ? (
+            <Button
+              variant={shown.status === 'active' ? 'secondary' : 'primary'}
+              onClick={() =>
+                void run(async () => {
+                  const next = shown.status === 'active' ? 'retired' : 'active';
+                  await request(
+                    `/api/admin/dungeon-scenarios/${shown.id}/status`,
+                    {
+                      method: 'POST',
+                      body: JSON.stringify({ status: next }),
+                    },
+                  );
+                  return next === 'retired'
+                    ? '已停用：之后不会再被选中。'
+                    : '已恢复为在用。';
+                })
+              }
+            >
+              {shown.status === 'active' ? '停用此本' : '恢复在用'}
+            </Button>
+          ) : null
+        }
+      >
+        {!c ? (
+          <p className="text-ink-secondary text-sm">加载中……</p>
+        ) : (
+          <div className="space-y-5 text-sm leading-7">
+            <p className="text-ink-secondary">
+              游玩 {shown.playCount} · 完成 {shown.completionCount} · 均分{' '}
+              {shown.averageScore ?? '—'} · 审校问题 {shown.reviewIssueCount} ·
+              创建 {day(shown.createdAt)}
+              {shown.retiredAt ? ` · 停用 ${day(shown.retiredAt)}` : ''}
+            </p>
+            <section>
+              <h4 className="font-semibold">真相</h4>
+              <p>{c.truth}</p>
+            </section>
+            <section>
+              <h4 className="font-semibold">开场</h4>
+              <p>{c.brief.opening}</p>
+            </section>
+            <section>
+              <h4 className="font-semibold">人物</h4>
+              <ul className="space-y-1">
+                {c.npcs.map((n) => (
+                  <li key={n.id}>
+                    <span className="font-semibold">{n.name}</span>
                     <span className="text-ink-secondary">
                       {' '}
-                      → {x.supports.map(promptOf).join('、') || '—'}
+                      · {n.title} · {roleOf(n.role)}
+                      {n.portrait ? ` · 立绘 ${n.portrait}` : ''}
+                      {liars?.some((l) => l.id === n.id) ? ' · 说谎者' : ''}
                     </span>
-                    <div className="text-ink-secondary">{x.text}</div>
-                  </li>
-                ))}
-            </ul>
-          </section>
-          {c.guards?.length || c.events?.length ? (
-            <section>
-              <h4 className="font-semibold">守卫与事件</h4>
-              <ul className="space-y-1">
-                {(c.guards ?? []).map((g) => (
-                  <li key={g.id}>守卫：{g.name}</li>
-                ))}
-                {(c.events ?? []).map((e) => (
-                  <li key={e.id}>
-                    事件 {e.id}（第 {e.warnAt} 回合预兆，第 {e.at} 回合发生）：
-                    {e.text}
                   </li>
                 ))}
               </ul>
             </section>
-          ) : null}
-        </div>
-      )}
-    </InkDetailDrawer>
+            <section>
+              <h4 className="font-semibold">结案题</h4>
+              <ul className="space-y-1">
+                {c.questions.map((q) => (
+                  <li key={q.id}>
+                    <span className="text-ink-secondary">
+                      {promptOf(q.id)}：
+                    </span>
+                    {labelOf(q.id, q.answer)}
+                  </li>
+                ))}
+              </ul>
+            </section>
+            <section>
+              <h4 className="font-semibold">关键线索</h4>
+              <ul className="space-y-1">
+                {c.clues
+                  .filter((x) => x.key)
+                  .map((x) => (
+                    <li key={x.id}>
+                      <span className="font-semibold">{x.name}</span>
+                      <span className="text-ink-secondary">
+                        {' '}
+                        → {x.supports.map(promptOf).join('、') || '—'}
+                      </span>
+                      <div className="text-ink-secondary">{x.text}</div>
+                    </li>
+                  ))}
+              </ul>
+            </section>
+            {c.guards?.length || c.events?.length ? (
+              <section>
+                <h4 className="font-semibold">守卫与事件</h4>
+                <ul className="space-y-1">
+                  {(c.guards ?? []).map((g) => (
+                    <li key={g.id}>守卫：{g.name}</li>
+                  ))}
+                  {(c.events ?? []).map((e) => (
+                    <li key={e.id}>
+                      事件 {e.id}（第 {e.warnAt} 回合预兆，第 {e.at}{' '}
+                      回合发生）：
+                      {e.text}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+          </div>
+        )}
+      </Drawer.Surface>
+    </Drawer.Root>
   );
 }

@@ -1,6 +1,8 @@
+import { Button, ButtonLink } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Notice } from '@app/components/design-system/notice';
 import { GameImage } from '@app/components/ui/GameImage';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkNotice } from '@app/components/ui/InkNotice';
+
 import { cn } from '@app/lib/cn';
 import { useCultivatorIdentity } from '@app/lib/resources/player';
 import type { SkillDef } from '@daoyou/combat-core/types';
@@ -10,7 +12,7 @@ import type {
   SectMethodDefV6,
   SectSkillDefV6,
 } from '@daoyou/game-domain/combat';
-import { sectSkillCatalog } from '@daoyou/game-rules/sects/presentation';
+import { SECT_PANEL_LABELS, levelPanelValue, sectSkillCatalog } from '@daoyou/game-rules/sects/presentation';
 import { useEffect, useState } from 'react';
 import { combatV6Request } from '../combat-v6/request';
 import { SkillDescription } from '../skills/SkillDescription';
@@ -44,30 +46,33 @@ export function SectMethodCodex() {
   }, [refresh]);
   if (error) {
     return (
-      <InkNotice>
+      <ContentState
+        kind="error"
+        action={
+          <Button
+            onClick={() => {
+              setError('');
+              setView(undefined);
+              setRefresh((value) => value + 1);
+            }}
+          >
+            重新读取
+          </Button>
+        }
+      >
         {error}
-        <InkButton
-          className="ml-2"
-          onClick={() => {
-            setError('');
-            setView(undefined);
-            setRefresh((value) => value + 1);
-          }}
-        >
-          重新读取
-        </InkButton>
-      </InkNotice>
+      </ContentState>
     );
   }
   if (!view) return <p className="text-ink-secondary">正在翻阅心法……</p>;
   if (!view.progress) {
     return (
-      <InkNotice>
+      <Notice>
         {view.blockedReason ?? '尚未入宗，无从修习心法。'}
-        <InkButton href="/game/sect" className="ml-2">
+        <ButtonLink href="/game/sect" className="ml-2">
           前往宗门
-        </InkButton>
-      </InkNotice>
+        </ButtonLink>
+      </Notice>
     );
   }
   return (
@@ -170,6 +175,16 @@ function Codex({
             {group.level}级
           </span>
         </header>
+        {group.method.additionalPanels?.length && group.method.panel ? (
+          <p className="text-ink-secondary mb-3 text-xs">
+            {[group.method.panel, ...group.method.additionalPanels]
+              .map(
+                (panel) =>
+                  `${SECT_PANEL_LABELS[panel.attr] ?? panel.attr} +${levelPanelValue(panel.attr, panel.value, group.level)}`,
+              )
+              .join(' · ')}
+          </p>
+        ) : null}
         {group.skills.length ? (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2">
             {group.skills.map((skill) => {
@@ -201,9 +216,7 @@ function Codex({
             })}
           </div>
         ) : (
-          <p className="text-ink-secondary border-ink/10 border-y py-12 text-center">
-            此心法没有可查阅的神通。
-          </p>
+          <ContentState kind="empty">此心法没有可查阅的神通。</ContentState>
         )}
         {selected ? (
           <div className="border-ink/15 mt-4 border-t pt-4">
@@ -297,7 +310,7 @@ function SkillSheet({
         </span>
       </header>
       {flavor ? (
-        <p className="text-ink-secondary mt-3 leading-7">{flavor}</p>
+        <p className="text-ink-secondary mt-3 leading-7"><SkillDescription text={flavor} /></p>
       ) : null}
       <div className="border-ink/10 mt-4 border-t pt-4">
         <p className="text-ink-secondary text-xs">功效</p>

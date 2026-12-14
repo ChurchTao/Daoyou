@@ -1,15 +1,16 @@
+import { Badge } from '@app/components/design-system/badge';
+import { Button } from '@app/components/design-system/button';
 import { BeastIcon } from '@app/components/feature/beasts/BeastIcon';
 import { BeastSkillTile } from '@app/components/feature/beasts/BeastSkillTile';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkTag } from '@app/components/ui/InkTag';
+
 import type { SummonedBeast } from '@daoyou/game-domain/beasts';
 import { beastOriginName } from '@daoyou/game-rules/beasts/growth';
 
 export function FusionIdentityTag({ beast }: { beast: SummonedBeast }) {
   return (
-    <InkTag className={`text-xs ${beast.isMutant ? 'text-violet-600' : ''}`}>
+    <Badge tone={beast.isMutant ? 'rare' : 'neutral'}>
       {beastOriginName(beast)}
-    </InkTag>
+    </Badge>
   );
 }
 
@@ -61,21 +62,21 @@ export function FusionBeastPanel({
             </div>
             {onSelect && (
               <div className="my-2 flex flex-wrap justify-center gap-1">
-                <InkButton
+                <Button
                   disabled={locked}
                   onClick={onSelect}
                   className="min-h-11 text-sm"
                 >
                   更换
-                </InkButton>
-                <InkButton
+                </Button>
+                <Button
                   disabled={locked}
                   onClick={onRemove}
                   variant="ghost"
                   className="min-h-11 text-sm"
                 >
                   移除
-                </InkButton>
+                </Button>
               </div>
             )}
           </div>

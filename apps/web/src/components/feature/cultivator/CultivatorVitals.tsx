@@ -1,9 +1,10 @@
+import { Button } from '@app/components/design-system/button';
+import { InfoPopover } from '@app/components/design-system/popover';
+import { Meter } from '@app/components/design-system/progress';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkTooltip } from '@app/components/ui/InkTooltip';
 import { cn } from '@app/lib/cn';
 import { getConditionStatusTemplate } from '@daoyou/game-rules/condition';
 import type { ReactNode } from 'react';
-import { RoundCultivatorAvatar } from './CultivatorAvatar';
 import {
   getPillToxicityEffectDetails,
   getStatusEffectDetails,
@@ -20,45 +21,42 @@ function StatusIcon({
   children: ReactNode;
 }) {
   return (
-    <InkTooltip
+    <InfoPopover
       label={name}
-      triggerClassName="group inline-grid size-11 shrink-0 cursor-help place-items-center rounded-full focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-crimson"
-      triggerContent={
-        <span className="border-ink/15 bg-paper-2/60 group-hover:border-ink/40 group-focus-visible:border-crimson grid size-8 place-items-center rounded-full border">
-          <GameIcon value={icon} className="text-xl" />
-        </span>
+      title={name}
+      trigger={
+        <Button
+          variant="icon"
+          className="group focus-visible:outline-crimson inline-grid size-11 shrink-0 cursor-help place-items-center rounded-full focus-visible:outline-2 focus-visible:-outline-offset-2"
+        >
+          {
+            <span className="border-ink/15 bg-paper-2/60 group-hover:border-ink/40 group-focus-visible:border-crimson grid size-8 place-items-center rounded-full border">
+              <GameIcon value={icon} className="text-xl" />
+            </span>
+          }
+        </Button>
       }
     >
-      <p className="font-semibold">{name}</p>
       {children}
-    </InkTooltip>
+    </InfoPopover>
   );
 }
 
 export function CultivatorVitals({
   projection,
-  showPortrait = false,
+  compact = false,
 }: {
   projection: CultivatorDisplayProjection;
-  showPortrait?: boolean;
+  compact?: boolean;
 }) {
   const { display, cultivator, recovery, now } = projection;
   const { condition } = cultivator;
   return (
     <div
       data-guide="cultivator.vitals"
-      className={showPortrait ? 'space-y-1.5' : 'space-y-3'}
+      className={compact ? 'space-y-1.5' : 'space-y-3'}
     >
       <div className="flex items-center gap-4">
-        {showPortrait && (
-          <RoundCultivatorAvatar
-            name={cultivator.name}
-            gender={cultivator.gender}
-            avatarId={cultivator.avatarId}
-            size="96"
-            className="size-16"
-          />
-        )}
         <div className="min-w-0 flex-1 space-y-2">
           {(['hp', 'mp'] as const).map((key) => {
             const resource = display.resources[key];
@@ -71,23 +69,15 @@ export function CultivatorVitals({
                     {Math.floor(resource.current)} / {Math.floor(resource.max)}
                   </span>
                 </div>
-                <div
-                  className="bg-battle-faint mt-1 h-1 overflow-hidden rounded-full"
-                  role="progressbar"
+                <Meter
                   aria-label={label}
-                  aria-valuemin={0}
-                  aria-valuemax={Math.floor(resource.max)}
-                  aria-valuenow={Math.floor(resource.current)}
-                >
-                  <div
-                    className={
-                      key === 'hp'
-                        ? 'bg-resource-hp h-full'
-                        : 'bg-resource-mp h-full'
-                    }
-                    style={{ width: `${resource.percent}%` }}
-                  />
-                </div>
+                  max={Math.max(1, Math.floor(resource.max))}
+                  value={Math.min(
+                    Math.floor(resource.max),
+                    Math.max(0, Math.floor(resource.current)),
+                  )}
+                  className={key === 'mp' ? 'text-resource-mp' : undefined}
+                />
               </div>
             );
           })}
@@ -97,7 +87,7 @@ export function CultivatorVitals({
         aria-label="当前状态"
         className={cn(
           'flex items-center gap-2',
-          !showPortrait && 'border-ink/15 border-t border-dashed pt-2',
+          !compact && 'border-ink/15 border-t border-dashed pt-2',
         )}
       >
         <h3 className="shrink-0 text-sm font-semibold">当前状态</h3>

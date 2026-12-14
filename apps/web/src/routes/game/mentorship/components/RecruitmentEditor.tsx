@@ -1,5 +1,8 @@
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkInput } from '@app/components/ui/InkInput';
+import { Button } from '@app/components/design-system/button';
+import { Checkbox } from '@app/components/design-system/choices';
+import { ContentState } from '@app/components/design-system/content-state';
+import { InputField, TextareaField } from '@app/components/design-system/input';
+
 import {
   MentorshipProfileSchema,
   type MentorshipProfileInput,
@@ -136,11 +139,10 @@ export function RecruitmentEditor({
     >
       <div className="space-y-1">
         <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={open}
             disabled={unavailable}
-            onChange={(event) => setOpen(event.target.checked)}
+            onCheckedChange={(checked) => setOpen(checked)}
             aria-describedby={descriptionId}
             className="accent-crimson focus-visible:outline-crimson size-5 shrink-0"
           />
@@ -152,10 +154,10 @@ export function RecruitmentEditor({
       </div>
 
       <div className="space-y-5">
-        <InkInput
+        <InputField
           label="擅长方向"
           value={directions}
-          onChange={(value) => {
+          onValueChange={(value) => {
             setDirections(value);
             setErrors((previous) => ({ ...previous, directions: undefined }));
           }}
@@ -163,12 +165,11 @@ export function RecruitmentEditor({
           placeholder="例如宗门配装、功法修行、育兽"
           hint="选填，最多5项，每项20字，以顿号或逗号分隔。"
           error={errors.directions}
-          className="min-h-11"
         />
-        <InkInput
+        <InputField
           label="常用时段"
           value={availableTimes}
-          onChange={(value) => {
+          onValueChange={(value) => {
             setAvailableTimes(value);
             setErrors((previous) => ({
               ...previous,
@@ -180,18 +181,18 @@ export function RecruitmentEditor({
           placeholder="例如工作日晚间，通常次日回复"
           hint="选填，让后辈知道何时方便与你交流。"
           error={errors.availableTimes}
-          className="min-h-11"
         />
-        <InkInput
+        <TextareaField
           label="收徒自述"
           value={introduction}
-          onChange={(value) => {
+          onChange={(event) => {
+            const value = event.currentTarget.value;
             setIntroduction(value);
             setErrors((previous) => ({ ...previous, introduction: undefined }));
           }}
           disabled={unavailable}
           maxLength={300}
-          multiline
+
           rows={5}
           placeholder="想与怎样的后辈结缘？你愿意分享哪些修行心得？"
           hint="选填，最多300字。"
@@ -216,21 +217,19 @@ export function RecruitmentEditor({
             草稿仍在。可先核对最新发布的资料，再决定是否用此草稿保存。
           </p>
           {!latest && !adopted ? (
-            <InkButton
+            <Button
               variant="secondary"
               onClick={() => void readLatest()}
-              pending={reading}
-              pendingLabel="读取中……"
+              loading={reading}
+              loadingLabel="读取中……"
               disabled={pending || submitting}
               className="min-h-11"
             >
               核对最新资料
-            </InkButton>
+            </Button>
           ) : null}
           {readError ? (
-            <p role="alert" className="text-crimson text-sm leading-6">
-              {readError}
-            </p>
+            <ContentState kind="error">{readError}</ContentState>
           ) : null}
           {latest && !adopted ? (
             <div className="space-y-3">
@@ -268,7 +267,7 @@ export function RecruitmentEditor({
               <p className="text-ink-secondary text-sm leading-6">
                 采用此版本只更新保存依据，当前草稿保持不变。再次保存会用草稿替换上述资料。
               </p>
-              <InkButton
+              <Button
                 disabled={unavailable}
                 onClick={() => {
                   setExpectedRevision(latest.profile?.revision ?? 0);
@@ -277,7 +276,7 @@ export function RecruitmentEditor({
                 className="min-h-11"
               >
                 保留草稿并采用此版本
-              </InkButton>
+              </Button>
             </div>
           ) : null}
           {adopted ? (
@@ -289,23 +288,23 @@ export function RecruitmentEditor({
       ) : null}
 
       <div className="border-ink/15 flex flex-wrap items-center justify-end gap-3 border-t pt-4">
-        <InkButton
+        <Button
           variant="secondary"
           disabled={unavailable}
           onClick={onClose}
           className="min-h-11"
         >
           取消
-        </InkButton>
-        <InkButton
+        </Button>
+        <Button
           type="submit"
           variant="primary"
-          pending={unavailable}
-          pendingLabel={reading ? '核对资料中……' : '保存中……'}
+          loading={unavailable}
+          loadingLabel={reading ? '核对资料中……' : '保存中……'}
           className="min-h-11"
         >
           保存招募
-        </InkButton>
+        </Button>
       </div>
     </form>
   );

@@ -1,3 +1,4 @@
+import { barriersOf, placeBarrierInstance, statusesOf } from '@daoyou/combat-core/units';
 import { describe, expect, it } from 'vitest';
 import { createDaoyouRuleset } from './index.js';
 import { COMBAT_V6_CHARACTER_BUILD_VERSIONS as versions } from '@daoyou/game-domain/combat';
@@ -8,7 +9,7 @@ const attack: SkillDef = {
   name: '打击',
   tags: ['spell'],
   targeting: { side: 'enemy' },
-  effects: [{ type: 'spellHit', coeff: 1, power: 0 }],
+  effects: [{ type: 'strike', kind: 'spell', coeff: 1, power: 0 }],
 };
 function setup(
   skills: SkillDef[] = [attack],
@@ -24,7 +25,6 @@ function setup(
       formulas: {
         baseDamage: () => 100,
         physicalHitChance: () => hit,
-        spellHitChance: () => hit,
         fluctuationMin: 1,
         fluctuationMax: 1,
         physicalFluctuationMin: 1,
@@ -60,7 +60,7 @@ function round(
   b.lockAndResolve();
 }
 function shield(b: B, amount: number, id = 'shield') {
-  b.unit('t').barriers.push({
+  placeBarrierInstance(b.unit('t'), {
     id,
     kind: id,
     name: id,
@@ -88,7 +88,7 @@ describe('护盾额外损伤', () => {
       shield(b, 60, 'b');
       round(b);
       expect(b.unit('t').attrs.hp).toBe(factor ? 9960 : 10000);
-      expect(b.unit('t').barriers.reduce((n, x) => n + x.current, 0)).toBe(
+      expect(barriersOf(b.unit('t')).reduce((n, x) => n + x.current, 0)).toBe(
         factor ? 0 : 20,
       );
     }
@@ -102,10 +102,10 @@ describe('下一次伤害行动状态', () => {
     );
     b.applyStatus('s', 'weak', 5);
     round(b, { type: 'defend' });
-    expect(b.unit('s').statuses.some((s) => s.id === 'weak')).toBe(true);
+    expect(statusesOf(b.unit('s')).some((s) => s.id === 'weak')).toBe(true);
     round(b);
     expect(b.unit('t').attrs.hp).toBe(9900);
-    expect(b.unit('s').statuses).toEqual([]);
+    expect(statusesOf(b.unit('s'))).toEqual([]);
     round(b);
     expect(b.unit('t').attrs.hp).toBe(9700);
   });
@@ -113,12 +113,12 @@ describe('下一次伤害行动状态', () => {
     const miss = setup([attack], [weak], 0);
     miss.applyStatus('s', 'weak', 5);
     round(miss, { type: 'attack', target: 't' });
-    expect(miss.unit('s').statuses.some((s) => s.id === 'weak')).toBe(true);
+    expect(statusesOf(miss.unit('s')).some((s) => s.id === 'weak')).toBe(true);
     const blocked = setup([attack], [weak]);
     blocked.applyStatus('s', 'weak', 5);
     shield(blocked, 1000);
     round(blocked);
     expect(blocked.unit('t').attrs.hp).toBe(10000);
-    expect(blocked.unit('s').statuses).toEqual([]);
+    expect(statusesOf(blocked.unit('s'))).toEqual([]);
   });
 });

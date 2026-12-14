@@ -1,3 +1,8 @@
+import { ContentState } from '@app/components/design-system/content-state';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
 import type { MapNodeAction } from '@app/components/feature/map/mapActions';
 import { WandererSigil } from '@app/components/feature/wanderer/WandererMarker';
 import { GameIcon } from '@app/components/ui/GameIcon';
@@ -83,9 +88,9 @@ export function AtlasTextMap({
             </button>
           ) : null}
           {!locations.length ? (
-            <p role="status" className="px-3 py-4 text-sm">
+            <ContentState kind="no-results">
               当前区域没有符合类型的地点，可在右上角调整筛选。
-            </p>
+            </ContentState>
           ) : null}
           {ATLAS_CATEGORY_IDS.map((category) => {
             const items = locations.filter(
@@ -94,12 +99,12 @@ export function AtlasTextMap({
             if (!items.length) return null;
             const style = ATLAS_CATEGORY_STYLE[category];
             return (
-              <details
+              <Disclosure
                 key={category}
                 open
                 className="border-ink/10 border-b last:border-0"
               >
-                <summary className="hover:bg-ink/5 min-h-12 cursor-pointer rounded-sm px-3 py-2 text-sm focus-visible:outline-2">
+                <DisclosureSummary>
                   <span
                     className="dark:text-ink ml-1 inline-flex items-center gap-2 align-middle text-(--atlas-category-color)"
                     style={
@@ -114,7 +119,7 @@ export function AtlasTextMap({
                       {items.length}
                     </span>
                   </span>
-                </summary>
+                </DisclosureSummary>
                 <ul className="pb-2 pl-3 md:pl-6">
                   {items.map((location) => {
                     const active = selected?.id === location.id;
@@ -161,7 +166,7 @@ export function AtlasTextMap({
                     );
                   })}
                 </ul>
-              </details>
+              </Disclosure>
             );
           })}
         </section>

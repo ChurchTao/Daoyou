@@ -1,4 +1,6 @@
-import { InkButton, InkInput } from '@app/components/ui';
+import { InputField } from '@app/components/design-system/input';
+import { Button } from '@app/components/design-system/button';
+
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 export function AuctionCatalogSearch({
@@ -42,19 +44,17 @@ export function AuctionCatalogSearch({
 
   return (
     <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-      <InkInput
+      <InputField
         type="search"
         enterKeyHint="search"
-        variant="underlined"
         size="sm"
         containerClassName="w-[4.25rem] sm:w-40"
-        className="px-0"
         aria-label="按完整商品名搜索"
         placeholder="商品名"
         autoComplete="off"
         maxLength={200}
         value={draft}
-        onChange={setDraft}
+        onValueChange={setDraft}
         onCompositionStart={() => setComposing(true)}
         onCompositionEnd={() => setComposing(false)}
         onKeyDown={(event) => {
@@ -64,13 +64,13 @@ export function AuctionCatalogSearch({
           }
         }}
       />
-      <InkButton
+      <Button
         className="min-h-11"
         variant="secondary"
         onClick={() => submit(true)}
       >
         刷新
-      </InkButton>
+      </Button>
     </div>
   );
 }

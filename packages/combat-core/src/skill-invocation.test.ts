@@ -37,7 +37,6 @@ const ruleset: Ruleset = {
           coeff,
       ),
     physicalHitChance: () => 1,
-    spellHitChance: () => 1,
     sealHitChance: () => 1,
     fleeChance: () => 0,
   },
@@ -60,7 +59,7 @@ function attack(id: string, overrides: Partial<SkillDef> = {}): SkillDef {
     name: id,
     tags: [SkillTag.Spell],
     targeting: { side: TargetSide.Enemy, count: 1 },
-    effects: [{ type: EffectType.SpellHit }],
+    effects: [{ type: EffectType.Strike, kind: 'spell' }],
     ...overrides,
   };
 }
@@ -158,7 +157,7 @@ describe('invoking learned attack skills', () => {
           type: EffectType.RandomBranch,
           branchId: 'branch',
           chance: 1,
-          successEffects: [{ type: EffectType.SpellHit }],
+          successEffects: [{ type: EffectType.Strike, kind: 'spell' }],
           failureEffects: [],
         },
       ],
@@ -169,7 +168,7 @@ describe('invoking learned attack skills', () => {
     const passive = attack('passive', { tags: [SkillTag.Passive] });
     const recursive = attack('recursive', {
       effects: [
-        { type: EffectType.SpellHit },
+        { type: EffectType.Strike, kind: 'spell' },
         {
           type: EffectType.Repeat,
           min: 1,

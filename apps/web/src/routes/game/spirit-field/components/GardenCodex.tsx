@@ -1,4 +1,13 @@
-import { InkTabs } from '@app/components/ui';
+import {
+  Badge,
+  StatusLabel,
+  TierBadge,
+} from '@app/components/design-system/badge';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+import { OptionStrip } from '@app/components/design-system/tabs';
 import { QUALITY_VALUES, type Quality } from '@daoyou/constants/qualities';
 import type { SpiritFieldSnapshot } from '@daoyou/contracts/spirit-field';
 import type { SpiritGardenSpeciesId } from '@daoyou/game-domain/spirit-field';
@@ -75,10 +84,10 @@ export function GardenCodex({
         </p>
       </div>
       <div className="space-y-3">
-        <InkTabs
-          items={qualityTabs}
-          activeValue={quality}
-          onChange={(value) => {
+        <OptionStrip
+          options={qualityTabs}
+          value={quality}
+          onValueChange={(value) => {
             if (locked || !QUALITY_VALUES.includes(value as Quality)) return;
             const nextQuality = value as Quality;
             setQuality(nextQuality);
@@ -123,15 +132,16 @@ export function GardenCodex({
               <span className="block min-h-10 text-sm leading-5 text-balance">
                 {species.name}
               </span>
-              <span
-                className={`mt-1 block text-xs ${entry?.matured ? 'text-teal' : 'text-ink-secondary'}`}
+              <StatusLabel
+                className="mt-1"
+                tone={entry?.matured ? 'good' : 'neutral'}
               >
                 {entry?.evolved
                   ? '已完成蜕变'
                   : entry?.matured
                     ? '已养成'
                     : '待养成'}
-              </span>
+              </StatusLabel>
             </button>
           );
         })}
@@ -142,9 +152,8 @@ export function GardenCodex({
             <div className="min-w-0 space-y-2">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <h3 className="text-xl font-semibold">{selected.name}</h3>
-                <span className="text-ink-secondary text-xs">
-                  {selected.quality} · {selected.element}行灵植
-                </span>
+                <TierBadge tier={selected.quality} />
+                <Badge>{selected.element}行灵植</Badge>
               </div>
               <p className="text-ink-secondary text-sm leading-6">
                 {selected.description}
@@ -162,8 +171,8 @@ export function GardenCodex({
               ) : null}
             </div>
           </div>
-          <details className="border-ink/15 border-t">
-            <summary className="text-ink-secondary focus-visible:outline-crimson min-h-11 cursor-pointer content-center text-sm focus-visible:outline-2 focus-visible:outline-offset-2">
+          <Disclosure className="border-ink/15 border-t">
+            <DisclosureSummary>
               培养路线
               {record?.branches.length ? (
                 <span className="text-teal ml-2 text-xs">
@@ -171,7 +180,7 @@ export function GardenCodex({
                   <span className="font-mono">{record.branches.length}</span> 条
                 </span>
               ) : null}
-            </summary>
+            </DisclosureSummary>
             <div
               className="grid gap-4 pt-2 pb-3 sm:grid-cols-2"
               aria-label="培养路线记载"
@@ -211,7 +220,7 @@ export function GardenCodex({
                 );
               })}
             </div>
-          </details>
+          </Disclosure>
           <dl className="text-ink-secondary flex flex-wrap gap-x-6 gap-y-2 text-xs">
             <div className="flex gap-2">
               <dt>灵植蜕变</dt>

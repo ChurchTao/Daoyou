@@ -1,4 +1,6 @@
-import { InkButton } from '@app/components/ui/InkButton';
+import { StatusLabel } from '@app/components/design-system/badge';
+import { Button } from '@app/components/design-system/button';
+
 import { CONTEST_ATTEMPTS } from '@daoyou/game-domain/alchemy/contest';
 import { getAlchemyPropertyLabel } from '@daoyou/game-rules/alchemy';
 import {
@@ -71,13 +73,9 @@ export function ContestTicket({
               {formatClock(seconds)}
             </time>
           </div>
-          <InkButton
-            variant="secondary"
-            disabled={busy}
-            onClick={confirmFinish}
-          >
+          <Button variant="secondary" disabled={busy} onClick={confirmFinish}>
             提前结算
-          </InkButton>
+          </Button>
         </div>
         <ContestRounds
           attempts={attempts}
@@ -134,14 +132,13 @@ export function ContestRounds({
                 aria-haspopup="dialog"
                 disabled={busy}
                 aria-label={`查看第 ${index + 1} 炉，${state}`}
-                data-kind={attempt.qualified ? 'passed' : 'failed'}
                 onClick={() => showReceipt(index)}
               >
                 <span>{label}</span>
-                <span className="contest-round-state">
+                <StatusLabel tone={attempt.qualified ? 'good' : 'bad'}>
                   {state}
                   <span aria-hidden="true"> ›</span>
-                </span>
+                </StatusLabel>
               </button>
             ) : (
               <div
@@ -149,7 +146,9 @@ export function ContestRounds({
                 aria-current={current ? 'step' : undefined}
               >
                 <span>{label}</span>
-                <span className="contest-round-state">{state}</span>
+                <StatusLabel tone={current ? 'accent' : 'neutral'}>
+                  {state}
+                </StatusLabel>
               </div>
             )}
           </li>

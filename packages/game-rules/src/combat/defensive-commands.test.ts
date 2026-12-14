@@ -1,3 +1,5 @@
+import { statusesOf } from '@daoyou/combat-core/units';
+import { readMemory } from '@daoyou/combat-core/memory';
 import { describe, expect, it } from 'vitest';
 import { CommandType, EventType } from '@daoyou/combat-core/enums';
 import { createBattle } from '@daoyou/combat-core/session';
@@ -23,7 +25,7 @@ function battleWithManuals(manualIds: string[]) {
     versions: COMBAT_V6_BASE_PROJECTION_VERSIONS,
     ruleset: {
       ...createDaoyouRuleset({ formulas: {
-        baseDamage: () => 1000, physicalHitChance: () => 1, spellHitChance: () => 1,
+        baseDamage: () => 1000, physicalHitChance: () => 1,
         fluctuationMin: 1, fluctuationMax: 1, physicalFluctuationMin: 1, physicalFluctuationMax: 1,
         defendPhysicalFactor: 1,
       } }),
@@ -45,8 +47,8 @@ describe('manual defenses during round preparation', () => {
     battle.submit('fast', { type: CommandType.Attack, target: 'slow' });
     battle.lockAndResolve();
     expect(battle.unit('slow').attrs.hp).toBe(9700);
-    expect(battle.unit('slow').combatFacts?.['character_manual.jingang_xian.prepared']).toBe(2);
-    expect(battle.unit('slow').statuses.some(status => status.id === 'character_manual.jingang_xian.ready')).toBe(true);
+    expect(readMemory(battle.unit('slow'), 'character_manual.jingang_xian.prepared')).toBe(2);
+    expect(statusesOf(battle.unit('slow')).some(status => status.id === 'character_manual.jingang_xian.ready')).toBe(true);
     expect(battle.log().filter(event => event.type === EventType.BarrierChanged && event.reason === 'applied')).toHaveLength(1);
     expect(battle.unit('slow').attrs.mp).toBe(10000);
     expect(battle.unit('slow').skillUses).toEqual({});
@@ -56,8 +58,12 @@ describe('manual defenses during round preparation', () => {
     const battle = battleWithManuals(['character_manual.wushi']);
     battle.submit('slow', { type: CommandType.Defend });
     battle.submit('fast', { type: CommandType.Attack, target: 'slow' });
-    battle.lockAndResolve();
+    let closed: number | undefined;
+    battle.lockAndResolve(state => {
+      closed ??= readMemory(state.units.find(unit => unit.id === 'slow'), 'character_manual.wushi.closed');
+    });
     expect(battle.unit('slow').attrs.hp).toBe(9120);
-    expect(battle.unit('slow').combatFacts?.['character_manual.wushi.closed']).toBe(1);
+    expect(closed).toBe(1);
+    expect(readMemory(battle.unit('slow'), 'character_manual.wushi.closed')).toBeUndefined();
   });
 });

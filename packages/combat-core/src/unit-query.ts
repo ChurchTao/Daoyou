@@ -1,8 +1,9 @@
+import { statusesOf } from './effect-instances.js';
 import { oppositeSide } from './enums.js';
 import type { BattleState, SkillDef, StatusDef, Unit, UnitId } from './types.js';
 import type { Side } from './enums.js';
 import { healTakenFactor, isStanding, recoverableHp } from './units.js';
-import { passiveSkills, skillOf } from './skills.js';
+import { passiveIds, passiveSkills, skillOf } from './skills.js';
 
 type VisibilityContext = {
   skills: ReadonlyMap<string, SkillDef>;
@@ -10,12 +11,12 @@ type VisibilityContext = {
 };
 
 export function sourceRevealsStealth(ctx: VisibilityContext, source: Unit): boolean {
-  return source.statuses.some(status => ctx.statusDefs.get(status.id)?.revealStealth) ||
-    source.passives.some(id => skillOf(ctx.skills, source, id)?.innate?.revealStealth);
+  return statusesOf(source).some(status => ctx.statusDefs.get(status.id)?.revealStealth) ||
+    passiveIds(source).some(id => skillOf(ctx.skills, source, id)?.innate?.revealStealth);
 }
 
 export function isUntargetableBy(ctx: VisibilityContext, source: Unit, target: Unit): boolean {
-  return !sourceRevealsStealth(ctx, source) && target.statuses.some(status => ctx.statusDefs.get(status.id)?.untargetable);
+  return !sourceRevealsStealth(ctx, source) && statusesOf(target).some(status => ctx.statusDefs.get(status.id)?.untargetable);
 }
 
 /** Ordinary standing ally pool, before skill-specific restrictions. */
@@ -38,8 +39,11 @@ export function injuredAllyTargets(
   statusDefs: ReadonlyMap<string, StatusDef> = new Map(),
 ): Unit[] {
   return selectableAllyTargets(source, units, skills, statusDefs).filter(target =>
-    target.attrs.hp < recoverableHp(target) && healTakenFactor(target) > 0 &&
-    !passiveSkills(skills, target).some(passive => passive.innate?.rejectHpRecovery));
+    target.attrs.hp < recoverableHp(target) && acceptsHpRecovery(target, skills));
+}
+
+export function acceptsHpRecovery(target: Unit, skills: ReadonlyMap<string, SkillDef>): boolean {
+  return healTakenFactor(target) > 0 && !passiveSkills(skills, target).some(passive => passive.innate?.rejectHpRecovery);
 }
 
 export function unitById(state: BattleState, id: UnitId): Unit {
@@ -52,19 +56,19 @@ export function tryUnit(state: BattleState, id: UnitId): Unit | undefined {
   return state.units.find((u) => u.id === id);
 }
 
-export function standingUnits(state: BattleState, side?: Side): Unit[] {
+export function standingUnits(state: Pick<BattleState, 'units'>, side?: Side): Unit[] {
   return state.units.filter(
     (u) => isStanding(u) && (side === undefined || u.side === side),
   );
 }
 
-export function enemiesOf(state: BattleState, unit: Unit): Unit[] {
+export function enemiesOf(state: Pick<BattleState, 'units'>, unit: Unit): Unit[] {
   return standingUnits(state, oppositeSide(unit.side)).sort(
     (a, b) => a.slot - b.slot,
   );
 }
 
-export function alliesOf(state: BattleState, unit: Unit): Unit[] {
+export function alliesOf(state: Pick<BattleState, 'units'>, unit: Unit): Unit[] {
   return standingUnits(state, unit.side).sort((a, b) => a.slot - b.slot);
 }
 

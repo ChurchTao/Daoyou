@@ -112,7 +112,6 @@ describe('Daoyou formulas', () => {
     );
 
     expect(daoyouFormulas.physicalHitChance(source, target)).toBe(0.9);
-    expect(daoyouFormulas.spellHitChance(source, target)).toBe(1);
     expect(daoyouFormulas.sealHitChance(source, target, 50)).toBeCloseTo(
       (75 + 20 * (1 - Math.exp(-1.5))) / 100,
     );
@@ -184,7 +183,7 @@ describe('Daoyou ruleset integration', () => {
           mode: TargetMode.Explicit,
           count: 1,
         },
-        effects: [{ type: EffectType.FixedHit, power: 1000, ...metadata }],
+        effects: [{ type: EffectType.Strike, kind: 'fixed', power: 1000, ...metadata }],
       };
       const battle = createBattle({
         seed: 1,

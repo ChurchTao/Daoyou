@@ -1,7 +1,24 @@
 {
   "$schema": "./equipment-special.schema.json",
-  "formatVersion": 1,
+  "formatVersion": 2,
   "contentRevision": 9,
+  "effectBlocks": {
+    "cleanseCommandControl": {
+      "type": "changeStatuses",
+      "selection": {
+        "match": {
+          "kinds": [
+            "lingxiao.confuse", "jiujie.control.suppress", "jiujie.control.confuse",
+            "jiujie.control.million_weapons", "tianyan.status.seal", "combat.training.status.control"
+          ],
+          "dispellable": true, "excludeStatusFlags": ["blocksRevive"]
+        },
+        "order": "category"
+      },
+      "change": { "operation": "remove", "matchReplacement": true },
+      "guard": "group", "fallbackSelf": true
+    }
+  },
   "essences": [
     {
       "id": "dao_equipment.essence.cangfeng",
@@ -143,7 +160,7 @@
     {
       "id": "dao_equipment.essence.huichun",
       "name": "回春",
-      "description": "器中生机温养道身，每回合结束恢复境界映射等级×{levelRatio}的气血，向下取整；倒地无效，同名不叠加。",
+      "description": "在场且存活时，每回合末回复自身等级 {levelRatioPercent}% 的气血，向下取整。同名效果生效一次。",
       "stackPolicy": "unique",
       "effect": {
         "type": "regeneration",
@@ -179,119 +196,193 @@
       "id": "dao_equipment.essence.shiling",
       "name": "噬灵",
       "stackPolicy": "unique",
-      "allowedSlots": ["weapon"],
-      "effect": { "type": "attackMpRestore", "ratio": 0.08 },
+      "allowedSlots": [
+        "weapon"
+      ],
+      "effect": {
+        "type": "attackMpRestore",
+        "ratio": 0.08
+      },
       "description": "普攻命中后，按本次实际扣减气血的{ratioPercent}%恢复自身法力。"
     },
     {
       "id": "dao_equipment.essence.lianzhu",
       "name": "连珠",
       "stackPolicy": "unique",
-      "allowedSlots": ["weapon"],
-      "effect": { "type": "attackFollowUp", "chance": 0.25, "factor": 0.5 },
+      "allowedSlots": [
+        "weapon"
+      ],
+      "effect": {
+        "type": "attackFollowUp",
+        "chance": 0.25,
+        "factor": 0.5
+      },
       "description": "普攻命中后，有{chancePercent}%概率追加一次{factorPercent}%强度的物理攻击，每回合至多一次。"
     },
     {
       "id": "dao_equipment.essence.dingshen",
       "name": "定神",
       "stackPolicy": "unique",
-      "allowedSlots": ["head"],
-      "effect": { "type": "roundStartCleanse", "chance": 0.06 },
+      "allowedSlots": [
+        "head"
+      ],
+      "effect": {
+        "type": "roundStartCleanse",
+        "chance": 0.06
+      },
       "description": "回合开始时，有{chancePercent}%概率解除自身一个可解除的控制。"
     },
     {
       "id": "dao_equipment.essence.jingxin",
       "name": "镜心",
       "stackPolicy": "unique",
-      "allowedSlots": ["head"],
-      "effect": { "type": "sealMissRage", "amount": 10 },
+      "allowedSlots": [
+        "head"
+      ],
+      "effect": {
+        "type": "sealMissRage",
+        "amount": 10
+      },
       "description": "自身封印被抵抗时，获得{amount}点战意。"
     },
     {
       "id": "dao_equipment.essence.buqu",
       "name": "不屈",
       "stackPolicy": "unique",
-      "allowedSlots": ["armor"],
-      "effect": { "type": "lowHpTaken", "threshold": 0.35, "reduction": 0.05 },
+      "allowedSlots": [
+        "armor"
+      ],
+      "effect": {
+        "type": "lowHpTaken",
+        "threshold": 0.35,
+        "reduction": 0.05
+      },
       "description": "气血低于上限的{thresholdPercent}%时，受到的伤害结果降低{reductionPercent}%。"
     },
     {
       "id": "dao_equipment.essence.jinshen",
       "name": "金身",
       "stackPolicy": "unique",
-      "allowedSlots": ["armor"],
-      "effect": { "type": "barrierGain", "factor": 0.12 },
+      "allowedSlots": [
+        "armor"
+      ],
+      "effect": {
+        "type": "barrierGain",
+        "factor": 0.12
+      },
       "description": "自身获得的护盾量提高{factorPercent}%。"
     },
     {
       "id": "dao_equipment.essence.naling",
       "name": "纳灵",
       "stackPolicy": "unique",
-      "allowedSlots": ["necklace"],
-      "effect": { "type": "mpRegen", "maxRatio": 0.05 },
+      "allowedSlots": [
+        "necklace"
+      ],
+      "effect": {
+        "type": "mpRegen",
+        "maxRatio": 0.05
+      },
       "description": "自身在场时，回合结束恢复最大法力的{maxRatioPercent}%。"
     },
     {
       "id": "dao_equipment.essence.yuwen",
       "name": "余温",
       "stackPolicy": "unique",
-      "allowedSlots": ["necklace"],
-      "effect": { "type": "healDealt", "factor": 0.1 },
+      "allowedSlots": [
+        "necklace"
+      ],
+      "effect": {
+        "type": "healDealt",
+        "factor": 0.1
+      },
       "description": "自身治疗量提高{factorPercent}%。"
     },
     {
       "id": "dao_equipment.essence.tongze",
       "name": "同泽",
       "stackPolicy": "unique",
-      "allowedSlots": ["necklace"],
-      "effect": { "type": "allyHealEcho", "ratio": 0.2 },
+      "allowedSlots": [
+        "necklace"
+      ],
+      "effect": {
+        "type": "allyHealEcho",
+        "ratio": 0.2
+      },
       "description": "治疗友方时，按该次治疗基数的{ratioPercent}%恢复自身气血，受减疗与伤势上限约束。"
     },
     {
       "id": "dao_equipment.essence.zhige",
       "name": "止戈",
       "stackPolicy": "unique",
-      "allowedSlots": ["belt"],
-      "effect": { "type": "defendRage", "amount": 5 },
+      "allowedSlots": [
+        "belt"
+      ],
+      "effect": {
+        "type": "defendRage",
+        "amount": 5
+      },
       "description": "使用防御时，获得{amount}点战意。"
     },
     {
       "id": "dao_equipment.essence.yunu",
       "name": "余怒",
       "stackPolicy": "unique",
-      "allowedSlots": ["belt"],
-      "effect": { "type": "artRageRefund", "ratio": 0.15 },
+      "allowedSlots": [
+        "belt"
+      ],
+      "effect": {
+        "type": "artRageRefund",
+        "ratio": 0.15
+      },
       "description": "施展器诀后，返还本次消耗战意的{ratioPercent}%，向下取整。"
     },
     {
       "id": "dao_equipment.essence.xushi",
       "name": "蓄势",
       "stackPolicy": "unique",
-      "allowedSlots": ["belt"],
-      "effect": { "type": "openingRage", "amount": 10 },
+      "allowedSlots": [
+        "belt"
+      ],
+      "effect": {
+        "type": "openingRage",
+        "amount": 10
+      },
       "description": "入场时战意增加{amount}点。"
     },
     {
       "id": "dao_equipment.essence.taxu",
       "name": "踏虚",
       "stackPolicy": "unique",
-      "allowedSlots": ["footwear"],
-      "effect": { "type": "primarySpeedDamage", "factor": 0.04 },
+      "allowedSlots": [
+        "footwear"
+      ],
+      "effect": {
+        "type": "primarySpeedDamage",
+        "factor": 0.04
+      },
       "description": "速度高于主目标时，对其造成的伤害结果提高{factorPercent}%。"
     },
     {
       "id": "dao_equipment.essence.bifeng",
       "name": "避锋",
       "stackPolicy": "unique",
-      "allowedSlots": ["footwear"],
-      "effect": { "type": "dodgeChance", "value": 0.04 },
+      "allowedSlots": [
+        "footwear"
+      ],
+      "effect": {
+        "type": "dodgeChance",
+        "value": 0.04
+      },
       "description": "受到普通攻击时，闪避率提高{valuePercent}%。"
     },
     {
       "id": "dao_equipment.essence.juechen",
       "name": "绝尘",
       "stackPolicy": "unique",
-      "allowedSlots": ["footwear"],
+      "allowedSlots": [
+        "footwear"
+      ],
       "effect": {
         "type": "firstLowHpSpeed",
         "threshold": 0.3,
@@ -307,581 +398,1179 @@
       "name": "回元诀",
       "skillId": "dao_equipment.skill.huiyuan",
       "rageCost": 30,
-      "target": "ally",
-      "effect": {
-        "type": "heal",
-        "ratio": 0.2
-      },
-      "description": "法宝温养生机，为己方单体恢复最大气血的{ratioPercent}%；受减疗与伤势上限约束，不修复伤势。"
+      "description": "法宝温养生机，为己方单体恢复最大气血的20%，受减疗与可恢复气血上限限制。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
+        ],
+        "targeting": {
+          "side": "ally",
+          "count": 1
+        },
+        "effects": [
+          {
+            "type": "heal",
+            "power": "target.maxHp * 0.2",
+            "fixedBase": true
+          }
+        ]
+      }
     },
     {
       "id": "dao_equipment.art.yangyuan",
       "name": "养元诀",
       "skillId": "dao_equipment.skill.yangyuan",
       "rageCost": 60,
-      "target": "ally",
-      "effect": {
-        "type": "heal",
-        "ratio": 0.3
-      },
-      "description": "法宝温养生机，为己方单体恢复最大气血的{ratioPercent}%；受减疗与伤势上限约束，不修复伤势。"
+      "description": "法宝温养生机，为己方单体恢复最大气血的30%，受减疗与可恢复气血上限限制。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
+        ],
+        "targeting": {
+          "side": "ally",
+          "count": 1
+        },
+        "effects": [
+          {
+            "type": "heal",
+            "power": "target.maxHp * 0.3",
+            "fixedBase": true
+          }
+        ]
+      }
     },
     {
       "id": "dao_equipment.art.xuming",
       "name": "续命诀",
       "skillId": "dao_equipment.skill.xuming",
       "rageCost": 90,
-      "target": "ally",
-      "effect": {
-        "type": "heal",
-        "ratio": 0.4
-      },
-      "description": "法宝温养生机，为己方单体恢复最大气血的{ratioPercent}%；受减疗与伤势上限约束，不修复伤势。"
+      "description": "法宝温养生机，为己方单体恢复最大气血的40%，受减疗与可恢复气血上限限制。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
+        ],
+        "targeting": {
+          "side": "ally",
+          "count": 1
+        },
+        "effects": [
+          {
+            "type": "heal",
+            "power": "target.maxHp * 0.4",
+            "fixedBase": true
+          }
+        ]
+      }
     },
     {
       "id": "dao_equipment.art.baoyuan",
       "name": "抱元诀",
       "skillId": "dao_equipment.skill.baoyuan",
       "rageCost": 60,
-      "target": "self",
-      "effect": {
-        "type": "heal",
-        "ratio": 0.4
-      },
-      "description": "法宝温养生机，为自身恢复最大气血的{ratioPercent}%；受减疗与伤势上限约束，不修复伤势。"
+      "description": "法宝温养生机，为自身恢复最大气血的40%，受减疗与可恢复气血上限限制。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
+        ],
+        "targeting": {
+          "side": "self",
+          "count": 1
+        },
+        "effects": [
+          {
+            "type": "heal",
+            "power": "target.maxHp * 0.4",
+            "fixedBase": true
+          }
+        ]
+      }
     },
     {
       "id": "dao_equipment.art.guizhen",
       "name": "归真诀",
       "skillId": "dao_equipment.skill.guizhen",
       "rageCost": 130,
-      "target": "self",
-      "effect": {
-        "type": "heal",
-        "ratio": 0.6
-      },
-      "description": "法宝温养生机，为自身恢复最大气血的{ratioPercent}%；受减疗与伤势上限约束，不修复伤势。"
+      "description": "法宝温养生机，为自身恢复最大气血的60%，受减疗与可恢复气血上限限制。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
+        ],
+        "targeting": {
+          "side": "self",
+          "count": 1
+        },
+        "effects": [
+          {
+            "type": "heal",
+            "power": "target.maxHp * 0.6",
+            "fixedBase": true
+          }
+        ]
+      }
     },
     {
       "id": "dao_equipment.art.huanhun",
       "name": "还魂诀",
       "skillId": "dao_equipment.skill.huanhun",
       "rageCost": 80,
-      "target": "ally",
-      "effect": {
-        "type": "revive",
-        "hpRatio": 0.2
-      },
-      "description": "引命火归身，复活己方单体并恢复最大气血的{hpRatioPercent}%；受禁复活、减疗与伤势上限约束。"
+      "description": "引命火归身，复活己方单体并恢复最大气血的20%；受禁复活、减疗与伤势上限约束。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
+        ],
+        "targeting": {
+          "side": "ally",
+          "count": 1,
+          "includeDowned": true,
+          "includeDead": true,
+          "onlyDowned": true
+        },
+        "effects": [
+          {
+            "type": "revive",
+            "hpRatio": 0.2,
+            "respectHealTaken": true
+          }
+        ]
+      }
     },
     {
       "id": "dao_equipment.art.qingxin",
       "name": "清心诀",
       "skillId": "dao_equipment.skill.qingxin",
       "rageCost": 50,
-      "target": "ally",
-      "effect": {
-        "type": "cleanse",
-        "kinds": [
-          "lingxiao.confuse",
-          "jiujie.control.suppress",
-          "jiujie.control.confuse",
-          "jiujie.control.million_weapons",
-          "tianyan.status.seal",
-          "combat.training.status.control"
+      "description": "为一名友方解除可驱散的控制。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
         ],
-        "healRatio": 0
-      },
-      "description": "澄明灵台，解除己方单体的可解除控制，不解除反噬休息、毒、减益或禁复活。"
+        "targeting": {
+          "side": "ally",
+          "count": 1
+        },
+        "effects": [
+          { "use": "cleanseCommandControl" }
+        ]
+      }
     },
     {
       "id": "dao_equipment.art.dichen",
       "name": "涤尘诀",
       "skillId": "dao_equipment.skill.dichen",
       "rageCost": 100,
-      "target": "ally",
-      "effect": {
-        "type": "cleanse",
-        "kinds": [
-          "lingxiao.confuse",
-          "jiujie.control.suppress",
-          "jiujie.control.confuse",
-          "jiujie.control.million_weapons",
-          "tianyan.status.seal",
-          "combat.training.status.control"
+      "description": "为一名友方解除可驱散的控制。随后恢复最大气血的25%，受减疗与伤势上限约束。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
         ],
-        "healRatio": 0.25
-      },
-      "description": "澄明灵台，解除己方单体的可解除控制，不解除反噬休息、毒、减益或禁复活。随后恢复最大气血的{healRatioPercent}%，受减疗与伤势上限约束。"
+        "targeting": {
+          "side": "ally",
+          "count": 1
+        },
+        "effects": [
+          { "use": "cleanseCommandControl" },
+          {
+            "type": "heal",
+            "power": "target.maxHp * 0.25",
+            "fixedBase": true
+          }
+        ]
+      }
     },
     {
       "id": "dao_equipment.art.taiqing",
       "name": "太清诀",
       "skillId": "dao_equipment.skill.taiqing",
       "rageCost": 125,
-      "target": "allies",
-      "effect": {
-        "type": "cleanse",
-        "kinds": [
-          "lingxiao.confuse",
-          "jiujie.control.suppress",
-          "jiujie.control.confuse",
-          "jiujie.control.million_weapons",
-          "tianyan.status.seal",
-          "combat.training.status.control"
+      "description": "为己方全体在场单位解除可驱散的控制。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
         ],
-        "healRatio": 0
-      },
-      "description": "澄明灵台，解除己方全体在场单位的可解除控制，不解除反噬休息、毒、减益或禁复活。"
+        "targeting": {
+          "side": "ally",
+          "mode": "all"
+        },
+        "effects": [
+          { "use": "cleanseCommandControl" }
+        ]
+      }
     },
     {
       "id": "dao_equipment.art.chengtian",
       "name": "澄天诀",
       "skillId": "dao_equipment.skill.chengtian",
       "rageCost": 150,
-      "target": "allies",
-      "effect": {
-        "type": "cleanse",
-        "kinds": [
-          "lingxiao.confuse",
-          "jiujie.control.suppress",
-          "jiujie.control.confuse",
-          "jiujie.control.million_weapons",
-          "tianyan.status.seal",
-          "combat.training.status.control"
+      "description": "为己方全体在场单位解除可驱散的控制。随后恢复最大气血的15%，受减疗与伤势上限约束。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
         ],
-        "healRatio": 0.15
-      },
-      "description": "澄明灵台，解除己方全体在场单位的可解除控制，不解除反噬休息、毒、减益或禁复活。随后恢复最大气血的{healRatioPercent}%，受减疗与伤势上限约束。"
+        "targeting": {
+          "side": "ally",
+          "mode": "all"
+        },
+        "effects": [
+          { "use": "cleanseCommandControl" },
+          {
+            "type": "heal",
+            "power": "target.maxHp * 0.15",
+            "fixedBase": true
+          }
+        ]
+      }
     },
     {
       "id": "dao_equipment.art.cuozhi",
       "name": "一念成空",
       "skillId": "dao_equipment.skill.cuozhi",
       "rageCost": 40,
-      "target": "enemy",
-      "effect": {
-        "type": "rageDamage",
-        "amount": 70
-      },
-      "description": "器意摄心，削减敌方单体{amount}点战意，最低降至0。"
+      "description": "器意摄心，削减敌方单体70点战意，最低降至0。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
+        ],
+        "targeting": {
+          "side": "enemy",
+          "count": 1
+        },
+        "effects": [
+          {
+            "type": "modifyResource",
+            "resourceId": "combat.resource.rage",
+            "amount": -70,
+            "affectTarget": true
+          }
+        ]
+      }
     },
     {
       "id": "dao_equipment.art.hanyue",
       "name": "巨力术",
       "skillId": "dao_equipment.skill.hanyue",
       "rageCost": 40,
-      "target": "ally",
-      "effect": {
-        "type": "status",
-        "statusId": "dao_equipment.status.hanyue",
-        "group": "dao_equipment.art.physical_up",
-        "modifier": "physicalDealt",
-        "ratio": 0.15,
-        "duration": "battle"
+      "description": "法宝结印，使己方单体造成的物理伤害结果提高15%，持续至战斗结束，倒地清除。同类效果只取最强。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
+        ],
+        "targeting": {
+          "side": "ally",
+          "count": 1
+        },
+        "effects": [
+          {
+            "type": "applyStatus",
+            "statusId": "dao_equipment.status.hanyue",
+            "duration": 1
+          }
+        ]
       },
-      "description": "法宝结印，使己方单体造成的物理伤害结果提高{ratioPercent}%，{term}。同类取强，不叠加。"
+      "statuses": [
+        {
+          "id": "dao_equipment.status.hanyue",
+          "name": "巨力术",
+          "kind": "dao_equipment.art.physical_up",
+          "category": "buff",
+          "dispelClass": "art",
+          "priority": 0.15,
+          "untilBattleEnd": true,
+          "expireSameRound": true,
+          "extendable": false,
+          "damageDealtPhysical": 1.15
+        }
+      ]
     },
     {
       "id": "dao_equipment.art.hanyueyin",
       "name": "天罡助威",
       "skillId": "dao_equipment.skill.hanyueyin",
       "rageCost": 60,
-      "target": "allies",
-      "effect": {
-        "type": "status",
-        "statusId": "dao_equipment.status.hanyueyin",
-        "group": "dao_equipment.art.physical_up",
-        "modifier": "physicalDealt",
-        "ratio": 0.1,
-        "duration": "battle"
+      "description": "法宝结印，使己方全体在场单位造成的物理伤害结果提高10%，持续至战斗结束，倒地清除。同类效果只取最强。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
+        ],
+        "targeting": {
+          "side": "ally",
+          "mode": "all"
+        },
+        "effects": [
+          {
+            "type": "applyStatus",
+            "statusId": "dao_equipment.status.hanyueyin",
+            "duration": 1
+          }
+        ]
       },
-      "description": "法宝结印，使己方全体在场单位造成的物理伤害结果提高{ratioPercent}%，{term}。同类取强，不叠加。"
+      "statuses": [
+        {
+          "id": "dao_equipment.status.hanyueyin",
+          "name": "天罡助威",
+          "kind": "dao_equipment.art.physical_up",
+          "category": "buff",
+          "dispelClass": "art",
+          "priority": 0.1,
+          "untilBattleEnd": true,
+          "expireSameRound": true,
+          "extendable": false,
+          "damageDealtPhysical": 1.1
+        }
+      ]
     },
     {
       "id": "dao_equipment.art.huti",
       "name": "金甲术",
       "skillId": "dao_equipment.skill.huti",
       "rageCost": 40,
-      "target": "ally",
-      "effect": {
-        "type": "status",
-        "statusId": "dao_equipment.status.huti",
-        "group": "dao_equipment.art.physical_guard",
-        "modifier": "physicalTaken",
-        "ratio": -0.12,
-        "duration": "battle"
+      "description": "法宝结印，使己方单体受到的物理伤害结果降低12%，持续至战斗结束，倒地清除。同类效果只取最强。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
+        ],
+        "targeting": {
+          "side": "ally",
+          "count": 1
+        },
+        "effects": [
+          {
+            "type": "applyStatus",
+            "statusId": "dao_equipment.status.huti",
+            "duration": 1
+          }
+        ]
       },
-      "description": "法宝结印，使己方单体受到的物理伤害结果降低{ratioPercent}%，{term}。同类取强，不叠加。"
+      "statuses": [
+        {
+          "id": "dao_equipment.status.huti",
+          "name": "金甲术",
+          "kind": "dao_equipment.art.physical_guard",
+          "category": "buff",
+          "dispelClass": "art",
+          "priority": 0.12,
+          "untilBattleEnd": true,
+          "expireSameRound": true,
+          "extendable": false,
+          "damageTakenPhysical": 0.88
+        }
+      ]
     },
     {
       "id": "dao_equipment.art.hutiyin",
       "name": "金鳞护阵",
       "skillId": "dao_equipment.skill.hutiyin",
       "rageCost": 60,
-      "target": "allies",
-      "effect": {
-        "type": "status",
-        "statusId": "dao_equipment.status.hutiyin",
-        "group": "dao_equipment.art.physical_guard",
-        "modifier": "physicalTaken",
-        "ratio": -0.08,
-        "duration": "battle"
+      "description": "法宝结印，使己方全体在场单位受到的物理伤害结果降低8%，持续至战斗结束，倒地清除。同类效果只取最强。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
+        ],
+        "targeting": {
+          "side": "ally",
+          "mode": "all"
+        },
+        "effects": [
+          {
+            "type": "applyStatus",
+            "statusId": "dao_equipment.status.hutiyin",
+            "duration": 1
+          }
+        ]
       },
-      "description": "法宝结印，使己方全体在场单位受到的物理伤害结果降低{ratioPercent}%，{term}。同类取强，不叠加。"
+      "statuses": [
+        {
+          "id": "dao_equipment.status.hutiyin",
+          "name": "金鳞护阵",
+          "kind": "dao_equipment.art.physical_guard",
+          "category": "buff",
+          "dispelClass": "art",
+          "priority": 0.08,
+          "untilBattleEnd": true,
+          "expireSameRound": true,
+          "extendable": false,
+          "damageTakenPhysical": 0.92
+        }
+      ]
     },
     {
       "id": "dao_equipment.art.lianfeng",
       "name": "镇岳印",
       "skillId": "dao_equipment.skill.lianfeng",
       "rageCost": 30,
-      "target": "enemy",
-      "effect": {
-        "type": "status",
-        "statusId": "dao_equipment.status.lianfeng",
-        "group": "dao_equipment.art.physical_down",
-        "modifier": "physicalDealt",
-        "ratio": -0.15,
-        "duration": "battle"
+      "description": "法宝结印，使敌方单体造成的物理伤害结果降低15%，持续至战斗结束，倒地清除。同类效果只取最强。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
+        ],
+        "targeting": {
+          "side": "enemy",
+          "count": 1
+        },
+        "effects": [
+          {
+            "type": "applyStatus",
+            "statusId": "dao_equipment.status.lianfeng",
+            "duration": 1
+          }
+        ]
       },
-      "description": "法宝结印，使敌方单体造成的物理伤害结果降低{ratioPercent}%，{term}。同类取强，不叠加。"
+      "statuses": [
+        {
+          "id": "dao_equipment.status.lianfeng",
+          "name": "镇岳印",
+          "kind": "dao_equipment.art.physical_down",
+          "category": "debuff",
+          "dispelClass": "art",
+          "priority": 0.15,
+          "untilBattleEnd": true,
+          "expireSameRound": true,
+          "extendable": false,
+          "damageDealtPhysical": 0.85
+        }
+      ]
     },
     {
       "id": "dao_equipment.art.lianfengyin",
       "name": "消兵化锋",
       "skillId": "dao_equipment.skill.lianfengyin",
       "rageCost": 60,
-      "target": "enemies",
-      "effect": {
-        "type": "status",
-        "statusId": "dao_equipment.status.lianfengyin",
-        "group": "dao_equipment.art.physical_down",
-        "modifier": "physicalDealt",
-        "ratio": -0.1,
-        "duration": "battle"
+      "description": "法宝结印，使敌方全体在场单位造成的物理伤害结果降低10%，持续至战斗结束，倒地清除。同类效果只取最强。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
+        ],
+        "targeting": {
+          "side": "enemy",
+          "mode": "all"
+        },
+        "effects": [
+          {
+            "type": "applyStatus",
+            "statusId": "dao_equipment.status.lianfengyin",
+            "duration": 1
+          }
+        ]
       },
-      "description": "法宝结印，使敌方全体在场单位造成的物理伤害结果降低{ratioPercent}%，{term}。同类取强，不叠加。"
+      "statuses": [
+        {
+          "id": "dao_equipment.status.lianfengyin",
+          "name": "消兵化锋",
+          "kind": "dao_equipment.art.physical_down",
+          "category": "debuff",
+          "dispelClass": "art",
+          "priority": 0.1,
+          "untilBattleEnd": true,
+          "expireSameRound": true,
+          "extendable": false,
+          "damageDealtPhysical": 0.9
+        }
+      ]
     },
     {
       "id": "dao_equipment.art.liejia",
       "name": "裂甲诀",
       "skillId": "dao_equipment.skill.liejia",
       "rageCost": 35,
-      "target": "enemy",
-      "effect": {
-        "type": "status",
-        "statusId": "dao_equipment.status.liejia",
-        "group": "dao_equipment.art.physical_vulnerable",
-        "modifier": "physicalTaken",
-        "ratio": 0.12,
-        "duration": "battle"
+      "description": "法宝结印，使敌方单体受到的物理伤害结果提高12%，持续至战斗结束，倒地清除。同类效果只取最强。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
+        ],
+        "targeting": {
+          "side": "enemy",
+          "count": 1
+        },
+        "effects": [
+          {
+            "type": "applyStatus",
+            "statusId": "dao_equipment.status.liejia",
+            "duration": 1
+          }
+        ]
       },
-      "description": "法宝结印，使敌方单体受到的物理伤害结果提高{ratioPercent}%，{term}。同类取强，不叠加。"
+      "statuses": [
+        {
+          "id": "dao_equipment.status.liejia",
+          "name": "裂甲诀",
+          "kind": "dao_equipment.art.physical_vulnerable",
+          "category": "debuff",
+          "dispelClass": "art",
+          "priority": 0.12,
+          "untilBattleEnd": true,
+          "expireSameRound": true,
+          "extendable": false,
+          "damageTakenPhysical": 1.12
+        }
+      ]
     },
     {
       "id": "dao_equipment.art.liejiayin",
       "name": "裂甲术",
       "skillId": "dao_equipment.skill.liejiayin",
       "rageCost": 60,
-      "target": "enemies",
-      "effect": {
-        "type": "status",
-        "statusId": "dao_equipment.status.liejiayin",
-        "group": "dao_equipment.art.physical_vulnerable",
-        "modifier": "physicalTaken",
-        "ratio": 0.08,
-        "duration": "battle"
+      "description": "法宝结印，使敌方全体在场单位受到的物理伤害结果提高8%，持续至战斗结束，倒地清除。同类效果只取最强。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
+        ],
+        "targeting": {
+          "side": "enemy",
+          "mode": "all"
+        },
+        "effects": [
+          {
+            "type": "applyStatus",
+            "statusId": "dao_equipment.status.liejiayin",
+            "duration": 1
+          }
+        ]
       },
-      "description": "法宝结印，使敌方全体在场单位受到的物理伤害结果提高{ratioPercent}%，{term}。同类取强，不叠加。"
+      "statuses": [
+        {
+          "id": "dao_equipment.status.liejiayin",
+          "name": "裂甲术",
+          "kind": "dao_equipment.art.physical_vulnerable",
+          "category": "debuff",
+          "dispelClass": "art",
+          "priority": 0.08,
+          "untilBattleEnd": true,
+          "expireSameRound": true,
+          "extendable": false,
+          "damageTakenPhysical": 1.08
+        }
+      ]
     },
     {
       "id": "dao_equipment.art.xuanling",
       "name": "两仪化法",
       "skillId": "dao_equipment.skill.xuanling",
       "rageCost": 60,
-      "target": "ally",
-      "effect": {
-        "type": "status",
-        "statusId": "dao_equipment.status.xuanling",
-        "group": "dao_equipment.art.spell_guard",
-        "modifier": "spellTaken",
-        "ratio": -0.5,
-        "duration": 5
+      "description": "法宝结印，使己方单体受到的法术伤害结果降低50%，持续5回合（含施放回合）。同类效果只取最强。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
+        ],
+        "targeting": {
+          "side": "ally",
+          "count": 1
+        },
+        "effects": [
+          {
+            "type": "applyStatus",
+            "statusId": "dao_equipment.status.xuanling",
+            "duration": 5
+          }
+        ]
       },
-      "description": "法宝结印，使己方单体受到的法术伤害结果降低{ratioPercent}%，{term}。同类取强，不叠加。"
+      "statuses": [
+        {
+          "id": "dao_equipment.status.xuanling",
+          "name": "两仪化法",
+          "kind": "dao_equipment.art.spell_guard",
+          "category": "buff",
+          "dispelClass": "art",
+          "priority": 0.5,
+          "untilBattleEnd": false,
+          "expireSameRound": true,
+          "extendable": false,
+          "damageTakenSpell": 0.5
+        }
+      ]
     },
     {
       "id": "dao_equipment.art.xuantian",
       "name": "青莲庇世",
       "skillId": "dao_equipment.skill.xuantian",
       "rageCost": 150,
-      "target": "allies",
-      "effect": {
-        "type": "status",
-        "statusId": "dao_equipment.status.xuantian",
-        "group": "dao_equipment.art.spell_guard",
-        "modifier": "spellTaken",
-        "ratio": -0.5,
-        "duration": 3
+      "description": "法宝结印，使己方全体在场单位受到的法术伤害结果降低50%，持续3回合（含施放回合）。同类效果只取最强。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
+        ],
+        "targeting": {
+          "side": "ally",
+          "mode": "all"
+        },
+        "effects": [
+          {
+            "type": "applyStatus",
+            "statusId": "dao_equipment.status.xuantian",
+            "duration": 3
+          }
+        ]
       },
-      "description": "法宝结印，使己方全体在场单位受到的法术伤害结果降低{ratioPercent}%，{term}。同类取强，不叠加。"
+      "statuses": [
+        {
+          "id": "dao_equipment.status.xuantian",
+          "name": "青莲庇世",
+          "kind": "dao_equipment.art.spell_guard",
+          "category": "buff",
+          "dispelClass": "art",
+          "priority": 0.5,
+          "untilBattleEnd": false,
+          "expireSameRound": true,
+          "extendable": false,
+          "damageTakenSpell": 0.5
+        }
+      ]
     },
     {
       "id": "dao_equipment.art.fuying",
       "name": "凝滞术",
       "skillId": "dao_equipment.skill.fuying",
       "rageCost": 40,
-      "target": "enemy",
-      "effect": {
-        "type": "status",
-        "statusId": "dao_equipment.status.fuying",
-        "group": "dao_equipment.art.speed_down",
-        "modifier": "speed",
-        "ratio": -0.1,
-        "duration": "battle"
+      "description": "法宝结印，使敌方单体速度降低10%，持续至战斗结束，倒地清除。同类效果只取最强。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
+        ],
+        "targeting": {
+          "side": "enemy",
+          "count": 1
+        },
+        "effects": [
+          {
+            "type": "applyStatus",
+            "statusId": "dao_equipment.status.fuying",
+            "duration": 1
+          }
+        ]
       },
-      "description": "法宝结印，使敌方单体速度降低{ratioPercent}%，{term}。同类取强，不叠加。"
+      "statuses": [
+        {
+          "id": "dao_equipment.status.fuying",
+          "name": "凝滞术",
+          "kind": "dao_equipment.art.speed_down",
+          "category": "debuff",
+          "dispelClass": "art",
+          "priority": 0.1,
+          "untilBattleEnd": true,
+          "expireSameRound": true,
+          "extendable": false,
+          "speedMod": "floor(target.speed * -0.1)"
+        }
+      ]
     },
     {
       "id": "dao_equipment.art.fuyingyin",
       "name": "元磁重域",
       "skillId": "dao_equipment.skill.fuyingyin",
       "rageCost": 60,
-      "target": "enemies",
-      "effect": {
-        "type": "status",
-        "statusId": "dao_equipment.status.fuyingyin",
-        "group": "dao_equipment.art.speed_down",
-        "modifier": "speed",
-        "ratio": -0.05,
-        "duration": "battle"
+      "description": "法宝结印，使敌方全体在场单位速度降低5%，持续至战斗结束，倒地清除。同类效果只取最强。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
+        ],
+        "targeting": {
+          "side": "enemy",
+          "mode": "all"
+        },
+        "effects": [
+          {
+            "type": "applyStatus",
+            "statusId": "dao_equipment.status.fuyingyin",
+            "duration": 1
+          }
+        ]
       },
-      "description": "法宝结印，使敌方全体在场单位速度降低{ratioPercent}%，{term}。同类取强，不叠加。"
+      "statuses": [
+        {
+          "id": "dao_equipment.status.fuyingyin",
+          "name": "元磁重域",
+          "kind": "dao_equipment.art.speed_down",
+          "category": "debuff",
+          "dispelClass": "art",
+          "priority": 0.05,
+          "untilBattleEnd": true,
+          "expireSameRound": true,
+          "extendable": false,
+          "speedMod": "floor(target.speed * -0.05)"
+        }
+      ]
     },
     {
       "id": "dao_equipment.art.yufeng",
       "name": "御风诀",
       "skillId": "dao_equipment.skill.yufeng",
       "rageCost": 40,
-      "target": "ally",
-      "effect": {
-        "type": "status",
-        "statusId": "dao_equipment.status.yufeng",
-        "group": "dao_equipment.art.speed_up",
-        "modifier": "speed",
-        "ratio": 0.1,
-        "duration": "battle"
+      "description": "法宝结印，使己方单体速度提高10%，持续至战斗结束，倒地清除。同类效果只取最强。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
+        ],
+        "targeting": {
+          "side": "ally",
+          "count": 1
+        },
+        "effects": [
+          {
+            "type": "applyStatus",
+            "statusId": "dao_equipment.status.yufeng",
+            "duration": 1
+          }
+        ]
       },
-      "description": "法宝结印，使己方单体速度提高{ratioPercent}%，{term}。同类取强，不叠加。"
+      "statuses": [
+        {
+          "id": "dao_equipment.status.yufeng",
+          "name": "御风诀",
+          "kind": "dao_equipment.art.speed_up",
+          "category": "buff",
+          "dispelClass": "art",
+          "priority": 0.1,
+          "untilBattleEnd": true,
+          "expireSameRound": true,
+          "extendable": false,
+          "speedMod": "floor(target.speed * 0.1)"
+        }
+      ]
     },
     {
       "id": "dao_equipment.art.yufengyin",
       "name": "御风术",
       "skillId": "dao_equipment.skill.yufengyin",
       "rageCost": 60,
-      "target": "allies",
-      "effect": {
-        "type": "status",
-        "statusId": "dao_equipment.status.yufengyin",
-        "group": "dao_equipment.art.speed_up",
-        "modifier": "speed",
-        "ratio": 0.05,
-        "duration": "battle"
+      "description": "法宝结印，使己方全体在场单位速度提高5%，持续至战斗结束，倒地清除。同类效果只取最强。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
+        ],
+        "targeting": {
+          "side": "ally",
+          "mode": "all"
+        },
+        "effects": [
+          {
+            "type": "applyStatus",
+            "statusId": "dao_equipment.status.yufengyin",
+            "duration": 1
+          }
+        ]
       },
-      "description": "法宝结印，使己方全体在场单位速度提高{ratioPercent}%，{term}。同类取强，不叠加。"
+      "statuses": [
+        {
+          "id": "dao_equipment.status.yufengyin",
+          "name": "御风术",
+          "kind": "dao_equipment.art.speed_up",
+          "category": "buff",
+          "dispelClass": "art",
+          "priority": 0.05,
+          "untilBattleEnd": true,
+          "expireSameRound": true,
+          "extendable": false,
+          "speedMod": "floor(target.speed * 0.05)"
+        }
+      ]
     },
     {
       "id": "dao_equipment.art.lingyan",
       "name": "青冥一气",
       "skillId": "dao_equipment.skill.lingyan",
       "rageCost": 40,
-      "target": "ally",
-      "effect": {
-        "type": "status",
-        "statusId": "dao_equipment.status.lingyan",
-        "group": "dao_equipment.art.spell_up",
-        "modifier": "spellDealt",
-        "ratio": 0.1,
-        "duration": "battle"
+      "description": "法宝结印，使己方单体造成的法术伤害结果提高10%，持续至战斗结束，倒地清除。同类效果只取最强。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
+        ],
+        "targeting": {
+          "side": "ally",
+          "count": 1
+        },
+        "effects": [
+          {
+            "type": "applyStatus",
+            "statusId": "dao_equipment.status.lingyan",
+            "duration": 1
+          }
+        ]
       },
-      "description": "法宝结印，使己方单体造成的法术伤害结果提高{ratioPercent}%，{term}。同类取强，不叠加。"
+      "statuses": [
+        {
+          "id": "dao_equipment.status.lingyan",
+          "name": "青冥一气",
+          "kind": "dao_equipment.art.spell_up",
+          "category": "buff",
+          "dispelClass": "art",
+          "priority": 0.1,
+          "untilBattleEnd": true,
+          "expireSameRound": true,
+          "extendable": false,
+          "damageDealtSpell": 1.1
+        }
+      ]
     },
     {
       "id": "dao_equipment.art.jifa",
       "name": "抑灵咒",
       "skillId": "dao_equipment.skill.jifa",
       "rageCost": 30,
-      "target": "enemy",
-      "effect": {
-        "type": "status",
-        "statusId": "dao_equipment.status.jifa",
-        "group": "dao_equipment.art.spell_down",
-        "modifier": "spellDealt",
-        "ratio": -0.1,
-        "duration": "battle"
+      "description": "法宝结印，使敌方单体造成的法术伤害结果降低10%，持续至战斗结束，倒地清除。同类效果只取最强。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
+        ],
+        "targeting": {
+          "side": "enemy",
+          "count": 1
+        },
+        "effects": [
+          {
+            "type": "applyStatus",
+            "statusId": "dao_equipment.status.jifa",
+            "duration": 1
+          }
+        ]
       },
-      "description": "法宝结印，使敌方单体造成的法术伤害结果降低{ratioPercent}%，{term}。同类取强，不叠加。"
+      "statuses": [
+        {
+          "id": "dao_equipment.status.jifa",
+          "name": "抑灵咒",
+          "kind": "dao_equipment.art.spell_down",
+          "category": "debuff",
+          "dispelClass": "art",
+          "priority": 0.1,
+          "untilBattleEnd": true,
+          "expireSameRound": true,
+          "extendable": false,
+          "damageDealtSpell": 0.9
+        }
+      ]
     },
     {
       "id": "dao_equipment.art.kurong",
       "name": "蚀灵咒",
       "skillId": "dao_equipment.skill.kurong",
       "rageCost": 125,
-      "target": "enemies",
-      "effect": {
-        "type": "status",
-        "statusId": "dao_equipment.status.kurong",
-        "group": "dao_equipment.art.healing_down",
-        "modifier": "healTaken",
-        "ratio": -0.5,
-        "duration": 3
+      "description": "法宝结印，使敌方全体在场单位受到的治疗降低50%，持续3回合（含施放回合）。同类效果只取最强。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
+        ],
+        "targeting": {
+          "side": "enemy",
+          "mode": "all"
+        },
+        "effects": [
+          {
+            "type": "applyStatus",
+            "statusId": "dao_equipment.status.kurong",
+            "duration": 3
+          }
+        ]
       },
-      "description": "法宝结印，使敌方全体在场单位受到的治疗降低{ratioPercent}%，{term}。同类取强，不叠加。"
+      "statuses": [
+        {
+          "id": "dao_equipment.status.kurong",
+          "name": "蚀灵咒",
+          "kind": "dao_equipment.art.healing_down",
+          "category": "debuff",
+          "dispelClass": "art",
+          "priority": 0.5,
+          "untilBattleEnd": false,
+          "expireSameRound": true,
+          "extendable": false,
+          "healTaken": 0.5
+        }
+      ]
     },
     {
       "id": "dao_equipment.art.diefeng",
       "name": "双剑合璧",
       "skillId": "dao_equipment.skill.diefeng",
       "rageCost": 80,
-      "target": "enemy",
-      "effect": {
-        "type": "attack",
-        "kind": "physical",
-        "resultFactors": [
-          1,
-          1
+      "description": "器锋叠起，对敌方单体连续2次物理攻击，每段伤害结果依次为100%、100%，目标倒地时停止攻击。",
+      "combat": {
+        "tags": [
+          "art",
+          "physical"
+        ],
+        "targeting": {
+          "side": "enemy",
+          "count": 1
+        },
+        "effects": [
+          {
+            "type": "strike",
+            "kind": "physical",
+            "hits": 2,
+            "resultFactors": [
+              1,
+              1
+            ]
+          }
         ]
-      },
-      "description": "器锋叠起，对敌方单体连续{hits}次物理攻击，每段伤害结果依次为{segments}；目标倒地则停止，不转移目标。"
+      }
     },
     {
       "id": "dao_equipment.art.sandie",
       "name": "三叠仙音",
       "skillId": "dao_equipment.skill.sandie",
       "rageCost": 60,
-      "target": "enemy",
-      "effect": {
-        "type": "attack",
-        "kind": "spell",
-        "resultFactors": [
-          0.3,
-          0.5,
-          1
+      "description": "法宝鸣动三叠仙音，对敌方单体连续3次法术攻击，每段伤害结果依次为30%、50%、100%，目标倒地时停止攻击。",
+      "combat": {
+        "tags": [
+          "art",
+          "spell"
+        ],
+        "targeting": {
+          "side": "enemy",
+          "count": 1
+        },
+        "effects": [
+          {
+            "type": "strike",
+            "kind": "spell",
+            "hits": 3,
+            "resultFactors": [
+              0.3,
+              0.5,
+              1
+            ]
+          }
         ]
-      },
-      "description": "法宝鸣动三叠仙音，对敌方单体连续{hits}次法术攻击，每段伤害结果依次为{segments}；目标倒地则停止，不转移目标。"
+      }
     },
     {
       "id": "dao_equipment.art.juling",
       "name": "聚灵诀",
       "skillId": "dao_equipment.skill.juling",
       "rageCost": 60,
-      "target": "self",
-      "effect": {
-        "type": "restoreMp",
-        "ratio": 0.1,
-        "casterLevelFactor": 3
-      },
-      "description": "法宝聚拢灵息，为自身恢复最大法力的{ratioPercent}%加自身境界映射等级×{casterLevelFactor}点法力，不超过法力上限。"
+      "description": "法宝聚拢灵息，为自身恢复最大法力的10%加自身境界映射等级×3点法力，不超过法力上限。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
+        ],
+        "targeting": {
+          "side": "self",
+          "count": 1
+        },
+        "effects": [
+          {
+            "use": "common.restoreMp",
+            "args": {
+              "power": "target.maxMp * 0.1 + source.level * 3"
+            }
+          }
+        ]
+      }
     },
     {
       "id": "dao_equipment.art.wanxiang",
       "name": "万象归灵",
       "skillId": "dao_equipment.skill.wanxiang",
       "rageCost": 150,
-      "target": "allies",
-      "effect": {
-        "type": "restoreMp",
-        "ratio": 0.1,
-        "casterLevelFactor": 1,
-        "capPerLevel": 10
-      },
-      "description": "灵息遍照己方全体在场单位，每位恢复其最大法力的{ratioPercent}%加施法者境界映射等级×{casterLevelFactor}点法力；每位至多恢复其境界映射等级×{capPerLevel}点。"
+      "description": "灵息遍照己方全体在场单位，每位恢复其最大法力的10%加施法者境界映射等级×1点法力；每位至多恢复其境界映射等级×10点。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
+        ],
+        "targeting": {
+          "side": "ally",
+          "mode": "all"
+        },
+        "effects": [
+          {
+            "use": "common.restoreMp",
+            "args": {
+              "power": "min(target.maxMp * 0.1 + source.level * 1, target.level * 10)"
+            }
+          }
+        ]
+      }
     },
     {
       "id": "dao_equipment.art.zebei",
       "name": "玉露回春",
       "skillId": "dao_equipment.skill.zebei",
       "rageCost": 135,
-      "target": "allies",
-      "effect": {
-        "type": "heal",
-        "ratio": 0.25,
-        "capPerLevel": 12
-      },
-      "description": "生机泽被己方全体在场单位，每位恢复最大气血的{ratioPercent}%，基础回复不超过目标境界映射等级×{capPerLevel}；受减疗、禁止回复与伤势上限约束，不修复伤势。"
+      "description": "生机泽被己方全体在场单位，每位恢复最大气血的25%，基础回复不超过目标境界映射等级×12，受减疗、禁止回复和可恢复气血上限限制。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
+        ],
+        "targeting": {
+          "side": "ally",
+          "mode": "all"
+        },
+        "effects": [
+          {
+            "type": "heal",
+            "power": "min(target.maxHp * 0.25, target.level * 12)",
+            "fixedBase": true
+          }
+        ]
+      }
     },
     {
       "id": "dao_equipment.art.niming",
       "name": "逆命诀",
       "skillId": "dao_equipment.skill.niming",
       "rageCost": 120,
-      "target": "ally",
-      "effect": {
-        "type": "revive",
-        "hpRatio": 0.5,
-        "capPerLevel": 20
-      },
-      "description": "牵引命火，复活己方单体并恢复最大气血的{hpRatioPercent}%，基础回复不超过目标境界映射等级×{capPerLevel}；受禁复活、禁止回复、减疗与伤势上限约束。"
+      "description": "牵引命火，复活己方单体并恢复最大气血的50%，基础回复不超过目标境界映射等级×20；受禁复活、禁止回复、减疗与伤势上限约束。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
+        ],
+        "targeting": {
+          "side": "ally",
+          "count": 1,
+          "includeDowned": true,
+          "includeDead": true,
+          "onlyDowned": true
+        },
+        "effects": [
+          {
+            "type": "revive",
+            "hp": "min(target.maxHp * 0.5, target.level * 20)",
+            "respectHealTaken": true
+          }
+        ]
+      }
     },
     {
       "id": "dao_equipment.art.due",
       "name": "渡厄归生",
       "skillId": "dao_equipment.skill.due",
       "rageCost": 150,
-      "target": "allies",
-      "effect": {
-        "type": "massRevive",
-        "hpRatio": 1,
-        "remainingHpRatio": 0.1,
-        "remainingMpRatio": 0
-      },
-      "description": "复活己方全部在场倒地单位，按最大气血的{hpRatioPercent}%恢复，受减疗与伤势上限约束；跳过禁复活或禁止回复者，不治疗存活队友。自身气血须高于上限的{remainingHpRatioPercent}%，发动后降至该比例，法力降至上限的{remainingMpRatioPercent}%。无可复活目标时不发动，不扣战意或自损。"
+      "description": "复活己方全部在场倒地单位，按最大气血的100%恢复，受减疗与伤势上限约束。可复活且可接受回复的倒地队友生效。自身气血须高于上限的10%，发动后降至该比例，法力降至上限的0%。无可复活目标时不发动，不扣战意或自损。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
+        ],
+        "targeting": {
+          "side": "ally",
+          "mode": "all",
+          "includeDowned": true,
+          "includeDead": true,
+          "onlyDowned": true,
+          "requireRevivable": true
+        },
+        "effects": [
+          {
+            "type": "revive",
+            "hpRatio": 1,
+            "respectHealTaken": true
+          }
+        ],
+        "requireHpAboveRatio": 0.1,
+        "successCostHp": "source.hp - floor(source.maxHp * 0.1)",
+        "successCostMp": "source.mp - floor(source.maxMp * 0)"
+      }
     },
     {
       "id": "dao_equipment.art.dongxu",
       "name": "洞金指",
       "skillId": "dao_equipment.skill.dongxu",
       "rageCost": 50,
-      "target": "enemy",
-      "effect": {
-        "type": "attack",
-        "kind": "physical",
-        "resultFactors": [
-          1
+      "description": "洞穿护体，对敌方单体进行1次物理攻击，忽视目标30%物防。",
+      "combat": {
+        "tags": [
+          "art",
+          "physical"
         ],
-        "defenseIgnore": 0.3
-      },
-      "description": "洞穿护体，对敌方单体进行{hits}次物理攻击，忽视目标{defenseIgnorePercent}%物防。不附加重伤。"
+        "targeting": {
+          "side": "enemy",
+          "count": 1
+        },
+        "effects": [
+          {
+            "type": "strike",
+            "kind": "physical",
+            "hits": 1,
+            "resultFactors": [
+              1
+            ],
+            "defenseIgnore": 0.3
+          }
+        ]
+      }
     },
     {
       "id": "dao_equipment.art.cuiling",
       "name": "摧灵斩",
       "skillId": "dao_equipment.skill.cuiling",
       "rageCost": 80,
-      "target": "enemy",
-      "effect": {
-        "type": "attack",
-        "kind": "physical",
-        "resultFactors": [
-          1
+      "description": "器锋摧灵，对敌方单体进行1次物理攻击，并按本次实际气血损失的100%削减其法力，法力最低降至 0。",
+      "combat": {
+        "tags": [
+          "art",
+          "physical"
         ],
-        "mpDamageRatio": 1
-      },
-      "description": "器锋摧灵，对敌方单体进行{hits}次物理攻击，并按本次实际气血损失的{mpDamageRatioPercent}%削减其法力；护盾吸收与溢出伤害不计，法力最低降至0。"
+        "targeting": {
+          "side": "enemy",
+          "count": 1
+        },
+        "effects": [
+          {
+            "type": "strike",
+            "kind": "physical",
+            "hits": 1,
+            "resultFactors": [
+              1
+            ],
+            "mpDamageRatio": 1
+          }
+        ]
+      }
     },
     {
       "id": "dao_equipment.art.dangchen",
       "name": "荡尘咒",
       "skillId": "dao_equipment.skill.dangchen",
       "rageCost": 125,
-      "target": "enemies",
-      "effect": {
-        "type": "dispelBuff",
-        "chance": 0.8,
-        "artChance": 0.2
-      },
-      "description": "涤荡敌方全体在场单位的可驱散增益，每条独立判定：普通增益{chancePercent}%概率、器诀增益{artChancePercent}%概率移除。不影响被动与不可驱散状态。"
+      "description": "涤荡敌方全体在场单位的可驱散增益，每条独立判定：普通增益80%概率、器诀增益20%概率移除。",
+      "combat": {
+        "tags": [
+          "art",
+          "support"
+        ],
+        "targeting": {
+          "side": "enemy",
+          "mode": "all"
+        },
+        "effects": [
+          {
+            "type": "changeStatuses",
+            "selection": { "match": { "dispellable": true, "categories": ["buff"] }, "order": "category" },
+            "change": { "operation": "remove", "matchReplacement": true, "chance": 0.8, "chanceByClass": { "art": 0.2 } },
+            "guard": "group",
+            "fallbackSelf": true
+          }
+        ]
+      }
     }
   ],
   "rageResource": {
@@ -891,5 +1580,8 @@
   },
   "rageGain": {
     "damagePercentScale": 100
-  }
+  },
+  "effectImports": [
+    "common"
+  ]
 }

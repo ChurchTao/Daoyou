@@ -1,10 +1,10 @@
+import { PaperSurface } from '@app/components/design-system/paper-surface';
 import {
   CultivatorAvatar,
   type CultivatorPortrait,
 } from '@app/components/feature/cultivator/CultivatorAvatar';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { GameImage } from '@app/components/ui/GameImage';
-import { PaperSurface } from '@app/components/ui/PaperSurface';
 import { cn } from '@app/lib/cn';
 import { useTypewriter } from '@app/lib/hooks/useTypewriter';
 import { useCultivatorIdentity } from '@app/lib/resources/player';

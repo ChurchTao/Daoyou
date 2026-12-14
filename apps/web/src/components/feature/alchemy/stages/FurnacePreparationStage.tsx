@@ -1,4 +1,7 @@
-import { InkButton } from '@app/components/ui';
+import { DisclosureButton } from '@app/components/design-system/disclosure';
+import { Input } from '@app/components/design-system/input';
+import { Button } from '@app/components/design-system/button';
+
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { cn } from '@app/lib/cn';
 import type { AlchemyPropertyKey } from '@daoyou/game-domain/consumables';
@@ -61,13 +64,11 @@ function IntentChip({
   children,
   label,
   pressed,
-  expanded,
   onClick,
 }: {
   children: string;
   label?: string;
   pressed?: boolean;
-  expanded?: boolean;
   onClick(): void;
 }) {
   return (
@@ -75,7 +76,6 @@ function IntentChip({
       type="button"
       aria-label={label}
       aria-pressed={pressed}
-      aria-expanded={expanded}
       onClick={onClick}
       className={intentChipClass}
     >
@@ -144,7 +144,7 @@ function AlchemyIntentField() {
 
   return (
     <div data-guide="alchemy.intent" className="relative space-y-1">
-      <div aria-hidden className="absolute h-0 w-0 overflow-hidden">
+      <div aria-hidden inert className="absolute h-0 w-0 overflow-hidden">
         <div ref={measureRef} className="pointer-events-none flex w-max gap-1">
           {ALCHEMY_INTENT_PRESETS.map((preset) => (
             <span
@@ -155,8 +155,8 @@ function AlchemyIntentField() {
               {preset.label}
             </span>
           ))}
-          <span data-more className={cn(intentChipClass, 'font-semibold')}>
-            更多
+          <span data-more className="shrink-0 whitespace-nowrap">
+            <DisclosureButton expanded={false}>更多</DisclosureButton>
           </span>
           <span data-hand className={cn(intentChipClass, 'font-semibold')}>
             手写
@@ -188,14 +188,14 @@ function AlchemyIntentField() {
         ) : null}
       </div>
       {manual ? (
-        <input
+        <Input
+          size="sm"
           aria-labelledby="alchemy-intent-label"
           autoFocus
           value={session.intent}
           maxLength={300}
           placeholder="如：炼一炉能补充气血、并护住经脉的丹"
-          onChange={(event) => session.setIntent(event.target.value)}
-          className="border-ink/20 h-8 w-full border-b bg-transparent text-base leading-8 outline-none"
+          onValueChange={(nextValue) => session.setIntent(nextValue)}
         />
       ) : (
         <div
@@ -220,12 +220,15 @@ function AlchemyIntentField() {
             </IntentChip>
           ))}
           {hasMore ? (
-            <IntentChip
-              expanded={expanded}
-              onClick={() => setExpanded((current) => !current)}
-            >
-              {expanded ? '收起' : '更多'}
-            </IntentChip>
+            <span className="shrink-0 whitespace-nowrap">
+              <DisclosureButton
+                expanded={expanded}
+                aria-label="更多炼制目标"
+                onClick={() => setExpanded((current) => !current)}
+              >
+                更多
+              </DisclosureButton>
+            </span>
           ) : null}
           <IntentChip pressed={custom} onClick={() => setManual(true)}>
             手写
@@ -317,13 +320,13 @@ export function FurnacePreparationStage() {
           ) : null}
         </div>
         <span data-guide="alchemy.fire" className="inline-flex">
-          <InkButton
+          <Button
             variant="primary"
-            pending={
+            loading={
               session.analysis.loading ||
               (session.readiness.loading && !session.canReuseFormulaAnalysis)
             }
-            pendingLabel="正在核对……"
+            loadingLabel="正在核对……"
             disabled={
               session.mode === 'improvised'
                 ? !session.readyForImprovisedFire
@@ -344,7 +347,7 @@ export function FurnacePreparationStage() {
                 : session.analysis.cooldownRemaining > 0
                   ? `${session.analysis.cooldownRemaining} 秒后可预览`
                   : '预览丹方'}
-          </InkButton>
+          </Button>
         </span>
       </footer>
     </div>

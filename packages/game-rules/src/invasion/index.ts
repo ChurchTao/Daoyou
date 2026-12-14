@@ -9,6 +9,7 @@ import { planExorcismGradeReward } from '../dungeon/exorcism/rewards.js';
 export const INVASION_REST_MS = 30_000;
 export { naturalActivityWeek as invasionWeek } from '../weekly-activity/calendar.js';
 export { compileInvasionEncounter } from './encounter.js';
+export { chooseInvasionEnemyCommands } from './commands.js';
 
 export const INVASION_WAVES_PER_REWARD = INVASION_WAVE_NAMES.length;
 export const invasionNextWave = (completedWave: number) => completedWave + 1;

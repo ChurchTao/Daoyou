@@ -5,6 +5,12 @@ import type {
   TradeView,
 } from '@daoyou/contracts/trades';
 
+export class ActiveTradesExhausted extends Error {
+  constructor(readonly talismanCount: number) {
+    super('今日主动交易次数已用尽');
+  }
+}
+
 export async function writeTrade(
   path: string,
   body: object,
@@ -16,6 +22,8 @@ export async function writeTrade(
     body: JSON.stringify(body),
   });
   const result = await response.json();
+  if (response.status === 409 && result.code === 'ACTIVE_TRADES_EXHAUSTED')
+    throw new ActiveTradesExhausted(result.talismanCount);
   if (!response.ok)
     throw new Error(result.message ?? result.error ?? '交易操作未完成');
   return result;

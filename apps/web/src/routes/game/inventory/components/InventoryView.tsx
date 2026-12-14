@@ -1,9 +1,11 @@
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Drawer } from '@app/components/design-system/drawer';
 import { VaultWithdrawalList } from '@app/components/feature/forging/VaultWithdrawal';
 import { InventoryHeader } from '@app/components/feature/items/InventoryHeader';
 import { InventoryItems } from '@app/components/feature/items/InventoryItems';
 import { GameSceneFrame } from '@app/components/game-shell';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
+
 import { useInventoryBag } from '@app/lib/resources/bag';
 import { BAG_CAPACITY } from '@daoyou/game-domain/inventory';
 import { useState, useSyncExternalStore } from 'react';
@@ -17,11 +19,12 @@ function subscribeCompact(callback: () => void) {
 const readCompact = () => window.matchMedia(compactQuery).matches;
 const readServerCompact = () => false;
 
-function VaultBag() {
+function VaultBag({ inDrawer = false }: { inDrawer?: boolean }) {
   const bag = useInventoryBag();
   return (
     <div className="space-y-3">
       <InventoryHeader
+        inDrawer={inDrawer}
         capacity={
           <>
             {bag.data?.used ?? '—'} / {BAG_CAPACITY}
@@ -29,10 +32,12 @@ function VaultBag() {
         }
       />
       {bag.error ? (
-        <p role="alert">
-          物品栏读取失败{' '}
-          <InkButton onClick={() => bag.invalidate()}>重新读取</InkButton>
-        </p>
+        <ContentState
+          kind="error"
+          action={<Button onClick={() => bag.invalidate()}>重新读取</Button>}
+        >
+          物品栏读取失败
+        </ContentState>
       ) : null}
       {!bag.data && !bag.error ? <p role="status">正在读取储物袋……</p> : null}
       {bag.data ? (
@@ -56,7 +61,7 @@ export function InventoryView() {
           <div className="mb-3 flex items-center justify-between gap-3">
             <h2 className="text-sm font-medium">宝库旧藏</h2>
             {compact ? (
-              <InkButton onClick={() => setBagOpen(true)}>查看物品栏</InkButton>
+              <Button onClick={() => setBagOpen(true)}>查看物品栏</Button>
             ) : null}
           </div>
           <VaultWithdrawalList
@@ -75,14 +80,16 @@ export function InventoryView() {
         ) : null}
       </div>
       {compact ? (
-        <InkDetailDrawer
-          isOpen={bagOpen}
-          title="随身物品"
-          onClose={() => setBagOpen(false)}
-          size="sm"
+        <Drawer.Root
+          open={bagOpen}
+          onOpenChange={(open) => {
+            if (!open) (() => setBagOpen(false))();
+          }}
         >
-          {bagOpen ? <VaultBag /> : null}
-        </InkDetailDrawer>
+          <Drawer.Surface layout="workspace" title="随身物品" size="sm">
+            {bagOpen ? <VaultBag inDrawer /> : null}
+          </Drawer.Surface>
+        </Drawer.Root>
       ) : null}
     </GameSceneFrame>
   );

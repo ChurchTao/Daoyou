@@ -1,13 +1,16 @@
+import { Button } from '@app/components/design-system/button';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+import { Drawer } from '@app/components/design-system/drawer';
+import { InputField } from '@app/components/design-system/input';
+import { Notice } from '@app/components/design-system/notice';
+import { QuantityInput } from '@app/components/design-system/quantity-input';
+import { Toast } from '@app/components/design-system/toast';
+import { BeastIcon } from '@app/components/feature/beasts/BeastIcon';
 import { BeastTradeDetails } from '@app/components/feature/beasts/BeastTradePreview';
 import { ItemSlot, ItemSlotFace } from '@app/components/feature/items/ItemSlot';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import {
-  InkButton,
-  InkDetailDrawer,
-  InkInput,
-  InkNotice,
-  InkQuantityInput,
-} from '@app/components/ui';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { apiFetch } from '@app/lib/api/fetch';
 import { useResourceMutation } from '@app/lib/resources/mutations';
@@ -50,7 +53,7 @@ export function AuctionConsignmentDrawer({
   const pending = useRef(false);
   const attempt = useRef<{ key: string; id: string }>(undefined);
   const { mutate } = useResourceMutation();
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const item = asset.kind === 'item' ? asset.item : null;
   const cap = item ? auctionItemPriceCap(item) : AUCTION_MAX_UNIT_PRICE;
   const max = item
@@ -111,7 +114,7 @@ export function AuctionConsignmentDrawer({
           },
         ),
       );
-      pushToast({ message: result.message, tone: 'success' });
+      addToast({ title: result.message, type: 'success' });
       onListed();
     } catch (e) {
       setError(e instanceof Error ? e.message : '上架失败');
@@ -123,126 +126,135 @@ export function AuctionConsignmentDrawer({
   }
   const name = asset.kind === 'item' ? asset.item.name : asset.beast.name;
   return (
-    <InkDetailDrawer
-      isOpen
-      size="sm"
-      title={`寄售 · ${name}`}
-      headerContent={
-        <div className="flex min-w-0 items-center gap-2">
-          {item && (
-            <ItemSlot
-              className="size-11 shrink-0"
-              item={item}
-              customTrigger={{
-                label: `查看${name}`,
-                render: (slot) => <ItemSlotFace item={slot} hideName />,
-              }}
-            />
-          )}
-          <div className="min-w-0">
-            <p className="text-ink-secondary text-xs">寄售</p>
-            <p className="font-semibold wrap-anywhere">{name}</p>
-          </div>
-        </div>
-      }
-      bodyClassName="py-3"
-      onClose={() => {
-        if (!pending.current) onClose();
+    <Drawer.Root
+      busy={busy}
+      open={true}
+      onOpenChange={(open) => {
+        if (!open)
+          (() => {
+            if (!pending.current) onClose();
+          })();
       }}
-      closeLabel="取消"
-      footer={
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {quote && (
-            <span className="text-sm">
-              预计实收{' '}
-              <SpiritStones
-                className="font-semibold"
-                amount={quote.sellerAmount}
-              />
-            </span>
-          )}
-          <InkButton
-            className="ml-auto"
-            variant="primary"
-            pending={busy}
-            disabled={!valid || busy}
-            onClick={() => void submit()}
-          >
-            确认上架
-          </InkButton>
-        </div>
-      }
     >
-      <div className="space-y-3">
-        <div
-          className={
-            max > 1
-              ? 'grid grid-cols-[minmax(0,1fr)_minmax(9.5rem,1fr)] items-start gap-3'
-              : undefined
-          }
-        >
-          <InkInput
-            size="sm"
-            inputMode="numeric"
-            hint={
-              <>
-                单价上限 <SpiritStones amount={cap} />
-              </>
+      <Drawer.Surface
+        layout="workspace"
+        size="sm"
+        title="寄售"
+        header={{
+          kind: 'identity',
+          name,
+          detail: asset.kind === 'beast' ? '灵兽寄售' : '物品寄售',
+          image:
+            asset.kind === 'item' ? (
+              <ItemSlot
+                className="size-11 shrink-0"
+                item={asset.item}
+                customTrigger={{
+                  label: `查看${name}`,
+                  render: (slot) => <ItemSlotFace item={slot} hideName />,
+                }}
+              />
+            ) : (
+              <BeastIcon
+                speciesId={asset.beast.speciesId}
+                isMutant={asset.beast.isMutant}
+                className="text-5xl"
+              />
+            ),
+        }}
+        footer={
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {quote && (
+              <span className="text-sm">
+                预计实收{' '}
+                <SpiritStones
+                  className="font-semibold"
+                  amount={quote.sellerAmount}
+                />
+              </span>
+            )}
+            <Button
+              className="ml-auto"
+              variant="primary"
+              loading={busy}
+              disabled={!valid || busy}
+              onClick={() => void submit()}
+            >
+              确认上架
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-3">
+          <div
+            className={
+              max > 1
+                ? 'grid grid-cols-[minmax(0,1fr)_minmax(9.5rem,1fr)] items-start gap-3'
+                : undefined
             }
-            label={item ? '单价（灵石／件）' : '单价（灵石／只）'}
-            type="number"
-            min={1}
-            max={cap}
-            value={price}
-            onChange={setPrice}
-            disabled={busy}
-            error={price && !validPrice ? '请输入范围内的正整数。' : undefined}
-          />
-          {max > 1 && (
-            <InkQuantityInput
-              showLabel
-              fullWidth
-              label="寄售数量"
-              max={max}
-              value={quantity}
-              onChange={setQuantity}
-              error={!validCount ? `可寄售 1 至 ${max} 件。` : undefined}
+          >
+            <InputField
+              size="sm"
+              inputMode="numeric"
+              hint={
+                <>
+                  单价上限 <SpiritStones amount={cap} />
+                </>
+              }
+              label={item ? '单价（灵石／件）' : '单价（灵石／只）'}
+              type="number"
+              min={1}
+              max={cap}
+              value={price}
+              onValueChange={setPrice}
               disabled={busy}
+              error={
+                price && !validPrice ? '请输入范围内的正整数。' : undefined
+              }
             />
+            {max > 1 && (
+              <QuantityInput
+                showLabel
+                label="寄售数量"
+                max={max}
+                value={quantity}
+                onValueChange={setQuantity}
+                error={!validCount ? `可寄售 1 至 ${max} 件。` : undefined}
+                disabled={busy}
+              />
+            )}
+          </div>
+          {quote && (
+            <p className="border-ink/15 flex flex-wrap items-baseline gap-x-1 border-t pt-2 text-sm">
+              成交额 <SpiritStones amount={quote.grossAmount} /> · 预计税费{' '}
+              <SpiritStones amount={quote.feeAmount} />
+            </p>
+          )}
+          <p className="text-ink-secondary text-xs leading-5">
+            {max > 1 && '分次成交按每次交易计税。'}
+            {asset.kind === 'beast' && '上架后灵兽暂离灵兽仓。'}寄售 48
+            小时，成交款与未售货品通过邮件领取。
+          </p>
+          {(block || error) && <Notice tone="warning">{block || error}</Notice>}
+          {asset.kind === 'beast' && (
+            <Disclosure
+              onToggle={(event) => {
+                if (event.target === event.currentTarget) {
+                  setBeastDetailsOpen(event.currentTarget.open);
+                }
+              }}
+            >
+              <DisclosureSummary>灵兽详情</DisclosureSummary>
+              {/* WebKit can lay out container-relative skill text at zero width while details are closed. */}
+              {beastDetailsOpen && (
+                <div className="mt-2">
+                  <BeastTradeDetails beast={asset.beast} />
+                </div>
+              )}
+            </Disclosure>
           )}
         </div>
-        {quote && (
-          <p className="border-ink/15 flex flex-wrap items-baseline gap-x-1 border-t pt-2 text-sm">
-            成交额 <SpiritStones amount={quote.grossAmount} /> · 预计税费{' '}
-            <SpiritStones amount={quote.feeAmount} />
-          </p>
-        )}
-        <p className="text-ink-secondary text-xs leading-5">
-          {max > 1 && '分次成交按每次交易计税。'}
-          {asset.kind === 'beast' && '上架后灵兽暂离灵兽仓。'}寄售 48
-          小时，成交款与未售货品通过邮件领取。
-        </p>
-        {(block || error) && (
-          <InkNotice tone="warning">{block || error}</InkNotice>
-        )}
-        {asset.kind === 'beast' && (
-          <details
-            onToggle={(event) => {
-              if (event.target === event.currentTarget) {
-                setBeastDetailsOpen(event.currentTarget.open);
-              }
-            }}
-          >
-            <summary className="cursor-pointer text-sm">灵兽详情</summary>
-            {/* WebKit can lay out container-relative skill text at zero width while details are closed. */}
-            {beastDetailsOpen && (
-              <div className="mt-2">
-                <BeastTradeDetails beast={asset.beast} />
-              </div>
-            )}
-          </details>
-        )}
-      </div>
-    </InkDetailDrawer>
+      </Drawer.Surface>
+    </Drawer.Root>
   );
 }

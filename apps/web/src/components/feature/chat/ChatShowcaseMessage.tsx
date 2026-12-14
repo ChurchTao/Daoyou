@@ -1,7 +1,7 @@
+import { Dialog } from '@app/components/design-system/dialog';
 import { BeastTradeDetails } from '@app/components/feature/beasts/BeastTradePreview';
 import { ItemPreview } from '@app/components/feature/items/ItemPreview';
 import { itemPresentation } from '@app/components/feature/items/itemPresentation';
-import { InkModal } from '@app/components/layout';
 import { cn } from '@app/lib/cn';
 import type {
   ChatShowcase,
@@ -33,9 +33,7 @@ export function ChatShowcaseMessage({
       return fallback || '道具详情暂不可查看';
     }
     name = item.name;
-    detail = (
-      <ItemPreview item={item} close={close} context="发送时的物品状态" />
-    );
+    detail = <ItemPreview item={item} context="发送时的物品状态" />;
   } else if (
     messageType === 'beast_showcase' &&
     'beast' in payload &&
@@ -63,13 +61,24 @@ export function ChatShowcaseMessage({
       </button>
       {payload.text ? ` ${payload.text}` : ''}
       {open && (
-        <InkModal
-          isOpen
-          title={messageType === 'beast_showcase' ? name : undefined}
-          onClose={close}
+        <Dialog.Root
+          open={true}
+          onOpenChange={(open) => {
+            if (!open) close();
+          }}
         >
-          {detail}
-        </InkModal>
+          <Dialog.Surface
+            title={
+              messageType === 'beast_showcase' ? (
+                name
+              ) : (
+                <span className="sr-only">{name}</span>
+              )
+            }
+          >
+            {detail}
+          </Dialog.Surface>
+        </Dialog.Root>
       )}
     </>
   );

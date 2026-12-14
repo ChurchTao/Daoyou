@@ -1,0 +1,29 @@
+{
+  "$schema": "../../combat/data/combat-definitions.schema.json",
+  "formatVersion": 1,
+  "skills": [
+    {
+      "id": "invasion.taiqing",
+      "name": "太清诀",
+      "tags": ["art", "support"],
+      "targeting": { "side": "ally", "mode": "all", "requireKind": "npc" },
+      "requirement": "targets >= 3",
+      "failWithoutFallback": true,
+      "effects": [
+        {
+          "type": "changeStatuses",
+          "requireCandidates": true,
+          "selection": {
+            "match": {
+              "includeStatusFlags": ["isSeal"],
+              "dispellable": true
+            },
+            "order": "oldest"
+          },
+          "change": { "operation": "remove" }
+        }
+      ]
+    }
+  ],
+  "statuses": []
+}

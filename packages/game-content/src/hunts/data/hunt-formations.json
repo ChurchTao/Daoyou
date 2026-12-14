@@ -1,0 +1,99 @@
+{
+  "heretic": {
+    "eliteActions": "protectBoss",
+    "elite": "噬灵护法",
+    "minions": [
+      "邪修刀客",
+      "邪修术士"
+    ],
+    "icons": {
+      "elite": "icon:portrait-wanderer-m",
+      "minions": [
+        "icon:portrait-disciple-m",
+        "icon:portrait-disciple-f"
+      ]
+    }
+  },
+  "demon": {
+    "bossActions": "markAndSlam",
+    "elite": "魔眼侍卫",
+    "minions": [
+      "古魔爪牙",
+      "魔焰侍从"
+    ],
+    "icons": {
+      "elite": "icon:portrait-manifest-demonic",
+      "minions": [
+        "icon:portrait-yaoguai",
+        "icon:portrait-manifest-demonic"
+      ]
+    }
+  },
+  "beast": {
+    "bossActions": "tigerBoss",
+    "eliteActions": "tigerElite",
+    "elite": "伴生冥虎",
+    "minions": [
+      "冥虎幼兽",
+      "幽火虎妖"
+    ]
+  },
+  "bloodPython": {
+    "bossScale": {
+      "maxHp": 2.6
+    },
+    "bossActions": "python",
+    "elite": "血鳞蟒卫",
+    "minions": [
+      "血鳞幼蟒",
+      "赤焰蛇妖"
+    ]
+  },
+  "ironTurtle": {
+    "bossScale": {
+      "physicalDef": 6,
+      "magicDef": 0.6
+    },
+    "elite": "负山鼋卫",
+    "minions": [
+      "铁甲幼鼋",
+      "寒水鼋妖"
+    ]
+  },
+  "mistToad": {
+    "bossScale": {
+      "magicDef": 6,
+      "physicalDef": 0.6
+    },
+    "bossActions": "bolt",
+    "eliteActions": "bolt",
+    "elite": "吐霞蟾将",
+    "minions": [
+      "青皮蟾妖",
+      "霞雾蟾妖"
+    ]
+  },
+  "gildedCorpse": {
+    "bossScale": {
+      "maxHp": 0.45,
+      "physicalDef": 6,
+      "magicDef": 6
+    },
+    "elite": "守陵尸将",
+    "minions": [
+      "披甲行尸",
+      "幽火尸卒"
+    ]
+  },
+  "shadowMarten": {
+    "bossScale": {
+      "speed": 1.3
+    },
+    "dodgeAboveHitPerLevel": 6,
+    "elite": "逐风貂卫",
+    "minions": [
+      "掠影幼貂",
+      "月火貂妖"
+    ]
+  }
+}

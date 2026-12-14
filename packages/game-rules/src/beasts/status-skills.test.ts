@@ -1,3 +1,4 @@
+import { statusesOf } from '@daoyou/combat-core/units';
 import { expect, it } from 'vitest';
 import { CommandType, StatusCategory } from '@daoyou/combat-core/enums';
 import { createBattle } from '@daoyou/combat-core/session';
@@ -62,7 +63,7 @@ function input(own: string[] = [], enemy: string[] = []) {
         name: '测试物攻',
         tags: ['physical'],
         targeting: { side: 'enemy' as const },
-        effects: [{ type: 'physicalHit' as const }],
+        effects: [{ type: 'strike', kind: 'physical' as const }],
       } as SkillDef,
     ].map((s) =>
       s.id.includes('poison')
@@ -118,15 +119,15 @@ it('毒由普攻触发，三回合气血与法力损耗，刷新不叠层', () =
   turn(b);
   turn(b);
   expect(b.unit('b').attrs).toMatchObject({ hp: 840, mp: 97 });
-  expect(b.unit('b').statuses).toHaveLength(0);
+  expect(statusesOf(b.unit('b'))).toHaveLength(0);
   const active = createBattle(input(['beast.poison']));
   turn(active, true, true);
-  expect(active.unit('b').statuses).toHaveLength(0);
+  expect(statusesOf(active.unit('b'))).toHaveLength(0);
   const refresh = createBattle(input(['beast.poison']));
   turn(refresh, true);
   turn(refresh, true);
-  expect(refresh.unit('b').statuses).toHaveLength(1);
-  expect(refresh.unit('b').statuses[0].remainingRounds).toBe(2);
+  expect(statusesOf(refresh.unit('b'))).toHaveLength(1);
+  expect(statusesOf(refresh.unit('b'))[0].remainingRounds).toBe(2);
 });
 it('净化与免疫保留不可驱散的禁复活状态', () => {
   for (const id of ['beast.miracle', 'beast.advanced-miracle']) {
@@ -140,14 +141,14 @@ it('净化与免疫保留不可驱散的禁复活状态', () => {
     ])
       b.applyStatus('a', s, 5, 'b');
     if (id === 'beast.miracle') {
-      expect(b.unit('a').statuses).toHaveLength(5);
+      expect(statusesOf(b.unit('a'))).toHaveLength(5);
       turn(b);
       expect(b.unit('a').attrs.hp).toBe(980);
     }
     expect(
-      b
+      statusesOf(b
         .unit('a')
-        .statuses.map((s) => s.id)
+        ).map((s) => s.id)
         .sort(),
     ).toEqual(['forbidden', 'special']);
   }

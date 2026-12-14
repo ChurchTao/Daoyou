@@ -63,18 +63,6 @@
   color: var(--color-crimson);
 }
 
-@media (min-width: 48rem) {
-  .ink-detail-drawer.party-formation-modal {
-    inset: 50% auto auto 50%;
-    translate: -50% -50%;
-    width: min(42rem, 94vw);
-    height: min(48rem, 94dvh);
-    max-height: 94dvh;
-    border: 1px solid color-mix(in srgb, var(--color-ink) 20%, transparent);
-    border-radius: 0.35rem;
-  }
-}
-
 .formation-diagram {
   --chart-surface: var(--color-paper-2);
   --chart-wash: color-mix(in srgb, var(--color-wood) 11%, var(--chart-surface));

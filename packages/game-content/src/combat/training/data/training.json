@@ -1,7 +1,7 @@
 {
   "$schema": "./training.schema.json",
   "formatVersion": 1,
-  "contentRevision": 2,
+  "contentRevision": 3,
   "tiers": [
     {
       "level": 60,
@@ -271,7 +271,8 @@
       },
       "effects": [
         {
-          "type": "fixedHit",
+          "type": "strike",
+          "kind": "fixed",
           "formula": "fixed",
           "power": "target.maxHp",
           "origin": "action-direct"
@@ -298,6 +299,8 @@
       "description": "无法施展神通。",
       "kind": "combat.training.status.control",
       "category": "control",
+      "school": "training",
+      "isSeal": true,
       "sealScope": "skills"
     },
     {

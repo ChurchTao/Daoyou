@@ -1,3 +1,5 @@
+import { TRADE_RESET_TALISMAN_SCENARIO } from '@daoyou/game-content/social/config';
+import { resetActiveTrades } from '@server/trades/trade-allowance.js';
 import type { AttributePlanBasis } from '@daoyou/contracts/character/attributes';
 import { getExecutor, type DbTransaction } from '@server/lib/drizzle/db.js';
 import * as schema from '@server/lib/drizzle/schema.js';
@@ -136,6 +138,17 @@ export const ConsumableUseEngine = {
     }
 
     if (isTalismanConsumable(consumable)) {
+      if (consumable.spec.scenario === TRADE_RESET_TALISMAN_SCENARIO) {
+        if (!options.tx || consumable.spec.sessionMode !== 'consume_on_action')
+          throw new Error('通商符需直接启封');
+        const message = await resetActiveTrades(
+          options.tx,
+          cultivatorId,
+          consumableId,
+        );
+        return { message, consumable };
+      }
+
       if (consumable.spec.scenario === ATTRIBUTE_RESET_TALISMAN_SCENARIO) {
         if (consumable.spec.sessionMode !== 'consume_on_action') {
           throw new Error(

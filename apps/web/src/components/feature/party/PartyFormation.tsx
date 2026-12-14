@@ -1,5 +1,10 @@
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkDropdownSelect } from '@app/components/ui/InkDropdownSelect';
+import { Button } from '@app/components/design-system/button';
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
+
 import type { PartyView } from '@daoyou/contracts/party';
 import { FORMATIONS } from '@daoyou/game-content/formations';
 import {
@@ -125,21 +130,24 @@ export function PartyFormation({
             </p>
           </div>
           {editable && (
-            <InkDropdownSelect
-              label="切换阵法"
-              mode="native"
+            <SelectField
+              size="sm"
+              aria-label="切换阵法"
               value={formationId ?? ''}
-              options={[
-                { value: '', label: '普通阵' },
-                ...FormationIdSchema.options.map((id) => ({
-                  value: id,
-                  label: FORMATIONS[id].name,
-                  disabled: !available.includes(id),
-                })),
-              ]}
-              onChange={chooseFormation}
+              onValueChange={chooseFormation}
               disabled={busy}
-            />
+            >
+              <SelectOption value="">普通阵</SelectOption>
+              {FormationIdSchema.options.map((id) => (
+                <SelectOption
+                  key={id}
+                  value={id}
+                  disabled={!available.includes(id)}
+                >
+                  {FORMATIONS[id].name}
+                </SelectOption>
+              ))}
+            </SelectField>
           )}
         </div>
         <FormationDiagram
@@ -172,10 +180,10 @@ export function PartyFormation({
           )}
         </div>
         {formation && (
-          <details className="text-ink-secondary text-sm">
-            <summary className="cursor-pointer">阵法来历</summary>
+          <Disclosure className="text-ink-secondary text-sm">
+            <DisclosureSummary>阵法来历</DisclosureSummary>
             <p className="mt-2 leading-6">{formation.description}</p>
-          </details>
+          </Disclosure>
         )}
       </div>
       {editable && (
@@ -185,21 +193,21 @@ export function PartyFormation({
           </span>
           <div className="ml-auto flex items-center gap-x-1">
             {changed && (
-              <InkButton
+              <Button
                 variant="secondary"
                 className="min-h-11"
                 onClick={resetDraft}
                 disabled={busy}
               >
                 重置
-              </InkButton>
+              </Button>
             )}
-            <InkButton
+            <Button
               variant="primary"
               className="min-h-11"
               disabled={!changed}
-              pending={busy}
-              pendingLabel="保存中……"
+              loading={busy}
+              loadingLabel="保存中……"
               onClick={() =>
                 void send({
                   type: 'set_formation',
@@ -210,7 +218,7 @@ export function PartyFormation({
               }
             >
               保存阵位
-            </InkButton>
+            </Button>
           </div>
         </footer>
       )}

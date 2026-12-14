@@ -1,26 +1,28 @@
+import { barriersOf, statusesOf } from './effect-instances.js';
 import { combatModifiers, modifierValue } from './modifiers.js';
 import { applyEntryStatuses } from "./status.js"
 /**
  * 单次出手结算。按指令类型派发，避免 resolveAction 堆叠成长方法。
  * 这里不出现门派/技能 id 分支。
  */
-import { clearBarriers } from './barriers.js';
+import { clearBarriers, consumeBarrier } from './barriers.js';
+import { recordChance } from './chance.js';
 import {
   fillMissingCommand,
   isUnsupported,
   rememberCommand,
 } from './commands.js';
 import { BUILTIN_SKILL_ID, MIN_HP, NORMAL_ATTACK_COEFF } from './constants.js';
-import type { BattleContext } from './context.js';
-import { resolveAliveTarget, resolveStrike, settleDeferredRetaliationFatal } from './damage.js';
-import { recordHpLoss } from './hp-loss.js';
-import { applyEffect, makeEnv } from './effects.js';
+import { actionDefeatIds, failAction, hasActionDefeat, type BattleContext, type InvokedSkillOptions } from './context.js';
+import { finishPhysicalKillFollowUp, resolveAliveTarget, resolveStrike, settleDeferredRetaliationFatal } from './damage.js';
+import { snapshotUnitMemory, storeMemory } from './memory.js';
+import { changeResource } from './resources.js';
+import { executeEffects, makeEnv } from './effects.js';
 import {
   CommandPolicy,
   CommandType,
   DamageKind,
   DamageOrigin,
-  EffectType,
   EventType,
   failDetail,
   FailReason,
@@ -31,25 +33,31 @@ import {
   SkipReason,
   StatusFlag,
   StatusRemoveReason,
+  TargetMode,
+  TargetSide,
   UnitKind,
 } from './enums.js';
 import { evalExpr } from './expr.js';
+import { skillReadModel } from './read-model.js';
 import { atLeast } from './math.js';
-import { standingUnits } from './unit-query.js';
-import { checkSkillRequirements } from './requirements.js';
-import { invokesAttackSkills, isActiveAttackSkill, isInvokableAttackSkill, skillOf } from './skills.js';
-import { commandBlockReason, commandPolicyOf, actionSkipReason, hasStatusFlag } from './status.js';
+import { commandPolicyView } from './query.js';
+import { standingUnits, tryUnit } from './unit-query.js';
+import { checkSkillRequirements, lowHpBarrier, quoteSkillMpCost, randomHpSpend, skillCostsAndConditions, type SkillRequirementCheck } from './requirements.js';
+import { skillDomain } from './seal.js';
+import { passiveIds, commandSkill, invokesAttackSkills, isActiveAttackSkill, isInvokableAttackSkill, skillOf } from './skills.js';
+import { clearActionRest, commandBlockReason, commandPolicyOf, commandRestrictions, envFor, hasStatusFlag, skillCanSelfCleanse } from './status.js';
 import { removeStatus } from './status-removal.js';
-import { costTargets, poolFor, resolveSkillTargets } from './targeting.js';
+import { isUntargetableBy, poolFor, resolveSkillTargets, type SkillTargets } from './targeting.js';
 import type { Command, SkillDef, Unit } from './types.js';
 import {
   canCollectCommand,
+  effectiveAttrs,
   effectiveSpeed,
-  isActionable,
   isStanding,
+  resourceBalance,
   resourceOf,
 } from './units.js';
-import { consumeWhen, matchesWhen, targetStatusStacks } from './when.js';
+import { previousRoundIdle } from './when.js';
 
 /** 防御/保护在锁指令时立刻生效，不必等该单位出手（保护者比被保护者慢时仍能拦刀）。 */
 function applyRoundFlags(unit: Unit, command: Command): void {
@@ -64,7 +72,8 @@ function clearDefensiveFlags(unit: Unit): void {
 }
 
 function isDefensiveCommand(command: Command | undefined): boolean {
-  return command?.type === CommandType.Defend || command?.type === CommandType.Protect;
+  return !command?.reselectPolicy &&
+    (command?.type === CommandType.Defend || command?.type === CommandType.Protect);
 }
 
 function forcesAttack(ctx: BattleContext, unit: Unit): boolean {
@@ -75,6 +84,7 @@ function forcesAttack(ctx: BattleContext, unit: Unit): boolean {
 export function clearRoundFlags(unit: Unit): void {
   clearDefensiveFlags(unit);
   unit.command = undefined;
+  unit.lockedSkillPayment = undefined;
 }
 
 /** 当回合速度（含状态加减）排序；后发制人一类 actFirst 插到队列最前。合击未实现。 */
@@ -101,12 +111,12 @@ export function lockCommands(ctx: BattleContext): void {
     let command = unit.command;
     if (!command) {
       command = fillMissingCommand(ctx, unit);
-      rememberCommand(unit, command);
+      rememberCommand(ctx, unit, command);
       ctx.emit({ type: EventType.CommandDefaulted, unitId: unit.id, command });
     }
-    if (isActionable(unit) && !unit.flags.skipNextAction &&
+    if (!command.reselectPolicy && isStanding(unit) &&
       !forcesAttack(ctx, unit) &&
-      !commandBlockReason(ctx, unit, command)) applyRoundFlags(unit, command);
+      !commandBlockReason(ctx, unit, command, 'turn')) applyRoundFlags(unit, command);
     else clearDefensiveFlags(unit);
   }
 }
@@ -116,14 +126,15 @@ export type DefensivePreparation = 'opened' | 'ready' | 'completed';
 /** Commit defensive effects before attacks; ordinary action-window tails keep their speed slots. */
 export function prepareDefensiveCommands(ctx: BattleContext, order: Unit[], afterAction?: () => void): Map<string, DefensivePreparation> {
   const prepared = new Map<string, DefensivePreparation>();
-  const defenders = order.filter(unit => isActionable(unit) && isDefensiveCommand(unit.command) && !forcesAttack(ctx, unit));
+  const defenders = order.filter(unit => isStanding(unit) && !unit.command?.reselectPolicy &&
+    isDefensiveCommand(unit.command) && !forcesAttack(ctx, unit));
   // Set preliminary flags as a batch so cancelled protectors cannot intercept earlier effects.
   for (const unit of defenders) {
     if (ctx.state.result) break;
     prepared.set(unit.id, 'opened');
     ctx.hooks.emit(HookName.BeforeActionWindow, { source: unit });
     if (ctx.state.result) break;
-    if (!isActionable(unit) || unit.flags.skipNextAction || actionSkipReason(ctx, unit) || forcesAttack(ctx, unit)) {
+    if (!isStanding(unit) || commandRestrictions(ctx, unit, CommandType.Defend).turnSkip || forcesAttack(ctx, unit)) {
       clearDefensiveFlags(unit);
       continue;
     }
@@ -141,7 +152,7 @@ export function prepareDefensiveCommands(ctx: BattleContext, order: Unit[], afte
     if (ctx.state.result) break;
     const preparation = prepared.get(unit.id);
     if (preparation === 'completed') continue;
-    if (!isActionable(unit)) {
+    if (!isStanding(unit)) {
       clearDefensiveFlags(unit);
       prepared.set(unit.id, 'completed');
     } else if (isDefensiveCommand(unit.command) && !forcesAttack(ctx, unit)) {
@@ -163,17 +174,26 @@ export function cancelDefensiveWindow(ctx: BattleContext, unit: Unit): void {
 }
 
 export function resolveAction(ctx: BattleContext, unit: Unit, prepared?: DefensivePreparation): void {
-  const previousHostileAction = ctx.hostileAction;
-  ctx.hostileAction = { sourceId: unit.id, interceptedTargetIds: [] };
-  if (!prepared) ctx.hooks.emit(HookName.BeforeActionWindow, { source: unit });
+  const previousScope = ctx.commandScope;
+  const settlements: (() => void)[] = [];
+  const scope: NonNullable<BattleContext['commandScope']> = {
+    sourceId: unit.id, interceptedTargetIds: new Set(), settlements,
+  };
+  ctx.commandScope = scope;
   try {
-    if (isActionable(unit) && prepared !== 'completed' &&
-      beginAction(ctx, unit, prepared === 'ready')) resolveStartedAction(ctx, unit);
+    if (!prepared) ctx.hooks.emit(HookName.BeforeActionWindow, { source: unit });
+    try {
+      if (isStanding(unit) && prepared !== 'completed' &&
+        beginAction(ctx, unit, prepared === 'ready')) resolveStartedAction(ctx, unit);
+    } finally {
+      ctx.hooks.emit(HookName.AfterActionWindow, { source: unit });
+      settleDeferredRetaliationFatal(ctx, unit);
+      scope.settlements = undefined;
+      for (const settle of settlements) settle();
+      ctx.checkEnd();
+    }
   } finally {
-    ctx.hooks.emit(HookName.AfterActionWindow, { source: unit });
-    settleDeferredRetaliationFatal(ctx, unit);
-    ctx.checkEnd();
-    ctx.hostileAction = previousHostileAction;
+    ctx.commandScope = previousScope;
   }
 }
 
@@ -192,21 +212,21 @@ function runBeforeAction(ctx: BattleContext, unit: Unit): boolean {
 }
 
 function beginAction(ctx: BattleContext, unit: Unit, beforeActionCompleted = false): boolean {
-
-  // 横扫等「休息一回合」：跳过的是下一回合，不是当回合剩余出手。
-  if (unit.flags.skipNextAction) {
-    unit.flags.skipNextAction = false;
-    clearDefensiveFlags(unit);
-    ctx.emit({
-      type: EventType.ActionSkip,
-      unitId: unit.id,
-      reason: SkipReason.Rest,
-    });
-    return false;
-  }
-
-  const skipReason = actionSkipReason(ctx, unit);
+  const selected = !unit.flags.skipNextAction && unit.command?.type === CommandType.Skill
+    ? skillOf(ctx.skills, unit, unit.command.skillId) : undefined;
+  const selfCleanse = selected && skillCanSelfCleanse(ctx, unit, selected) && unit.skills.includes(selected.id) &&
+    !skillCostsAndConditions(ctx, unit, selected, [unit]).reasons.length &&
+    !commandBlockReason(ctx, unit, unit.command!) ? selected : undefined;
+  const skipReason = commandRestrictions(ctx, unit, unit.command?.type ?? CommandType.Defend, selfCleanse).turnSkip;
   if (skipReason) {
+    if (unit.flags.skipNextAction) {
+      storeMemory(unit, 'lastRestRound', ctx.state.round, ctx.state.round, 2);
+      clearActionRest(ctx, unit);
+    }
+    for (const status of [...statusesOf(unit)]) {
+      if (ctx.statusDefs.get(status.id)?.consumeOnSkippedAction)
+        removeStatus(ctx, unit, status.id, StatusRemoveReason.Consumed, status.sourceId);
+    }
     clearDefensiveFlags(unit);
     ctx.emit({
       type: EventType.ActionSkip,
@@ -216,10 +236,19 @@ function beginAction(ctx: BattleContext, unit: Unit, beforeActionCompleted = fal
     return false;
   }
 
-  applyCommandPolicy(ctx, unit);
+  const reselectPolicy = unit.command?.reselectPolicy;
+  if (!selfCleanse && !reselectPolicy) applyCommandPolicy(ctx, unit);
 
   if (!beforeActionCompleted && !runBeforeAction(ctx, unit)) return false;
 
+  if (reselectPolicy && unit.command?.reselectPolicy === reselectPolicy) {
+    // A paid alternative was fixed when this command was accepted. Rechecking
+    // it must not replace a destroyed barrier with an HP payment or another action.
+    const command = unit.lockedSkillPayment ? undefined
+      : ctx.rules.reselectCommand?.(commandPolicyView(ctx, unit.id), reselectPolicy);
+    if (command) rememberCommand(ctx, unit, command);
+    applyCommandPolicy(ctx, unit);
+  }
   const command = unit.command;
   if (!command) {
     clearDefensiveFlags(unit);
@@ -235,9 +264,10 @@ function beginAction(ctx: BattleContext, unit: Unit, beforeActionCompleted = fal
   if (restriction) {
     clearDefensiveFlags(unit);
     if (restriction === 'stealth-spell') fallbackToAttack(ctx, unit, [unit.lastTargetId ?? ''], restriction);
-    else ctx.emit({ type: EventType.ActionFailed, unitId: unit.id, reason: restriction });
+    else failAction(ctx, unit.id, restriction);
     return false;
   }
+  if (command.type === CommandType.Skill && !selfCleanse) randomizeSkillTarget(ctx, unit, command);
   applyRoundFlags(unit, command);
   return true;
 }
@@ -258,11 +288,7 @@ function resolveStartedAction(ctx: BattleContext, unit: Unit): void {
   }
 
   if (isUnsupported(command)) {
-    ctx.emit({
-      type: EventType.ActionFailed,
-      unitId: unit.id,
-      reason: failDetail(FailReason.Unsupported, command.type),
-    });
+    failAction(ctx, unit.id, failDetail(FailReason.Unsupported, command.type));
     return;
   }
 
@@ -310,11 +336,12 @@ const commandHandlers: Partial<
   },
   attack: (ctx, unit, command) => {
     if (command.type !== CommandType.Attack) return;
+    const { policy } = commandPolicyOf(ctx, unit);
     resolvePhysicalAttack(
       ctx,
       unit,
       command.target,
-      (commandPolicyOf(ctx, unit).policy === CommandPolicy.RandomAttackTarget || commandPolicyOf(ctx, unit).policy === CommandPolicy.RandomNormalAttackTarget),
+      policy === CommandPolicy.Random || policy === CommandPolicy.RandomAttackTarget || policy === CommandPolicy.RandomNormalAttackTarget,
     );
   },
 };
@@ -335,8 +362,11 @@ function applyCommandPolicy(ctx: BattleContext, unit: Unit): void {
     return;
   }
   if (policy === CommandPolicy.Random) {
-    const pool = randomAttackPool(ctx, unit);
-    if (pool.length === 0) return;
+    const pool = randomAttackPool(ctx, unit).filter(target => !isUntargetableBy(ctx, unit, target));
+    if (pool.length === 0) {
+      unit.command = undefined;
+      return;
+    }
     const pick = pool[Math.floor(ctx.rng.next() * pool.length)];
     unit.command = { type: CommandType.Attack, target: pick.id };
     return;
@@ -369,6 +399,19 @@ function applyCommandPolicy(ctx: BattleContext, unit: Unit): void {
   }
 }
 
+function randomizeSkillTarget(ctx: BattleContext, unit: Unit, command: Extract<Command, { type: 'skill' }>): void {
+  if (!statusesOf(unit).some(status => ctx.statusDefs.get(status.id)?.randomSkillTargets)) return;
+  const skill = skillOf(ctx.skills, unit, command.skillId);
+  if (!skill || skillDomain(skill) === 'other' || skill.targeting.side === TargetSide.Self ||
+      skill.targeting.mode === TargetMode.All || skill.targeting.mode === TargetMode.Random) return;
+  const pool = poolFor(ctx, unit, skill);
+  if (pool.length <= 1) return;
+  const pick = pool[Math.floor(ctx.rng.next() * pool.length)]!;
+  if (command.targets[0] && command.targets[0] !== pick.id)
+    ctx.emit({ type: EventType.Retarget, unitId: unit.id, from: command.targets[0], to: pick.id });
+  unit.command = { ...command, targets: [pick.id, ...command.targets.slice(1).filter(id => id !== pick.id)] };
+}
+
 function randomAttackPool(ctx: BattleContext, unit: Unit): Unit[] {
   return ctx.state.units
     .filter((candidate) => candidate.id !== unit.id && isStanding(candidate))
@@ -397,86 +440,25 @@ function resolvePhysicalAttack(
       ? direct
       : resolveAliveTarget(ctx, unit, targetId);
   if (!target) {
-    ctx.emit({
-      type: EventType.ActionFailed,
-      unitId: unit.id,
-      reason: FailReason.NoTarget,
-    });
+    failAction(ctx, unit.id, FailReason.NoTarget);
     return;
   }
-  ctx.currentAction = {
-    normalTargetIds: [target.id],
-    initialOwnedStatusKindsByTarget: Object.fromEntries(ctx.state.units.map(target => [target.id, target.statuses.filter(s => s.sourceId === unit.id).map(s => s.kind)])),
-    initialSourceStatusIds: unit.statuses.map(s => s.id),
-    skillId: BUILTIN_SKILL_ID.Attack,
-    sourceId: unit.id,
-    primaryTargetId: target.id,
-    targetIds: [target.id],
-    resourceGains: {},
-    hpRestoreGains: {},
-    impactDamageByTarget: {},
-    initialStatusIdsByTarget: {
-      [target.id]: target.statuses.map((status) => status.id),
-    },
-    initialStatusKindsByTarget: {
-      [target.id]: target.statuses.map((status) => status.kind),
-    },
-    failed: false,
-  };
-  ctx.emit({
-    type: EventType.ActionStart,
-    unitId: unit.id,
-    command: { type: CommandType.Attack, target: target.id },
-  });
-  resolveStrike(ctx, {
-    source: unit,
-    target,
-    kind: DamageKind.Physical,
-    coeff: NORMAL_ATTACK_COEFF,
-    power: 0,
-    skillId: BUILTIN_SKILL_ID.Attack,
-    isPrimary: true,
-    checkHit: true,
-  });
-  consumeDamagingActionStatuses(ctx, unit);
-  ctx.hooks.emit(HookName.AfterAction, {
-    source: unit,
-    target,
-    skillId: BUILTIN_SKILL_ID.Attack,
-    kind: DamageKind.Physical,
-    isPrimary: true,
-    hpDamage: ctx.currentAction.primaryHpDamage ?? 0,
-    origin: DamageOrigin.ActionDirect,
-  });
-  rememberAttack(ctx, unit, DamageKind.Physical);
-  ctx.currentAction = undefined;
+  resolveOffensiveAction(ctx, unit, [target], [target.id]);
 }
 
 /** 替换出战宠：场上同主人宠收回板凳；死亡宠不能再召。 */
 function resolveSummon(ctx: BattleContext, unit: Unit, petId: string): void {
   const pet = ctx.state.units.find((u) => u.id === petId);
   if (!pet || pet.kind !== UnitKind.Pet || pet.ownerId !== unit.id) {
-    ctx.emit({
-      type: EventType.ActionFailed,
-      unitId: unit.id,
-      reason: FailReason.SummonInvalid,
-    });
+    failAction(ctx, unit.id, FailReason.SummonInvalid);
     return;
   }
   if (pet.flags.dead) {
-    ctx.emit({
-      type: EventType.ActionFailed,
-      unitId: unit.id,
-      reason: FailReason.SummonDead,
-    });
+    failAction(ctx, unit.id, FailReason.SummonDead);
     return;
   }
   if (isStanding(pet)) {
-    ctx.emit({
-      type: EventType.ActionFailed,
-      unitId: unit.id,
-      reason: FailReason.SummonAlreadyOut,
-    });
+    failAction(ctx, unit.id, FailReason.SummonAlreadyOut);
     return;
   }
   clearAttackMemory(unit);
@@ -501,7 +483,7 @@ function recallPet(ctx: BattleContext, owner: Unit, pet: Unit): void {
   pet.flags.benched = true;
   pet.flags.reviveAtRound = undefined;
   clearRoundFlags(pet);
-  for (const status of [...pet.statuses])
+  for (const status of [...statusesOf(pet)])
     if (!ctx.statusDefs.get(status.id)?.persistWhenBenched)
       removeStatus(ctx, pet, status.id, StatusRemoveReason.Recalled);
   clearBarriers(ctx, pet);
@@ -514,11 +496,7 @@ function resolveFlee(ctx: BattleContext, unit: Unit): void {
     standingUnits(ctx.state, oppositeSide(unit.side)),
   );
   if (!ctx.rng.chance(chance)) {
-    ctx.emit({
-      type: EventType.ActionFailed,
-      unitId: unit.id,
-      reason: FailReason.FleeFailed,
-    });
+    failAction(ctx, unit.id, FailReason.FleeFailed);
     return;
   }
   unit.flags.escaped = true;
@@ -540,28 +518,20 @@ function resolveSkillCommand(
   skillId: string,
   targets: string[],
 ): void {
-  const skill = skillOf(ctx.skills, unit, skillId);
+  const skill = commandSkill(ctx.skills, unit, skillId);
   if (!skill) {
-    ctx.emit({
-      type: EventType.ActionFailed,
-      unitId: unit.id,
-      reason: failDetail(FailReason.UnknownSkill, skillId),
-    });
+    failAction(ctx, unit.id, failDetail(FailReason.UnknownSkill, skillId));
     return;
   }
   if (skill.tags.includes(SkillTag.Passive)) {
-    ctx.emit({
-      type: EventType.ActionFailed,
-      unitId: unit.id,
-      reason: FailReason.PassiveNotCastable,
-    });
+    failAction(ctx, unit.id, FailReason.PassiveNotCastable);
     return;
   }
   resolveSkill(
     ctx,
     unit,
     skill,
-    targets,
+    skill.id === skillId ? targets : [],
     commandPolicyOf(ctx, unit).policy === CommandPolicy.RandomAttackTarget &&
       skill.tags.includes(SkillTag.Physical)
       ? targets[0]
@@ -569,17 +539,18 @@ function resolveSkillCommand(
   );
 }
 
-type ResolvedSkillTargets = { targets: Unit[]; normalTargetIds: string[] };
+type InvokedCast = SkillTargets & Pick<InvokedSkillOptions, 'initialActionFacts'> & { kind: 'skill' | 'attack-sequence' };
+type ActionOutcome = 'success' | 'failed' | 'skipped';
+type SkillCast = { skill: SkillDef; targetIds: string[]; quote: SkillRequirementCheck } & Pick<InvokedCast, 'initialActionFacts'>;
 
-/** A triggered cast pays ordinary costs and respects eligibility without taking a turn. */
-export function invokeSkill(ctx: BattleContext, unit: Unit, skillId: string, targets: Unit[]): void {
+/** A triggered cast respects skill eligibility and uses normal settlement without taking a turn. */
+export function invokeSkill(ctx: BattleContext, unit: Unit, skillId: string, targets: Unit[], options?: InvokedSkillOptions): void {
   if (!isStanding(unit) || unit.flags.skipNextAction || ctx.state.result) return;
   const skill = skillOf(ctx.skills, unit, skillId);
   if (!skill || skill.tags.includes(SkillTag.Passive) || !unit.skills.includes(skillId)) return;
-  const normalTargetIds: string[] = [];
-  const resolved = resolveSkillTargets(ctx, unit, skill, targets.map(target => target.id), undefined, normalTargetIds);
-  if (checkSkillRequirements(ctx, unit, skill, resolved).reasons.length) return;
-  resolveSkill(ctx, unit, skill, resolved.map(target => target.id), undefined, { targets: resolved, normalTargetIds });
+  const castSkill = options?.waiveMpCost ? { ...skill, costMp: 0 } : skill;
+  const selection = resolveSkillTargets(ctx, unit, castSkill, targets.map(target => target.id));
+  resolveSkill(ctx, unit, castSkill, [], undefined, { kind: 'skill', ...selection, initialActionFacts: options?.initialActionFacts });
 }
 
 function resolveSkill(
@@ -588,30 +559,31 @@ function resolveSkill(
   skill: SkillDef,
   targetIds: string[],
   forcedPrimaryId?: string,
-  resolved?: ResolvedSkillTargets,
-): void {
+  invocation?: InvokedCast,
+): ActionOutcome {
   const previousAction = ctx.currentAction;
+  const previousInvocations = ctx.invocations;
   ctx.currentAction = undefined;
+  if (invocation?.kind === 'skill') ctx.invocations = [...(previousInvocations ?? []), invocation.kind];
   try {
-    resolveSkillAction(ctx, unit, skill, targetIds, forcedPrimaryId, resolved);
+    return resolveSkillAction(ctx, unit, skill, targetIds, forcedPrimaryId, invocation);
   } finally {
     ctx.currentAction = previousAction;
+    ctx.invocations = previousInvocations;
   }
 }
 
 /** Each invoked skill keeps the ordinary resolution pipeline and an independent action scope. */
 export function invokeAttackSkills(ctx: BattleContext, unit: Unit, parent: SkillDef, targets: Unit[]): void {
-  if (ctx.invokingAttackSkills) return;
+  if (ctx.invocations?.includes('attack-sequence')) return;
   const skills = [...new Set(unit.skills)].flatMap(id => {
     const skill = skillOf(ctx.skills, unit, id);
     return skill && skill.id !== parent.id && isInvokableAttackSkill(skill) ? [skill] : [];
   });
-  for (let i = skills.length - 1; i > 0; i--) {
-    const j = Math.floor(ctx.rng.next() * (i + 1));
-    [skills[i], skills[j]] = [skills[j]!, skills[i]!];
-  }
+  ctx.rng.shuffle(skills);
   let primaryId = targets[0]?.id;
-  ctx.invokingAttackSkills = true;
+  const previousInvocations = ctx.invocations;
+  ctx.invocations = [...(previousInvocations ?? []), 'attack-sequence'];
   try {
     for (const skill of skills) {
       if (!isStanding(unit) || ctx.state.result) break;
@@ -621,28 +593,12 @@ export function invokeAttackSkills(ctx: BattleContext, unit: Unit, parent: Skill
       if (primaryId && primary.id !== primaryId)
         ctx.emit({ type: EventType.Retarget, unitId: unit.id, from: primaryId, to: primary.id });
       primaryId = primary.id;
-      const normalTargetIds: string[] = [];
-      const preview = { ...ctx, currentAction: undefined };
-      const resolved = resolveSkillTargets(preview, unit, skill, [primary.id], undefined, normalTargetIds);
-      const check = checkSkillRequirements(preview, unit, skill, resolved);
-      if (check.reasons.length) {
-        if (check.reasons.every(reason => reason === 'cooldown' || reason === 'skill-condition')) continue;
-        // Failed child eligibility stops the sequence without converting it to a normal attack.
-        const previousAction = ctx.currentAction;
-        ctx.currentAction = undefined;
-        try {
-          ctx.emit({ type: EventType.ActionFailed, unitId: unit.id, reason: check.reasons[0]! });
-        } finally {
-          ctx.currentAction = previousAction;
-        }
+      const selection = resolveSkillTargets({ ...ctx, currentAction: undefined }, unit, skill, [primary.id]);
+      if (resolveSkill(ctx, unit, skill, [primary.id], undefined, { kind: 'attack-sequence', ...selection }) === 'failed')
         break;
-      }
-      const uses = unit.skillUses?.[skill.id] ?? 0;
-      resolveSkill(ctx, unit, skill, [primary.id], undefined, { targets: resolved, normalTargetIds });
-      if ((unit.skillUses?.[skill.id] ?? 0) === uses) break;
     }
   } finally {
-    ctx.invokingAttackSkills = false;
+    ctx.invocations = previousInvocations;
   }
 }
 
@@ -652,195 +608,134 @@ function resolveSkillAction(
   skill: SkillDef,
   targetIds: string[],
   forcedPrimaryId?: string,
-  resolved?: ResolvedSkillTargets,
-): void {
-  if (!unit.skills.includes(skill.id) && !unit.passives.includes(skill.id)) {
-    ctx.emit({
-      type: EventType.ActionFailed,
-      unitId: unit.id,
-      reason: FailReason.SkillNotKnown,
-    });
-    return;
+  invocation?: InvokedCast,
+): ActionOutcome {
+  if (!unit.skills.includes(skill.id) && !passiveIds(unit).includes(skill.id)) {
+    failAction(ctx, unit.id, FailReason.SkillNotKnown);
+    return 'failed';
   }
 
-  if (skill.targeting.reserveExtraCost && unit.attrs.mp < checkSkillRequirements(ctx, unit, skill, costTargets(ctx, unit, skill)).mpCost) {
-    fallbackToAttack(ctx, unit, targetIds, FailReason.InsufficientMp);
-    return;
-  }
-  const normalTargetIds: string[] = resolved?.normalTargetIds ?? [];
-  const targets = resolved?.targets ?? resolveSkillTargets(
-    ctx,
-    unit,
-    skill,
-    targetIds,
-    forcedPrimaryId,
-    normalTargetIds,
-  );
-  const env = makeEnv(unit, skill, targets);
-  const { mpCost, hpCost, resourceCosts, reasons } = checkSkillRequirements(
-    ctx,
-    unit,
-    skill,
-    targets,
-  );
+  const locked = !ctx.invocations?.length && unit.lockedSkillPayment;
+  const payment = locked && locked.skillId === skill.id ? locked.payment : undefined;
+  const { targets, ordinary } = invocation ?? resolveSkillTargets(ctx, unit, skill, targetIds, { forcedPrimaryId, payment });
+  const quote = checkSkillRequirements(ctx, unit, skill, targets, payment);
+  const { reasons, missingResource } = quote;
 
-  if (targets.length === 0) {
-    if (skill.capture || skill.targeting.requireRevivable || skill.targeting.requireKind) {
-      ctx.emit({
-        type: EventType.ActionFailed,
-        unitId: unit.id,
-        reason: FailReason.NoTarget,
-      });
-      return;
-    }
-    fallbackToAttack(ctx, unit, targetIds, FailReason.NoTarget);
-    return;
+  if (invocation && reasons.length) {
+    if (invocation.kind === 'skill' || reasons.every(reason => reason === 'cooldown' || reason === 'skill-condition'))
+      return 'skipped';
+    return rejectSkill(ctx, unit, targetIds, reasons[0]!);
   }
 
-  if (reasons.includes('cooldown')) {
-    ctx.emit({ type: EventType.ActionFailed, unitId: unit.id, reason: 'cooldown' });
-    return;
-  }
-  if (reasons.includes('skill-condition')) {
-    ctx.emit({ type: EventType.ActionFailed, unitId: unit.id, reason: 'skill-condition' });
-    return;
-  }
-  if (reasons.includes(FailReason.HpRequirement)) {
-    if (skill.requireHpRatio !== undefined) fallbackToAttack(ctx, unit, targetIds, FailReason.HpRequirement);
-    else ctx.emit({ type: EventType.ActionFailed, unitId: unit.id, reason: FailReason.HpRequirement });
-    return;
-  }
-  if (skill.forbidRevivedRound && unit.flags.revivedRound === ctx.state.round) {
-    ctx.emit({ type: EventType.ActionFailed, unitId: unit.id, reason: FailReason.RevivedThisRound });
-    return;
-  }
-  const missingResource = skill.resourceRequirements?.find(
-    (requirement) =>
-      (resourceOf(unit, requirement.resourceId)?.current ?? 0) <
-      requirement.min,
-  );
+  const canFallback = !skill.failWithoutFallback && !skill.capture &&
+    !skill.targeting.requireRevivable && !skill.targeting.requireKind;
+  if (!targets.length) return rejectSkill(ctx, unit, targetIds, FailReason.NoTarget, canFallback);
+
+  // The cast's rejection precedence differs from the display order of quote reasons.
+  const conditionReason = skill.requirementReason ?? 'skill-condition';
+  const rejected = reasons.length
+    ? [FailReason.BarrierCostLost, 'cooldown', conditionReason, 'skill-condition'].find(reason => reasons.includes(reason))
+    : undefined;
+  if (rejected !== undefined) return rejectSkill(ctx, unit, targetIds, rejected);
+  if (reasons.includes(FailReason.HpRequirement))
+    return rejectSkill(ctx, unit, targetIds, FailReason.HpRequirement, skill.requireHpRatio !== undefined && !skill.randomHpCost);
+  if (skill.forbidRevivedRound && unit.flags.revivedRound === ctx.state.round)
+    return rejectSkill(ctx, unit, targetIds, FailReason.RevivedThisRound);
+
   if (missingResource) {
-    fallbackToAttack(
-      ctx,
-      unit,
-      targetIds,
-      failDetail(FailReason.ResourceRequirement, missingResource.resourceId),
-    );
-    return;
+    const reason = failDetail(FailReason.ResourceRequirement, missingResource.resourceId);
+    return rejectSkill(ctx, unit, targetIds, reason, missingResource.type === 'requirement' || !skill.failWithoutFallback);
   }
-  const missingCost = resourceCosts.find(
-    (cost) => (resourceOf(unit, cost.resourceId)?.current ?? 0) < cost.amount,
-  );
-  if (missingCost) {
-    fallbackToAttack(
-      ctx,
-      unit,
-      targetIds,
-      failDetail(FailReason.ResourceRequirement, missingCost.resourceId),
-    );
-    return;
-  }
-  if (unit.attrs.mp < mpCost) {
-    if (skill.capture || skill.targeting.requireRevivable || skill.targeting.requireKind) {
-      ctx.emit({
-        type: EventType.ActionFailed,
-        unitId: unit.id,
-        reason: FailReason.InsufficientMp,
-      });
-      return;
-    }
-    fallbackToAttack(ctx, unit, targetIds, FailReason.InsufficientMp);
-    return;
-  }
+  if (unit.attrs.mp < quote.mpCost)
+    return rejectSkill(ctx, unit, targetIds, FailReason.InsufficientMp, canFallback);
 
-  ctx.currentAction = {
-    normalTargetIds,
-    initialOwnedStatusKindsByTarget: Object.fromEntries(ctx.state.units.map(target => [target.id, target.statuses.filter(s => s.sourceId === unit.id).map(s => s.kind)])),
-    initialSourceStatusIds: unit.statuses.map(s => s.id),
-    initialHpRatio: unit.attrs.hp / unit.attrs.maxHp,
-    killedTargetIds: [],
-    skillId: skill.id,
-    sourceId: unit.id,
-    primaryTargetId: targets[0]?.id,
-    targetIds: targets.map((t) => t.id),
-    resourceGains: {},
-    hpRestoreGains: {},
-    impactDamageByTarget: {},
-    initialStatusIdsByTarget: Object.fromEntries(
-      targets.map((target) => [
-        target.id,
-        target.statuses.map((status) => status.id),
-      ]),
-    ),
-    initialStatusKindsByTarget: Object.fromEntries(
-      targets.map((target) => [
-        target.id,
-        target.statuses.map((status) => status.kind),
-      ]),
-    ),
-    failed: false,
+  return resolveOffensiveAction(ctx, unit, targets, ordinary.map(target => target.id), { skill, targetIds, quote,
+    initialActionFacts: invocation?.initialActionFacts });
+}
+
+function rejectSkill(
+  ctx: BattleContext, unit: Unit, targetIds: string[], reason: string, fallback = false,
+): 'failed' {
+  if (fallback) fallbackToAttack(ctx, unit, targetIds, reason);
+  else failAction(ctx, unit.id, reason);
+  return 'failed';
+}
+
+function executeSkillCast(
+  ctx: BattleContext, unit: Unit, cast: SkillCast, targets: Unit[], normalTargetIds: string[],
+  actionCommand: Extract<Command, { type: 'skill' }>, kind: DamageKind | undefined,
+): void {
+  const { skill, targetIds, quote: { mpCost, hpCost, hpRange, barrierCost, resourceCosts } } = cast;
+  const action = ctx.currentAction!;
+  const model = skillReadModel(skill);
+  const { ordered: actionEffects } = model.action;
+  const { ordered: resolutionEffects } = model.resolution;
+  const env = { ...makeEnv(unit, skill, targets), actionInitialSpeed: effectiveSpeed(unit) };
+  const settle = (effects: readonly SkillDef['effects'][number][], settling?: boolean) => {
+    executeEffects(ctx, unit, skill, effects, targets, env, { commandTargets: targetIds, settling });
   };
-  // 本次行动同步结算；准备阶段完成后，再把日志里的目标列表收束为实际出手名单。
-  const actionCommand: Command = { type: CommandType.Skill, skillId: skill.id, targets: targets.map(t => t.id) };
-  ctx.emit({ type: EventType.ActionStart, unitId: unit.id, command: actionCommand });
-
   let settledMpCost = mpCost;
   if (skill.preparation) {
-    applyDeclaredEffects(ctx, unit, skill, skill.preparation.effects, targets, targetIds, env);
-    const count = Math.max(1, Math.floor(evalExpr(skill.preparation.targetCount, { ...env, state: ctx.state })));
+    settle(model.preparation.ordered);
+    if (barrierCost && (!barriersOf(unit).includes(barrierCost) || barrierCost.sourceId !== unit.id || barrierCost.current <= 0)) {
+      failAction(ctx, unit.id, FailReason.BarrierCostLost);
+      return;
+    }
+    const count = Math.max(1, Math.floor(model.number(model.prepareTargetCount, { ...env, state: ctx.state })));
     targets.splice(count);
     normalTargetIds.splice(count);
     env.targets = targets.length;
-    ctx.currentAction.targetIds = targets.map(t => t.id);
-    actionCommand.targets = [...ctx.currentAction.targetIds];
+    action.targetIds = targets.map(t => t.id);
+    actionCommand.targets = [...action.targetIds];
     // 准备阶段只缩小候选集合，预检的最高标价保证不会在自损后才发现蓝不足。
-    settledMpCost = checkSkillRequirements(ctx, unit, skill, targets).mpCost;
+    settledMpCost = quoteSkillMpCost(ctx, skill, { ...envFor(unit, skill.id, targets.length, targets[0]), state: ctx.state });
   }
 
-  const waiverChance = skill.capture ? 0 : Math.max(0, ...unit.passives.map(
+  const waiverChance = skill.capture ? 0 : Math.max(0, ...passiveIds(unit).map(
     (id) => skillOf(ctx.skills, unit, id)?.innate?.mpCostWaiverChance ?? 0,
   ));
   const waiveMp = settledMpCost > 0 && waiverChance > 0 && ctx.rng.chance(waiverChance);
   if (settledMpCost > 0 && !waiveMp) {
-    unit.attrs.mp -= settledMpCost;
-    ctx.emit({
-      type: EventType.MpCost,
-      unitId: unit.id,
-      amount: settledMpCost,
-      mpAfter: unit.attrs.mp,
-    });
+    action.paidMpCost = settledMpCost;
+    changeResource(ctx, unit, unit, { kind: 'mp', operation: 'pay', amount: settledMpCost });
   }
-  if (hpCost > 0) {
-    // 横扫耗血不会把自己打到 0。
-    const spend = Math.min(atLeast(0, unit.attrs.hp - MIN_HP), hpCost);
-    unit.attrs.hp -= spend;
-    recordHpLoss(ctx, unit, spend);
-    ctx.emit({
-      type: EventType.HpCost,
-      unitId: unit.id,
-      amount: spend,
-      hpAfter: unit.attrs.hp,
-    });
+  if (skill.requireHpRatio !== undefined && (action.initialHpRatio ?? 0) < skill.requireHpRatio) {
+    const barrier = lowHpBarrier(ctx, unit, skill);
+    if (barrier && barrier !== barrierCost) consumeBarrier(ctx, unit, barrier);
   }
+  if (barrierCost) {
+    if (!consumeBarrier(ctx, unit, barrierCost)) {
+      failAction(ctx, unit.id, FailReason.BarrierCostLost);
+      return;
+    }
+    action.paidBarrierId = barrierCost.id;
+  }
+  const randomCost = skill.randomHpCost;
+  const spend = randomCost && hpRange
+    ? randomHpSpend(unit, randomCost.basis, randomCost.minPercent +
+      Math.floor(ctx.rng.next() * (randomCost.maxPercent - randomCost.minPercent + 1)))
+    : Math.min(atLeast(0, unit.attrs.hp - MIN_HP), hpCost);
+  const hpPayment = changeResource(ctx, unit, unit, { kind: 'hp', operation: 'pay', amount: spend });
+  if (hpPayment.after < hpPayment.before) action.paidHpCost = hpPayment.before - hpPayment.after;
   for (const cost of resourceCosts) {
     if (cost.amount <= 0) continue;
-    const resource = resourceOf(unit, cost.resourceId)!;
-    const before = resource.current;
-    resource.current -= cost.amount;
-    ctx.emit({
-      type: EventType.ResourceChanged,
-      sourceId: unit.id,
-      unitId: unit.id,
-      resourceId: resource.id,
-      before,
-      after: resource.current,
-    });
+    const resource = resourceOf(unit, cost.resourceId);
+    if (resource?.current !== undefined)
+      changeResource(ctx, unit, unit, { kind: 'scalar', operation: 'pay', amount: cost.amount, resource });
   }
+
+  ctx.hooks.emit(HookName.BeforeSkillEffects, { source: unit, target: targets[0], skillId: skill.id });
+  for (const status of statusesOf(unit)) {
+    if (ctx.statusDefs.get(status.id)?.consumeBeforeSkills?.some(tag => skill.tags.includes(tag)))
+      removeStatus(ctx, unit, status.id, StatusRemoveReason.Consumed, status.sourceId);
+  }
+  action.initialSourceAttrs = effectiveAttrs(unit);
+  action.initialSourceFacts = snapshotUnitMemory(unit);
 
   // Lock before the effects: one group spell/repeat shares the same decision,
   // while invoked child skills each enter their own paid action scope.
   if (unit.kind === UnitKind.Pet || unit.combatFacts?.isBeast === 1) {
-    ctx.currentAction.allyPetSkillUnused = !ctx.state.units.some(ally =>
+    action.allyPetSkillUnused = !ctx.state.units.some(ally =>
       ally.side === unit.side && (ally.kind === UnitKind.Pet || ally.combatFacts?.isBeast === 1) &&
       ally.skillsUsedThisRound?.round === ctx.state.round &&
       ally.skillsUsedThisRound.skillIds.includes(skill.id));
@@ -848,7 +743,7 @@ function resolveSkillAction(
       unit.skillsUsedThisRound = { round: ctx.state.round, skillIds: [] };
     if (!unit.skillsUsedThisRound.skillIds.includes(skill.id))
       unit.skillsUsedThisRound.skillIds.push(skill.id);
-    env.allyPetSkillUnused = ctx.currentAction.allyPetSkillUnused;
+    env.allyPetSkillUnused = action.allyPetSkillUnused;
   }
 
   if (skill.capture) {
@@ -878,201 +773,152 @@ function resolveSkillAction(
       });
       ctx.checkEnd();
     } else {
-      ctx.emit({
-        type: EventType.ActionFailed,
-        unitId: unit.id,
-        reason: FailReason.CaptureFailed,
-      });
+      failAction(ctx, unit.id, FailReason.CaptureFailed);
     }
   }
-  applyDeclaredEffects(
-    ctx,
-    unit,
-    skill,
-    skill.preparation && !isStanding(unit) ? [] : skill.effects,
-    targets,
-    targetIds,
-    env,
-  );
-  if (!ctx.currentAction.failed && skill.successEffects?.length) {
-    applyDeclaredEffects(
-      ctx,
-      unit,
-      skill,
-      skill.successEffects,
-      targets,
-      targetIds,
-      env,
-    );
-  }
-  if (!ctx.currentAction.failed && isStanding(unit) && (skill.successCostHp !== undefined || skill.successCostMp !== undefined)) {
+  if (!skill.preparation || isStanding(unit)) settle(actionEffects);
+  if (action.failed) return;
+  if (model.success.ordered.length) settle(model.success.ordered);
+  if (action.failed) return;
+
+  if (isStanding(unit) && (skill.successCostHp !== undefined || skill.successCostMp !== undefined)) {
     const costEnv = { ...env, source: unit };
     const hp = Math.min(Math.max(0, unit.attrs.hp - MIN_HP), Math.max(0, Math.floor(evalExpr(skill.successCostHp, costEnv))));
     const mp = Math.min(unit.attrs.mp, Math.max(0, Math.floor(evalExpr(skill.successCostMp, costEnv))));
-    if (hp > 0) {
-      unit.attrs.hp -= hp;
-      recordHpLoss(ctx, unit, hp);
-      ctx.emit({ type: EventType.HpCost, unitId: unit.id, amount: hp, hpAfter: unit.attrs.hp });
-    }
-    if (mp > 0) {
-      unit.attrs.mp -= mp;
-      ctx.emit({ type: EventType.MpCost, unitId: unit.id, amount: mp, mpAfter: unit.attrs.mp });
-    }
+    changeResource(ctx, unit, unit, { kind: 'hp', operation: 'pay', amount: hp });
+    changeResource(ctx, unit, unit, { kind: 'mp', operation: 'pay', amount: mp });
+  }
+  if (resolutionEffects.length) {
+    action.beforeSpellRepeat = {
+      impacts: Object.fromEntries(Object.entries(action.impacts).flatMap(([id, { amount, spellHits }]) =>
+        amount || spellHits ? [[id, { amount, spellHits }]] : [])),
+      defeatedIds: actionDefeatIds(action.defeats, 'defeated'),
+      resourceBalances: Object.fromEntries(unit.resources.map(resource => [resource.id, resourceBalance(resource)])),
+    };
   }
   // Repeat only a direct damaging spell; do not repeat utility effects or costs.
-  if (!ctx.currentAction.failed && isStanding(unit) && !ctx.state.result &&
+  if (isStanding(unit) && !ctx.state.result &&
       skill.tags.includes(SkillTag.Spell) &&
-      !commandBlockReason(ctx, unit, actionCommand) && skill.effects.length > 0 &&
-      skill.effects.every(effect => effect.type === EffectType.SpellHit && !effect.targeting)) {
-    for (const passiveId of unit.passives) {
-      const passive = skillOf(ctx.skills, unit, passiveId);
-      const repeat = passive?.innate?.spellRepeat;
-      if (!repeat) continue;
-      if (targets.some(isStanding) && ctx.rng.chance(repeat.chance)) {
-        ctx.emit({ type: EventType.MechanicTriggered, mechanicId: passiveId, name: passive!.name, sourceId: unit.id, targetId: targets[0]?.id });
-        ctx.currentAction.spellRepeatFactor = repeat.factor;
-        applyDeclaredEffects(ctx, unit, skill, skill.effects, targets, targetIds, env);
-        ctx.currentAction.spellRepeatFactor = undefined;
+      !commandBlockReason(ctx, unit, actionCommand) && model.repeatableSpell) {
+    const ownRepeat = skill.innate?.spellRepeat !== undefined;
+    for (const providerId of ownRepeat ? [skill.id] : passiveIds(unit)) {
+      const provider = ownRepeat ? skill : skillOf(ctx.skills, unit, providerId);
+      const repeat = provider?.innate?.spellRepeat;
+      if (!provider || !repeat) continue;
+      // A skill's own repeat follows its resolved targets, including expansions.
+      const target = ownRepeat
+        ? action.targetIds.map(id => tryUnit(ctx.state, id)).find(candidate => candidate && isStanding(candidate))
+        : targets.some(isStanding) ? targets[0] : undefined;
+      if (!target || (ownRepeat && !Object.values(action.impacts).some(impact => impact.amount > 0 || impact.spellHits > 0))) break;
+      const guarantee = repeat.guaranteeStatusId && statusesOf(unit).find(status => status.id === repeat.guaranteeStatusId);
+      const modifiers = ownRepeat ? combatModifiers(ctx, unit, { skill, skillId: skill.id, target, kind }) : [];
+      const chance = repeat.chance + modifierValue(modifiers, 'spellRepeatChanceAdd', unit, target, skill, ctx);
+      if (guarantee || ctx.rng.chance(chance)) {
+        if (guarantee) removeStatus(ctx, unit, guarantee.id, StatusRemoveReason.Consumed, guarantee.sourceId);
+        ctx.emit({
+          type: EventType.MechanicTriggered, mechanicId: ownRepeat ? `${skill.id}.repeat` : providerId,
+          name: ownRepeat ? '法术连击' : provider.name, sourceId: unit.id, targetId: target.id,
+        });
+        action.spellRepeatFactor = repeat.factor;
+        settle(actionEffects);
+        action.spellRepeatFactor = undefined;
       }
       break;
     }
   }
-  const kind = skill.tags.includes(SkillTag.Physical)
-    ? DamageKind.Physical
-    : skill.tags.includes(SkillTag.Spell)
-      ? DamageKind.Spell
-      : undefined;
-  if (!ctx.currentAction.failed) {
-    const modifiers = combatModifiers(ctx, unit, { skill, skillId: skill.id, target: targets[0], kind });
-    if (skill.cooldownRounds && !(ctx.currentAction.killedTargetIds?.length && modifiers.some(m => m.resetCooldownOnKill))) {
-      (unit.cooldowns ??= {})[skill.id] = ctx.state.round + skill.cooldownRounds;
-    }
-    const skipChance = modifierValue(modifiers, 'recoverySkipChance', unit, targets[0], skill);
-    if (skill.recoveryStatusId && skipChance > 0) {
-      const chance = Math.min(1, skipChance);
-      const success = ctx.rng.chance(chance);
-      ctx.emit({ type: EventType.ChanceResolved, branchId: `${skill.id}.recovery`, sourceId: unit.id, chance, success });
-      if (success) {
-        unit.flags.skipNextAction = false;
-        removeStatus(ctx, unit, skill.recoveryStatusId, StatusRemoveReason.Consumed);
-      }
-    }
+  if (action.failed) return;
+  if (isStanding(unit) && resolutionEffects.length) settle(resolutionEffects, true);
+  if (action.failed) return;
+  const modifiers = combatModifiers(ctx, unit, { skill, skillId: skill.id, target: targets[0], kind });
+  if (skill.cooldownRounds && !(hasActionDefeat(action.defeats, 'defeated') && modifiers.some(m => m.resetCooldownOnKill))) {
+    (unit.cooldowns ??= {})[skill.id] = ctx.state.round + skill.cooldownRounds;
   }
-  consumeDamagingActionStatuses(ctx, unit);
-  if (!ctx.currentAction.failed && skill.tags.includes(SkillTag.Spell) && !invokesAttackSkills(skill))
-    unit.spellActionsSinceEntry = (unit.spellActionsSinceEntry ?? 0) + 1;
-  ctx.hooks.emit(HookName.AfterAction, {
-    source: unit,
-    target: targets[0],
-    skillId: skill.id,
-    kind,
-    isPrimary: true,
-    hpDamage: ctx.currentAction.primaryHpDamage ?? 0,
-    origin: DamageOrigin.ActionDirect,
-  });
-  if (!ctx.currentAction.failed && !ctx.invokingAttackSkills) {
-    if (isActiveAttackSkill(skill)) rememberAttack(ctx, unit, kind);
-    else clearAttackMemory(unit);
-  }
-  if (!ctx.currentAction.failed) (unit.skillUses ??= {})[skill.id] = (unit.skillUses?.[skill.id] ?? 0) + 1;
-  ctx.currentAction = undefined;
+  const skipChance = modifierValue(modifiers, 'recoverySkipChance', unit, targets[0], skill);
+  if (skill.recoveryStatusId && skipChance > 0 && recordChance(ctx, `${skill.id}.recovery`, unit, Math.min(1, skipChance)))
+    clearActionRest(ctx, unit, skill.recoveryStatusId);
 }
 
-/** Update once after all native segments/repeats and attached effects have finished. */
-function rememberAttack(ctx: BattleContext, unit: Unit, kind?: DamageKind): void {
-  const action = ctx.currentAction;
-  if (!action || ctx.invokingAttackSkills) return;
-  const history = (unit.actionHistory ??= {});
-  history.lastAttackTargetId = action.primaryTargetId;
-  history.lastAttackKind = kind;
-  for (const target of ctx.state.units) {
-    if (!action.incomingAttackTargetIds?.includes(target.id)) continue;
-    (target.actionHistory ??= {}).lastIncomingAttack = { sourceId: unit.id, skillId: action.skillId };
+function resolveOffensiveAction(
+  ctx: BattleContext, unit: Unit, targets: Unit[], normalTargetIds: string[], cast?: SkillCast,
+): ActionOutcome {
+  const skill = cast?.skill;
+  const kind = !skill || skill.tags.includes(SkillTag.Physical) ? DamageKind.Physical
+    : skill.tags.includes(SkillTag.Spell) ? DamageKind.Spell : undefined;
+  const previousAction = ctx.currentAction;
+  const action: NonNullable<BattleContext['currentAction']> = {
+    sourceId: unit.id,
+    skillId: skill?.id ?? BUILTIN_SKILL_ID.Attack,
+    primaryTargetId: targets[0]?.id,
+    requestedPrimaryId: skill && !ctx.invocations?.length &&
+      unit.command?.type === CommandType.Skill && unit.command.skillId === skill.id
+      ? unit.command.targets[0] : undefined,
+    targetIds: targets.map(target => target.id),
+    normalTargetIds,
+    initialSourceStatusIds: statusesOf(unit).map(status => status.id),
+    initialOwnedStatusKindsByTarget: Object.fromEntries(ctx.state.units.map(target => [
+      target.id, statusesOf(target).filter(status => status.sourceId === unit.id).map(status => status.kind),
+    ])),
+    initialTargetStatuses: Object.fromEntries(targets.map(target => [target.id, statusesOf(target).map(status => status.kind)])),
+    initialHpRatio: skill ? unit.attrs.hp / unit.attrs.maxHp : undefined,
+    previousRoundIdle: skill ? previousRoundIdle(unit, ctx.state.round) : undefined,
+    hpRestoreGains: {},
+    impacts: {},
+    ...(cast?.initialActionFacts && { marks: { ...cast.initialActionFacts } }),
+    failed: false,
+  };
+  ctx.currentAction = action;
+  try {
+    const command: Extract<Command, { type: 'attack' | 'skill' }> = cast
+      ? { type: CommandType.Skill, skillId: cast.skill.id, targets: [...action.targetIds] }
+      : { type: CommandType.Attack, target: targets[0]!.id };
+    ctx.emit({ type: EventType.ActionStart, unitId: unit.id, command, ...(skill?.showActionName ? { skillName: skill.name } : {}) });
+    if (command.type === CommandType.Skill) {
+      executeSkillCast(ctx, unit, cast!, targets, normalTargetIds, command, kind);
+    } else {
+      const strike = { source: unit, target: targets[0]!, kind: DamageKind.Physical, coeff: NORMAL_ATTACK_COEFF, power: 0,
+        skillId: BUILTIN_SKILL_ID.Attack, isPrimary: true, checkHit: true };
+      action.physicalSegments = [strike];
+      resolveStrike(ctx, strike);
+    }
+    return finishOffensiveAction(ctx, unit, targets[0], kind, skill);
+  } finally {
+    ctx.currentAction = previousAction;
   }
+}
+
+function finishOffensiveAction(
+  ctx: BattleContext, unit: Unit, primary: Unit | undefined, kind: DamageKind | undefined, skill?: SkillDef,
+): ActionOutcome {
+  const action = ctx.currentAction!;
+  if (!skill || !action.failed) finishPhysicalKillFollowUp(ctx, unit, skill);
+  consumeDamagingActionStatuses(ctx, unit);
+  if (!action.failed && skill?.tags.includes(SkillTag.Spell) && !invokesAttackSkills(skill))
+    unit.spellActionsSinceEntry = (unit.spellActionsSinceEntry ?? 0) + 1;
+  ctx.hooks.emit(HookName.AfterAction, {
+    source: unit, target: primary, skillId: action.skillId, kind, isPrimary: true,
+    hpDamage: action.primaryHpDamage ?? 0, origin: DamageOrigin.ActionDirect,
+  });
+  consumeDamageFactorStatuses(ctx, unit);
+  // Record the root attack after all native segments, repeats and attached effects.
+  if ((!skill || !action.failed) && !ctx.invocations?.includes('attack-sequence')) {
+    if (!skill || isActiveAttackSkill(skill)) {
+      const history = (unit.actionHistory ??= {});
+      history.lastAttackTargetId = action.primaryTargetId;
+      history.lastAttackKind = kind;
+      for (const target of ctx.state.units) {
+        if (!action.impacts[target.id]?.receivedDirectHpDamage) continue;
+        (target.actionHistory ??= {}).lastIncomingAttack = { sourceId: unit.id, skillId: action.skillId };
+      }
+    } else clearAttackMemory(unit);
+  }
+  if (!action.failed && skill) (unit.skillUses ??= {})[skill.id] = (unit.skillUses?.[skill.id] ?? 0) + 1;
+  return action.failed ? 'failed' : 'success';
 }
 
 function clearAttackMemory(unit: Unit): void {
   if (!unit.actionHistory) return;
   delete unit.actionHistory.lastAttackTargetId;
   delete unit.actionHistory.lastAttackKind;
-}
-
-function applyDeclaredEffects(
-  ctx: BattleContext,
-  unit: Unit,
-  skill: SkillDef,
-  effects: SkillDef['effects'],
-  targets: Unit[],
-  targetIds: string[],
-  env: ReturnType<typeof makeEnv>,
-): void {
-  for (const effect of effects) {
-    // 战斗已结束后不再产生伤害/状态，但仍结清本次技能声明的事实与资源变化。
-    if (
-      ctx.state.result &&
-      !new Set<string>([
-        EffectType.ModifyResource,
-        EffectType.ModifyFact,
-        EffectType.Heal,
-        EffectType.RestoreHp,
-        EffectType.RestoreMp,
-        EffectType.RemoveWound,
-        EffectType.ApplyBarrier,
-        EffectType.EmitMechanic,
-      ]).has(effect.type)
-    )
-      continue;
-    const resolvedTargets = effect.targeting
-      ? resolveSkillTargets(
-          ctx,
-          unit,
-          { ...skill, targeting: effect.targeting },
-          targetIds,
-        )
-      : targets;
-    const effectTargets = effect.when
-      ? resolvedTargets.filter((target) =>
-          matchesWhen(ctx, effect.when, {
-            source: unit,
-            target,
-            skill,
-            skillId: skill.id,
-            markKey: `${skill.id}:effect`,
-          }),
-        )
-      : resolvedTargets;
-    if (resolvedTargets.length > 0 && effectTargets.length === 0) {
-      continue;
-    }
-    if (effect.targeting) {
-      for (const target of effectTargets) {
-        applyEffect(ctx, unit, skill, effect, [target], {
-          ...makeEnv(unit, skill, effectTargets),
-          target,
-          targetStatusStacks: targetStatusStacks(ctx, effect.when, target),
-        });
-      }
-    } else {
-      const target = effectTargets[0] ?? env.target;
-      applyEffect(ctx, unit, skill, effect, effectTargets, {
-        ...env,
-        target,
-        targetStatusStacks: targetStatusStacks(ctx, effect.when, target),
-      });
-    }
-    env.damage = ctx.lastStrikeDamage;
-    const envTarget = effectTargets[0] ?? env.target;
-    env.impactDamage = envTarget
-      ? (ctx.currentAction?.impactDamageByTarget[envTarget.id] ?? 0)
-      : 0;
-    consumeWhen(ctx, effect.when, {
-      source: unit,
-      target: effectTargets[0],
-      skill,
-      skillId: skill.id,
-      markKey: `${skill.id}:effect`,
-    });
-  }
 }
 
 /** 蓝不足、横扫气血未过半等：技能失败后改打普攻（端游常见兜底）。 */
@@ -1082,7 +928,7 @@ function fallbackToAttack(
   targetIds: string[],
   reason: string,
 ): void {
-  ctx.emit({ type: EventType.ActionFailed, unitId: unit.id, reason });
+  failAction(ctx, unit.id, reason);
   if (commandBlockReason(ctx, unit, { type: CommandType.Attack, target: targetIds[0] ?? "" })) return;
   const policy = commandPolicyOf(ctx, unit).policy;
   if (policy === CommandPolicy.RandomAttackTarget || policy === CommandPolicy.RandomNormalAttackTarget) {
@@ -1097,15 +943,11 @@ function fallbackToAttack(
           )
         : pickRandomAttackTarget(ctx, unit);
     if (target && target.id !== unit.id && isStanding(target))
-      resolvePhysicalAttack(ctx, unit, target.id, true);
+      resolveOffensiveAction(ctx, unit, [target], [target.id]);
     return;
   }
-  const fallback = resolveAliveTarget(
-    ctx,
-    unit,
-    targetIds[0] ?? unit.lastTargetId,
-  );
-  if (fallback) resolvePhysicalAttack(ctx, unit, fallback.id);
+  const fallback = resolveAliveTarget(ctx, unit, targetIds[0] ?? unit.lastTargetId);
+  if (fallback) resolveOffensiveAction(ctx, unit, [fallback], [fallback.id]);
 }
 
 /** Keep physical/spell reduction for the entire action; fixed damage cannot consume it. */
@@ -1113,4 +955,10 @@ function consumeDamagingActionStatuses(ctx: BattleContext, unit: Unit): void {
   if (!ctx.currentAction?.hasPhysicalOrSpellImpact) return;
   for (const id of ctx.currentAction.initialSourceStatusIds ?? [])
     if (ctx.statusDefs.get(id)?.consumeAfterDamagingAction) removeStatus(ctx, unit, id, StatusRemoveReason.Consumed);
+}
+
+function consumeDamageFactorStatuses(ctx: BattleContext, unit: Unit): void {
+  for (const status of ctx.currentAction?.damageFactorStatusesUsed ?? []) {
+    if (statusesOf(unit).includes(status)) removeStatus(ctx, unit, status.id, StatusRemoveReason.Consumed, status.sourceId);
+  }
 }

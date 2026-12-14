@@ -41,6 +41,7 @@ import type { DbTransaction } from '@server/lib/drizzle/db.js';
 import { db } from '@server/lib/drizzle/db.js';
 import {
   cultivatorBeasts,
+  wandererBagPurchases,
   wandererItemSales,
 } from '@server/lib/drizzle/schema.js';
 import {
@@ -60,16 +61,22 @@ export class WandererError extends Error {
 }
 
 export async function readWandererState(
+  cultivatorId: string,
   now = Date.now(),
 ): Promise<WandererState> {
   const appearance = wandererAppearance(now);
-  const sales = await db
+  const purchases = await db
     .select({
-      productId: wandererItemSales.productId,
-      sales: wandererItemSales.sales,
+      productId: wandererBagPurchases.productId,
+      purchases: wandererBagPurchases.purchases,
     })
-    .from(wandererItemSales)
-    .where(eq(wandererItemSales.windowId, appearance.id));
+    .from(wandererBagPurchases)
+    .where(
+      and(
+        eq(wandererBagPurchases.cultivatorId, cultivatorId),
+        eq(wandererBagPurchases.windowId, appearance.id),
+      ),
+    );
   return {
     id: appearance.id,
     regionId: appearance.regionId,
@@ -86,9 +93,9 @@ export async function readWandererState(
     mysteryBagPrices: WandererStateSchema.shape.mysteryBagPrices.parse(
       Object.fromEntries(
         MYSTERY_BAGS.map((bag) => {
-          const sold =
-            sales.find((row) => row.productId === bag.id)?.sales ?? 0;
-          return [bag.id, wandererBagPrice(bag.price, sold)];
+          const bought =
+            purchases.find((row) => row.productId === bag.id)?.purchases ?? 0;
+          return [bag.id, wandererBagPrice(bag, bought)];
         }),
       ),
     ),
@@ -206,10 +213,27 @@ export async function buyWandererMysteryBag(
           await assertInventoryIdle(cultivatorId, tx);
           const bag = findMysteryBag(input.definitionId);
           if (!bag) throw new WandererError(400, '未知储物袋');
-          const sold = await recordItemSale(tx, input.windowId, bag.id);
+          const [purchase] = await tx
+            .insert(wandererBagPurchases)
+            .values({
+              cultivatorId,
+              windowId: input.windowId,
+              productId: bag.id,
+              purchases: 1,
+            })
+            .onConflictDoUpdate({
+              target: [
+                wandererBagPurchases.cultivatorId,
+                wandererBagPurchases.windowId,
+                wandererBagPurchases.productId,
+              ],
+              set: { purchases: sql`${wandererBagPurchases.purchases} + 1` },
+            })
+            .returning({ purchases: wandererBagPurchases.purchases });
+          if (!purchase) throw new WandererError(500, '暂时无法记录购买数量');
           if (input.windowId !== wandererWindow(Date.now()).id)
             throw new WandererError(409, '货架已刷新，请重新确认');
-          const price = wandererBagPrice(bag.price, sold - 1);
+          const price = wandererBagPrice(bag, purchase.purchases - 1);
           if (price !== input.expectedPrice)
             throw new WandererError(409, '标价已变化，请按现价重新确认');
 

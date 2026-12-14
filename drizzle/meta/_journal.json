@@ -729,6 +729,13 @@
       "when": 1796631699574,
       "tag": "0104_captcha_events",
       "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1796962880330,
+      "tag": "0105_wanderer_bag_purchases",
+      "breakpoints": true
     }
   ]
 }

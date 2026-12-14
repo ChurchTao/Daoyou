@@ -1,0 +1,1277 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>万界道友 · 浮签｜Popover V1</title>
+    <style>
+      @font-face {
+        font-family: kai;
+        src: url('../apps/web/src/assets/fonts/LXGWWenKaiLite-Regular.ttf');
+      }
+      @font-face {
+        font-family: brush;
+        src: url('../apps/web/src/assets/fonts/MaShanZheng-Regular.ttf');
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        --paper: #f7f3e9;
+        --surface: #fffcf3;
+        --ink: #292e28;
+        --mute: #66695e;
+        --line: #82745550;
+        --red: #a0382b;
+        --jade: #23695c;
+        --amber: #916029;
+        --fiber: url('../apps/web/public/assets/textures/xuan-shu-fibers.webp');
+        --forest: url('../apps/web/public/assets/mystery/scenes/forest.webp');
+        --blend: multiply;
+        --shadow: 0 4px 16px #33291524;
+        --wash: 0.25;
+        margin: 0;
+        background: var(--paper) var(--fiber);
+        background-size: 530px;
+        background-blend-mode: var(--blend);
+        color: var(--ink);
+        font:
+          16px/1.7 kai,
+          serif;
+      }
+      body.dark {
+        --paper: #181f1f;
+        --surface: #222d2b;
+        --ink: #f4ebd8;
+        --mute: #bec2b5;
+        --line: #d6c8ab50;
+        --red: #ff9882;
+        --jade: #83d3bc;
+        --amber: #efbd78;
+        --blend: soft-light;
+        --shadow: 0 5px 18px #0006;
+        --wash: 0.14;
+        color-scheme: dark;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      dl,
+      dd {
+        margin: 0;
+      }
+      button {
+        border: 0;
+        background: none;
+        color: inherit;
+        padding: 0;
+        cursor: pointer;
+        font: inherit;
+        min-height: 44px;
+        min-width: 44px;
+      }
+      button:hover,
+      button[aria-pressed='true'],
+      .red {
+        color: var(--red);
+      }
+      button:focus-visible,
+      summary:focus-visible,
+      #pop:focus-visible {
+        outline: 2px solid var(--red);
+        outline-offset: 2px;
+      }
+      b,
+      output,
+      .num {
+        font:
+          600 0.91em ui-monospace,
+          monospace;
+      }
+      small,
+      .minor {
+        font-size: 14px;
+        color: var(--mute);
+      }
+      h1,
+      h2 {
+        font:
+          normal 26px/1.35 brush,
+          serif;
+      }
+      em {
+        color: var(--jade);
+        font-style: normal;
+      }
+      strong {
+        font-weight: 600;
+      }
+      main {
+        max-width: 1240px;
+        margin: auto;
+        padding: 0 clamp(16px, 4vw, 64px) 48px;
+      }
+      .mast,
+      .line,
+      footer,
+      .bar,
+      dl div {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .mast {
+        padding: 14px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .seal {
+        background: var(--red);
+        color: var(--surface);
+        font: 18px brush;
+        padding: 5px 4px;
+        display: inline-block;
+        transform: rotate(-3deg);
+        margin-right: 12px;
+      }
+      .brand {
+        font: 22px brush;
+        white-space: nowrap;
+      }
+      .action {
+        color: var(--mute);
+        font-size: 15px;
+        white-space: nowrap;
+      }
+      .action:before {
+        content: '[';
+      }
+      .action:after {
+        content: ']';
+      }
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+      .copy {
+        padding: clamp(24px, 5vh, 60px) 0 26px;
+        display: flex;
+        align-items: baseline;
+        gap: 26px;
+      }
+      h1 {
+        font-size: 46px;
+      }
+      .copy p {
+        color: var(--mute);
+      }
+      .copy .num {
+        margin-left: auto;
+        font-size: 12px;
+        color: var(--mute);
+        letter-spacing: 2px;
+      }
+      section {
+        display: grid;
+        grid-template-columns: 245px minmax(0, 1fr);
+        gap: 36px;
+        align-items: start;
+      }
+      nav {
+        display: grid;
+      }
+      nav button {
+        min-height: 74px;
+        border-bottom: 1px dashed var(--line);
+        text-align: left;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+      nav button[aria-pressed='true'] {
+        border-color: var(--red);
+        border-bottom-style: solid;
+      }
+      nav span {
+        font-size: 20px;
+      }
+      nav small {
+        display: block;
+        font-size: 13px;
+      }
+      nav i {
+        font:
+          normal 13px ui-monospace,
+          monospace;
+      }
+      .sidecopy {
+        margin-top: 28px;
+        font-size: 15px;
+      }
+      .sidecopy p {
+        margin: 8px 0;
+        color: var(--mute);
+      }
+      .sidecopy h3 {
+        font: normal 22px brush;
+      }
+      .sidecopy .action {
+        color: var(--red);
+      }
+      #frame {
+        min-width: 0;
+      }
+      #stage {
+        height: clamp(482px, 61vh, 580px);
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        background: var(--paper) var(--fiber);
+        background-blend-mode: var(--blend);
+        background-size: 520px;
+        border: 1px solid var(--line);
+        container-type: inline-size;
+        transition: max-width 0.2s;
+        max-width: 100%;
+        margin: auto;
+      }
+      #stage.compact {
+        max-width: 360px;
+      }
+      #stage:before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: var(--forest) center/cover;
+        opacity: var(--wash);
+        mask-image: linear-gradient(to top, #000, transparent 95%);
+      }
+      .bar {
+        padding: 11px 22px;
+        border-bottom: 1px dashed var(--line);
+      }
+      .bar small {
+        letter-spacing: 0.12em;
+      }
+      .specimen {
+        max-width: 670px;
+        margin: 0 auto;
+        padding: 0 30px;
+      }
+      .animal {
+        display: grid;
+        grid-template-columns: 42% 1fr;
+        gap: 6%;
+        align-items: center;
+        min-height: 278px;
+      }
+      .fox {
+        background: url('../apps/web/public/assets/icons/beast-spirit-fox.webp')
+          center/contain no-repeat;
+        aspect-ratio: 1;
+        filter: drop-shadow(0 10px 6px #31270b15);
+      }
+      .dark .fox,
+      .dark .sigil {
+        filter: drop-shadow(0 0 5px #ffefd565);
+      }
+      .name {
+        font-size: 34px;
+      }
+      .stats {
+        border-top: 1px dashed var(--line);
+        margin-top: 10px;
+        padding-top: 10px;
+      }
+      dt {
+        color: var(--mute);
+      }
+      .stats div {
+        height: 36px;
+      }
+      .group {
+        border-top: 1px dashed var(--line);
+        display: flex;
+        justify-content: space-between;
+        padding: 14px 0;
+        gap: 14px;
+      }
+      .slots {
+        display: flex;
+        gap: 12px;
+        margin-top: 8px;
+      }
+      .slot {
+        display: grid;
+        position: relative;
+        width: 76px;
+        min-height: 78px;
+        justify-items: center;
+        align-content: center;
+        gap: 1px;
+        background: color-mix(in srgb, var(--surface) 66%, transparent);
+        border: 1px solid var(--line);
+        font-size: 14px;
+      }
+      .slot b {
+        position: absolute;
+        top: 3px;
+        left: 4px;
+        font-size: 12px;
+      }
+      .sigil {
+        width: 42px;
+        height: 42px;
+        background-position: center;
+        background-size: contain;
+        background-repeat: no-repeat;
+        font: 30px/42px sans-serif;
+      }
+      .wisdom {
+        background-image: url('../apps/web/public/assets/icons/beast-skill-wisdom-totem-v2.webp');
+      }
+      .master {
+        background-image: url('../apps/web/public/assets/icons/beast-skill-spell-mastery-totem-v2.webp');
+      }
+      .meditate {
+        background-image: url('../apps/web/public/assets/icons/beast-skill-meditation-totem-v2.webp');
+      }
+      .anchor {
+        touch-action: manipulation;
+      }
+      .anchor[aria-expanded='true'] {
+        border-color: var(--red);
+        color: var(--red);
+      }
+      #life {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        justify-content: end;
+      }
+      #life span {
+        font-size: 16px;
+      }
+      #life[aria-expanded='true'] b {
+        text-decoration: underline;
+        text-underline-offset: 5px;
+      }
+      .legend {
+        color: var(--mute);
+        font-size: 13px;
+        letter-spacing: 0.08em;
+      }
+      footer {
+        font-size: 14px;
+        color: var(--mute);
+        padding: 6px 0;
+        flex-wrap: wrap;
+      }
+      footer .controls {
+        gap: 10px;
+      }
+      #measure {
+        font-size: 13px;
+        font-weight: 400;
+      }
+      .limit {
+        position: absolute;
+        inset: 12px;
+        border: 1px dashed var(--red);
+        pointer-events: none;
+        opacity: 0.38;
+      }
+      .edge {
+        position: absolute;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        padding: 0 12px;
+      }
+      .edge:nth-of-type(1) {
+        left: 12px;
+        top: 12px;
+      }
+      .edge:nth-of-type(2) {
+        right: 12px;
+        top: 12px;
+      }
+      .edge:nth-of-type(3) {
+        left: 12px;
+        bottom: 12px;
+      }
+      .edge:nth-of-type(4) {
+        right: 12px;
+        bottom: 12px;
+      }
+      #edges p {
+        position: absolute;
+        top: 46%;
+        width: 100%;
+        text-align: center;
+        color: var(--mute);
+        font-size: 14px;
+      }
+      #pop {
+        position: absolute;
+        z-index: 2;
+        width: 288px;
+        max-width: calc(100% - 24px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        text-align: left;
+        overflow-wrap: anywhere;
+        background: var(--surface) var(--fiber);
+        background-blend-mode: var(--blend);
+        background-size: 500px;
+        border: 1px solid var(--line);
+        padding: 10px 12px;
+        box-shadow: var(--shadow);
+        font-size: 14px;
+        line-height: 24px;
+        transition:
+          opacity 0.14s ease-out,
+          translate 0.14s ease-out;
+      }
+      #pop.item {
+        width: 320px;
+        padding: 12px;
+      }
+      #pop.off {
+        opacity: 0;
+        translate: var(--from);
+        pointer-events: none;
+        transition-duration: 0.1s;
+        transition-timing-function: ease-in;
+      }
+      #pop h3 {
+        font:
+          600 16px/24px kai,
+          serif;
+        margin-bottom: 4px;
+      }
+      #pop .action {
+        font-size: 14px;
+      }
+      #pop .row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      #pop dl {
+        margin-bottom: 8px;
+      }
+      #pop dl div {
+        justify-content: start;
+      }
+      #pop strong {
+        color: var(--amber);
+      }
+      #pop details {
+        margin-top: 6px;
+      }
+      summary {
+        cursor: pointer;
+        color: var(--jade);
+        min-height: 44px;
+        line-height: 44px;
+      }
+      #pop .foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-top: 1px dashed var(--line);
+        margin-top: 8px;
+      }
+      #pop .foot button {
+        color: var(--red);
+      }
+      #pop .minor {
+        margin-top: 6px;
+      }
+      #rules {
+        border-block: 1px solid var(--line);
+        margin-top: 28px;
+        padding: 10px 0;
+      }
+      #rules > summary {
+        font: 22px/44px brush;
+        color: var(--ink);
+      }
+      .rules {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px 40px;
+        padding: 18px 0 24px;
+      }
+      .rules h3 {
+        font-size: 17px;
+        margin-bottom: 6px;
+      }
+      .rules p {
+        font-size: 15px;
+        color: var(--mute);
+      }
+      .rules .num {
+        color: var(--red);
+        margin-right: 8px;
+        font-size: 12px;
+      }
+      .hint {
+        font-size: 14px;
+        color: var(--mute);
+        text-align: center;
+        margin-top: 10px;
+      }
+      #tiny {
+        display: none;
+      }
+      @container (max-width:560px) {
+        .specimen {
+          padding: 0 16px;
+        }
+        .animal {
+          min-height: 250px;
+          gap: 12px;
+          grid-template-columns: 38% 1fr;
+        }
+        .name {
+          font-size: 26px;
+        }
+        .stats {
+          margin-top: 6px;
+          padding-top: 6px;
+        }
+        .stats div {
+          height: 40px;
+          font-size: 14px;
+        }
+        .slots {
+          gap: 4px;
+        }
+        .slot {
+          width: clamp(44px, 15.4cqw, 72px);
+          font-size: 12px;
+          min-height: 66px;
+        }
+        .sigil {
+          height: 34px;
+          width: 34px;
+          font-size: 24px;
+          line-height: 34px;
+        }
+        .group {
+          gap: 6px;
+        }
+        .bar {
+          padding: 12px 16px;
+        }
+        .bar small {
+          font-size: 12px;
+        }
+        .slot b {
+          font-size: 10px;
+          top: 1px;
+          left: 2px;
+        }
+        .slot:last-child .sigil {
+          margin-top: 6px;
+        }
+        .bar h2 {
+          font-size: 22px;
+        }
+        .animal .line {
+          display: block;
+        }
+        .legend {
+          font-size: 12px;
+        }
+        .hint {
+          font-size: 13px;
+        }
+      }
+      @media (max-width: 920px) {
+        section {
+          grid-template-columns: 1fr;
+          gap: 14px;
+        }
+        nav {
+          grid-template-columns: repeat(3, 1fr);
+          gap: 8px;
+        }
+        nav button {
+          justify-content: center;
+          gap: 8px;
+          min-height: 48px;
+        }
+        .sidecopy,
+        nav small {
+          display: none;
+        }
+        nav span {
+          font-size: 17px;
+        }
+        .copy {
+          padding: 20px 0 8px;
+        }
+        .copy h1 {
+          font-size: 36px;
+        }
+        .copy .num {
+          display: none;
+        }
+        #tiny {
+          display: block;
+          margin-top: 4px;
+        }
+        .mast {
+          padding: 6px 0;
+        }
+        .rules {
+          grid-template-columns: 1fr;
+          gap: 14px;
+        }
+      }
+      @media (max-width: 580px) {
+        main {
+          padding: 0 10px 24px;
+        }
+        .mast .controls {
+          gap: 10px;
+        }
+        .brand {
+          font-size: 18px;
+        }
+        .seal {
+          margin-right: 5px;
+          font-size: 15px;
+        }
+        .copy {
+          gap: 12px;
+          align-items: center;
+        }
+        .copy p {
+          font-size: 14px;
+        }
+        .copy h1 {
+          font-size: 30px;
+          white-space: nowrap;
+        }
+        .copy {
+          padding: 12px 0 0;
+        }
+        #size,
+        nav i {
+          display: none;
+        }
+        section {
+          gap: 8px;
+        }
+        nav span {
+          font-size: 16px;
+        }
+        #stage {
+          height: 460px;
+        }
+        .action {
+          font-size: 14px;
+        }
+        footer {
+          gap: 0 8px;
+        }
+        #rules {
+          margin-top: 12px;
+        }
+        .hint {
+          padding: 0 12px;
+        }
+        .bar small {
+          letter-spacing: 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #stage,
+        #pop {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="mast">
+        <div class="brand"><span class="seal">万界</span>道友 · 界面手册</div>
+        <div class="controls">
+          <button class="action" id="size">窄屏</button
+          ><button class="action" id="theme">暗色</button
+          ><button class="action" id="spec">规范</button>
+        </div>
+      </header>
+      <div class="copy">
+        <h1>浮签</h1>
+        <p>在原处读懂，不打断手上的事。</p>
+        <span class="num">03 / POPOVER V1</span>
+      </div>
+      <section>
+        <aside>
+          <nav aria-label="切换演示">
+            <button data-for="life">
+              <i>01</i
+              ><span>简短说明<small>寿元与出战条件</small></span></button
+            ><button data-for="fire">
+              <i>02</i
+              ><span>机制详解<small>技能效果与计算</small></span></button
+            ><button data-for="dew">
+              <i>03</i><span>物品预览<small>灵露与备料操作</small></span>
+            </button>
+          </nav>
+          <div class="sidecopy">
+            <h3 id="heading"></h3>
+            <p id="intro"></p>
+            <button class="action" id="again">重新打开</button>
+          </div>
+        </aside>
+        <div id="frame">
+          <div id="stage">
+            <div id="example">
+              <div class="bar">
+                <h2>灵兽小记</h2>
+                <small>交互样例 · 非真实存档</small>
+              </div>
+              <div class="specimen">
+                <div class="animal">
+                  <div class="fox" role="img" aria-label="烛尾狐"></div>
+                  <div>
+                    <div class="line">
+                      <h2 class="name">烛尾狐</h2>
+                      <em>炼气 · 20 级</em>
+                    </div>
+                    <dl class="stats">
+                      <div>
+                        <dt>气血</dt>
+                        <dd><b>179 / 179</b></dd>
+                      </div>
+                      <div>
+                        <dt>法力</dt>
+                        <dd><b>85 / 85</b></dd>
+                      </div>
+                      <div>
+                        <dt>寿元</dt>
+                        <dd>
+                          <button
+                            id="life"
+                            class="anchor"
+                            data-key="life"
+                            aria-label="寿元 320，查看出战条件"
+                          >
+                            <b>320</b><span>ⓘ</span>
+                          </button>
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+                </div>
+                <div class="group">
+                  <div>
+                    <div class="legend">所习技能</div>
+                    <div class="slots">
+                      <button id="fire" class="anchor slot" data-key="fire">
+                        <span class="sigil">🔥</span>灵火</button
+                      ><button class="anchor slot" data-key="wisdom">
+                        <span class="sigil wisdom"></span>慧根</button
+                      ><button class="anchor slot" data-key="master">
+                        <span class="sigil master"></span>灵法精通</button
+                      ><button class="anchor slot" data-key="meditate">
+                        <span class="sigil meditate"></span>回灵
+                      </button>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="legend">随身物品</div>
+                    <div class="slots">
+                      <button class="anchor slot" id="dew" data-key="dew">
+                        <b>×3</b><span class="sigil">💧</span>归元灵露
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <p class="hint" id="hint">
+                悬停或点按寿元、技能与物品，可切换浮签。
+              </p>
+            </div>
+            <div id="edges" hidden>
+              <div class="limit"></div>
+              <button class="anchor edge" data-key="life">寿元 ⓘ</button
+              ><button class="anchor edge" data-key="dew">💧 灵露</button
+              ><button class="anchor edge" data-key="fire">🔥 灵火</button
+              ><button class="anchor edge" data-key="long">长文测试</button>
+              <p>试点四角 · 虚线为 12 px 安全边界</p>
+            </div>
+            <div
+              id="pop"
+              role="dialog"
+              aria-modal="false"
+              aria-labelledby="popname"
+              tabindex="-1"
+              hidden
+            ></div>
+          </div>
+          <footer>
+            <output id="measure"></output>
+            <div class="controls">
+              <button class="action" id="quick" aria-pressed="false">
+                快捷备料</button
+              ><button class="action" id="edge">四角测试</button>
+            </div>
+          </footer>
+          <p class="minor" id="tiny"></p>
+        </div>
+      </section>
+      <details id="rules">
+        <summary>浮签规范 · V1</summary>
+        <div class="rules">
+          <div>
+            <h3><span class="num">01</span>只补充当前对象</h3>
+            <p>
+              一条规则、技能机制或一件物品的局部操作留在浮签。图标的简短标签用
+              Tooltip，命令列表用
+              Menu。跨对象浏览转抽屉，最终扣费、不可逆操作转确认框。正式流程的关键代价和风险不得只放在悬停层。
+            </p>
+          </div>
+          <div>
+            <h3><span class="num">02</span>纸面减一层</h3>
+            <p>
+              直角宣纸、淡墨细边、轻阴影。没有遮罩、三角箭头、书法大标题或常驻底栏。入口用朱色标明当前对象。短说明不重复标题，独立名称
+              16/24 半粗，正文 14/24，数值等宽。说明内边距横 12 纵 10，物品四边
+              12 px。
+            </p>
+          </div>
+          <div>
+            <h3><span class="num">03</span>靠近入口，不盖住入口</h3>
+            <p>
+              说明及技能宽 288 px，优先上方；物品宽 320
+              px，宽屏优先右侧，窄屏优先上下。间距 8 px，外沿距可视区域至少 12
+              px。空间不足先翻边再平移，长文在可用高度内滚动。展开、滚动、旋转时重算，入口离屏即收起。
+            </p>
+          </div>
+          <div>
+            <h3><span class="num">04</span>慢开快收</h3>
+            <p>
+              鼠标停留 350 ms 打开，离开后留 220 ms
+              供移入纸面。点击或轻触直接打开，再点、点外部或 Esc
+              收起。同一时间只开一张。入场 140 ms 从入口方向移入 4 px，退场 100
+              ms 原路淡出，不缩放；减少动态效果时直接切换。
+            </p>
+          </div>
+          <div>
+            <h3><span class="num">05</span>保留物品格语义</h3>
+            <p>
+              沿用物品预览的名称配色、字段顺序、折叠分组与底部描述，不重复格子数量。已有直接点击行为不改。快捷备料仅在启用的触屏入口生效：轻点选入，长按
+              500 ms
+              看详情，移动取消长按，松手不连带选择。此处仅模拟选入与移出。
+            </p>
+          </div>
+          <div>
+            <h3><span class="num">06</span>焦点与层级</h3>
+            <p>
+              非模态，不锁页面。键盘聚焦物品格预览，说明可用 Enter /
+              空格打开。Tab 进入浮签，Esc
+              只关当前签并回到入口；点外部不抢回焦点。正式实现沿用 Base UI 的
+              Portal、Positioner
+              与浮层栈，在抽屉内仍锚定原对象，战斗专属入口不改版式。
+            </p>
+          </div>
+        </div>
+      </details>
+    </main>
+    <script>
+      const $ = (id) => document.getElementById(id),
+        pop = $('pop'),
+        stage = $('stage'),
+        nav = [...document.querySelectorAll('nav button')],
+        anchors = [...document.querySelectorAll('.anchor')];
+      const guide = [
+        [
+          '说明随入口',
+          '原处已有「寿元」，浮签只解释数字对出战的影响，不再重复标题。',
+        ],
+        [
+          '先看效果，再看算法',
+          '技能名和效果直接展示。点「效果详解」核对计算，展开后仍贴近原技能。',
+        ],
+        [
+          '看完就能选',
+          '字段沿用物品预览规范，格子已有数量。这里只演示选入与移出，不执行洗炼。',
+        ],
+      ];
+      const skill = {
+        fire: [
+          '灵火',
+          '消耗 <b>10</b> 点法力，攻击一名敌人，造成法术伤害。',
+          '伤害系数为 <b>100%</b>，附伤为 <b>10</b> 点加自身等级。以当前等级计算，附伤为 <b>30</b> 点。',
+        ],
+        wisdom: [
+          '慧根',
+          '法术技能的法力消耗降低 <b>25%</b>。',
+          '与其他减耗相乘后向下取整。仅考虑慧根，原需 <b>10</b> 点法力的灵火实际消耗 <b>7</b> 点。',
+        ],
+        master: ['灵法精通', '造成的法术伤害提高 <em><b>10%</b></em>。'],
+        meditate: [
+          '回灵',
+          '在场且存活时，每回合末恢复法力。',
+          '回复量为自身等级除以 <b>4</b>，向下取整。当前每回合恢复 <b>5</b> 点。',
+        ],
+      };
+      let anchor = null,
+        mode = 'demo',
+        chosen = false,
+        quick = false,
+        hoverTimer,
+        leaveTimer,
+        exitTimer,
+        holdTimer,
+        press = null,
+        restore = false,
+        last = 'life';
+      const label = {
+        life: '寿元与出战条件',
+        dew: '归元灵露',
+        long: '灵兽技能说明 · 长内容排版与滚动测试',
+      };
+      function content(k) {
+        if (k === 'life')
+          return '常驻战斗中阵亡会回满气血和法力，并扣除 <b>50</b> 点寿元。<span class="red">不足 <b>50</b> 点无法出战。</span><p class="minor">可喂养延寿丹药或灵果补充。</p>';
+        if (k === 'dew')
+          return `<h3 id="popname"><em>💧 归元灵露</em></h3><dl><div><dt>功能</dt><dd>灵兽洗炼</dd></div><div><dt>要求</dt><dd>不高于化神</dd></div></dl><strong>洗炼效果</strong><p>重置等级，重新孕育资质、成长与技能。</p><p class="minor">涤去后天积累。</p><div class="foot"><span id="state"></span><button id="pick" class="action"></button></div>`;
+        if (k === 'long')
+          return (
+            `<h3 id="popname">${label.long}</h3>` +
+            Object.values(skill)
+              .map(
+                ([n, t, d]) =>
+                  `<strong>${n}</strong><p>${t}</p><p class="minor">${d || ''}</p>`,
+              )
+              .join('') +
+            `<p class="minor">此处合并多条技能，仅测试长文滚动。正式预览一次说明一个技能。</p>`
+          );
+        const [n, t, d] = skill[k];
+        return (
+          `<h3 id="popname">${n}</h3><p>${t}</p>` +
+          (d ? `<details><summary>效果详解</summary><p>${d}</p></details>` : '')
+        );
+      }
+      function place() {
+        if (!anchor) return;
+        const a = anchor.getBoundingClientRect(),
+          s = stage.getBoundingClientRect(),
+          x = s.left + stage.clientLeft,
+          y = s.top + stage.clientTop,
+          W = stage.clientWidth,
+          H = stage.clientHeight,
+          top = Math.max(12, 12 - y),
+          bottom = Math.min(H - 12, innerHeight - y - 12);
+        if (a.bottom < 0 || a.top > innerHeight) {
+          hide();
+          return;
+        }
+        const w = pop.offsetWidth,
+          h = pop.scrollHeight + 2,
+          space = {
+            上: a.top - y - 8 - top,
+            下: bottom - (a.bottom - y) - 8,
+            左: a.left - x - 20,
+            右: W - (a.right - x) - 20,
+          };
+        let side;
+        if (anchor.dataset.key === 'dew' && W >= 640)
+          side = ['右', '左'].find((k) => space[k] >= w);
+        if (!side)
+          side =
+            space.上 >= h
+              ? '上'
+              : space.下 >= h
+                ? '下'
+                : space.上 > space.下
+                  ? '上'
+                  : '下';
+        const vertical = side === '上' || side === '下';
+        pop.style.maxHeight =
+          Math.max(1, vertical ? space[side] : bottom - top) + 'px';
+        const height = pop.offsetHeight;
+        let left = vertical
+          ? a.left - x + (a.width - w) / 2
+          : side === '右'
+            ? a.right - x + 8
+            : a.left - x - 8 - w;
+        let pos = vertical
+          ? side === '上'
+            ? a.top - y - 8 - height
+            : a.bottom - y + 8
+          : a.top - y + (a.height - height) / 2;
+        pop.style.left = Math.max(12, Math.min(left, W - 12 - w)) + 'px';
+        pop.style.top = Math.max(top, Math.min(pos, bottom - height)) + 'px';
+        pop.style.setProperty(
+          '--from',
+          { 上: '0 4px', 下: '0 -4px', 左: '4px 0', 右: '-4px 0' }[side],
+        );
+        $('measure').textContent =
+          side +
+          '方 · ' +
+          w +
+          ' × ' +
+          height +
+          ' px' +
+          (pop.scrollHeight > pop.clientHeight ? ' · 可滚动' : '');
+      }
+      function cancel() {
+        clearTimeout(hoverTimer);
+        clearTimeout(leaveTimer);
+      }
+      function hide(focus = false) {
+        cancel();
+        if (!anchor) return;
+        const el = anchor;
+        anchor = null;
+        el.setAttribute('aria-expanded', false);
+        pop.classList.add('off');
+        pop.inert = true;
+        $('measure').textContent = '已收起';
+        exitTimer = setTimeout(
+          () => (pop.hidden = true),
+          matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 100,
+        );
+        if (focus) {
+          restore = true;
+          el.focus({ preventScroll: true });
+          restore = false;
+        }
+      }
+      function pickState() {
+        if ($('pick')) {
+          $('pick').textContent = chosen ? '移出' : '选入';
+          $('state').textContent = chosen ? '已选 1 份' : '未选入';
+        }
+        $('hint').textContent =
+          (chosen ? '已选入 1 份 · ' : '') +
+          (quick
+            ? '触屏轻点灵露选入或移出，长按 500 ms 预览。'
+            : '悬停或点按寿元、技能与物品，可切换浮签。');
+      }
+      function show(el, how) {
+        cancel();
+        clearTimeout(exitTimer);
+        if (anchor === el) {
+          mode = how;
+          return;
+        }
+        anchor?.setAttribute('aria-expanded', false);
+        anchor = el;
+        mode = how;
+        const k = el.dataset.key;
+        el.setAttribute('aria-expanded', true);
+        if (!el.classList.contains('edge')) last = k;
+        const i = k === 'life' ? 0 : k === 'dew' ? 2 : 1;
+        nav.forEach((n, j) => n.setAttribute('aria-pressed', i === j));
+        $('heading').textContent = guide[i][0];
+        $('intro').textContent = $('tiny').textContent = guide[i][1];
+        pop.className = (k === 'dew' ? 'item ' : '') + 'off';
+        pop.innerHTML = content(k);
+        pop.hidden = false;
+        pop.inert = false;
+        pop.scrollTop = 0;
+        if (k === 'life') {
+          pop.removeAttribute('aria-labelledby');
+          pop.setAttribute('aria-label', label.life);
+        } else {
+          pop.removeAttribute('aria-label');
+          pop.setAttribute('aria-labelledby', 'popname');
+        }
+        if ($('pick')) {
+          $('pick').onclick = () => {
+            chosen = !chosen;
+            pickState();
+          };
+          pickState();
+        }
+        pop.querySelector('details')?.addEventListener('toggle', place);
+        place();
+        pop.classList.remove('off');
+      }
+      function leave() {
+        cancel();
+        if (mode === 'hover') leaveTimer = setTimeout(() => hide(), 220);
+      }
+      for (const el of anchors) {
+        el.setAttribute('aria-expanded', 'false');
+        el.setAttribute('aria-controls', 'pop');
+        el.setAttribute('aria-haspopup', 'dialog');
+        el.onpointerenter = (e) => {
+          if (e.pointerType !== 'mouse') return;
+          cancel();
+          if (anchor !== el)
+            hoverTimer = setTimeout(() => show(el, 'hover'), 350);
+        };
+        el.onpointerleave = (e) => {
+          if (e.pointerType === 'mouse') leave();
+        };
+        el.onfocus = () => {
+          if (
+            !restore &&
+            !press &&
+            el.dataset.key === 'dew' &&
+            el.matches(':focus-visible')
+          )
+            show(el, 'focus');
+        };
+        el.onpointerdown = (e) => {
+          cancel();
+          press = {
+            el,
+            x: e.clientX,
+            y: e.clientY,
+            touch: e.pointerType === 'touch',
+            skip: false,
+          };
+          if (quick && press.touch && el.id === 'dew') {
+            holdTimer = setTimeout(() => {
+              if (press && !press.skip) {
+                press.skip = true;
+                show(el, 'press');
+              }
+            }, 500);
+          }
+        };
+        el.onpointermove = (e) => {
+          if (
+            press?.touch &&
+            Math.hypot(press.x - e.clientX, press.y - e.clientY) > 9
+          ) {
+            press.skip = true;
+            clearTimeout(holdTimer);
+          }
+        };
+        el.onpointercancel = () => {
+          clearTimeout(holdTimer);
+          press = null;
+        };
+        el.onpointerup = () => {
+          clearTimeout(holdTimer);
+          setTimeout(() => (press = null), 450);
+        };
+        el.oncontextmenu = (e) => {
+          if (quick && el.id === 'dew') e.preventDefault();
+        };
+        el.onclick = (e) => {
+          const touch = press?.touch && e.detail !== 0,
+            skip = press?.skip;
+          press = null;
+          if (skip) return;
+          if (quick && touch && el.id === 'dew') {
+            hide();
+            chosen = !chosen;
+            pickState();
+            return;
+          }
+          if (anchor === el && mode !== 'hover' && mode !== 'focus') hide();
+          else show(el, 'press');
+        };
+      }
+      pop.onpointerenter = cancel;
+      pop.onpointerleave = leave;
+      pop.onfocusin = () => {
+        cancel();
+        mode = 'press';
+      };
+      document.addEventListener('pointerdown', (e) => {
+        if (
+          !pop.contains(e.target) &&
+          !e.target.closest('.anchor') &&
+          !e.target.closest('nav')
+        )
+          hide();
+      });
+      document.addEventListener('focusin', (e) => {
+        if (
+          anchor &&
+          e.target !== anchor &&
+          !pop.contains(e.target) &&
+          !e.target.closest('nav')
+        )
+          hide();
+      });
+      document.onkeydown = (e) => {
+        if (!anchor) return;
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          hide(true);
+        } else if (e.key === 'Tab' && !e.shiftKey && e.target === anchor) {
+          e.preventDefault();
+          (pop.querySelector('summary,button') || pop).focus({
+            preventScroll: true,
+          });
+        } else if (e.key === 'Tab' && pop.contains(e.target)) {
+          const before = anchor;
+          hide(true);
+          if (e.shiftKey) e.preventDefault();
+          else {
+            const index = anchors.indexOf(before);
+            const next =
+              anchors.slice(index + 1).find((n) => n.offsetWidth) || $('quick');
+            e.preventDefault();
+            next.focus();
+          }
+        }
+      };
+      function example(k) {
+        $('edges').hidden = true;
+        $('example').hidden = false;
+        $('edge').textContent = '四角测试';
+        $('quick').hidden = false;
+        show($(k), 'demo');
+      }
+      nav.forEach((b) => (b.onclick = () => example(b.dataset.for)));
+      $('again').onclick = () => example(last);
+      $('theme').onclick = (e) => {
+        e.target.textContent = document.body.classList.toggle('dark')
+          ? '浅色'
+          : '暗色';
+        if ($('edges').hidden) example(last);
+        else show($('edges').querySelector('button'), 'demo');
+      };
+      $('size').onclick = (e) => {
+        e.target.textContent = stage.classList.toggle('compact')
+          ? '宽屏'
+          : '窄屏';
+        if ($('edges').hidden) example(last);
+        else show($('edges').querySelector('button'), 'demo');
+      };
+      $('edge').onclick = () => {
+        if (!$('edges').hidden) return example(last);
+        $('example').hidden = true;
+        $('edges').hidden = false;
+        $('edge').textContent = '回到样例';
+        $('quick').hidden = true;
+        show($('edges').querySelector('button'), 'demo');
+      };
+      $('quick').onclick = () => {
+        quick = !quick;
+        $('quick').setAttribute('aria-pressed', quick);
+        $('quick').textContent = quick ? '退出备料' : '快捷备料';
+        pickState();
+      };
+      $('spec').onclick = () => {
+        $('rules').open = true;
+        $('rules').scrollIntoView({ block: 'start' });
+      };
+      window.addEventListener('resize', place);
+      window.addEventListener('scroll', place);
+      new ResizeObserver(place).observe(stage);
+      document.fonts.ready.then(place);
+      example('life');
+    </script>
+  </body>
+</html>

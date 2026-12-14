@@ -1,5 +1,6 @@
+import { Button } from '@app/components/design-system/button';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { cn } from '@app/lib/cn';
 import { FurnaceGatherEffect } from '../craft/FurnaceGatherEffect';
 import { ItemSlot } from '../items/ItemSlot';
@@ -97,7 +98,7 @@ export function ForgingFurnace({
             >
               {item
                 ? (close) => (
-                    <InkButton
+                    <Button
                       disabled={session.locked}
                       onClick={() => {
                         close();
@@ -105,7 +106,7 @@ export function ForgingFurnace({
                       }}
                     >
                       {index === 0 ? '更换图纸' : '移出'}
-                    </InkButton>
+                    </Button>
                   )
                 : undefined}
             </ItemSlot>

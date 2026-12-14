@@ -1,0 +1,224 @@
+{
+  "$schema": "../../combat/data/combat-definitions.schema.json",
+  "formatVersion": 1,
+  "effectImports": ["common"],
+  "skills": [
+    {
+      "id": "hunt.python.coiled",
+      "name": "蟠身蓄势",
+      "tags": [
+        "support"
+      ],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "hunt.python.coiled",
+          "duration": 2,
+          "self": true
+        }
+      ]
+    },
+    {
+      "id": "hunt.tail",
+      "name": "横江摆尾",
+      "tags": [
+        "physical"
+      ],
+      "targeting": {
+        "side": "enemy",
+        "count": 2
+      },
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "physical",
+          "coeff": 1.15,
+          "when": {
+            "requireStatusIds": [
+              "hunt.python.coiled"
+            ]
+          }
+        },
+        { "use": "common.consumeSelfStatus", "args": { "statusId": "hunt.python.coiled" } }
+      ]
+    },
+    {
+      "id": "hunt.minion.strike",
+      "name": "凶爪",
+      "tags": [
+        "physical"
+      ],
+      "targeting": {
+        "side": "enemy"
+      },
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "physical",
+          "coeff": 0.6,
+          "defenseIgnore": 0.2
+        }
+      ]
+    },
+    {
+      "id": "hunt.minion.bolt",
+      "name": "妖火",
+      "tags": [
+        "spell"
+      ],
+      "targeting": {
+        "side": "enemy"
+      },
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "power": "level * 1.5",
+          "resultFactors": [
+            0.65
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hunt.bolt",
+      "name": "妖焰",
+      "tags": [
+        "spell"
+      ],
+      "targeting": {
+        "side": "enemy"
+      },
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "coeff": 1,
+          "power": "level * 1.5"
+        }
+      ]
+    },
+    {
+      "id": "hunt.heal",
+      "name": "噬灵回元",
+      "tags": [
+        "support"
+      ],
+      "targeting": {
+        "side": "ally"
+      },
+      "effects": [
+        {
+          "type": "heal",
+          "power": "target.maxHp * 0.12",
+          "fixedBase": true
+        }
+      ]
+    },
+    {
+      "id": "hunt.mark",
+      "name": "魔眼凝视",
+      "tags": [
+        "support"
+      ],
+      "targeting": {
+        "side": "enemy"
+      },
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "hunt.demon.mark",
+          "duration": 2
+        }
+      ]
+    },
+    {
+      "id": "hunt.slam",
+      "name": "摧山重击",
+      "tags": [
+        "physical"
+      ],
+      "targeting": {
+        "side": "enemy"
+      },
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "physical",
+          "coeff": 2.2
+        },
+        {
+          "type": "changeStatuses",
+          "selection": { "match": { "statusIds": ["hunt.demon.mark"] }, "order": "oldest" },
+          "change": { "operation": "remove", "reason": "consumed", "matchReplacement": true },
+          "guard": "effect"
+        }
+      ]
+    },
+    {
+      "id": "hunt.ward",
+      "name": "双生护体",
+      "tags": [
+        "support"
+      ],
+      "targeting": {
+        "side": "ally"
+      },
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "hunt.beast.ward",
+          "duration": 2
+        }
+      ]
+    },
+    {
+      "id": "hunt.strike",
+      "name": "破甲凶袭",
+      "tags": [
+        "physical"
+      ],
+      "targeting": {
+        "side": "enemy"
+      },
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "physical",
+          "coeff": 0.9,
+          "defenseIgnore": 0.2
+        }
+      ]
+    }
+  ],
+  "statuses": [
+    {
+      "id": "hunt.python.coiled",
+      "name": "盘身",
+      "description": "下一回合施展横江摆尾，扫击两名敌人。可驱散盘身，或提前防御。",
+      "kind": "hunt.python.coiled",
+      "category": "buff",
+      "dispellable": true
+    },
+    {
+      "id": "hunt.demon.mark",
+      "name": "魔眼标记",
+      "description": "被魔眼锁定，下一回合将成为摧山重击的目标。不可驱散。",
+      "kind": "hunt.demon.mark",
+      "category": "debuff",
+      "dispellable": false
+    },
+    {
+      "id": "hunt.beast.ward",
+      "name": "双生护体",
+      "description": "受到的物理与法术伤害降低 55%。",
+      "kind": "hunt.beast.ward",
+      "category": "buff",
+      "damageTakenPhysical": 0.45,
+      "damageTakenSpell": 0.45
+    }
+  ]
+}

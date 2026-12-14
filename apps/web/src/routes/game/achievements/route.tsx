@@ -1,3 +1,7 @@
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Progress } from '@app/components/design-system/progress';
+import { Options } from '@app/components/design-system/tabs';
 import { achievementCategoryIcon } from '@app/components/feature/achievements/achievementIcons';
 import {
   socialRequest,
@@ -5,9 +9,9 @@ import {
 } from '@app/components/feature/friends/socialApi';
 import { GameLoadingState, GameSceneFrame } from '@app/components/game-shell';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { useAuth } from '@app/lib/auth/useAuth';
-import { cn } from '@app/lib/cn';
+import { useDesktopLayout } from '@app/lib/hooks/useDesktopLayout';
 import { usePlayerSession } from '@app/lib/resources/player';
 import type {
   AchievementView,
@@ -32,6 +36,7 @@ export default function AchievementsPage() {
 }
 
 function AchievementsWorkspace() {
+  const isDesktop = useDesktopLayout();
   const query = useSocialQuery<{ achievements: AchievementView[] }>(
     '/api/achievements',
   );
@@ -113,19 +118,16 @@ function AchievementsWorkspace() {
         <GameLoadingState message="正在翻阅成就簿……" variant="inline" />
       ) : null}
       {query.error ? (
-        <div
-          role="alert"
-          className="border-crimson/25 space-y-2 border-l-2 pl-4"
+        <ContentState
+          kind="error"
+          action={
+            <Button onClick={() => void query.reload()} loading={query.loading}>
+              重新读取成就
+            </Button>
+          }
         >
-          <p className="text-crimson text-sm leading-7">{query.error}</p>
-          <InkButton
-            onClick={() => void query.reload()}
-            pending={query.loading}
-            className="min-h-11"
-          >
-            重新读取成就
-          </InkButton>
-        </div>
+          {query.error}
+        </ContentState>
       ) : null}
       {query.data ? (
         <>
@@ -147,37 +149,27 @@ function AchievementsWorkspace() {
                 </span>
               </p>
             </div>
-            <div
-              role="progressbar"
+            <Progress
               aria-label="成就收集进度"
-              aria-valuemin={0}
-              aria-valuemax={achievements.length || 1}
-              aria-valuenow={unlocked}
-              className="bg-ink/8 ml-auto h-1.5 w-24 sm:w-44"
-            >
-              <div
-                className="bg-teal/65 h-full transition-[width]"
-                style={{
-                  width: achievements.length
-                    ? (unlocked / achievements.length) * 100 + '%'
-                    : '0%',
-                }}
-              />
-            </div>
+              size="thick"
+              max={achievements.length || 1}
+              value={unlocked}
+              className="ml-auto w-24 sm:w-44"
+            />
           </section>
           <div className="flex flex-wrap items-center justify-between gap-3 py-4">
             <p className="text-ink-secondary text-sm">
               每项成就奖励仅可领取一次，已获得的成就也可补领。
             </p>
             {claimable.length ? (
-              <InkButton
+              <Button
                 variant="primary"
-                pending={claiming}
+                loading={claiming}
                 onClick={() => void claim(claimable.map((item) => item.id))}
               >
                 一键领取 <span className="font-mono">{pendingReputation}</span>{' '}
                 声望
-              </InkButton>
+              </Button>
             ) : (
               <span className="text-ink-secondary text-sm">暂无待领奖励</span>
             )}
@@ -194,44 +186,30 @@ function AchievementsWorkspace() {
           ) : null}
           {categories.length ? (
             <div className="grid min-w-0 gap-6 md:grid-cols-[10rem_minmax(0,1fr)] md:gap-8">
-              <nav
+              <Options.Group
                 aria-label="成就分类"
-                className="min-w-0 md:sticky md:top-4 md:self-start"
+                orientation={isDesktop ? 'vertical' : 'horizontal'}
+                value={[category.id]}
+                onValueChange={([next]) => {
+                  if (next) selectCategory(next);
+                }}
+                className="flex min-w-0 flex-wrap gap-1 md:sticky md:top-4 md:grid md:self-start"
               >
-                <div className="grid grid-cols-4 gap-1 md:grid-cols-1 md:gap-1.5">
-                  {categories.map((item) => {
-                    const active = item.id === category.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        aria-pressed={active}
-                        aria-controls="achievement-catalogue"
-                        onClick={() => selectCategory(item.id)}
-                        className={cn(
-                          'focus-visible:outline-crimson flex min-h-16 cursor-pointer flex-col items-center justify-center gap-1 border-l-2 px-1 py-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 md:min-h-14 md:flex-row md:justify-start md:gap-3 md:px-3',
-                          active
-                            ? 'border-crimson bg-crimson/5 text-crimson'
-                            : 'text-ink-secondary hover:bg-ink/4 hover:text-ink border-transparent',
-                        )}
-                      >
-                        <span className="flex items-center gap-1.5 md:gap-2">
-                          <GameIcon value={achievementCategoryIcon(item.id)} />
-                          <span
-                            className={cn('text-sm', active && 'font-semibold')}
-                          >
-                            {item.label}
-                          </span>
-                        </span>
-                        <span className="font-mono text-xs md:ml-auto">
-                          <span className="sr-only">已获</span>
-                          {item.unlocked}/{item.total}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </nav>
+                {categories.map((item) => (
+                  <Options.Item
+                    key={item.id}
+                    value={item.id}
+                    aria-controls="achievement-catalogue"
+                  >
+                    <GameIcon value={achievementCategoryIcon(item.id)} />
+                    <span>{item.label}</span>
+                    <span className="font-mono text-xs md:ml-auto">
+                      <span className="sr-only">已获</span>
+                      {item.unlocked}/{item.total}
+                    </span>
+                  </Options.Item>
+                ))}
+              </Options.Group>
               <div id="achievement-catalogue" className="min-w-0">
                 <div className="mb-5 flex items-baseline gap-3">
                   <h2 className="text-xl font-semibold">{category.label}</h2>
@@ -245,13 +223,13 @@ function AchievementsWorkspace() {
                     className="text-ink-secondary mb-4 text-sm"
                   >
                     <p>这项成就暂未收录。</p>
-                    <InkButton
+                    <Button
                       variant="secondary"
                       className="min-h-11"
                       onClick={() => selectCategory(category.id)}
                     >
                       收起详情
-                    </InkButton>
+                    </Button>
                   </div>
                 ) : null}
                 <div className="space-y-7">
@@ -303,9 +281,7 @@ function AchievementsWorkspace() {
               </div>
             </div>
           ) : (
-            <p className="text-ink-secondary py-8 text-sm">
-              成就簿暂未收录成就。
-            </p>
+            <ContentState kind="empty">成就簿暂未收录成就。</ContentState>
           )}
         </>
       ) : null}

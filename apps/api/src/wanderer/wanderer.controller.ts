@@ -74,8 +74,8 @@ export class WandererController {
 
   @Get()
   @Header('Cache-Control', 'private, no-store')
-  state() {
-    return this.wanderer.state();
+  state(@CurrentCultivator() actor: ActiveCultivatorRef) {
+    return this.wanderer.state(actor);
   }
 
   @Post('mystery-bag')

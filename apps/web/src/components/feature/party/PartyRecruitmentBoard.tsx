@@ -1,5 +1,10 @@
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
-import { InkButton, InkDropdownSelect, InkNotice } from '@app/components/ui';
 import {
   PARTY_APPLICATION_LIMIT,
   PARTY_CAPACITY,
@@ -12,14 +17,6 @@ import { useEffect, useState } from 'react';
 import { PartyPortrait } from './PartyPortrait';
 import { requestParty } from './partyWorkspaceApi';
 import { useParty, type PartyRecruitmentFocus } from './useParty';
-
-const recruitmentOptions = [
-  { value: '', label: '全部玩法' },
-  ...PartyRecruitmentIntentSchema.options.map((intent) => ({
-    value: intent,
-    label: PARTY_RECRUITMENT_LABELS[intent],
-  })),
-];
 
 const applicationStatus: Record<PartyApplication['status'], string> = {
   pending: '待队长审核',
@@ -111,25 +108,32 @@ export function PartyRecruitmentBoard({
       {(!invite || outgoing.length > 0 || applications) && (
         <div className="border-ink-border flex shrink-0 flex-wrap items-center justify-between gap-x-2 border-b pb-1">
           {!invite && !applications && (
-            <InkDropdownSelect
-              label="招募玩法"
+            <SelectField
+              size="sm"
+              aria-label="招募玩法"
               value={kind}
-              options={recruitmentOptions}
-              onChange={setKind}
-            />
+              onValueChange={setKind}
+            >
+              <SelectOption value="">全部玩法</SelectOption>
+              {PartyRecruitmentIntentSchema.options.map((intent) => (
+                <SelectOption key={intent} value={intent}>
+                  {PARTY_RECRUITMENT_LABELS[intent]}
+                </SelectOption>
+              ))}
+            </SelectField>
           )}
           <div className="ms-auto flex flex-wrap items-center gap-x-1">
             {!invite && !applications && (
-              <InkButton
+              <Button
                 variant="secondary"
                 className="min-h-11"
                 onClick={() => setRetry((count) => count + 1)}
               >
                 刷新
-              </InkButton>
+              </Button>
             )}
             {(outgoing.length > 0 || applications) && (
-              <InkButton
+              <Button
                 variant="secondary"
                 className="min-h-11"
                 onClick={onToggleApplications}
@@ -141,7 +145,7 @@ export function PartyRecruitmentBoard({
                   : pending.length
                     ? `我的申请（${pending.length}）`
                     : '我的申请'}
-              </InkButton>
+              </Button>
             )}
           </div>
         </div>
@@ -171,7 +175,7 @@ export function PartyRecruitmentBoard({
                   </p>
                 </div>
                 {item.status === 'pending' && (
-                  <InkButton
+                  <Button
                     variant="secondary"
                     className="min-h-11"
                     disabled={busy}
@@ -180,7 +184,7 @@ export function PartyRecruitmentBoard({
                     }
                   >
                     撤回
-                  </InkButton>
+                  </Button>
                 )}
               </li>
             ))}
@@ -194,7 +198,7 @@ export function PartyRecruitmentBoard({
               </p>
             )}
             {current?.error ? (
-              <InkNotice tone="warning">{current.error}</InkNotice>
+              <ContentState kind="error">{current.error}</ContentState>
             ) : !current ? (
               <GameLoadingState variant="inline" message="正在查看招募……" />
             ) : current.items?.length ? (
@@ -232,7 +236,7 @@ export function PartyRecruitmentBoard({
                     ) : entry.memberCount >= PARTY_CAPACITY ? (
                       <span className="text-ink-secondary text-sm">已满员</span>
                     ) : (
-                      <InkButton
+                      <Button
                         className="min-h-11"
                         variant="primary"
                         disabled={
@@ -247,29 +251,29 @@ export function PartyRecruitmentBoard({
                         }
                       >
                         申请入队
-                      </InkButton>
+                      </Button>
                     )}
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-ink-secondary py-6 text-sm">
+              <ContentState kind="empty">
                 当前暂无招募，可先创建队伍。
-              </p>
+              </ContentState>
             )}
           </>
         )}
       </div>
       {!invite && !applications && (
         <footer className="border-ink-border flex shrink-0 justify-end border-t pt-2">
-          <InkButton
+          <Button
             className="min-h-11"
             variant="primary"
             disabled={busy}
             onClick={() => void send({ type: 'create' })}
           >
             创建队伍
-          </InkButton>
+          </Button>
         </footer>
       )}
     </section>

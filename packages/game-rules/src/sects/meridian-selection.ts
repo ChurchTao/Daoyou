@@ -14,6 +14,13 @@ export function canSelectMeridianNode(path: SectPathDefV6, nodeIds: string[], no
   return !path.requiresConnectedNodes || node.layer === 1 || path.nodes.some(parent => nodeIds.includes(parent.id) && meridianNodesConnect(parent, node));
 }
 
+export function automaticMeridianNodes(path: SectPathDefV6, depth: number, selectedIds: readonly string[]) {
+  const terminalSelected = path.nodes.some(node =>
+    node.layer === 7 && !node.automatic && selectedIds.includes(node.id));
+  return path.nodes.filter(node =>
+    node.automatic && node.layer <= depth && (!path.terminalRewardsOnSelection || terminalSelected));
+}
+
 /** 旧方案读取和前层改选只保留连通前缀，不替玩家选择新的节点。 */
 export function connectedMeridianSelection(path: SectPathDefV6, nodeIds: string[]): string[] {
   const normalized = normalizeMeridianSelection(path, nodeIds);

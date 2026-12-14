@@ -1,16 +1,18 @@
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Drawer } from '@app/components/design-system/drawer';
+import { InputField } from '@app/components/design-system/input';
+import { Notice } from '@app/components/design-system/notice';
+import { QuantityInput } from '@app/components/design-system/quantity-input';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
+import { OptionStrip } from '@app/components/design-system/tabs';
+import { Toast } from '@app/components/design-system/toast';
 import { InventoryHeader } from '@app/components/feature/items/InventoryHeader';
 import { InventoryItems } from '@app/components/feature/items/InventoryItems';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import {
-  InkButton,
-  InkChoiceButton,
-  InkDropdownSelect,
-  InkInput,
-  InkNotice,
-  InkQuantityInput,
-} from '@app/components/ui';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { apiFetch } from '@app/lib/api/fetch';
 import { useInventoryBag } from '@app/lib/resources/bag';
@@ -91,7 +93,7 @@ export function AuctionBuyOrderForm({
   const bagUnavailable = !bag || bagQuery.isRefreshing || !!bagQuery.error;
   const currency = useCultivatorCurrency();
   const { mutate } = useResourceMutation();
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const [selectedRef, setSelectedRef] = useState<BagItem>();
   const selected = selectedRef
     ? bag?.items.find(
@@ -189,7 +191,7 @@ export function AuctionBuyOrderForm({
     if (pending.current || bagUnavailable) return;
     const reason = auctionBuyOrderTargetBlockReason(item);
     if (reason) {
-      pushToast({ message: reason, tone: 'warning' });
+      addToast({ title: reason, type: 'warning' });
       return;
     }
     const material = materialFactsOf(item);
@@ -239,7 +241,7 @@ export function AuctionBuyOrderForm({
       quantity: quantityValue,
     });
     if (!parsed.success) {
-      pushToast({ message: '请检查收购目标、数量与单价', tone: 'warning' });
+      addToast({ title: '请检查收购目标、数量与单价', type: 'warning' });
       return;
     }
     pending.current = true;
@@ -252,12 +254,12 @@ export function AuctionBuyOrderForm({
           body: JSON.stringify(parsed.data),
         }),
       );
-      pushToast({ message: result.message, tone: 'success' });
+      addToast({ title: result.message, type: 'success' });
       onSuccess();
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '发布收购失败',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '发布收购失败',
+        type: 'danger',
       });
       if (!isListingSource) await bagQuery.reload();
     } finally {
@@ -269,18 +271,19 @@ export function AuctionBuyOrderForm({
   const inventory = (
     <div className="space-y-3">
       <InventoryHeader
+        inDrawer
         capacity={<> {bag?.used ?? '—'} / 40</>}
         actions={
-          <InkButton
+          <Button
             disabled={busy || bagQuery.isRefreshing}
             onClick={() => void bagQuery.reload()}
           >
             刷新
-          </InkButton>
+          </Button>
         }
       />
       {bagQuery.error ? (
-        <InkNotice tone="warning">{bagQuery.error}</InkNotice>
+        <ContentState kind="error">{bagQuery.error}</ContentState>
       ) : null}
       <InventoryItems
         quickTouchHint
@@ -291,7 +294,7 @@ export function AuctionBuyOrderForm({
           selected: !!item && item.id === selected?.id,
           badge:
             item && !auctionBuyOrderTargetBlockReason(item)
-              ? '可选'
+              ? { text: '可选' }
               : undefined,
           onQuickAction:
             item && !auctionBuyOrderTargetBlockReason(item)
@@ -303,7 +306,7 @@ export function AuctionBuyOrderForm({
                   <p className="text-ink-secondary">
                     {auctionBuyOrderTargetBlockReason(item)}
                   </p>
-                  <InkButton
+                  <Button
                     disabled={
                       busy ||
                       bagUnavailable ||
@@ -315,7 +318,7 @@ export function AuctionBuyOrderForm({
                     }}
                   >
                     以此为收购目标
-                  </InkButton>
+                  </Button>
                 </>
               )
             : undefined,
@@ -343,9 +346,9 @@ export function AuctionBuyOrderForm({
           <p className="text-ink-secondary text-xs">
             仅接受与这份货单完全相同的物品。
           </p>
-          <InkButton disabled={busy} onClick={onClearSource}>
+          <Button disabled={busy} onClick={onClearSource}>
             更换目标
-          </InkButton>
+          </Button>
         </div>
       </div>
     ) : null
@@ -361,7 +364,7 @@ export function AuctionBuyOrderForm({
             onQuickAction={() => setBagOpen(true)}
           >
             {(close) => (
-              <InkButton
+              <Button
                 disabled={busy || bagUnavailable}
                 onClick={() => {
                   setSelectedRef(undefined);
@@ -369,7 +372,7 @@ export function AuctionBuyOrderForm({
                 }}
               >
                 移出
-              </InkButton>
+              </Button>
             )}
           </ItemSlot>
         </div>
@@ -386,9 +389,9 @@ export function AuctionBuyOrderForm({
           ) : (
             <p className="text-sm font-semibold">收购目标</p>
           )}
-          <InkButton disabled={busy} onClick={() => setBagOpen(true)}>
+          <Button disabled={busy} onClick={() => setBagOpen(true)}>
             {selected ? '更换物品' : '从背包选择'}
-          </InkButton>
+          </Button>
         </div>
       </div>
       {selectedRef && !selected ? (
@@ -402,51 +405,52 @@ export function AuctionBuyOrderForm({
   const conditionTarget = (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-x-4 gap-y-2">
-        <InkDropdownSelect
-          showLabel
+        <SelectField
+          size="sm"
           label="品质"
           value={conditionQuality}
-          options={QUALITY_VALUES.filter(isAuctionListableQuality).map((q) => ({
-            value: q,
-            label: q,
-          }))}
-          onChange={(q) => setConditionQuality(q as Quality)}
+          onValueChange={(q) => setConditionQuality(q as Quality)}
           disabled={busy}
-        />
-        <InkDropdownSelect
-          showLabel
+        >
+          {QUALITY_VALUES.filter(isAuctionListableQuality).map((quality) => (
+            <SelectOption key={quality} value={quality}>
+              {quality}
+            </SelectOption>
+          ))}
+        </SelectField>
+        <SelectField
+          size="sm"
           label="类型"
           value={conditionType}
-          options={[
-            { value: 'any', label: '不限类型' },
-            ...INVENTORY_MATERIAL_TYPES.map((type) => ({
-              value: type,
-              label: MATERIAL_TYPE_NAMES[type],
-            })),
-          ]}
-          onChange={(value) =>
+          onValueChange={(value) =>
             setConditionType(value as InventoryMaterialType | 'any')
           }
           disabled={busy}
-        />
-        <InkDropdownSelect
-          showLabel
+        >
+          <SelectOption value="any">不限类型</SelectOption>
+          {INVENTORY_MATERIAL_TYPES.map((type) => (
+            <SelectOption key={type} value={type}>
+              {MATERIAL_TYPE_NAMES[type]}
+            </SelectOption>
+          ))}
+        </SelectField>
+        <SelectField
+          size="sm"
           label="五行"
           value={conditionElement}
-          align="end"
-          options={[
-            { value: 'any', label: '不限五行' },
-            { value: 'none', label: '无属性' },
-            ...ELEMENT_VALUES.map((value) => ({
-              value,
-              label: value + '属性',
-            })),
-          ]}
-          onChange={(value) =>
+          onValueChange={(value) =>
             setConditionElement(value as AuctionMaterialCondition['element'])
           }
           disabled={busy}
-        />
+        >
+          <SelectOption value="any">不限五行</SelectOption>
+          <SelectOption value="none">无属性</SelectOption>
+          {ELEMENT_VALUES.map((element) => (
+            <SelectOption key={element} value={element}>
+              {element}属性
+            </SelectOption>
+          ))}
+        </SelectField>
       </div>
       <div className="space-y-1">
         <p className="text-sm">
@@ -467,47 +471,35 @@ export function AuctionBuyOrderForm({
     <section className="min-w-0 space-y-4" aria-label="发布收购">
       <h2 className="font-semibold">发布收购</h2>
       {!isListingSource && (
-        <div
-          className="flex flex-wrap gap-2"
-          role="group"
-          aria-label="收购方式"
-        >
-          <InkChoiceButton
-            selected={!useCondition}
-            disabled={busy}
-            onClick={() => setMode('exact')}
-          >
-            按物品收购
-          </InkChoiceButton>
-          <InkChoiceButton
-            selected={useCondition}
-            disabled={busy}
-            onClick={() => setMode('condition')}
-          >
-            按条件收购
-          </InkChoiceButton>
-        </div>
+        <OptionStrip
+          label="收购方式"
+          value={mode}
+          disabled={busy}
+          onValueChange={setMode}
+          options={[
+            { value: 'exact', label: '按物品收购' },
+            { value: 'condition', label: '按条件收购' },
+          ]}
+        />
       )}
       {isListingSource && useCondition && (
-        <InkButton disabled={busy} onClick={onClearSource}>
+        <Button disabled={busy} onClick={onClearSource}>
           更换目标
-        </InkButton>
+        </Button>
       )}
       {useCondition ? conditionTarget : exactTarget}
       {targetDefinitionId && (
         <div className="border-ink/15 space-y-3 border-t pt-3">
           <div className="grid grid-cols-2 gap-3">
-            <InkQuantityInput
+            <QuantityInput
               showLabel
-              fullWidth
-              size="md"
               label="收购数量"
               max={maxQuantity}
               value={quantity}
-              onChange={setQuantity}
+              onValueChange={setQuantity}
               disabled={busy}
             />
-            <InkInput
+            <InputField
               label="单价（灵石／件）"
               type="number"
               inputMode="numeric"
@@ -515,7 +507,7 @@ export function AuctionBuyOrderForm({
               min={1}
               max={priceCap}
               value={price}
-              onChange={setPrice}
+              onValueChange={setPrice}
               disabled={busy}
             />
           </div>
@@ -548,25 +540,27 @@ export function AuctionBuyOrderForm({
           </p>
         </div>
       )}
-      {blockReason && <InkNotice tone="warning">{blockReason}</InkNotice>}
+      {blockReason && <Notice tone="warning">{blockReason}</Notice>}
       <div className="flex justify-end">
-        <InkButton
+        <Button
           variant="primary"
-          pending={busy}
+          loading={busy}
           disabled={!canSubmit}
           onClick={() => void submit()}
         >
           确认发布
-        </InkButton>
+        </Button>
       </div>
-      <InkDetailDrawer
-        isOpen={bagOpen}
-        onClose={() => setBagOpen(false)}
-        title="随身物品"
-        size="sm"
+      <Drawer.Root
+        open={bagOpen}
+        onOpenChange={(open) => {
+          if (!open) (() => setBagOpen(false))();
+        }}
       >
-        {inventory}
-      </InkDetailDrawer>
+        <Drawer.Surface layout="workspace" title="随身物品" size="sm">
+          {inventory}
+        </Drawer.Surface>
+      </Drawer.Root>
     </section>
   );
 }

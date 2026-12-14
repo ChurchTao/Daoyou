@@ -4,14 +4,15 @@ import { createUnit } from '@daoyou/combat-core/units';
 import type { CombatResourceState, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
 import { REALM_STAGE_VALUES, REALM_VALUES } from '@daoyou/constants/realms';
 import { COMBAT_V6_SECT_DEFINITIONS } from '@daoyou/game-content/sects';
-import { getRealmStageLevel } from '@daoyou/game-domain/progression';
+import { getLevelRealmStage, getRealmStageLevel } from '@daoyou/game-domain/progression';
 import type { CombatV6SectId, SectCombatProgressV6, SectDefinitionV6, SectSkillDefV6 } from '@daoyou/game-domain/combat';
 import { combatV6SkillDetails } from '../combat/skill-details.js';
 import { schoolTermValue } from '../combat/daoyou/formulas.js';
 import { formatRatioPercent } from '../presentation/numbers.js';
 import { createEmptySectCombatProgressV6 } from './build-state.js';
 import { compileCurrentSectCombatV6 } from './index.js';
-import { canSelectMeridianNode, connectedMeridianSelection, toggleMeridianNode } from './meridian-selection.js';
+import { effectiveSectSkillLevel } from './compiler.js';
+import { automaticMeridianNodes, canSelectMeridianNode, connectedMeridianSelection, toggleMeridianNode } from './meridian-selection.js';
 import { MERIDIAN_LEVELS } from './progression.js';
 import { methodLevelCap, SECT_PROGRESSION } from './progression-pack.js';
 
@@ -37,6 +38,8 @@ export type SectAtlasSkill = {
   kind: SectSkillDefV6['kind'];
   sourceMethodId: string;
   unlockMethodLevel: number;
+  levelSource?: SectSkillDefV6['levelSource'];
+  maxEffectiveLevel?: number;
   description: string;
   definition: SkillDef;
   sources: SectAtlasSource[];
@@ -99,7 +102,7 @@ export type SectAtlasBuildPreview = {
 };
 
 const maxCharacterLevel = getRealmStageLevel(REALM_VALUES.at(-1)!, REALM_STAGE_VALUES.at(-1)!);
-const expressionFields = new Set(('add aimCount allDamageTakenBonus amount barrierDamageBonus barrierDrainBonus chance chanceFactor costHp costMp count critChanceAdd critMultiplierAdd damageAdd damageBonus damageResultFactor damageTakenAdd damageTakenBonus defenseIgnore defenseIgnoreAdd defenseSubtract duration durationAdd expression extraChance extraCount factor finalAdd healingPerRound hitAdd hits hp hpCap hpPower hpRatio magicDefenseAdd maxCount maxGainPerAction maxGainPerRound maxPower mpCap mpPower ownedPetHpCostRatio physicalAttackAdd physicalDefenseAdd physicalFuryChanceAdd power priority protectedDamageBonus recoverySkipChance requirement sealChanceAdd sealChanceCeilAdd sealChanceCeilTakenAdd sealChanceFactor sealHitAdd sealResistanceAdd speedMod successCostHp successCostMp targetCount targetCountAdd value').split(' '));
+const expressionFields = new Set(('add aimCount allDamageTakenBonus amount barrierDamageBonus barrierDrainBonus chance chanceFactor costHp costMp count critChanceAdd critMultiplierAdd damageAdd damageBonus damageResultFactor damageTakenAdd damageTakenBonus defenseIgnore defenseIgnoreAdd defenseSubtract duration durationAdd expression extraChance extraCount factor finalAdd immediateWhen redirectOnFullWhen hitAdd hits hp hpCap hpPower hpRatio magicDefenseAdd maxCount maxGainPerAction maxGainPerRound maxPower mpCap mpPower physicalAttackAdd physicalDefenseAdd physicalFuryChanceAdd power priority protectedDamageBonus recoverySkipChance requirement sealChanceAdd sealChanceCeilAdd sealChanceCeilTakenAdd sealChanceFactor sealHitAdd sealResistanceAdd speedMod successCostHp successCostMp targetCount targetCountAdd value').split(' '));
 const labels: Record<string, string> = {
   costMp: '法力消耗', costHp: '气血消耗', successCostMp: '成功后法力消耗', successCostHp: '成功后气血消耗',
   cooldownRounds: '冷却回合', initialCooldownRounds: '开场冷却', requireHpRatio: '最低气血比例', requireHpAboveRatio: '气血须高于', requireHpBelowRatio: '气血须低于',
@@ -112,14 +115,17 @@ const labels: Record<string, string> = {
   critChanceAdd: '暴击率加值', physicalFuryChanceAdd: '物理狂暴率加值', critMultiplierAdd: '暴击倍率加值', defenseIgnore: '忽视防御', defenseIgnoreAdd: '忽视防御加值', defenseSubtract: '防御扣除值',
   sealBase: '封印基础概率', sealChanceCeil: '封印概率上限', sealChanceAdd: '封印概率加值', sealChanceCeilAdd: '封印概率上限加值', sealChanceCeilTakenAdd: '所受封印的概率上限加值', sealChanceFactor: '封印概率倍率', sealHitAdd: '封印命中加值', sealResistanceAdd: '封印抵抗加值',
   perTarget: '每目标分灵衰减', floor: '分灵倍率下限', quad: '心法二次项系数', linear: '心法一次项系数', intercept: '心法常数项',
-  healingPerRound: '每回合治疗', hpPower: '每回合气血变化', mpPower: '每回合法力变化', ratioOfMaxHp: '气血上限比例', ratioOfMaxMp: '法力上限比例',
+  immediateWhen: '首跳即时结算条件', redirectOnFullWhen: '满气血转疗条件', hpPower: '每回合气血变化', mpPower: '每回合法力变化', ratioOfMaxHp: '气血上限比例', ratioOfMaxMp: '法力上限比例',
   maxStacks: '最大层数', damageTakenPhysical: '物理承伤倍率', damageTakenSpell: '法术承伤倍率', damageDealtPhysical: '物理伤害倍率', damageDealtSpell: '法术伤害倍率',
   healTaken: '受到治疗倍率', healDealt: '施放治疗倍率', mpShieldRatio: '法力抵伤比例', breakOnDamageAbove: '受伤解除门槛', priority: '同类状态强度',
+  healTakenPerStack: '每层降低的受疗比例', stacks: '施加层数', stackLimit: '本次叠加上限',
+  spellRepeatChanceAdd: '法术连击概率加值',
   current: '初始层数', speedMod: '速度修正', maxCount: '最多处理数量', physicalAttackAdd: '物攻加值', physicalDefenseAdd: '物防加值', magicDefenseAdd: '法防加值', recoverySkipChance: '免休息概率',
 };
 const variables: Record<string, string> = {
-  skillLevel: '所属心法等级', level: '人物战斗等级', targets: '实际目标数', round: '当前回合', damage: '本次伤害', hpDamage: '实际气血损失',
-  actionTargetCount: '本次出手目标数', actionTargetIndex: '本次出手目标序号', injuredAllyCount: '可恢复伤员数',
+  skillLevel: '所属心法等级', level: '境界等级', targets: '实际目标数', round: '当前回合', damage: '本次伤害', hpDamage: '实际气血损失',
+  actionTargetCount: '本次出手目标数', actionTargetIndex: '本次出手目标序号', targetGroupIndex: '目标组内序号', injuredAllyCount: '可恢复伤员数',
+  strikeDamage: '本段伤害结果', strikeSegment: '本段序号',
   impactDamage: '本次攻击伤害', resourceCost: '本次资源消耗', originalResourceCost: '折扣前资源消耗', statusDuration: '状态持续回合', statusChance: '状态命中概率',
   removedStatusRounds: '被移除状态的剩余回合数', removedStatusSkillLevel: '被移除状态的施放心法等级',
   ownStandingPet: '本人灵兽是否在场', ownPetHp: '本人灵兽气血', ownPetMaxHp: '本人灵兽气血上限', enemyCount: '存活敌人数', enemyPlayers: '敌方人物数',
@@ -171,19 +177,18 @@ function variableLabel(name: string): string {
   return '战斗现场条件';
 }
 const functionLabels: Record<string, string> = { floor: '向下取整', min: '较小值', max: '较大值', if: '条件选择' };
-const ratioFields = new Set(('chance extraChance recoverySkipChance sealChanceCeil damageBonus damageTakenBonus allDamageTakenBonus defenseIgnore defenseIgnoreAdd protectedDamageBonus barrierDamageBonus barrierDrainBonus ratioOfMaxHp ratioOfMaxMp hpRatio ownedPetHpCostRatio mpShieldRatio requireHpRatio requireHpAboveRatio requireHpBelowRatio perTarget sourceHpRatioBelow sourceHpRatioAbove targetHpRatioBelow targetHpRatioAbove sourceInitialHpRatioMin sourceInitialHpRatioBelow sourceMpRatioBelow sourceMpRatioAbove').split(' '));
-const probabilityDeltaFields = new Set(['critChanceAdd', 'physicalFuryChanceAdd', 'sealChanceAdd', 'sealChanceCeilAdd', 'sealChanceCeilTakenAdd']);
-const multiplierFields = new Set(('factor chanceFactor coeff resultFactors damageResultFactor critMultiplierAdd damageTakenPhysical damageTakenSpell damageDealtPhysical damageDealtSpell healTaken healDealt sealChanceFactor sealHitTakenFactor floor').split(' '));
+const ratioFields = new Set(('chance extraChance recoverySkipChance sealChanceCeil damageBonus damageTakenBonus allDamageTakenBonus defenseIgnore defenseIgnoreAdd protectedDamageBonus barrierDamageBonus barrierDrainBonus ratioOfMaxHp ratioOfMaxMp hpRatio mpShieldRatio requireHpRatio requireHpAboveRatio requireHpBelowRatio perTarget sourceHpRatioBelow sourceHpRatioAbove targetHpRatioBelow targetHpRatioAbove sourceInitialHpRatioMin sourceInitialHpRatioBelow sourceMpRatioBelow sourceMpRatioAbove').split(' '));
+const ratioDeltaFields = new Set(['critChanceAdd', 'critMultiplierAdd', 'physicalFuryChanceAdd', 'sealChanceAdd', 'sealChanceCeilAdd', 'sealChanceCeilTakenAdd']);
+const multiplierFields = new Set(('factor chanceFactor coeff resultFactors damageResultFactor damageTakenPhysical damageTakenSpell damageDealtPhysical damageDealtSpell healTaken healDealt sealChanceFactor sealHitTakenFactor floor').split(' '));
 function displayValue(value: number | string, key: string): string {
   const number = (value: number) => String(Number(value.toFixed(6)));
   const expression = typeof value === 'number' ? number(value) : value.replace(/[A-Za-z_][A-Za-z0-9_.]*/g, token => functionLabels[token] ?? variableLabel(token));
-  const probabilityDelta = probabilityDeltaFields.has(key);
-  if (ratioFields.has(key) || probabilityDelta)
+  const ratioDelta = ratioDeltaFields.has(key);
+  if (ratioFields.has(key) || ratioDelta || multiplierFields.has(key))
     return typeof value === 'number'
-      ? `${probabilityDelta && value > 0 ? '+' : ''}${formatRatioPercent(value, 6)}`
+      ? `${ratioDelta && value > 0 ? '+' : ''}${formatRatioPercent(value, 6)}`
       : `(${expression}) × 100%`;
   if (key === 'sealBase') return `${expression}%`;
-  if (multiplierFields.has(key)) return `${expression}倍`;
   if (['duration', 'durationAdd', 'cooldownRounds', 'initialCooldownRounds', 'immunityRounds', 'minDuration', 'maxDuration'].includes(key)) return `${expression}回合`;
   if (['count', 'targetCount', 'targetCountAdd', 'aimCount'].includes(key)) return `${expression}个目标`;
   if (key === 'hits') return `${expression}段`;
@@ -195,14 +200,19 @@ function displayValue(value: number | string, key: string): string {
 const expressionSource = createUnit({ id: 'sect-atlas', name: '图鉴预览', side: 0, kind: 'player', attrs: { hp: 1, speed: 0, physicalAtk: 0, physicalDef: 0 } }, 0);
 const sectionLabels: Record<string, string> = { effects: '效果', successEffects: '成功效果', failureEffects: '失败效果', hooks: '触发规则', modifiers: '条件修正', resourceCosts: '资源费用', resourceRequirements: '资源门槛', countByResource: '资源目标门槛', coeff: '攻击段系数', resultFactors: '攻击段倍率' };
 const eventLabels: Record<string, string> = { beforeAction: '行动前', afterAction: '行动后', afterHit: '命中后', afterStrike: '打击后', onHitCalc: '命中结算时', onDeath: '倒地时', roundStart: '回合开始', roundEnd: '回合结束' };
-const effectLabels: Record<string, string> = { physicalHit: '物理伤害', spellHit: '法术伤害', fixedHit: '固定伤害', applyStatus: '施加状态', removeStatus: '移除状态', restoreHp: '恢复气血', restoreMp: '恢复法力', heal: '治疗', applyBarrier: '护盾', modifyResource: '调整资源', randomBranch: '随机分支', wound: '伤势', repeat: '连续效果' };
+const effectLabels: Record<string, string> = { applyStatus: '施加状态', restoreHp: '恢复气血', restoreMp: '恢复法力', heal: '治疗', applyBarrier: '护盾', modifyResource: '调整资源', randomBranch: '随机分支', wound: '伤势', repeat: '连续效果' };
+const strikeLabels: Record<string, string> = { physical: '物理伤害', spell: '法术伤害', fixed: '固定伤害' };
 
 /** Resolve only expressions whose complete input is known; absent battle facts never become zero. */
 function numericFields(value: unknown, skillLevel?: number, path = '', parent = '', source?: Unit, contextLabel = '基础参数', knownSkillLevels?: Readonly<Record<string, number>>): SectAtlasNumericField[] {
   if (Array.isArray(value)) return value.flatMap((child, index) => {
     const section = sectionLabels[path.split('.').at(-1)!] ?? '规则';
     const detail = child && typeof child === 'object' ? child as Record<string, unknown> : {};
-    const name = typeof detail.on === 'string' ? eventLabels[detail.on] : typeof detail.type === 'string' ? effectLabels[detail.type] : undefined;
+    const change = detail.change as { reason?: string } | undefined;
+    const name = typeof detail.on === 'string' ? eventLabels[detail.on]
+      : detail.type === 'strike' && typeof detail.kind === 'string' ? strikeLabels[detail.kind]
+      : detail.type === 'changeStatuses' && change?.reason === 'consumed' ? '移除状态'
+      : typeof detail.type === 'string' ? effectLabels[detail.type] : undefined;
     return numericFields(child, skillLevel, `${path}[${index}]`, parent, source, `${contextLabel} / ${section}第${index + 1}项${name ? `·${name}` : ''}`, knownSkillLevels);
   });
   if (value && typeof value === 'object') return Object.entries(value).flatMap(([key, child]) => numericFields(child, skillLevel, path ? `${path}.${key}` : key, path.split('.').at(-1) ?? '', source,
@@ -256,6 +266,8 @@ function atlasEntry(definition: SectDefinitionV6): SectAtlasEntry {
     if (previous) { previous.sources.push(source); continue; }
     skills.set(skill.definition.id, {
       id: skill.definition.id, name: skill.definition.name, kind: skill.kind, sourceMethodId: skill.sourceMethodId, unlockMethodLevel: skill.unlockMethodLevel,
+      ...(skill.levelSource && { levelSource: skill.levelSource }),
+      ...(skill.maxEffectiveLevel && { maxEffectiveLevel: skill.maxEffectiveLevel }),
       description: combatV6SkillDetails([skill.definition], definition.statuses)[skill.definition.id].description,
       definition: skill.definition, sources: [source], numericFields: numericFields(skill.definition),
     });
@@ -281,7 +293,8 @@ export function previewSectAtlasSkill(input: SectAtlasSkillInput): SectAtlasSkil
   const sect = COMBAT_V6_SECT_DEFINITIONS[input.sectId];
   const skill = authoredSkills(sect).find(entry => entry.skill.definition.id === input.skillId)?.skill;
   if (!skill) throw new Error('神通不属于当前宗门');
-  const methodLevel = Math.max(0, Math.min(SECT_PROGRESSION.method.maxLevel, Math.floor(Number.isFinite(input.methodLevel) ? input.methodLevel : 0)));
+  const methodLevel = Math.max(0, Math.min(skill.maxEffectiveLevel ?? SECT_PROGRESSION.method.maxLevel,
+    Math.floor(Number.isFinite(input.methodLevel) ? input.methodLevel : 0)));
   const knownSkillLevels = { [skill.definition.id]: methodLevel };
   const fields = numericFields(skill.definition, methodLevel, '', '', undefined, '基础参数', knownSkillLevels);
   function appendAppliedStatuses(value: unknown, path: string, appliedLevel: number | undefined): void {
@@ -337,13 +350,13 @@ export function previewSectAtlasBuild(input: SectAtlasBuildInput): SectAtlasBuil
   if (!path) throw new Error('流派不属于当前宗门');
   const diagnostics: SectAtlasDiagnostic[] = [];
   const characterLevel = Math.max(1, Math.min(maxCharacterLevel, Math.floor(Number.isFinite(input.characterLevel) ? input.characterLevel : maxCharacterLevel)));
-  if (characterLevel !== input.characterLevel) diagnostics.push({ severity: 'warning', code: 'ATLAS_CHARACTER_LEVEL_NORMALIZED', message: '人物等级已调整到当前可用范围' });
+  if (characterLevel !== input.characterLevel) diagnostics.push({ severity: 'warning', code: 'ATLAS_CHARACTER_LEVEL_NORMALIZED', message: '境界等级已调整到当前可用范围' });
   const cap = methodLevelCap(characterLevel);
   const primary = definition.methods.find(method => method.isPrimary)!;
   const clampMethod = (id: string, limit: number) => {
     const raw = input.methods?.[id] ?? cap;
     const level = Math.max(0, Math.min(limit, Math.floor(Number.isFinite(raw) ? raw : 0)));
-    if (raw !== level) diagnostics.push({ severity: 'warning', code: 'ATLAS_METHOD_LEVEL_NORMALIZED', message: `${definition.methods.find(method => method.id === id)!.name}等级已按人物与主心法上限调整`, path: `methods.${id}` });
+    if (raw !== level) diagnostics.push({ severity: 'warning', code: 'ATLAS_METHOD_LEVEL_NORMALIZED', message: `${definition.methods.find(method => method.id === id)!.name}等级已按境界与主心法上限调整`, path: `methods.${id}` });
     return level;
   };
   const primaryLevel = clampMethod(primary.id, cap);
@@ -358,7 +371,7 @@ export function previewSectAtlasBuild(input: SectAtlasBuildInput): SectAtlasBuil
   const selectedNodeIds = connectedMeridianSelection(path, [...byLayer.values()]);
   if (JSON.stringify([...(input.nodeIds ?? [])].sort()) !== JSON.stringify([...selectedNodeIds].sort())) diagnostics.push({ severity: 'warning', code: 'ATLAS_NODE_SELECTION_NORMALIZED', message: '已移除未知、重复、未解锁或未连通的经脉选择' });
   progress.meridianLoadouts.find(loadout => loadout.pathId === path.id)!.nodeIds = selectedNodeIds;
-  const automaticNodeIds = path.nodes.filter(node => node.automatic && node.layer <= progress.meridianDepth).map(node => node.id);
+  const automaticNodeIds = automaticMeridianNodes(path, progress.meridianDepth, selectedNodeIds).map(node => node.id);
   const effectiveNodes = new Set([...selectedNodeIds, ...automaticNodeIds]);
   const compiled = compileCurrentSectCombatV6({ progress, characterLevel });
   const projection = compiled.ok ? compiled.projection : undefined;
@@ -371,17 +384,17 @@ export function previewSectAtlasBuild(input: SectAtlasBuildInput): SectAtlasBuil
     ok: compiled.ok, characterLevel, progress, selectedNodeIds, automaticNodeIds, diagnostics,
     nodeOptions: path.nodes.map(node => ({ id: node.id, selected: node.automatic ? effectiveNodes.has(node.id) : selectedNodeIds.includes(node.id), automatic: !!node.automatic,
       selectable: !node.automatic && node.layer <= progress.meridianDepth && canSelectMeridianNode(path, selectedNodeIds, node),
-      requirement: node.layer > progress.meridianDepth ? `人物${MERIDIAN_LEVELS[node.layer - 1]}级解锁` : node.automatic ? '本层解锁后自动获得' : canSelectMeridianNode(path, selectedNodeIds, node) ? '' : '需与前一层已选节点连通' })),
+      requirement: node.layer > progress.meridianDepth ? `${getLevelRealmStage(MERIDIAN_LEVELS[node.layer - 1]).label}解锁` : node.automatic ? (path.terminalRewardsOnSelection ? '选中中央终点后自动获得' : '本层解锁后自动获得') : canSelectMeridianNode(path, selectedNodeIds, node) ? '' : '需与上层已选节点连通' })),
     skills: atlasEntry(definition).skills.map(skill => {
       const actual = effective.get(skill.id) ?? skill.definition;
       const available = effective.has(skill.id);
-      const level = methods[skill.sourceMethodId];
+      const level = effectiveSectSkillLevel(skill, methods);
       const changes: SectAtlasSource[] = [
         ...(path.patches?.some(patch => patch.skillId === skill.id) ? [{ type: 'path-patch' as const, pathId: path.id, label: `${path.name}·流派调整` }] : []),
         ...path.nodes.filter(node => effectiveNodes.has(node.id) && node.patches?.some(patch => patch.skillId === skill.id)).map(node => ({ type: 'node-patch' as const, pathId: path.id, nodeId: node.id, label: `${path.name}·第${node.layer}层 ${node.name}` })),
       ];
-      return { ...skill, definition: structuredClone(actual), description: combatV6SkillDetails([actual], definition.statuses)[actual.id].description, skillLevel: level, available,
-        requirement: available ? '' : level < skill.unlockMethodLevel ? `所属心法${skill.unlockMethodLevel}级解锁` : !skill.sources.some(sourceApplies) ? '需选择对应流派或经脉节点' : '当前流派或经脉替换了此神通',
+      return { ...skill, name: actual.name, definition: structuredClone(actual), description: combatV6SkillDetails([actual], definition.statuses)[actual.id].description, skillLevel: level, available,
+        requirement: available ? '' : level < skill.unlockMethodLevel ? `${skill.levelSource === 'lowestMethod' ? '6本心法均达到' : '所属心法'}${skill.unlockMethodLevel}级解锁` : !skill.sources.some(sourceApplies) ? '需选择对应流派或经脉节点' : '当前流派或经脉替换了此神通',
         numericFields: numericFields(actual, level, '', '', numericSource), changedFields: changedFields(skill.definition, actual), changeSources: [...skill.sources.filter(sourceApplies), ...changes] };
     }),
     panel: structuredClone(projection?.panel ?? []), resources: structuredClone(projection?.resources ?? []),

@@ -1,5 +1,14 @@
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+import { Progress } from '@app/components/design-system/progress';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkSelect } from '@app/components/ui/InkSelect';
+
 import type {
   AdminEnemyExample,
   AdminEnemyFrequency,
@@ -146,11 +155,12 @@ function Frequencies({
           <span className="text-ink-secondary font-mono tabular-nums">
             {count}/{total} · {formatPercent.format(count / total)}
           </span>
-          <progress
-            className="accent-crimson col-span-2 h-1.5 w-full"
+          <Progress
             aria-label={`${skillName?.(id) ?? id}出现频率`}
+            size="thick"
             max={total}
             value={count}
+            className="col-span-2 w-full"
           />
         </li>
       ))}
@@ -194,12 +204,12 @@ function SamplingOverview({
           理论范围覆盖本次等级与可选变体。各属性的极值可能来自不同个体。
         </p>
         <StatTable ids={mainStats} columns={columns} />
-        <details className="border-ink/15 mt-3 border-t pt-3">
-          <summary className="cursor-pointer text-sm">
+        <Disclosure className="border-ink/15 mt-3 border-t pt-3">
+          <DisclosureSummary>
             命中、抗封与修炼属性
-          </summary>
+          </DisclosureSummary>
           <StatTable ids={extraStats} columns={columns} />
-        </details>
+        </Disclosure>
       </section>
       <section
         className="border-ink/15 min-w-0 space-y-3 border p-4"
@@ -221,8 +231,10 @@ function SamplingOverview({
             total={entries.length}
           />
         ) : null}
-        <details className="border-ink/15 border-t pt-3 text-sm">
-          <summary className="cursor-pointer">模板技能池与权重</summary>
+        <Disclosure className="border-ink/15 border-t pt-3 text-sm">
+          <DisclosureSummary>
+            模板技能池与权重
+          </DisclosureSummary>
           <dl className="mt-3 space-y-2">
             <div>
               <dt className="font-semibold">固定技能包</dt>
@@ -256,7 +268,7 @@ function SamplingOverview({
           <p className="text-ink-secondary mt-3 text-xs">
             列表中的比例来自本次样本，权重参与抽取。
           </p>
-        </details>
+        </Disclosure>
       </section>
     </div>
   );
@@ -292,15 +304,15 @@ function InvasionOverview({
           </span>
         </p>
       )}
-      <InkSelect
+      <SelectField
         label="对照属性"
         value={view}
-        onChange={setView}
-        className="max-w-48"
+        onValueChange={setView}
+        containerClassName="max-w-48"
       >
-        <option value="panel">主要面板</option>
-        <option value="training">四项修炼</option>
-      </InkSelect>
+        <SelectOption value="panel">主要面板</SelectOption>
+        <SelectOption value="training">四项修炼</SelectOption>
+      </SelectField>
       <div className="border-ink/15 overflow-x-auto border">
         <table className="w-full text-sm">
           <caption className="border-ink/15 border-b px-4 py-3 text-left">
@@ -359,10 +371,10 @@ function InvasionOverview({
           </tbody>
         </table>
       </div>
-      <details className="border-ink/15 border-t pt-2">
-        <summary className="cursor-pointer text-sm font-semibold">
+      <Disclosure className="border-ink/15 border-t pt-2">
+        <DisclosureSummary>
           敌阵抽样分布
-        </summary>
+        </DisclosureSummary>
         <p className="text-ink-secondary mt-2 text-sm">
           {sample.count} 个样本 · {sample.distinct} 种编队 · 整阵气血{' '}
           <span className="font-mono">
@@ -395,7 +407,7 @@ function InvasionOverview({
             )}
           </div>
         </div>
-      </details>
+      </Disclosure>
     </div>
   );
 }
@@ -421,7 +433,9 @@ function actionConditions(action: Action, statusName: (id: string) => string) {
       (target.onlyPreferredWhenPresent
         ? `有${kinds[target.preferKind]}时仅选该类`
         : `${kinds[target.preferKind]}优先`),
-    target.count === 'skill' ? '按技能可选人数' : target.count && target.count > 1 && `最多 ${target.count} 个目标`,
+    target.count === 'skill'
+      ? '按技能可选人数'
+      : target.count && target.count > 1 && `最多 ${target.count} 个目标`,
     target.min && target.min > 1 && `至少 ${target.min} 个目标`,
     target.hpAtMost !== undefined &&
       `目标气血 ≤ ${formatPercent.format(target.hpAtMost)}`,
@@ -442,18 +456,13 @@ function actionConditions(action: Action, statusName: (id: string) => string) {
 
 const effectLabels: Partial<Record<Skill['effects'][number]['type'], string>> =
   {
-    physicalHit: '物理伤害',
-    spellHit: '法术伤害',
-    fixedHit: '固定伤害',
     heal: '治疗',
     restoreHp: '恢复气血',
     restoreMp: '恢复法力',
     damageMp: '削减法力',
     applyStatus: '施加状态',
-    removeStatus: '移除状态',
     applyBarrier: '施加护盾',
     revive: '复活',
-    dispel: '驱散',
   };
 
 function SkillCard({ skill, passive }: { skill: Skill; passive: boolean }) {
@@ -462,12 +471,23 @@ function SkillCard({ skill, passive }: { skill: Skill; passive: boolean }) {
       [
         ...skill.effects,
         ...(skill.hooks ?? []).flatMap(({ effects: triggered }) => triggered),
-      ].flatMap(({ type }) => (effectLabels[type] ? [effectLabels[type]] : [])),
+      ].flatMap(effect => {
+        if (effect.type === 'changeStatuses') {
+          const { change } = effect;
+          if (change?.operation === 'transfer') return ['转移状态'];
+          if (change?.operation === 'copy') return ['复制状态'];
+          return [change?.reason === 'consumed' ? '移除状态' : '驱散'];
+        }
+        const label = effect.type === 'strike'
+          ? { physical: '物理伤害', spell: '法术伤害', fixed: '固定伤害' }[effect.kind]
+          : effectLabels[effect.type];
+        return label ? [label] : [];
+      }),
     ),
   ];
   return (
-    <details className="border-ink/15 border px-3 py-2">
-      <summary className="cursor-pointer break-words">
+    <Disclosure className="border-ink/15 border px-3 py-2">
+      <DisclosureSummary>
         {skill.name}
         <span className="text-ink-secondary ml-2 text-xs">
           {passive ? '被动' : '主动'}
@@ -475,14 +495,14 @@ function SkillCard({ skill, passive }: { skill: Skill; passive: boolean }) {
           {skill.sealBase === undefined ? '' : ` · 基础封印 ${skill.sealBase}%`}
           {effects.length ? ` · ${effects.join('、')}` : ''}
         </span>
-      </summary>
+      </DisclosureSummary>
       {skill.description ? (
         <p className="text-ink-secondary mt-2 text-xs">{skill.description}</p>
       ) : null}
       <pre className="bg-paper-2 mt-2 max-h-64 overflow-auto p-2 font-mono text-xs">
         {JSON.stringify(skill, null, 2)}
       </pre>
-    </details>
+    </Disclosure>
   );
 }
 
@@ -609,8 +629,10 @@ function ExampleDetails({
           />
         </section>
       ) : null}
-      <details className="border-ink/15 border-t py-2">
-        <summary className="cursor-pointer text-sm">完整面板与计算明细</summary>
+      <Disclosure className="border-ink/15 border-t py-2">
+        <DisclosureSummary>
+          完整面板与计算明细
+        </DisclosureSummary>
         <StatTable
           ids={allStats}
           columns={[
@@ -661,7 +683,7 @@ function ExampleDetails({
             { label: '入场', cell: (id) => formatStat(id, attrs[id]) },
           ]}
         />
-      </details>
+      </Disclosure>
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="min-w-0 space-y-2" aria-label="样本技能">
           <h4 className="font-heading text-base">
@@ -751,20 +773,20 @@ export function EnemySimulationResults({
       >
         <div className="grid items-center gap-3 sm:grid-cols-2">
           <h4 className="font-heading text-lg">实例详情</h4>
-          <InkSelect
+          <SelectField
             label={result.kind === 'sampling' ? '查看样本' : '查看站位'}
             value={String(index)}
-            onChange={(value) => setIndex(Number(value))}
+            onValueChange={(value) => setIndex(Number(value))}
           >
             {result.entries.map((entry, i) => (
-              <option value={i} key={entry.unit.id}>
+              <SelectOption value={i} key={entry.unit.id}>
                 {i + 1} · {entry.unit.name} · {entry.unit.level} 级
                 {entry.source.kind === 'template' && entry.source.variantId
                   ? ` · ${entry.source.variantId}`
                   : ''}
-              </option>
+              </SelectOption>
             ))}
-          </InkSelect>
+          </SelectField>
         </div>
         <ExampleDetails
           entry={selected}
@@ -780,10 +802,10 @@ export function EnemySimulationResults({
         />
       </section>
       {result.kind === 'sampling' && result.skills.length ? (
-        <details className="border-ink/15 border-t pt-3">
-          <summary className="cursor-pointer text-sm font-semibold">
+        <Disclosure className="border-ink/15 border-t pt-3">
+          <DisclosureSummary>
             模板可用的技能定义（{result.skills.length}）
-          </summary>
+          </DisclosureSummary>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {result.skills.map((skill) => (
               <SkillCard
@@ -793,22 +815,22 @@ export function EnemySimulationResults({
               />
             ))}
           </div>
-        </details>
+        </Disclosure>
       ) : null}
       {result.statuses.length ? (
-        <details className="border-ink/15 border-t pt-3">
-          <summary className="cursor-pointer text-sm font-semibold">
+        <Disclosure className="border-ink/15 border-t pt-3">
+          <DisclosureSummary>
             状态与效果定义（{result.statuses.length}）
-          </summary>
+          </DisclosureSummary>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {result.statuses.map((status) => (
-              <details
+              <Disclosure
                 key={status.id}
                 className="border-ink/15 min-w-0 border px-3 py-2 text-sm"
               >
-                <summary className="cursor-pointer break-words">
+                <DisclosureSummary>
                   {status.name}
-                </summary>
+                </DisclosureSummary>
                 {status.description ? (
                   <p className="text-ink-secondary mt-1 text-xs">
                     {status.description}
@@ -817,10 +839,10 @@ export function EnemySimulationResults({
                 <pre className="bg-paper-2 mt-2 max-h-64 overflow-auto p-2 font-mono text-xs">
                   {JSON.stringify(status, null, 2)}
                 </pre>
-              </details>
+              </Disclosure>
             ))}
           </div>
-        </details>
+        </Disclosure>
       ) : null}
     </section>
   );

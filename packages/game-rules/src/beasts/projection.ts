@@ -39,12 +39,23 @@ export function beastAttributes(
   ) as SummonedBeast['allocatedAttributes'];
 }
 
+const skillPanels = new Map(BEAST_SKILL_CONTENT.map((skill) => [skill.id, skill.panel]));
+const panelsOf = (beast: SummonedBeast) => activeBeastSkills(beast).flatMap(id => skillPanels.get(id) ?? []);
+
+function panelBonuses(beast: SummonedBeast, attributes: SummonedBeast['allocatedAttributes']) {
+  return panelsOf(beast).flatMap(panel => (panel.bonuses ?? []).map(bonus => {
+    const basis = bonus.basis === 'constant' ? 1 : bonus.basis === 'level' ? beast.level : attributes[bonus.basis];
+    const value = Math.sign(bonus.factor) * Math.floor(basis * (bonus.growth ? beast.growth : 1) * Math.abs(bonus.factor));
+    return { ...bonus, value };
+  }));
+}
+
 export function beastPanel(input: SummonedBeast) {
   const b = BeastSchema.parse(input);
   const rule = BEAST_PROGRESSION.panel;
   const a = beastAttributes(b);
-  const activeEffects = activeBeastSkills(b).map(id => BEAST_SKILL_CONTENT.find(skill => skill.id === id)!.effect);
-  const conversion = activeEffects.find(effect => effect.type === 'spiritConversion');
+  const panels = panelsOf(b);
+  const conversion = panels.find(panel => panel.magicConversion)?.magicConversion;
   // Aptitude contributes with level; growth multiplies attributes only.
   // Sum both terms before flooring so fractional contributions are retained.
   const contribution = (
@@ -64,44 +75,26 @@ export function beastPanel(input: SummonedBeast) {
     (sum, [key, coefficient]) => sum + a[key as keyof typeof a] * coefficient,
     0,
   );
-  const speedFactor = activeBeastSkills(b).reduce((factor, id) => {
-    const effect = BEAST_SKILL_CONTENT.find((skill) => skill.id === id)!.effect;
-    return effect.type === 'speed' ? factor * effect.factor : factor;
-  }, 1);
-  const training = { physicalAtk: 0, physicalDef: 0, magicAtk: 0, dodge: 0 };
-  const flight = activeEffects.find(effect => effect.type === 'flight');
-  for (const id of activeBeastSkills(b)) {
-    const effect = BEAST_SKILL_CONTENT.find((skill) => skill.id === id)!.effect;
-    if (effect.type === 'perception' || effect.type === 'concentration')
-      training.dodge += effect.dodgeBonus;
-    if (effect.type === 'strengthTraining')
-      training.physicalAtk += Math.floor(b.level * effect.perLevel);
-    if (effect.type === 'defenseTraining')
-      training.physicalDef += Math.floor(b.level * effect.perLevel);
-    if (effect.type === 'constitutionGrowthHp')
-      hp += Math.floor(a.constitution * b.growth * effect.multiplier);
-    if (effect.type === 'magicAttributeBoost')
-      training.magicAtk += Math.floor(a.magic * effect.multiplier);
-    if (effect.type === 'strengthGrowthTradeoff') {
-      training.physicalAtk += Math.floor(a.strength * b.growth * effect.attackMultiplier);
-      training.physicalDef -= Math.floor(a.strength * effect.defenseMultiplier);
-    }
-  }
+  const speedFactor = panels.reduce((factor, panel) => factor * (panel.speedFactor ?? 1), 1);
+  const adjustments = { maxHp: 0, physicalAtk: 0, physicalDef: 0, magicAtk: 0, dodge: 0 };
+  for (const bonus of panelBonuses(b, a)) adjustments[bonus.attr] += bonus.value;
+  const flight = panels.find(panel => panel.hitFactor !== undefined || panel.dodgeFactor !== undefined);
+  hp += adjustments.maxHp;
   return {
     ...DEFAULT_ATTRS,
     hit: Math.floor((80 + a.agility) * (flight?.hitFactor ?? 1)),
-    dodge: Math.floor(training.dodge * (flight?.dodgeFactor ?? 1)),
+    dodge: Math.floor(adjustments.dodge * (flight?.dodgeFactor ?? 1)),
     hp,
     maxHp: hp,
     mp,
     maxMp: mp,
     physicalAtk:
       contribution(a.strength, 'attack', rule.physicalAtk) +
-      training.physicalAtk,
+      adjustments.physicalAtk,
     physicalDef: Math.max(0,
       contribution(a.endurance, 'defense', rule.physicalDef) +
-      training.physicalDef),
-    magicAtk: contribution(conversion ? 0 : a.magic, 'mana', rule.magicAtk) + training.magicAtk,
+      adjustments.physicalDef),
+    magicAtk: contribution(conversion ? 0 : a.magic, 'mana', rule.magicAtk) + adjustments.magicAtk,
     magicDef: Math.floor(
       b.level * b.aptitudes.mana * rule.magicDef.aptitudeCoefficient +
         magicDefAttributes * b.growth + (conversion ? a.magic * Math.max(0, b.growth - conversion.growthSubtract) : 0),
@@ -130,14 +123,12 @@ export function rebaseBeastVitals(before: SummonedBeast, next: SummonedBeast): S
 }
 
 export function beastCombatFacts(beast: SummonedBeast) {
-  const defenseTraining = activeBeastSkills(beast).reduce((sum, id) => {
-    const effect = BEAST_SKILL_CONTENT.find((skill) => skill.id === id)!.effect;
-    return effect.type === 'defenseTraining'
-      ? sum + Math.floor(beast.level * effect.perLevel)
-      : sum;
-  }, 0);
   const attributes = beastAttributes(beast);
-  return { isBeast: 1, strength: attributes.strength, magic: attributes.magic, defenseTraining };
+  const facts: Record<string, number> = { isBeast: 1, strength: attributes.strength, magic: attributes.magic, defenseTraining: 0 };
+  for (const bonus of panelBonuses(beast, attributes)) {
+    if (bonus.fact) facts[bonus.fact] = (facts[bonus.fact] ?? 0) + bonus.value;
+  }
+  return facts;
 }
 
 export function projectBeastRoster(

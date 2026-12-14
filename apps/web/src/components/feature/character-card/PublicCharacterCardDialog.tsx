@@ -1,6 +1,8 @@
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { useSocialQuery } from '@app/components/feature/friends/socialApi';
 import { TradeCardAction } from '@app/components/feature/trades/TradeInvite';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { useAuth } from '@app/lib/auth/useAuth';
 import { fetchJsonCached } from '@app/lib/client/requestCache';
 import { usePlayerSession } from '@app/lib/resources/player';
@@ -96,14 +98,14 @@ export function PublicCharacterCardDialog({
             <TradeCardAction key={liveFriend.id} friend={liveFriend} />
           )}
           {loaded && onSelectFriend && (
-            <InkButton
+            <Button
               onClick={() => {
                 onClose();
                 onSelectFriend(loaded.card.id);
               }}
             >
               {friend ? '联系道友' : '收录道友'}
-            </InkButton>
+            </Button>
           )}
           {actions}
           {friend && (
@@ -136,18 +138,20 @@ export function PublicCharacterCardDialog({
           {fallback}
           {id &&
             (error ? (
-              <div className="flex flex-wrap items-center gap-x-2 text-sm">
-                <p role="alert" className="text-ink-secondary">
-                  {error}
-                </p>
-                <InkButton
-                  variant="secondary"
-                  className="min-h-11"
-                  onClick={retry}
-                >
-                  重试
-                </InkButton>
-              </div>
+              <ContentState
+                kind="error"
+                action={
+                  <Button
+                    variant="secondary"
+
+                    onClick={retry}
+                  >
+                    重试
+                  </Button>
+                }
+              >
+                {error}
+              </ContentState>
             ) : (
               <p role="status" className="text-ink-secondary py-2 text-sm">
                 正在展开名片……

@@ -1,4 +1,4 @@
-import { InkBadge } from '@app/components/ui/InkBadge';
+import { Badge, TierBadge } from '@app/components/design-system/badge';
 import type { ItemShowcaseModalProps } from '@app/components/ui/ItemShowcaseModal';
 import {
   getEquipmentSlotInfo,
@@ -126,26 +126,16 @@ export function getProductShowcaseProps(
     icon: getProductIcon(product),
     name: product.name,
     badges: [
-      <InkBadge key="legacy">历史物品 · 已停用</InkBadge>,
+      <Badge key="legacy">历史物品 · 已停用</Badge>,
       product.quality ? (
-        <InkBadge key="quality" tier={product.quality}>
+        <TierBadge key="quality" tier={product.quality}>
           {kindLabel}
-        </InkBadge>
+        </TierBadge>
       ) : (
-        <InkBadge key="quality-fallback" tone="default">
-          {kindLabel}
-        </InkBadge>
+        <Badge key="quality-fallback">{kindLabel}</Badge>
       ),
-      product.element ? (
-        <InkBadge key="element" tone="default">
-          {product.element}
-        </InkBadge>
-      ) : null,
-      slotInfo ? (
-        <InkBadge key="slot" tone="default">
-          {slotInfo.label}
-        </InkBadge>
-      ) : null,
+      product.element ? <Badge key="element">{product.element}</Badge> : null,
+      slotInfo ? <Badge key="slot">{slotInfo.label}</Badge> : null,
     ].filter(Boolean),
     extraInfo: getExtraInfo(product),
     description: product.description ?? '未记录说明',

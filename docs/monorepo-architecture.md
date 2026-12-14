@@ -90,7 +90,7 @@ flowchart LR
 
 包入口采用明确的领域入口及领域范围的子路径，不再提供任意源码路径的总通配入口。combat core、content、projection、rules-daoyou 的内部子路径默认不公开；确有消费者的轻量查询/编辑器叶子入口单独声明。包内受保护实现通过相对路径协作，宿主通过公共入口使用。
 
-ESLint 增加三类规则：shared 禁止宿主/服务端基础设施及 UI 技术依赖；combat core 禁止上层规则、内容、投影和旧战斗引擎，禁止直接 `Math.random`/`Date.now`；仓储禁止调用应用服务。Nest Service 也不能直接导入默认 `db`/`getExecutor`。
+ESLint 增加三类规则：shared 禁止宿主/服务端基础设施及 UI 技术依赖；combat core 禁止上层规则、内容和投影，禁止直接 `Math.random`/`Date.now`；仓储禁止调用应用服务。Nest Service 也不能直接导入默认 `db`/`getExecutor`。
 
 资源 registry 仍集中维护协议和运行时 schema。入口优化后没有证据要求立刻拆散该协议；后续若分析证明某类 schema 显著扩大热路径，再保持协议一致性地优化。旧规则部分时间/随机 helper 已支持参数传入，少量历史便捷函数仍有默认随机行为；需要录像复现的战斗 core 已有种子 RNG 和明确约束。未在架构整理中调整随机算法或游戏数值。
 

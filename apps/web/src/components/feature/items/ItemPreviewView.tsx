@@ -1,3 +1,9 @@
+import { StatusLabel } from '@app/components/design-system/badge';
+import {
+  Accordion,
+  Collapsible,
+} from '@app/components/design-system/disclosure';
+import { Popover } from '@app/components/design-system/popover';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { cn } from '@app/lib/cn';
 import type { ReactNode } from 'react';
@@ -66,21 +72,18 @@ function PreviewEntries({
     <div className="space-y-1">
       {entries.map((entry, index) =>
         entry.kind === 'disclosure' ? (
-          <details key={index}>
-            <summary
-              className={cn(
-                'cursor-pointer',
-                tones[entry.tone ?? tone ?? 'normal'],
-              )}
+          <Collapsible.Root key={index}>
+            <Collapsible.Trigger
+              className={tones[entry.tone ?? tone ?? 'normal']}
             >
               {entry.title}
-            </summary>
-            <div className="mt-1 space-y-1 pl-3">
+            </Collapsible.Trigger>
+            <Collapsible.Panel className="mt-1 space-y-1 pl-3">
               {entry.rows.map((row, rowIndex) => (
                 <PreviewLineView key={rowIndex} row={row} />
               ))}
-            </div>
-          </details>
+            </Collapsible.Panel>
+          </Collapsible.Root>
         ) : (
           <PreviewLineView key={index} row={entry} tone={tone} />
         ),
@@ -92,66 +95,71 @@ function ItemPreviewSections({ sections }: { sections: PreviewSection[] }) {
   const visible = sections.filter((section) => section.entries.length);
   if (!visible.length) return null;
   return (
-    <div className="space-y-3">
+    <Accordion.Root multiple className="space-y-3">
       {visible.map((section, index) =>
         section.collapsible ? (
-          <details key={`${section.title}-${index}`} className="space-y-1">
-            <summary className="cursor-pointer font-medium text-amber-800 dark:text-wood">
-              {section.title}
-            </summary>
-            <div className="pl-3">
+          <Accordion.Item
+            value={`${section.title}-${index}`}
+            key={`${section.title}-${index}`}
+            className="space-y-1"
+          >
+            <Accordion.Header>
+              <Accordion.Trigger>{section.title}</Accordion.Trigger>
+            </Accordion.Header>
+            <Accordion.Panel className="pl-3">
               <PreviewEntries entries={section.entries} tone={section.tone} />
-            </div>
-          </details>
+            </Accordion.Panel>
+          </Accordion.Item>
         ) : (
           <section key={`${section.title}-${index}`} className="space-y-1">
-            <h3 className="font-medium text-amber-800 dark:text-wood">{section.title}</h3>
+            <h3 className="dark:text-wood font-medium text-amber-800">
+              {section.title}
+            </h3>
             <div className="pl-3">
               <PreviewEntries entries={section.entries} tone={section.tone} />
             </div>
           </section>
         ),
       )}
-    </div>
+    </Accordion.Root>
   );
 }
 function PreviewHeaderEntry({ entry }: { entry: HeaderEntry }) {
   if (entry.kind === 'field')
     return (
-      <p className="text-amber-800 dark:text-wood">
+      <p className="dark:text-wood text-amber-800">
         <span className="text-ink-secondary">{entry.label}：</span>
         {entry.value}
       </p>
     );
+  if (entry.kind === 'status')
+    return (
+      <p>
+        <StatusLabel tone="good">{entry.value}</StatusLabel>
+      </p>
+    );
+
   return (
     <p className="text-ink-secondary">
-      {entry.kind === 'quantity' ? (
-        <>
-          {entry.label} <span className="font-mono">{entry.value}</span>
-        </>
-      ) : (
-        entry.value
-      )}
+      {entry.label} <span className="font-mono">{entry.value}</span>
     </p>
   );
 }
 type PreviewChrome = {
-  close?: () => void;
   actions?: ReactNode;
   context?: string;
 };
 /** 纯渲染层：不读取物品定义，不决定类型特有的字段。 */
 export function ItemPreviewView({
   model,
-  close,
   actions,
   context,
 }: { model: ItemPreviewModel } & PreviewChrome) {
   return (
     <div className="text-ink space-y-3 text-sm leading-6 [overflow-wrap:anywhere]">
-      <header className="border-ink/15 flex items-start gap-2.5 border-b pb-2">
+      <header className="flex items-start gap-2.5">
         <div
-          className="border-ink/20 bg-paper flex size-12 shrink-0 items-center justify-center rounded-sm border text-3xl"
+          className="border-ink/20 bg-paper flex size-12 shrink-0 items-center justify-center border text-3xl"
           aria-hidden="true"
         >
           <GameIcon value={model.icon} purpose="artwork" />
@@ -171,37 +179,15 @@ export function ItemPreviewView({
             ))}
           </div>
         </div>
-        {close ? (
-          <button
-            type="button"
-            aria-label="关闭物品预览"
-            onClick={close}
-            className="text-ink-secondary hover:text-ink -mt-1 -mr-1 flex size-8 shrink-0 cursor-pointer items-center justify-center"
-          >
-            ×
-          </button>
-        ) : null}
       </header>
       {context ? <p className="text-ink-secondary">{context}</p> : null}
       <ItemPreviewSections sections={model.sections} />
       {model.description ? (
-        <section
-          aria-label="道具描述"
-          className={cn(
-            'text-ink-secondary',
-            (model.sections.some((section) => section.entries.length) ||
-              context) &&
-              'border-ink/15 border-t pt-2',
-          )}
-        >
+        <section aria-label="道具描述" className="text-ink-secondary">
           <p className="whitespace-pre-line">{model.description}</p>
         </section>
       ) : null}
-      {actions ? (
-        <footer className="border-ink/15 space-y-2 border-t pt-2">
-          {actions}
-        </footer>
-      ) : null}
+      {actions ? <Popover.Actions>{actions}</Popover.Actions> : null}
     </div>
   );
 }

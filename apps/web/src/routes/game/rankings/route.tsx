@@ -1,3 +1,12 @@
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Notice } from '@app/components/design-system/notice';
+import {
+  OptionStrip,
+  Tabs,
+  TabStrip,
+} from '@app/components/design-system/tabs';
+import { Toast } from '@app/components/design-system/toast';
 import { PublicCharacterCardDialog } from '@app/components/feature/character-card/PublicCharacterCardDialog';
 import { combatV6Request } from '@app/components/feature/combat-v6/request';
 import {
@@ -11,12 +20,9 @@ import {
   GameSceneLoading,
   GameSceneNote,
   GameSceneSection,
-  GameSceneTabs,
 } from '@app/components/game-shell';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton, InkList, InkListItem, InkNotice } from '@app/components/ui';
+import { InkList, InkListItem } from '@app/components/ui';
 import { apiFetch } from '@app/lib/api/fetch';
-import { cn } from '@app/lib/cn';
 import {
   useCultivatorCurrency,
   useCultivatorIdentity,
@@ -127,32 +133,20 @@ function RealmTokenBar({
   onChange: (realm: RealmType) => void;
 }) {
   return (
-    <div className="scrollbar-ink -mx-1 flex min-w-0 gap-2 overflow-x-auto px-1 pb-1">
-      {REALM_VALUES.map((realm) => {
-        const isActive = activeRealm === realm;
-        const isOwnRealm = ownRealm === realm;
-
-        return (
-          <button
-            key={realm}
-            type="button"
-            onClick={() => onChange(realm)}
-            aria-pressed={isActive}
-            className={cn(
-              'shrink-0 border px-3 py-2 text-sm leading-5 transition-colors',
-              isActive
-                ? 'border-crimson/45 bg-crimson/8 text-crimson'
-                : 'border-ink/15 bg-paper-2 text-ink-secondary hover:border-crimson/30 hover:text-ink',
-            )}
-          >
-            <span className="font-semibold">{realm}</span>
-            {isOwnRealm ? (
-              <span className="text-battle-muted ml-2 text-xs">本境</span>
-            ) : null}
-          </button>
-        );
-      })}
-    </div>
+    <OptionStrip
+      label="榜单境界"
+      value={activeRealm}
+      onValueChange={onChange}
+      options={REALM_VALUES.map((realm) => ({
+        value: realm,
+        label: (
+          <>
+            {realm}
+            {ownRealm === realm && <span className="text-xs">本境</span>}
+          </>
+        ),
+      }))}
+    />
   );
 }
 
@@ -171,40 +165,37 @@ function RankingEmptyState({
 }) {
   if (canDirectEntry) {
     return (
-      <div className="border-crimson/20 bg-crimson/6 border px-4 py-5 text-center">
-        <p className="text-ink text-base font-semibold">
-          {activeRealm}天骄榜尚无席位
-        </p>
-        <p className="text-ink-secondary mt-2 text-sm leading-6">
-          此境金榜初开，可直接登榜留名。
-        </p>
-        <div className="mt-4">
-          <InkButton
+      <ContentState
+        kind="empty"
+        action={
+          <Button
             onClick={onDirectEntry}
             variant="primary"
-            pending={challenging}
-            pendingLabel="登榜中……"
+            loading={challenging}
+            loadingLabel="登榜中……"
           >
             登榜留名
-          </InkButton>
-        </div>
-      </div>
+          </Button>
+        }
+      >
+        {activeRealm}天骄榜尚无席位，此境金榜初开，可直接登榜留名。
+      </ContentState>
     );
   }
 
   return (
-    <InkNotice>
+    <ContentState kind="empty">
       {activeTab === 'battle'
         ? `${activeRealm}天骄榜暂无记录。需有本境修士留名后才能切磋，越境挑战不能直接上榜。`
         : '财富榜暂无记录。'}
-    </InkNotice>
+    </ContentState>
   );
 }
 
 export default function RankingsPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const profile = useCultivatorIdentity();
   const currency = useCultivatorCurrency();
   const session = usePlayerSession();
@@ -261,7 +252,7 @@ export default function RankingsPage() {
         console.error('获取排行榜失败:', err);
         const errorMessage = '获取排行榜失败，请稍后重试';
         setError(errorMessage);
-        pushToast({ message: errorMessage, tone: 'danger' });
+        addToast({ title: errorMessage, type: 'danger' });
         setRankings([]);
       } finally {
         if (!cancelled) {
@@ -275,7 +266,7 @@ export default function RankingsPage() {
     return () => {
       cancelled = true;
     };
-  }, [activeRealm, activeTab, contestTab, pushToast]);
+  }, [activeRealm, activeTab, contestTab, addToast]);
 
   useEffect(() => {
     if (!cultivator?.id || activeTab !== 'battle' || contestTab) {
@@ -308,7 +299,7 @@ export default function RankingsPage() {
       } catch (err) {
         if (cancelled) return;
         console.error('获取我的排名失败:', err);
-        pushToast({ message: '获取排名信息失败', tone: 'danger' });
+        addToast({ title: '获取排名信息失败', type: 'danger' });
       } finally {
         if (!cancelled) {
           setMyRankInfoLoadingState('loaded');
@@ -321,7 +312,7 @@ export default function RankingsPage() {
     return () => {
       cancelled = true;
     };
-  }, [activeRealm, activeTab, contestTab, cultivator?.id, pushToast]);
+  }, [activeRealm, activeTab, contestTab, cultivator?.id, addToast]);
 
   const handleTabChange = (val: string) => {
     const isContest = isSpecialtyTab(val);
@@ -364,9 +355,9 @@ export default function RankingsPage() {
       if (request.targetId) params.set('targetId', request.targetId);
       navigate('/game/battle/challenge?' + params.toString());
     } catch (e) {
-      pushToast({
-        message: e instanceof Error ? e.message : '无法发起挑战',
-        tone: 'danger',
+      addToast({
+        title: e instanceof Error ? e.message : '无法发起挑战',
+        type: 'danger',
       });
     } finally {
       setChallenging(null);
@@ -405,16 +396,15 @@ export default function RankingsPage() {
           summary: '',
         }}
       >
-        <GameSceneTabs
-          activeValue={contestTab}
-          onChange={handleTabChange}
-          items={rankingTabs}
-          compact
-        />
-        {contestTab === 'alchemy' && <AlchemyContestRanking />}
-        {contestTab === 'baixiao' && <BaixiaoRanking />}
-        {contestTab === 'invasion' && <InvasionRanking />}
-        {contestTab === 'portrait' && <PortraitRanking />}
+        <Tabs.Root value={contestTab} onValueChange={handleTabChange}>
+          <TabStrip label="排行榜" options={rankingTabs} />
+          <Tabs.Panel value={contestTab}>
+            {contestTab === 'alchemy' && <AlchemyContestRanking />}
+            {contestTab === 'baixiao' && <BaixiaoRanking />}
+            {contestTab === 'invasion' && <InvasionRanking />}
+            {contestTab === 'portrait' && <PortraitRanking />}
+          </Tabs.Panel>
+        </Tabs.Root>
       </GameSceneFrame>
     );
   }
@@ -462,9 +452,11 @@ export default function RankingsPage() {
                   isLoadingChallenges={isLoadingChallenges}
                 />
               ) : null}
-              {note || error ? (
-                <GameSceneNote tone={error ? 'danger' : 'default'}>
-                  <p className="text-sm leading-7">{note || error}</p>
+              {error ? (
+                <ContentState kind="error">{error}</ContentState>
+              ) : note ? (
+                <GameSceneNote>
+                  <p className="text-sm leading-7">{note}</p>
                 </GameSceneNote>
               ) : null}
             </div>
@@ -507,9 +499,9 @@ export default function RankingsPage() {
                 title: '万界金榜奖励规则',
                 content: (
                   <div className="space-y-3">
-                    <InkNotice tone="info" className="text-sm">
+                    <Notice tone="info" className="text-sm">
                       每周一凌晨分别结算各大境界分榜；同境界胜者夺位，越境切磋不改名次。
-                    </InkNotice>
+                    </Notice>
                     <InkList dense>
                       <InkListItem
                         title="第一名"
@@ -541,147 +533,150 @@ export default function RankingsPage() {
           </>
         }
       >
-        <GameSceneTabs
-          activeValue={activeTab}
-          onChange={handleTabChange}
-          items={rankingTabs}
-          compact
-        />
-        {activeTab === 'battle' ? (
-          <RealmTokenBar
-            activeRealm={activeRealm}
-            ownRealm={ownRealm}
-            onChange={(nextRealm) => {
-              setRankings([]);
-              setMyRankInfo(null);
-              setMyRankInfoLoadingState('idle');
-              setLoadingRankings(true);
-              setSearchParams((prev) => {
-                const next = new URLSearchParams(prev);
-                next.set('realm', nextRealm);
-                return next;
-              });
-            }}
-          />
-        ) : null}
-
-        {activeTab === 'battle' && pending ? (
-          <InkButton
-            onClick={() => void handleChallenge(pending.targetId)}
-            pending={!!challenging}
-          >
-            恢复未完成挑战
-          </InkButton>
-        ) : null}
-        {!cultivator ? (
-          <InkNotice>请先觉醒角色再来挑战万界金榜。</InkNotice>
-        ) : loadingRankings ? (
-          <GameLoadingState message="正在推演金榜天机……" variant="inline" />
-        ) : isEmpty ? (
-          <RankingEmptyState
-            activeTab={activeTab}
-            activeRealm={activeRealm}
-            canDirectEntry={canDirectEntry}
-            challenging={challenging === 'direct'}
-            onDirectEntry={handleDirectEntry}
-          />
-        ) : (
-          <>
-            {activeTab === 'battle' &&
-              !isLoadingChallenges &&
-              remainingChallenges === 0 && (
-                <InkNotice tone="warning">
-                  今日挑战次数已用完（每日限{MAX_DAILY_RANKING_CHALLENGES}
-                  次），请明日再来。
-                </InkNotice>
-              )}
+        <Tabs.Root value={activeTab} onValueChange={handleTabChange}>
+          <TabStrip label="排行榜" options={rankingTabs} />
+          <Tabs.Panel value={activeTab}>
             {activeTab === 'battle' ? (
-              <>
-                {podiumEntries.length > 0 ? (
-                  <GameSceneSection title="榜首三席">
-                    <div className="grid gap-3">
-                      {(podiumEntries as BattleRankingItem[]).map((item) => {
-                        const isSelf = item.id === cultivator.id;
-                        const canChallenge = canChallengeItem(isSelf);
-                        return (
-                          <BattleRankingCard
-                            key={item.id}
-                            item={item}
-                            isSelf={isSelf}
-                            canChallenge={canChallenge}
-                            challengeUnavailableReason={resolveChallengeReason(
-                              isSelf,
-                            )}
-                            isChallenging={challenging === item.id}
-                            onChallenge={handleChallenge}
-                            onViewCard={setCardId}
-                            variant="podium"
-                          />
-                        );
-                      })}
-                    </div>
-                  </GameSceneSection>
-                ) : null}
+              <RealmTokenBar
+                activeRealm={activeRealm}
+                ownRealm={ownRealm}
+                onChange={(nextRealm) => {
+                  setRankings([]);
+                  setMyRankInfo(null);
+                  setMyRankInfoLoadingState('idle');
+                  setLoadingRankings(true);
+                  setSearchParams((prev) => {
+                    const next = new URLSearchParams(prev);
+                    next.set('realm', nextRealm);
+                    return next;
+                  });
+                }}
+              />
+            ) : null}
 
-                {listEntries.length > 0 ? (
-                  <GameSceneSection title="榜单名录">
-                    <div className="grid gap-3">
-                      {(listEntries as BattleRankingItem[]).map((item) => {
-                        const isSelf = item.id === cultivator.id;
-                        const canChallenge = canChallengeItem(isSelf);
-                        return (
-                          <BattleRankingCard
-                            key={item.id}
-                            item={item}
-                            isSelf={isSelf}
-                            canChallenge={canChallenge}
-                            challengeUnavailableReason={resolveChallengeReason(
-                              isSelf,
-                            )}
-                            isChallenging={challenging === item.id}
-                            onChallenge={handleChallenge}
-                            onViewCard={setCardId}
-                          />
-                        );
-                      })}
-                    </div>
-                  </GameSceneSection>
-                ) : null}
-              </>
+            {activeTab === 'battle' && pending ? (
+              <Button
+                onClick={() => void handleChallenge(pending.targetId)}
+                loading={!!challenging}
+              >
+                恢复未完成挑战
+              </Button>
+            ) : null}
+            {!cultivator ? (
+              <Notice>请先觉醒角色再来挑战万界金榜。</Notice>
+            ) : loadingRankings ? (
+              <GameLoadingState message="正在推演金榜天机……" variant="inline" />
+            ) : error ? null : isEmpty ? (
+              <RankingEmptyState
+                activeTab={activeTab}
+                activeRealm={activeRealm}
+                canDirectEntry={canDirectEntry}
+                challenging={challenging === 'direct'}
+                onDirectEntry={handleDirectEntry}
+              />
             ) : (
               <>
-                {podiumEntries.length > 0 ? (
-                  <GameSceneSection title="富甲三席">
-                    <div className="grid gap-3">
-                      {(podiumEntries as WealthRankingEntry[]).map((item) => (
-                        <WealthRankingCard
-                          key={item.id}
-                          item={item}
-                          isSelf={item.id === cultivator.id}
-                          variant="podium"
-                        />
-                      ))}
-                    </div>
-                  </GameSceneSection>
-                ) : null}
+                {activeTab === 'battle' &&
+                  !isLoadingChallenges &&
+                  remainingChallenges === 0 && (
+                    <Notice tone="warning">
+                      今日挑战次数已用完（每日限{MAX_DAILY_RANKING_CHALLENGES}
+                      次），请明日再来。
+                    </Notice>
+                  )}
+                {activeTab === 'battle' ? (
+                  <>
+                    {podiumEntries.length > 0 ? (
+                      <GameSceneSection title="榜首三席">
+                        <div className="grid gap-3">
+                          {(podiumEntries as BattleRankingItem[]).map(
+                            (item) => {
+                              const isSelf = item.id === cultivator.id;
+                              const canChallenge = canChallengeItem(isSelf);
+                              return (
+                                <BattleRankingCard
+                                  key={item.id}
+                                  item={item}
+                                  isSelf={isSelf}
+                                  canChallenge={canChallenge}
+                                  challengeUnavailableReason={resolveChallengeReason(
+                                    isSelf,
+                                  )}
+                                  isChallenging={challenging === item.id}
+                                  onChallenge={handleChallenge}
+                                  onViewCard={setCardId}
+                                  variant="podium"
+                                />
+                              );
+                            },
+                          )}
+                        </div>
+                      </GameSceneSection>
+                    ) : null}
 
-                {listEntries.length > 0 ? (
-                  <GameSceneSection title="财富名录">
-                    <div className="grid gap-3">
-                      {(listEntries as WealthRankingEntry[]).map((item) => (
-                        <WealthRankingCard
-                          key={item.id}
-                          item={item}
-                          isSelf={item.id === cultivator.id}
-                        />
-                      ))}
-                    </div>
-                  </GameSceneSection>
-                ) : null}
+                    {listEntries.length > 0 ? (
+                      <GameSceneSection title="榜单名录">
+                        <div className="grid gap-3">
+                          {(listEntries as BattleRankingItem[]).map((item) => {
+                            const isSelf = item.id === cultivator.id;
+                            const canChallenge = canChallengeItem(isSelf);
+                            return (
+                              <BattleRankingCard
+                                key={item.id}
+                                item={item}
+                                isSelf={isSelf}
+                                canChallenge={canChallenge}
+                                challengeUnavailableReason={resolveChallengeReason(
+                                  isSelf,
+                                )}
+                                isChallenging={challenging === item.id}
+                                onChallenge={handleChallenge}
+                                onViewCard={setCardId}
+                              />
+                            );
+                          })}
+                        </div>
+                      </GameSceneSection>
+                    ) : null}
+                  </>
+                ) : (
+                  <>
+                    {podiumEntries.length > 0 ? (
+                      <GameSceneSection title="富甲三席">
+                        <div className="grid gap-3">
+                          {(podiumEntries as WealthRankingEntry[]).map(
+                            (item) => (
+                              <WealthRankingCard
+                                key={item.id}
+                                item={item}
+                                isSelf={item.id === cultivator.id}
+                                variant="podium"
+                              />
+                            ),
+                          )}
+                        </div>
+                      </GameSceneSection>
+                    ) : null}
+
+                    {listEntries.length > 0 ? (
+                      <GameSceneSection title="财富名录">
+                        <div className="grid gap-3">
+                          {(listEntries as WealthRankingEntry[]).map((item) => (
+                            <WealthRankingCard
+                              key={item.id}
+                              item={item}
+                              isSelf={item.id === cultivator.id}
+                            />
+                          ))}
+                        </div>
+                      </GameSceneSection>
+                    ) : null}
+                  </>
+                )}
               </>
             )}
-          </>
-        )}
+          </Tabs.Panel>
+        </Tabs.Root>
       </GameSceneFrame>
 
       {cardId ? (

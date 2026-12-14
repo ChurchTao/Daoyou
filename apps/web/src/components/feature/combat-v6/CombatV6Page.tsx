@@ -1,3 +1,5 @@
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
@@ -31,14 +33,14 @@ export function CombatV6Page({
         </header>
       )}
       {error && (
-        <p className="cv6-error" role="alert">
+        <ContentState
+          kind="error"
+          action={
+            onRetry ? <Button onClick={onRetry}>重新载入战斗</Button> : null
+          }
+        >
           {error}
-          {onRetry ? (
-            <button className="ml-2 underline" onClick={onRetry}>
-              重新载入战斗
-            </button>
-          ) : null}
-        </p>
+        </ContentState>
       )}
       {loading ? (
         <GameLoadingState message="正在载入战斗……" variant="scene" />

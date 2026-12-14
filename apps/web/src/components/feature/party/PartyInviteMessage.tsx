@@ -1,5 +1,7 @@
+import { StatusLabel } from '@app/components/design-system/badge';
+import { Button } from '@app/components/design-system/button';
 import { socialRequest } from '@app/components/feature/friends/socialApi';
-import { InkButton } from '@app/components/ui';
+
 import type {
   DirectMessageDTO,
   DirectPartyInvite,
@@ -65,17 +67,19 @@ export function PartyInviteMessage({
     <div className="flex flex-wrap items-center gap-x-3">
       <strong className="text-sm">组队邀请</strong>
       {status ? (
-        <span className="text-ink-secondary text-sm">{status}</span>
+        <StatusLabel tone={invite.accepted ? 'good' : 'neutral'}>
+          {status}
+        </StatusLabel>
       ) : (
-        <InkButton
+        <Button
           variant="primary"
           className="min-h-11"
-          pending={pending}
+          loading={pending}
           disabled={pending}
           onClick={() => void accept()}
         >
           加入队伍
-        </InkButton>
+        </Button>
       )}
       {error && (
         <span className="text-crimson basis-full text-sm" role="alert">

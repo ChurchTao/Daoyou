@@ -13,7 +13,6 @@ const groupIds = [
 ];
 const ruleset = createDaoyouRuleset({
   formulas: {
-    spellHitChance: () => 1,
     fluctuationMin: 1,
     fluctuationMax: 1,
     baseDamage: ({ kind, power, coeff }) =>

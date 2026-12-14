@@ -1,3 +1,4 @@
+import { barriersOf } from '@daoyou/combat-core/units';
 import {
   CommandType,
   EventType,
@@ -15,7 +16,6 @@ const ruleset = createDaoyouRuleset({
   maxRounds: 200,
   formulas: {
     physicalHitChance: () => 1,
-    spellHitChance: () => 1,
     fluctuationMin: 1,
     fluctuationMax: 1,
   },
@@ -124,6 +124,32 @@ describe('灵兽特殊技能首轮战斗', () => {
     }
   });
 
+  it.each([
+    { mp: 30, targetAttack: 100, castsSkill: true },
+    { mp: 30, targetAttack: 300, castsSkill: true },
+    { mp: 29, targetAttack: 100, castsSkill: false },
+  ])('摧山托管在法力 $mp、敌方物攻 $targetAttack 时按可见信息选招', ({ mp, targetAttack, castsSkill }) => {
+    const skillId = 'beast.mountain-breaker';
+    const source = actor('source', 0, { ownerId: 'owner', skills: [skillId] });
+    source.attrs = { ...source.attrs, mp, physicalAtk: 200, hit: 200 };
+    const target = actor('target', 1);
+    target.attrs.physicalAtk = targetAttack;
+    const session = battle(source, target, [actor('owner', 0, { kind: 'player' })]);
+
+    const commands = automaticCommands(session.snapshot(), 'owner', BEAST_SKILLS, (id) =>
+      session.queryCommands(id),
+    );
+    expect(commands.find((group) => group.unitId === 'source')?.command).toEqual(
+      castsSkill
+        ? { type: 'skill', skillId, targets: ['target'] }
+        : { type: 'attack', target: 'target' },
+    );
+    for (const { unitId, command } of commands) session.submit(unitId, command);
+    session.submit('target', { type: CommandType.Defend });
+    session.lockAndResolve();
+    expect(session.unit('source').attrs.mp).toBe(castsSkill ? 0 : mp);
+  });
+
   it('善恶根据抽签计算伤害与治疗分支', () => {
     for (const [evil, critical, expected] of [
       [true, 0, 130],
@@ -166,7 +192,7 @@ describe('灵兽特殊技能首轮战斗', () => {
       name: '留一血',
       tags: ['physical'],
       targeting: { side: 'enemy' },
-      effects: [{ type: 'fixedHit', power: 1000, cannotKill: true }],
+      effects: [{ type: 'strike', kind: 'fixed', power: 1000, cannotKill: true }],
     };
     const session = battle(
       { skills: [hit.id] },
@@ -187,7 +213,7 @@ describe('灵兽特殊技能首轮战斗', () => {
             event.type === 'barrierChanged' && event.reason === 'applied',
         ),
     ).toMatchObject({ after: 49 });
-    expect(session.unit('target').barriers[0].current).toBe(41);
+    expect(barriersOf(session.unit('target'))[0].current).toBe(41);
   });
 
   it('托管预检观照整条随机序列所需法力', () => {

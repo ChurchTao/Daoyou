@@ -1,4 +1,5 @@
-import { InkButton } from '@app/components/ui/InkButton';
+import { Button, ButtonLink } from '@app/components/design-system/button';
+
 import { apiFetch } from '@app/lib/api/fetch';
 import { consumeResourceMutation } from '@app/lib/resources/mutations';
 import type { CompleteStoryPassage } from '@daoyou/contracts/story';
@@ -23,9 +24,9 @@ export function StoryPassageDetail({
         {hint ?? passage.entrance.description}
       </p>
       {hint ? (
-        <InkButton href={story.href} variant="primary" className="min-h-11">
+        <ButtonLink href={story.href} variant="primary" className="min-h-11">
           {story.actionLabel ?? '展开舆图'}
-        </InkButton>
+        </ButtonLink>
       ) : (
         <StoryPassageAction story={story} passage={passage} />
       )}
@@ -72,14 +73,14 @@ export function StoryPassageAction({
 
   return (
     <>
-      <InkButton
-        pending={busy}
+      <Button
+        loading={busy}
         variant="primary"
         className="min-h-11"
         onClick={() => void depart()}
       >
         {passage.label}
-      </InkButton>
+      </Button>
       {error ? (
         <p role="alert" className="text-crimson mt-1 text-sm">
           {error}

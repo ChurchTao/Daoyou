@@ -1,8 +1,10 @@
+import { Button } from '@app/components/design-system/button';
+import { InputField } from '@app/components/design-system/input';
 import {
   InventoryGrid,
   ItemSlot,
 } from '@app/components/feature/items/ItemSlot';
-import { InkButton, InkInput } from '@app/components/ui';
+
 import { rewardDisplayItem } from '@daoyou/game-rules/rewards/materials';
 import { RewardItemPicker } from './RewardItemPicker';
 import {
@@ -76,7 +78,7 @@ export function RewardSelectionEditor({
             ])
           }
         />
-        <InkButton
+        <Button
           disabled={
             disabled ||
             value.length >= 30 ||
@@ -85,8 +87,8 @@ export function RewardSelectionEditor({
           onClick={() => onChange([...value, createSpiritStoneDraft()])}
         >
           添加灵石
-        </InkButton>
-        <InkButton
+        </Button>
+        <Button
           disabled={
             disabled ||
             value.length >= 30 ||
@@ -95,7 +97,7 @@ export function RewardSelectionEditor({
           onClick={() => onChange([...value, createReputationDraft()])}
         >
           添加声望
-        </InkButton>
+        </Button>
       </div>
       {!value.length && (
         <p className="text-ink-secondary py-5 text-center text-sm">
@@ -120,7 +122,7 @@ export function RewardSelectionEditor({
                   >
                     {(close) => (
                       <div className="space-y-3">
-                        <InkInput
+                        <InputField
                           label="发放数量"
                           type="number"
                           min={1}
@@ -130,10 +132,10 @@ export function RewardSelectionEditor({
                             disabled ||
                             draft.inventory.definitionId === 'equipment.v6'
                           }
-                          onChange={(quantity) => update(index, quantity)}
+                          onValueChange={(quantity) => update(index, quantity)}
                         />
                         <div className="flex justify-between gap-3">
-                          <InkButton
+                          <Button
                             disabled={disabled}
                             onClick={() => {
                               close();
@@ -141,8 +143,8 @@ export function RewardSelectionEditor({
                             }}
                           >
                             移除奖励
-                          </InkButton>
-                          <InkButton onClick={close}>完成</InkButton>
+                          </Button>
+                          <Button onClick={close}>完成</Button>
                         </div>
                       </div>
                     )}
@@ -163,19 +165,19 @@ export function RewardSelectionEditor({
               className="border-ink/10 flex items-end gap-3 border-b pb-3"
             >
               <div className="min-w-0 flex-1">
-                <InkInput
+                <InputField
                   label={draft.type === 'reputation' ? '声望数量' : '灵石数量'}
                   type="number"
                   min={1}
                   max={100000000}
                   value={draft.quantity}
                   disabled={disabled}
-                  onChange={(quantity) => update(index, quantity)}
+                  onValueChange={(quantity) => update(index, quantity)}
                 />
               </div>
-              <InkButton disabled={disabled} onClick={() => remove(index)}>
+              <Button disabled={disabled} onClick={() => remove(index)}>
                 移除{draft.type === 'reputation' ? '声望' : '灵石'}
-              </InkButton>
+              </Button>
             </div>
           ),
       )}

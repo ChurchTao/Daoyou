@@ -30,11 +30,6 @@ export {
   type GameSceneHelp,
   type GameSceneSectionProps,
 } from './GameSceneSection';
-export {
-  GameSceneTabs,
-  type GameSceneTabItem,
-  type GameSceneTabsProps,
-} from './GameSceneTabs';
 export { GameTopHud } from './GameTopHud';
 export {
   buildGameHudSnapshot,

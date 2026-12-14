@@ -1,4 +1,11 @@
-import { InkButton } from '@app/components/ui';
+import { StatusLabel, TierBadge } from '@app/components/design-system/badge';
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+
 import { REALM_ORDER } from '@daoyou/constants/realms';
 import type { SpiritFieldSnapshot } from '@daoyou/contracts/spirit-field';
 import { SPIRIT_GARDEN_MIN_REALM } from '@daoyou/game-content/spirit-field/config';
@@ -79,14 +86,14 @@ export function GardenCollection({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="text-ink-secondary space-y-1 text-xs">
           <p>生长已暂停，移回灵田后继续。</p>
-          <details>
-            <summary className="focus-visible:outline-crimson min-h-11 w-fit cursor-pointer content-center focus-visible:outline-2 focus-visible:outline-offset-2">
+          <Disclosure>
+            <DisclosureSummary>
               暂存说明
-            </summary>
+            </DisclosureSummary>
             <p className="max-w-sm pb-2 leading-6">
               暂存整株灵植可腾出田块。生长、生产、寿命、恢复和蜕变冷却计时均暂停，已有收成保留。
             </p>
-          </details>
+          </Disclosure>
         </div>
         <p className="text-ink-secondary shrink-0 text-sm">
           <span className="text-ink font-mono text-2xl">
@@ -126,9 +133,9 @@ export function GardenCollection({
               </>
             ) : null}
           </p>
-          <InkButton variant="primary" disabled={locked} onClick={onHarvest}>
+          <Button variant="primary" disabled={locked} onClick={onHarvest}>
             领取全部收成
-          </InkButton>
+          </Button>
           <p className="text-ink-secondary w-full text-xs leading-5">
             同时领取灵田与暂存区中的产物和灵种。
           </p>
@@ -143,10 +150,9 @@ export function GardenCollection({
               className="mb-3 w-24 opacity-35"
             />
           ) : null}
-          <p className="text-base">暂无暂存的灵植</p>
-          <p className="text-ink-secondary mt-2 max-w-64 text-sm leading-6">
-            在灵植详情中选择「暂存灵植」，腾出田地后就能种下新的灵植。
-          </p>
+          <ContentState kind="empty">
+            暂无暂存的灵植。在灵植详情中选择「暂存灵植」，腾出田地后就能种下新的灵植。
+          </ContentState>
         </div>
       ) : (
         <>
@@ -191,8 +197,9 @@ export function GardenCollection({
                       <h3 className="text-base font-semibold">
                         {plant.speciesName}
                       </h3>
-                      <span className="text-ink-secondary text-xs">
-                        {plant.outputQuality} · {stageLabel(plant)}
+                      <span className="inline-flex flex-wrap items-baseline gap-x-2">
+                        <TierBadge tier={plant.outputQuality} />
+                        <StatusLabel>{stageLabel(plant)}</StatusLabel>
                       </span>
                     </div>
                     {plant.recoveryRemainingMs > 0 ? (
@@ -228,7 +235,7 @@ export function GardenCollection({
                       </p>
                     ) : null}
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                      <InkButton
+                      <Button
                         variant={plant.exhausted ? 'secondary' : 'primary'}
                         disabled={
                           locked ||
@@ -241,27 +248,27 @@ export function GardenCollection({
                         }
                       >
                         {plant.exhausted ? '永久移除灵植' : '移回灵田'}
-                      </InkButton>
+                      </Button>
                       {!plant.exhausted ? (
-                        <details className="text-ink-secondary text-sm">
-                          <summary className="focus-visible:outline-crimson min-h-11 cursor-pointer content-center focus-visible:outline-2 focus-visible:outline-offset-2">
+                        <Disclosure className="text-ink-secondary text-sm">
+                          <DisclosureSummary>
                             管理此株
-                          </summary>
+                          </DisclosureSummary>
                           <div className="mt-2 space-y-2 text-right">
                             {quantity > 0 ? (
                               <p className="max-w-44 text-xs leading-5">
                                 先领取全部产物和灵种，才能永久移除这株灵植。
                               </p>
                             ) : null}
-                            <InkButton
+                            <Button
                               disabled={locked || quantity > 0}
                               variant="secondary"
                               onClick={() => onRetire(plant)}
                             >
                               永久移除灵植
-                            </InkButton>
+                            </Button>
                           </div>
-                        </details>
+                        </Disclosure>
                       ) : null}
                     </div>
                     {plant.exhausted ? (
@@ -275,10 +282,10 @@ export function GardenCollection({
                         移回需要达到{minRealm}。
                       </p>
                     ) : null}
-                    <details className="text-ink-secondary text-xs">
-                      <summary className="focus-visible:outline-crimson min-h-11 cursor-pointer content-center focus-visible:outline-2 focus-visible:outline-offset-2">
+                    <Disclosure className="text-ink-secondary text-xs">
+                      <DisclosureSummary>
                         生长记录
-                      </summary>
+                      </DisclosureSummary>
                       <div className="space-y-2 pb-2 leading-6">
                         <p>
                           在田生长 <GrowthAge value={plant.activeGrowthMs} />
@@ -298,7 +305,7 @@ export function GardenCollection({
                           />
                         ) : null}
                       </div>
-                    </details>
+                    </Disclosure>
                   </div>
                 </li>
               );

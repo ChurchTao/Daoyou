@@ -1,10 +1,17 @@
+import { Badge } from '@app/components/design-system/badge';
+import { Button } from '@app/components/design-system/button';
+import { Checkbox } from '@app/components/design-system/choices';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Collapsible } from '@app/components/design-system/disclosure';
+import { Input } from '@app/components/design-system/input';
 import {
   NpcConversation,
   RoomView,
   type RoomActorView,
 } from '@app/components/feature/room';
 import { GameSceneFrame } from '@app/components/game-shell';
-import { InkButton } from '@app/components/ui/InkButton';
+
+import { useParty } from '@app/components/feature/party/useParty';
 import { apiFetch } from '@app/lib/api/fetch';
 import { realtimeClient } from '@app/lib/realtime/realtimeClient';
 import { usePlayerSession } from '@app/lib/resources/player';
@@ -20,7 +27,6 @@ import {
   hasBothArenaTeams,
   isArenaRoomActive,
 } from '@daoyou/contracts/arena';
-import { useParty } from '@app/components/feature/party/useParty';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 
@@ -304,10 +310,9 @@ function ArenaFacility({
         <div className="mt-4 space-y-2">
           {partySize > 1 ? (
             <label className="text-ink-secondary flex min-h-11 items-start gap-2 px-5 py-3 text-sm">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={withParty}
-                onChange={(event) => setWithParty(event.target.checked)}
+                onCheckedChange={(checked) => setWithParty(checked)}
               />
               <span>
                 带当前队伍入场 · <b className="font-mono">{partySize}</b> 人
@@ -320,13 +325,13 @@ function ArenaFacility({
                 : party && !partySize
                   ? '由队长带队入场，也可自行入场。'
                   : '可单人入场，也可先召集道友同行。'}
-              <InkButton
+              <Button
                 variant="secondary"
                 className="min-h-11"
                 onClick={() => openParty()}
               >
                 {party ? '查看队伍' : '先去组队'}
-              </InkButton>
+              </Button>
             </div>
           )}
           <button
@@ -338,43 +343,34 @@ function ArenaFacility({
             创建一间切磋房
           </button>
 
-          <div>
-            <button
-              type="button"
-              disabled={busy || loading}
-              onClick={() => setJoining((current) => !current)}
-              aria-expanded={joining}
-              className="border-ink/20 text-ink-secondary hover:border-crimson/40 hover:text-crimson w-full border-l-2 px-5 py-3 text-left disabled:opacity-50"
-            >
+          <Collapsible.Root open={joining} onOpenChange={setJoining}>
+            <Collapsible.Trigger disabled={busy || loading}>
               已有邀请码？加入房间
-            </button>
-
-            {joining ? (
-              <div className="bg-ink/[0.018] mt-3 space-y-3 px-4 py-4 sm:px-5">
-                <ArenaInviteCodeInput
-                  value={inviteCode}
-                  onChange={setInviteCode}
-                  disabled={busy}
-                />
-                <button
-                  type="button"
-                  disabled={busy || inviteCode.length !== 6}
-                  onClick={() => void perform('join')}
-                  className="border-crimson/45 text-crimson hover:bg-crimson/6 w-full border-l-2 px-5 py-3 text-left disabled:opacity-50"
-                >
-                  加入参战席
-                </button>
-                <button
-                  type="button"
-                  disabled={busy || inviteCode.length !== 6}
-                  onClick={() => void perform('watch')}
-                  className="border-ink/20 text-ink-secondary w-full border-l-2 px-5 py-3 text-left disabled:opacity-50"
-                >
-                  加入观战席
-                </button>
-              </div>
-            ) : null}
-          </div>
+            </Collapsible.Trigger>
+            <Collapsible.Panel className="bg-ink/[0.018] mt-3 space-y-3 px-4 py-4 sm:px-5">
+              <ArenaInviteCodeInput
+                value={inviteCode}
+                onChange={setInviteCode}
+                disabled={busy}
+              />
+              <button
+                type="button"
+                disabled={busy || inviteCode.length !== 6}
+                onClick={() => void perform('join')}
+                className="border-crimson/45 text-crimson hover:bg-crimson/6 w-full border-l-2 px-5 py-3 text-left disabled:opacity-50"
+              >
+                加入参战席
+              </button>
+              <button
+                type="button"
+                disabled={busy || inviteCode.length !== 6}
+                onClick={() => void perform('watch')}
+                className="border-ink/20 text-ink-secondary w-full border-l-2 px-5 py-3 text-left disabled:opacity-50"
+              >
+                加入观战席
+              </button>
+            </Collapsible.Panel>
+          </Collapsible.Root>
         </div>
       )}
     </NpcConversation>
@@ -505,7 +501,7 @@ function ArenaRoomWorkspace({
               </span>
             ))
           ) : (
-            <span className="text-ink-secondary">暂无观战者</span>
+            <ContentState kind="empty">暂无观战者</ContentState>
           )}
         </div>
       </section>
@@ -579,21 +575,22 @@ function ArenaInviteCodeInput({
   return (
     <label className="block cursor-text">
       <span className="text-ink-secondary text-sm">六位数字邀请码</span>
-      <input
-        id="arena-invite-code"
-        aria-label="六位数字邀请码"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        autoFocus
-        maxLength={6}
-        value={value}
-        disabled={disabled}
-        onChange={(event) =>
-          onChange(event.target.value.replace(/\D/g, '').slice(0, 6))
-        }
-        placeholder="000000"
-        className="border-ink/20 focus:border-crimson/55 focus:ring-crimson/10 placeholder:text-ink-secondary/30 mt-2 w-full border bg-transparent px-4 py-3 text-center font-mono text-xl tracking-[0.45em] transition-colors outline-none focus:ring-2 disabled:cursor-not-allowed disabled:opacity-50"
-      />
+      <div className="mt-2">
+        <Input
+          id="arena-invite-code"
+          aria-label="六位数字邀请码"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          autoFocus
+          maxLength={6}
+          value={value}
+          disabled={disabled}
+          onValueChange={(nextValue) =>
+            onChange(nextValue.replace(/\D/g, '').slice(0, 6))
+          }
+          placeholder="000000"
+        />
+      </div>
     </label>
   );
 }
@@ -628,12 +625,12 @@ function ArenaTeamPanel({
                 <span className="block truncate">
                   {seat.displayName}
                   {seat.userId === hostUserId ? (
-                    <span className="text-ink-secondary ml-2 text-xs">
-                      房主
-                    </span>
+                    <Badge className="ml-1">房主</Badge>
                   ) : null}
                   {seat.cultivatorId === currentCultivatorId ? (
-                    <span className="text-crimson ml-2 text-xs">你</span>
+                    <Badge tone="accent" className="ml-1">
+                      你
+                    </Badge>
                   ) : null}
                 </span>
                 <span className="text-ink-secondary mt-0.5 block text-xs">
@@ -646,9 +643,7 @@ function ArenaTeamPanel({
             </div>
           ))
         ) : (
-          <p className="text-ink-secondary py-6 text-center text-sm">
-            暂无参战者
-          </p>
+          <ContentState kind="empty">暂无参战者</ContentState>
         )}
       </div>
     </section>

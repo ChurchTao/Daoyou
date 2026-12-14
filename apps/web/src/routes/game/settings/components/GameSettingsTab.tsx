@@ -1,6 +1,9 @@
+import { Button, ButtonLink } from '@app/components/design-system/button';
+import { Switch } from '@app/components/design-system/choices';
+import { ValueSlider } from '@app/components/design-system/slider';
+import { OptionStrip } from '@app/components/design-system/tabs';
 import { usePwaInstall } from '@app/components/providers/PwaInstallProvider';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkSwitch } from '@app/components/ui/InkSwitch';
+
 import { updateGameSettings, useGameSettings } from '@app/lib/game-setting';
 import { useCultivatorIdentity } from '@app/lib/resources/player';
 import { useState } from 'react';
@@ -74,7 +77,7 @@ export function GameSettingsTab() {
               战斗中打开自动后，接下来的战斗会接着自动。
             </span>
           </span>
-          <InkSwitch
+          <Switch
             checked={keepCombatAuto}
             onCheckedChange={(checked) =>
               updateGameSettings({ keepCombatAuto: checked })
@@ -91,33 +94,30 @@ export function GameSettingsTab() {
       </SettingsSection>
       <SettingsSection>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <label htmlFor="game-image-opacity" className={settingsLabelClass}>
-            图片显示强度
-            <output htmlFor="game-image-opacity" className="ml-3 font-mono">
+          <div className={settingsLabelClass}>
+            <span id="game-image-opacity-label">图片显示强度</span>
+            <output className="ml-3 font-mono">
               {Math.round(imageOpacity * 100)}%
             </output>
-          </label>
-          <InkButton
+          </div>
+          <Button
             variant="secondary"
             disabled={imageOpacity === 1}
             onClick={() => updateGameSettings({ imageOpacity: 1 })}
           >
             恢复默认
-          </InkButton>
+          </Button>
         </div>
-        <input
-          id="game-image-opacity"
-          type="range"
+        <ValueSlider
+          labelledBy="game-image-opacity-label"
           min={0}
           max={100}
           step={5}
           value={Math.round(imageOpacity * 100)}
-          aria-valuetext={`${Math.round(imageOpacity * 100)}%`}
-          className="accent-crimson focus-visible:outline-crimson mt-2 h-11 w-full cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2"
-          onChange={(event) =>
-            updateGameSettings({
-              imageOpacity: event.currentTarget.valueAsNumber / 100,
-            })
+          formatValue={(value) => `${value}%`}
+          className="mt-2 w-full"
+          onValueChange={(value) =>
+            updateGameSettings({ imageOpacity: value / 100 })
           }
         />
       </SettingsSection>
@@ -126,18 +126,15 @@ export function GameSettingsTab() {
           label="地图显示"
           value={null}
           action={
-            <div role="group" aria-label="地图显示方式" className="flex gap-2">
-              {(['atlas', 'text'] as const).map((mode) => (
-                <InkButton
-                  key={mode}
-                  variant={mapMode === mode ? 'primary' : 'secondary'}
-                  aria-pressed={mapMode === mode}
-                  onClick={() => updateGameSettings({ mapMode: mode })}
-                >
-                  {mode === 'atlas' ? '画卷' : '文字'}
-                </InkButton>
-              ))}
-            </div>
+            <OptionStrip
+              label="地图显示方式"
+              value={mapMode}
+              onValueChange={(value) => updateGameSettings({ mapMode: value })}
+              options={[
+                { value: 'atlas', label: '画卷' },
+                { value: 'text', label: '文字' },
+              ]}
+            />
           }
         />
       </SettingsSection>
@@ -148,9 +145,9 @@ export function GameSettingsTab() {
           mono
           action={
             cultivatorId ? (
-              <InkButton variant="secondary" onClick={handleCopyCultivatorId}>
+              <Button variant="secondary" onClick={handleCopyCultivatorId}>
                 复制
-              </InkButton>
+              </Button>
             ) : null
           }
         />
@@ -166,16 +163,13 @@ export function GameSettingsTab() {
           value={installValue}
           action={
             pwa.status === 'promptable' ? (
-              <InkButton
-                variant="secondary"
-                onClick={() => void handleInstall()}
-              >
+              <Button variant="secondary" onClick={() => void handleInstall()}>
                 安装到设备
-              </InkButton>
+              </Button>
             ) : pwa.status === 'manual' ? (
-              <InkButton variant="secondary" href="/game/download">
+              <ButtonLink variant="secondary" href="/game/download">
                 查看方法
-              </InkButton>
+              </ButtonLink>
             ) : null
           }
         />

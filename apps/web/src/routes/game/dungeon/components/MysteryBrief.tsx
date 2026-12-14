@@ -1,5 +1,6 @@
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkTag } from '@app/components/ui/InkTag';
+import { Badge, StatusLabel } from '@app/components/design-system/badge';
+import { Button } from '@app/components/design-system/button';
+
 import type { MysteryPlayerView } from '@daoyou/game-domain/dungeon/mystery';
 import { mysteryAnswerLabel } from './mysteryQuestions';
 import type { MysteryNotes } from './useMysteryNotes';
@@ -40,7 +41,10 @@ export function MysteryBriefCompact({
                 <span className="min-w-0 truncate underline decoration-dotted underline-offset-4">
                   {question.prompt}
                 </span>
-                <span className="text-ink-secondary shrink-0 text-xs">
+                <StatusLabel
+                  className="shrink-0"
+                  tone={label || question.supported ? 'good' : 'neutral'}
+                >
                   {label
                     ? '已作答'
                     : question.judgement
@@ -48,7 +52,7 @@ export function MysteryBriefCompact({
                       : question.supported
                         ? '有依据'
                         : '无依据'}
-                </span>
+                </StatusLabel>
               </button>
             </li>
           );
@@ -90,11 +94,11 @@ export function MysteryBrief({ view, notes, onAnswer }: MysteryBriefProps) {
               </button>
               <div className="flex flex-wrap items-center gap-2">
                 {question.judgement ? (
-                  <InkTag tone="info">你的抉择</InkTag>
+                  <Badge tone="info">你的抉择</Badge>
                 ) : (
-                  <InkTag tone={question.supported ? 'good' : 'neutral'}>
+                  <Badge tone={question.supported ? 'good' : 'neutral'}>
                     {question.supported ? '已有依据' : '尚无依据'}
-                  </InkTag>
+                  </Badge>
                 )}
                 <span className="text-ink-secondary">
                   {label ? `草稿：${label}` : '还没想好'}
@@ -104,9 +108,9 @@ export function MysteryBrief({ view, notes, onAnswer }: MysteryBriefProps) {
           );
         })}
       </div>
-      <InkButton variant="secondary" onClick={() => onAnswer('')}>
+      <Button variant="secondary" onClick={() => onAnswer('')}>
         整理答案
-      </InkButton>
+      </Button>
     </div>
   );
 }

@@ -68,11 +68,11 @@
 | --- | --- | --- | --- | --- |
 | 23 | 蜃楼 · 缚梦咒（`tower.seal`） | 「缚梦」同时使用封法和封物理，影响普攻和两类带标签的技能 | 物法双封。各类技能和普攻均被封，仍可使用器诀、防御或保护 | 双封覆盖所有普通技能。无物理或法术标签的技能也被封；带物理标签的器诀恢复可用。 |
 | 24 | 除祟 · 缚梦咒（`exorcism.binder.seal`） | 缚梦侍女、缚梦幻师共用。单体「缚梦」只封法术，1 回合 | 封印技能。仍可普攻和使用器诀 | 扩大到所有技能。与蜃楼同名，但本招仍允许普通攻击。 |
-| 25 | 通用敌人 · 禁术咒（`enemy.seal`） | 单体，施加「禁术·只能普通攻击」1 回合 | 封印技能，另附强制普攻 | 删除逐条禁令，保留强制普攻。强制效果生效时，原选器诀也会被改写。 |
-| 26 | 通用敌人 · 三才缄灵咒（`enemy.triple-seal`） | 三目标，冷却 3 回合，与单体版共用同一状态 | 封印技能，另附强制普攻 | 使用与单体版相同的复合效果。一次可约束三个目标，保留群体定位。 |
+| 25 | 通用敌人 · 禁术咒（`enemy.seal`） | 单体，施加「禁术·只能普通攻击」1 回合 | 封印神通 | 移除强制普攻。 |
+| 26 | 通用敌人 · 三才缄灵咒（`enemy.triple-seal`） | 三目标，冷却 3 回合，与单体版共用同一状态 | 只封印神通 | 使用与单体版相同的「禁术」，最多影响三个目标。 |
 | 27 | 战斗训练 · 训练封禁（`combat.training.skill.control`） | 施加「训练封法」2 回合，直接施加，无封印命中掷骰 | 封印技能。保留训练场的施加方式 | 训练目标改为演示完整技能封锁，物理技能也受封，仍可选择器诀。 |
 
-通用敌人的两招需要在说明里同时写「封印技能」和「强制普攻」。器诀在封印规则下仍然合法；独立的强制普攻效果生效时，当前选择会被改写为普攻。「三才」描述目标数。单体与三目标技能被多个敌人套件复用，迁移时只需改同一份状态。[蜃楼技能](../packages/game-content/src/tower/data/skills.ts) · [除祟技能](../packages/game-content/src/dungeon/exorcism/skills.ts) · [通用敌人技能](../packages/game-content/src/combat/enemies/abilities.ts) · [敌人套件](../packages/game-content/src/combat/enemies/kits.ts) · [训练配置](../packages/game-content/src/combat/training/data/training.json)
+通用敌人的单封和群封共用「禁术」状态。「三才」描述目标数。[蜃楼技能](../packages/game-content/src/tower/data/skills.ts) · [除祟技能](../packages/game-content/src/dungeon/exorcism/skills.ts) · [通用敌人技能](../packages/game-content/src/combat/enemies/abilities.ts) · [敌人套件](../packages/game-content/src/combat/enemies/kits.ts) · [训练配置](../packages/game-content/src/combat/training/data/training.json)
 
 ### 与封印共用命中、标签或限制字段的其他技能
 

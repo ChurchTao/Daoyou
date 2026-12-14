@@ -1,3 +1,4 @@
+import { CountBadge } from '@app/components/design-system/badge';
 import { useOverlayViewport } from '@app/lib/hooks/useOverlayViewport';
 import {
   useContext,
@@ -162,15 +163,15 @@ export function FloatingDock({
             ) : null}
             <span className="game-floating-dock-icon">
               {icon}
-              {(hasNotification || notificationCount > 0) && (
-                <span className="game-floating-dock-dot font-mono">
-                  {notificationCount > 0
-                    ? notificationCount > 9
-                      ? '9+'
-                      : notificationCount
-                    : null}
-                </span>
-              )}
+              {notificationCount > 0 ? (
+                <CountBadge
+                  count={notificationCount}
+                  max={9}
+                  className="absolute -top-1 -right-1"
+                />
+              ) : hasNotification ? (
+                <span className="game-floating-dock-dot" />
+              ) : null}
             </span>
             <span className="game-floating-dock-copy">
               <span className="game-floating-dock-title">{title}</span>

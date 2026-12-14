@@ -36,6 +36,10 @@ export function physicalBase(atk: number, def: number): number {
   return Math.max(DaoyouRule.minDamage, raw * DaoyouRule.physicalCoefficient)
 }
 
+export function attackDifferenceBase(attack: number, defense: number, difference: number, cap: number): number {
+  return (attack - defense + Math.min(difference, cap)) * (difference > 0 ? 1.5 : 0.5)
+}
+
 export function spellBase(magicAtk: number, magicDef: number, power: number): number {
   return Math.max(DaoyouRule.minDamage, magicAtk - magicDef + power)
 }
@@ -63,8 +67,9 @@ function magicStrikeV3(input: StrikeFormulaInput): number {
   const src = input.source.attrs
   const dst = input.target.attrs
   const schoolPower = schoolTermValue(input.schoolTerm, input.skillLevel ?? 0) + input.power
-  const raw = (spellMargin(input.source, dst.magicDef) + schoolPower) * input.coeff
-  return finish(applyCultivate(raw * splashFactor(input.splash, input.targetCount ?? 1), src.spellCultivate - dst.resistSpellCultivate))
+  const margin = input.family === FormulaFamily.Dragon ? src.magicAtk - dst.magicDef : spellMargin(input.source, dst.magicDef)
+  const raw = (margin + schoolPower) * input.coeff
+  return finish(applyCultivate(raw * splashFactor(input.splash, input.targetCount ?? 1) + (input.postSplashPower ?? 0), src.spellCultivate - dst.resistSpellCultivate))
 }
 
 const families: Record<string, (input: StrikeFormulaInput) => number> = {
@@ -77,8 +82,7 @@ const families: Record<string, (input: StrikeFormulaInput) => number> = {
   [FormulaFamily.AttackDifference]: (input) => {
     const attack = input.source.attrs.physicalAtk * (input.fury ? input.furyMultiplier ?? DaoyouRule.physicalFuryAtkMultiplier : 1)
     const difference = attack - input.target.attrs.physicalAtk
-    const cappedDifference = Math.min(difference, input.power)
-    const raw = (attack - input.target.attrs.physicalDef + cappedDifference) * (difference > 0 ? 1.5 : 0.5) * input.coeff
+    const raw = attackDifferenceBase(attack, input.target.attrs.physicalDef, difference, input.power) * input.coeff
     return finish(applyCultivate(raw, input.source.attrs.attackCultivate - input.target.attrs.defenseCultivate))
   },
   [FormulaFamily.Physical]: (input) => {
@@ -95,7 +99,7 @@ const families: Record<string, (input: StrikeFormulaInput) => number> = {
     )
   },
   [FormulaFamily.Spell]: magicStrike,
-  [FormulaFamily.Dragon]: magicStrike,
+  [FormulaFamily.Dragon]: magicStrikeV3,
   [FormulaFamily.Judge]: (input) => finish(input.power),
   [FormulaFamily.Fixed]: (input) => finish(
     input.percentageDamage || (input.origin ?? DamageOrigin.ActionDirect) !== DamageOrigin.ActionDirect
@@ -137,9 +141,6 @@ export const daoyouFormulas: FormulaSet = {
         DaoyouRule.physicalHitBaselineGap / DaoyouRule.hitChanceScale +
         (delta - DaoyouRule.physicalHitBaselineGap) / scale,
     )
-  },
-  spellHitChance() {
-    return 1
   },
   sealHitChance(source, target, skillLevel, sealBase, additiveChance = 0, ceiling = DaoyouRule.sealChanceCeil) {
     const level = skillLevel ?? source.level
@@ -186,7 +187,7 @@ export const daoyouFormulas: FormulaSet = {
 export const daoyouFormulasV3: FormulaSet = {
   ...daoyouFormulas,
   baseDamage(input) {
-    if (input.family === FormulaFamily.Spell || input.family === FormulaFamily.Dragon) {
+    if (input.family === FormulaFamily.Spell) {
       return magicStrikeV3(input)
     }
     return baseDamage(input)

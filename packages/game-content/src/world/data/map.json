@@ -308,6 +308,24 @@
       "name": "百兽崖",
       "description": "崖上人家依着兽径搭屋，清早汲水常得等鹿群先过。门人自幼观百兽形息，山猿从枝头跃出去，有时后面还跟着一个人。",
       "tags": ["万灵共生", "观兽悟形", "同契并肩"]
+    },
+    {
+      "id": "SECT_GUANGHAN",
+      "kind": "sect",
+      "sect_id": "guanghan",
+      "parent_id": "TN_XI_01",
+      "name": "广寒宫",
+      "description": "月照天池的水从崖隙流下，在半山结成一面冰壁。沿溪往上，照水亭边可见广寒宫弟子临冰试刃。",
+      "tags": ["月相轮转", "物理群攻", "冰冻制敌"]
+    },
+    {
+      "id": "SECT_DALEIYIN",
+      "kind": "sect",
+      "sect_id": "daleiyin",
+      "parent_id": "TN_YUE_01",
+      "name": "大雷音宗",
+      "description": "越国太岳山脉南麓的雷音岭。白水石桥通往听钟院，诸院随群峰向上拱卫须弥金顶。",
+      "tags": ["雷音岭", "须弥金顶", "群体治疗", "物理护持"]
     }
   ],
   "satellite_nodes": [

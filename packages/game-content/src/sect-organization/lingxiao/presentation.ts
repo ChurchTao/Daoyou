@@ -422,10 +422,6 @@ export const LINGXIAO_SECT_PRESENTATION: SectPresentationTheme = {
     },
   },
   terms: {
-    pathChanges: '剑路变化',
-    meridianPractice: '剑道参悟',
-    meridianLoadout: '参悟方案',
-    abilityChanges: '神通变化',
     returnToAffairs: '返回执事堂',
   },
 };

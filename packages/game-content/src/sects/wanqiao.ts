@@ -6,12 +6,31 @@ import { WANQIAO_PATHS } from './wanqiao-path-pack.js';
 export const WANQIAO_V6_ID = 'wanqiao' as const;
 export const WANQIAO_PATH_ID = { Resonance: 'wanqiao.path.resonance', Subtlety: 'wanqiao.path.subtlety' } as const;
 export const WANQIAO_METHOD_ID = { Canon: 'wanqiao.method.canon', Tone: 'wanqiao.method.tone', Undertone: 'wanqiao.method.undertone', Rest: 'wanqiao.method.rest', Hollow: 'wanqiao.method.hollow', Breath: 'wanqiao.method.breath' } as const;
-export const WANQIAO_RESOURCE_ID = { Breath: 'wanqiao.resource.breath' } as const;
+export const WANQIAO_RESOURCE_ID = { Chime: 'wanqiao.resource.chime' } as const;
+export const WANQIAO_GATHER_PASSIVE_ID = 'wanqiao.passive.gathering';
 export const WANQIAO_SKILL_ID = {
-  Chorus: 'wanqiao.skill.chorus', Pierce: 'wanqiao.skill.pierce', Fissure: 'wanqiao.skill.fissure', Silence: 'wanqiao.skill.silence', Echo: 'wanqiao.skill.echo', Blood: 'wanqiao.skill.blood', Rest: 'wanqiao.skill.rest', Hollow: 'wanqiao.skill.hollow', Harmony: 'wanqiao.skill.harmony', Undertone: 'wanqiao.skill.undertone', Catalyze: 'wanqiao.skill.catalyze', Distill: 'wanqiao.skill.distill', Resonate: 'wanqiao.skill.resonate', Coda: 'wanqiao.skill.coda',
+  Chorus: 'wanqiao.skill.chorus',
+  Pierce: 'wanqiao.skill.pierce',
+  Harmony: 'wanqiao.skill.harmony',
+  Refill: 'wanqiao.skill.blood_refill',
+  Flow: 'wanqiao.skill.clear_chime',
+  Wind: 'wanqiao.skill.pine_chord',
+  Resonate: 'wanqiao.skill.resonate',
+  Ultimate: 'wanqiao.skill.rage_finisher',
 } as const;
 export const WANQIAO_STATUS_ID = {
-  Echo: 'wanqiao.status.echo', Hollow: 'wanqiao.status.hollow', Harmony: 'wanqiao.status.harmony', Distill: 'wanqiao.status.distill', Vulnerable: 'wanqiao.status.vulnerable', Amplified: 'wanqiao.status.amplified', Flow: 'wanqiao.status.flow', Freeze: 'wanqiao.status.freeze', FreezePending: 'wanqiao.status.freeze_pending', SpellRest: 'wanqiao.status.spell_rest', SpellRestPending: 'wanqiao.status.spell_rest_pending',
+  Harmony: 'wanqiao.status.gathering_song',
+  FlowSelf: 'wanqiao.status.flow_self',
+  FlowAlly: 'wanqiao.status.flow_ally',
+  WindSelf: 'wanqiao.status.wind_self',
+  WindAlly: 'wanqiao.status.wind_ally',
+  Gathered: 'wanqiao.status.gathered',
+  Echo: 'wanqiao.status.echo_power',
+  Hundred: 'wanqiao.status.hundred_echoes',
+  Voices: 'wanqiao.status.many_voices',
+  Accumulated: 'wanqiao.status.stacking_echo',
+  ClearTone: 'wanqiao.status.clear_tone',
+  Recovery: 'wanqiao.status.recovery',
 } as const;
 
 export const WANQIAO_V6_DEFINITION: SectDefinitionV6 = {

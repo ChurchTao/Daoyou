@@ -1,0 +1,1683 @@
+{
+  "formatVersion": 1,
+  "conditions": {
+    "always": {},
+    "selfHpBelow50": {
+      "sourceHpRatioBelow": 0.5
+    },
+    "selfHpBelow35": {
+      "sourceHpRatioBelow": 0.35
+    },
+    "selfHpAbove70": {
+      "sourceHpRatioAbove": 0.7
+    },
+    "targetHpBelow50": {
+      "targetHpRatioBelow": 0.5
+    },
+    "targetHpBelow35": {
+      "targetHpRatioBelow": 0.35
+    },
+    "targetHpAbove70": {
+      "targetHpRatioAbove": 0.7
+    },
+    "selfMpBelow50": {
+      "sourceMpRatioBelow": 0.5
+    },
+    "selfMpAbove50": {
+      "sourceMpRatioAbove": 0.5
+    },
+    "selfMpAbove70": {
+      "sourceMpRatioAbove": 0.7
+    },
+    "defending": {
+      "sourceDefending": true
+    },
+    "selfBarrier": {
+      "sourceHasBarrier": true
+    },
+    "targetBarrier": {
+      "targetHasBarrier": true
+    },
+    "targetDot": {
+      "targetStatusCategories": [
+        "dot"
+      ]
+    },
+    "selfControl": {
+      "sourceRemovableControl": true
+    },
+    "selfDebuff": {
+      "sourceStatusCategories": [
+        "debuff"
+      ]
+    }
+  },
+  "recipes": {
+    "restoreHp": {
+      "hooks": [
+        {
+          "on": "onRoundEnd",
+          "aim": "self",
+          "when": {
+            "sourceStanding": true
+          },
+          "effects": [
+            {
+              "type": "restoreHp",
+              "power": {
+                "format": "floor(source.maxHp * {value})"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "damage": {
+      "repeatForDamageKind": true,
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "sourceIsSelf": true,
+          "requireKind": {
+            "param": "damageKind"
+          },
+          "when": {
+            "sourceStanding": true,
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "excludeSkillTags": [
+              "art",
+              "passive"
+            ],
+            "targetSlot": "primary",
+            "excludePercentageDamage": true
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": {
+                "param": "boost"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "heal": {
+      "hooks": [
+        {
+          "on": "onHealCalc",
+          "sourceIsSelf": true,
+          "when": {
+            "sourceStanding": true,
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "excludeSkillTags": [
+              "art",
+              "passive"
+            ],
+            "targetSlot": "primary",
+            "excludePercentageDamage": true
+          },
+          "effects": [
+            {
+              "type": "modifyHeal",
+              "factor": {
+                "param": "boost"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "restoreMp": {
+      "hooks": [
+        {
+          "on": "onRoundEnd",
+          "aim": "self",
+          "when": {
+            "sourceStanding": true
+          },
+          "effects": [
+            {
+              "type": "restoreMp",
+              "power": {
+                "format": "floor(source.maxMp * {value})"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "mitigation": {
+      "repeatForDamageKind": true,
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "targetIsSelf": true,
+          "requireKind": {
+            "param": "damageKind"
+          },
+          "when": {
+            "sourceStanding": true,
+            "damageOrigins": [
+              "action-direct"
+            ]
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": {
+                "param": "reduction"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "evasion": {
+      "hooks": [
+        {
+          "on": "onHitRoll",
+          "targetIsSelf": true,
+          "requireKind": "physical",
+          "when": {
+            "sourceStanding": true,
+            "damageOrigins": [
+              "action-direct"
+            ]
+          },
+          "effects": [
+            {
+              "type": "modifyChance",
+              "add": {
+                "param": "negative"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "sealResist": {
+      "hooks": [],
+      "panel": [
+        {
+          "attr": "sealResist",
+          "mode": "add",
+          "value": {
+            "param": "chanceInPanelUnits"
+          }
+        }
+      ]
+    },
+    "barrier": {
+      "hooks": [
+        {
+          "on": "onBarrierCalc",
+          "sourceIsSelf": true,
+          "when": {
+            "sourceStanding": true,
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "excludeSkillTags": [
+              "art",
+              "passive"
+            ],
+            "targetSlot": "primary",
+            "excludePercentageDamage": true
+          },
+          "effects": [
+            {
+              "type": "modifyBarrier",
+              "factor": {
+                "param": "boost"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "sealRecovery": {
+      "hooks": [
+        {
+          "on": "onStatusRemoved",
+          "targetIsSelf": true,
+          "sourceIsEnemy": true,
+          "when": {
+            "sourceStanding": true,
+            "removedStatusDispellable": true,
+            "excludedRemovedStatusFlags": [
+              "blocksRevive"
+            ],
+            "expression": {
+              "format": "round >= fact.{manualId}.next"
+            },
+            "statusRemoveReason": "expired",
+            "removedStatusCategory": "control"
+          },
+          "aim": "self",
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": {
+                "format": "{manualId}.next"
+              },
+              "value": "round + 1",
+              "valueType": "integer",
+              "lifetime": 1
+            },
+            {
+              "type": "applyStatus",
+              "statusId": {
+                "format": "{manualId}.respite.{scaledId}"
+              },
+              "duration": 1
+            }
+          ]
+        },
+        {
+          "on": "onStatusRemoved",
+          "targetIsSelf": true,
+          "sourceIsEnemy": true,
+          "when": {
+            "sourceStanding": true,
+            "removedStatusDispellable": true,
+            "excludedRemovedStatusFlags": [
+              "blocksRevive"
+            ],
+            "expression": {
+              "format": "round >= fact.{manualId}.next"
+            },
+            "statusRemoveReason": "expired",
+            "removedStatusCategory": "debuff",
+            "removedStatusWasSeal": true
+          },
+          "aim": "self",
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": {
+                "format": "{manualId}.next"
+              },
+              "value": "round + 1",
+              "valueType": "integer",
+              "lifetime": 1
+            },
+            {
+              "type": "applyStatus",
+              "statusId": {
+                "format": "{manualId}.respite.{scaledId}"
+              },
+              "duration": 1
+            }
+          ]
+        },
+        {
+          "on": "onStatusRemoved",
+          "targetIsSelf": true,
+          "sourceIsEnemy": true,
+          "when": {
+            "sourceStanding": true,
+            "removedStatusDispellable": true,
+            "excludedRemovedStatusFlags": [
+              "blocksRevive"
+            ],
+            "expression": {
+              "format": "round >= fact.{manualId}.next"
+            },
+            "statusRemoveReason": "dispel",
+            "statusRemovedByAlly": true,
+            "removedStatusCategory": "control"
+          },
+          "aim": "self",
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": {
+                "format": "{manualId}.next"
+              },
+              "value": "round + 1",
+              "valueType": "integer",
+              "lifetime": 1
+            },
+            {
+              "type": "applyStatus",
+              "statusId": {
+                "format": "{manualId}.respite.{scaledId}"
+              },
+              "duration": 1
+            }
+          ]
+        },
+        {
+          "on": "onStatusRemoved",
+          "targetIsSelf": true,
+          "sourceIsEnemy": true,
+          "when": {
+            "sourceStanding": true,
+            "removedStatusDispellable": true,
+            "excludedRemovedStatusFlags": [
+              "blocksRevive"
+            ],
+            "expression": {
+              "format": "round >= fact.{manualId}.next"
+            },
+            "statusRemoveReason": "dispel",
+            "statusRemovedByAlly": true,
+            "removedStatusCategory": "debuff",
+            "removedStatusWasSeal": true
+          },
+          "aim": "self",
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": {
+                "format": "{manualId}.next"
+              },
+              "value": "round + 1",
+              "valueType": "integer",
+              "lifetime": 1
+            },
+            {
+              "type": "applyStatus",
+              "statusId": {
+                "format": "{manualId}.respite.{scaledId}"
+              },
+              "duration": 1
+            }
+          ]
+        }
+      ],
+      "statuses": [
+        {
+          "id": {
+            "format": "{manualId}.respite.{scaledId}"
+          },
+          "kind": {
+            "format": "{manualId}.respite"
+          },
+          "name": "神念澄明",
+          "description": {
+            "format": "受到封印时的命中概率降低 {percent}%。"
+          },
+          "category": "buff",
+          "dispelClass": "numeric-buff",
+          "sealHitTakenFactor": {
+            "param": "reduction"
+          }
+        }
+      ]
+    },
+    "primaryDamage": {
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "sourceIsSelf": true,
+          "requireKind": "physical",
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceStanding": true,
+            "rootActionOnly": true,
+            "excludeSkillTags": [
+              "passive"
+            ],
+            "excludePercentageDamage": true,
+            "targetSlot": "primary"
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": {
+                "param": "boost"
+              }
+            }
+          ]
+        },
+        {
+          "on": "onHitCalc",
+          "sourceIsSelf": true,
+          "requireKind": "spell",
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceStanding": true,
+            "rootActionOnly": true,
+            "excludeSkillTags": [
+              "passive"
+            ],
+            "excludePercentageDamage": true,
+            "targetSlot": "primary"
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": {
+                "param": "boost"
+              }
+            }
+          ]
+        },
+        {
+          "on": "onHitCalc",
+          "sourceIsSelf": true,
+          "requireKind": "fixed",
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceStanding": true,
+            "rootActionOnly": true,
+            "excludeSkillTags": [
+              "passive"
+            ],
+            "excludePercentageDamage": true,
+            "targetSlot": "primary"
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": {
+                "param": "boost"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "healingBarrier": {
+      "hooks": [
+        {
+          "on": "afterAction",
+          "sourceIsSelf": true,
+          "targeting": {
+            "side": "ally",
+            "mode": "explicit",
+            "count": 1,
+            "requireKind": "player"
+          },
+          "when": {
+            "rootActionOnly": true,
+            "sourceStanding": true,
+            "actionSucceeded": true,
+            "actionHealedTarget": true,
+            "excludeSkillTags": [
+              "passive"
+            ],
+            "targetDead": false,
+            "targetDowned": false,
+            "targetEnemy": false,
+            "foeKind": "player",
+            "expression": {
+              "format": "round >= fact.{manualId}.next"
+            }
+          },
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": {
+                "format": "{manualId}.next"
+              },
+              "value": "round + 1",
+              "valueType": "integer",
+              "lifetime": 1
+            },
+            {
+              "type": "applyBarrier",
+              "id": {
+                "format": "{manualId}.barrier"
+              },
+              "kind": {
+                "format": "{manualId}.barrier"
+              },
+              "name": {
+                "param": "name"
+              },
+              "power": {
+                "format": "floor(target.maxHp * {value})"
+              },
+              "maxPower": {
+                "format": "floor(source.maxHp * {value})"
+              },
+              "duration": 1,
+              "stack": false
+            }
+          ]
+        }
+      ]
+    },
+    "focusedPhysical": {
+      "hooks": [
+        {
+          "on": "onDefenseIgnoreCalc",
+          "sourceIsSelf": true,
+          "requireKind": "physical",
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceStanding": true,
+            "rootActionOnly": true,
+            "excludeSkillTags": [
+              "passive"
+            ],
+            "excludePercentageDamage": true,
+            "targetSlot": "primary",
+            "sameAttackTarget": true,
+            "previousAttackKind": "physical"
+          },
+          "effects": [
+            {
+              "type": "modifyDefenseIgnore",
+              "add": {
+                "param": "value"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "defendBarrier": {
+      "hooks": [
+        {
+          "on": "afterDefend",
+          "sourceIsSelf": true,
+          "aim": "self",
+          "when": {
+            "sourceStanding": true
+          },
+          "effects": [
+            {
+              "type": "applyBarrier",
+              "id": {
+                "format": "{manualId}.barrier"
+              },
+              "kind": {
+                "format": "{manualId}.barrier"
+              },
+              "name": {
+                "param": "name"
+              },
+              "power": {
+                "format": "floor(source.maxHp * {value})"
+              },
+              "duration": 1,
+              "stack": false
+            }
+          ]
+        }
+      ]
+    },
+    "dotMitigation": {
+      "hooks": [
+        {
+          "on": "onDotCalc",
+          "requireKind": "fixed",
+          "targetIsSelf": true,
+          "sourceIsEnemy": true,
+          "when": {
+            "sourceStanding": true
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": {
+                "param": "reduction"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "secondaryMitigation": {
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "targetIsSelf": true,
+          "sourceIsEnemy": true,
+          "requireKind": "physical",
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceStanding": true,
+            "targetSlot": "secondary"
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": {
+                "param": "reduction"
+              }
+            }
+          ]
+        },
+        {
+          "on": "onHitCalc",
+          "targetIsSelf": true,
+          "sourceIsEnemy": true,
+          "requireKind": "spell",
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceStanding": true,
+            "targetSlot": "secondary"
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": {
+                "param": "reduction"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "dotDamage": {
+      "hooks": [
+        {
+          "on": "onDotCalc",
+          "requireKind": "fixed",
+          "sourceIsSelf": true,
+          "when": {
+            "sourceStanding": true,
+            "targetEnemy": true
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": {
+                "param": "boost"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "barrierDamage": {
+      "hooks": [],
+      "modifiers": [
+        {
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceStanding": true,
+            "rootActionOnly": true,
+            "excludeSkillTags": [
+              "passive"
+            ],
+            "excludePercentageDamage": true,
+            "requireKind": "physical"
+          },
+          "barrierDrainBonus": {
+            "param": "value"
+          }
+        },
+        {
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceStanding": true,
+            "rootActionOnly": true,
+            "excludeSkillTags": [
+              "passive"
+            ],
+            "excludePercentageDamage": true,
+            "requireKind": "spell"
+          },
+          "barrierDrainBonus": {
+            "param": "value"
+          }
+        }
+      ]
+    },
+    "adaptiveMitigation": {
+      "hooks": [
+        {
+          "on": "onRoundStart",
+          "aim": "self",
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": {
+                "format": "{manualId}.adapted"
+              },
+              "value": {
+                "format": "(fact.{manualId}.recorded == round - 1) * fact.{manualId}.kind"
+              },
+              "valueType": "integer",
+              "lifetime": 1
+            }
+          ]
+        },
+        {
+          "on": "afterDamage",
+          "targetIsSelf": true,
+          "sourceIsEnemy": true,
+          "requireKind": "physical",
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceStanding": true,
+            "expression": "hpDamage > 0"
+          },
+          "aim": "self",
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": {
+                "format": "{manualId}.recorded"
+              },
+              "value": "round",
+              "valueType": "integer",
+              "lifetime": 2
+            },
+            {
+              "type": "modifyFact",
+              "key": {
+                "format": "{manualId}.kind"
+              },
+              "value": 1,
+              "valueType": "integer",
+              "lifetime": 2
+            }
+          ]
+        },
+        {
+          "on": "onHitCalc",
+          "targetIsSelf": true,
+          "sourceIsEnemy": true,
+          "requireKind": "physical",
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceStanding": true,
+            "expression": {
+              "format": "fact.{manualId}.adapted == 1"
+            }
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": {
+                "param": "reduction"
+              }
+            }
+          ]
+        },
+        {
+          "on": "afterDamage",
+          "targetIsSelf": true,
+          "sourceIsEnemy": true,
+          "requireKind": "spell",
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceStanding": true,
+            "expression": "hpDamage > 0"
+          },
+          "aim": "self",
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": {
+                "format": "{manualId}.recorded"
+              },
+              "value": "round",
+              "valueType": "integer",
+              "lifetime": 2
+            },
+            {
+              "type": "modifyFact",
+              "key": {
+                "format": "{manualId}.kind"
+              },
+              "value": 2,
+              "valueType": "integer",
+              "lifetime": 2
+            }
+          ]
+        },
+        {
+          "on": "onHitCalc",
+          "targetIsSelf": true,
+          "sourceIsEnemy": true,
+          "requireKind": "spell",
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceStanding": true,
+            "expression": {
+              "format": "fact.{manualId}.adapted == 2"
+            }
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": {
+                "param": "reduction"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "openingBarrier": {
+      "hooks": [
+        {
+          "on": "onRoundStart",
+          "aim": "self",
+          "when": {
+            "sourceStanding": true,
+            "oncePerBattle": true,
+            "expression": "round == 1"
+          },
+          "effects": [
+            {
+              "type": "applyBarrier",
+              "id": {
+                "format": "{manualId}.barrier"
+              },
+              "kind": {
+                "format": "{manualId}.barrier"
+              },
+              "name": {
+                "param": "name"
+              },
+              "power": {
+                "format": "floor(source.maxMp * {value})"
+              },
+              "maxPower": {
+                "format": "floor(source.maxHp * {half})"
+              },
+              "duration": 1,
+              "stack": false
+            }
+          ]
+        }
+      ]
+    },
+    "damageBarrier": {
+      "hooks": [
+        {
+          "on": "afterAction",
+          "sourceIsSelf": true,
+          "aim": "self",
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceStanding": true,
+            "rootActionOnly": true,
+            "excludeSkillTags": [
+              "passive"
+            ],
+            "excludePercentageDamage": true,
+            "actionSucceeded": true,
+            "expression": {
+              "format": "min(hpDamage, round >= fact.{manualId}.next) > 0"
+            }
+          },
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": {
+                "format": "{manualId}.next"
+              },
+              "value": "round + 1",
+              "valueType": "integer",
+              "lifetime": 1
+            },
+            {
+              "type": "applyBarrier",
+              "id": {
+                "format": "{manualId}.barrier"
+              },
+              "kind": {
+                "format": "{manualId}.barrier"
+              },
+              "name": {
+                "param": "name"
+              },
+              "power": {
+                "format": "floor(hpDamage * {value})"
+              },
+              "maxPower": {
+                "format": "floor(source.maxHp * {half})"
+              },
+              "duration": 1,
+              "stack": false
+            }
+          ]
+        }
+      ]
+    },
+    "damageRecovery": {
+      "hooks": [
+        {
+          "on": "afterHit",
+          "sourceIsSelf": true,
+          "aim": "self",
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceStanding": true,
+            "rootActionOnly": true,
+            "excludeSkillTags": [
+              "passive"
+            ],
+            "excludePercentageDamage": true,
+            "targetSlot": "primary"
+          },
+          "effects": [
+            {
+              "type": "restoreHp",
+              "power": {
+                "format": "floor(hpDamage * {value})"
+              },
+              "maxGainPerAction": {
+                "format": "floor(source.maxHp * {half})"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "heavyMitigation": {
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "targetIsSelf": true,
+          "sourceIsEnemy": true,
+          "requireKind": "physical",
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceStanding": true
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": {
+                "format": "1 - {value} * max(0, damage - source.maxHp * 0.15) / max(1, damage)"
+              }
+            }
+          ]
+        },
+        {
+          "on": "onHitCalc",
+          "targetIsSelf": true,
+          "sourceIsEnemy": true,
+          "requireKind": "spell",
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceStanding": true
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": {
+                "format": "1 - {value} * max(0, damage - source.maxHp * 0.15) / max(1, damage)"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "physicalFury": {
+      "hooks": [],
+      "modifiers": [
+        {
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceStanding": true,
+            "rootActionOnly": true,
+            "excludeSkillTags": [
+              "passive"
+            ],
+            "excludePercentageDamage": true,
+            "requireKind": "physical"
+          },
+          "physicalFuryChanceAdd": {
+            "param": "value"
+          }
+        }
+      ]
+    },
+    "debuffDefenseIgnore": {
+      "hooks": [
+        {
+          "on": "onDefenseIgnoreCalc",
+          "sourceIsSelf": true,
+          "requireKind": "spell",
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceStanding": true,
+            "rootActionOnly": true,
+            "excludeSkillTags": [
+              "passive"
+            ],
+            "excludePercentageDamage": true,
+            "targetStatusDispelClasses": [
+              "numeric-debuff",
+              "hp-dot",
+              "seal",
+              "art"
+            ],
+            "targetStatusCategories": [
+              "debuff",
+              "dot",
+              "control"
+            ],
+            "targetStatusEnemyApplied": true
+          },
+          "effects": [
+            {
+              "type": "modifyDefenseIgnore",
+              "add": {
+                "param": "value"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "defendWeaken": {
+      "hooks": [
+        {
+          "on": "afterDefend",
+          "sourceIsSelf": true,
+          "aim": "self",
+          "when": {
+            "sourceStanding": true
+          },
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": {
+                "format": "{manualId}.prepared"
+              },
+              "value": "round + 1",
+              "valueType": "integer",
+              "lifetime": 2
+            },
+            {
+              "type": "applyStatus",
+              "statusId": {
+                "format": "{manualId}.ready"
+              },
+              "duration": 1
+            }
+          ]
+        },
+        {
+          "on": "afterHit",
+          "sourceIsSelf": true,
+          "requireKind": "physical",
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceStanding": true,
+            "rootActionOnly": true,
+            "excludeSkillTags": [
+              "passive"
+            ],
+            "excludePercentageDamage": true,
+            "targetSlot": "primary",
+            "requireStatusIds": [
+              {
+                "format": "{manualId}.ready"
+              }
+            ],
+            "expression": {
+              "format": "round == fact.{manualId}.prepared"
+            }
+          },
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": {
+                "format": "{manualId}.prepared"
+              },
+              "value": 0,
+              "valueType": "integer",
+              "lifetime": 2
+            },
+            {
+              "type": "changeStatuses",
+              "selection": { "match": { "statusIds": [{ "format": "{manualId}.ready" }] }, "order": "oldest" },
+              "change": { "operation": "remove", "reason": "consumed", "matchReplacement": true },
+              "guard": "effect",
+              "targeting": { "side": "self" }
+            },
+            {
+              "type": "applyStatus",
+              "statusId": {
+                "format": "{manualId}.weaken.{scaledId}"
+              },
+              "duration": 1
+            }
+          ]
+        },
+        {
+          "on": "afterHit",
+          "sourceIsSelf": true,
+          "requireKind": "spell",
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceStanding": true,
+            "rootActionOnly": true,
+            "excludeSkillTags": [
+              "passive"
+            ],
+            "excludePercentageDamage": true,
+            "targetSlot": "primary",
+            "requireStatusIds": [
+              {
+                "format": "{manualId}.ready"
+              }
+            ],
+            "expression": {
+              "format": "round == fact.{manualId}.prepared"
+            }
+          },
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": {
+                "format": "{manualId}.prepared"
+              },
+              "value": 0,
+              "valueType": "integer",
+              "lifetime": 2
+            },
+            {
+              "type": "changeStatuses",
+              "selection": { "match": { "statusIds": [{ "format": "{manualId}.ready" }] }, "order": "oldest" },
+              "change": { "operation": "remove", "reason": "consumed", "matchReplacement": true },
+              "guard": "effect",
+              "targeting": { "side": "self" }
+            },
+            {
+              "type": "applyStatus",
+              "statusId": {
+                "format": "{manualId}.weaken.{scaledId}"
+              },
+              "duration": 1
+            }
+          ]
+        }
+      ],
+      "statuses": [
+        {
+          "id": {
+            "format": "{manualId}.ready"
+          },
+          "kind": {
+            "format": "{manualId}.ready"
+          },
+          "name": "金刚待发",
+          "category": "buff",
+          "description": "防御蓄势，下一回合首次主动物理攻击命中主目标时，对其施加折锋。"
+        },
+        {
+          "id": {
+            "format": "{manualId}.weaken.{scaledId}"
+          },
+          "kind": {
+            "format": "{manualId}.weaken"
+          },
+          "name": "折锋",
+          "category": "debuff",
+          "description": {
+            "format": "造成的物理与法术伤害降低 {percent}%，完成一次伤害行动后消耗。"
+          },
+          "dispelClass": "numeric-debuff",
+          "damageDealtPhysical": {
+            "param": "reduction"
+          },
+          "damageDealtSpell": {
+            "param": "reduction"
+          },
+          "consumeAfterDamagingAction": true,
+          "priority": {
+            "param": "value"
+          }
+        }
+      ]
+    },
+    "followupMitigation": {
+      "hooks": [
+        {
+          "on": "afterDamage",
+          "targetIsSelf": true,
+          "sourceIsEnemy": true,
+          "requireKind": "physical",
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceStanding": true,
+            "expression": "hpDamage > 0"
+          },
+          "aim": "self",
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": {
+                "format": "{manualId}.hurtRound"
+              },
+              "value": "round",
+              "valueType": "integer",
+              "lifetime": 1
+            }
+          ]
+        },
+        {
+          "on": "afterDamage",
+          "targetIsSelf": true,
+          "sourceIsEnemy": true,
+          "requireKind": "spell",
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceStanding": true,
+            "expression": "hpDamage > 0"
+          },
+          "aim": "self",
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": {
+                "format": "{manualId}.hurtRound"
+              },
+              "value": "round",
+              "valueType": "integer",
+              "lifetime": 1
+            }
+          ]
+        },
+        {
+          "on": "onHitCalc",
+          "targetIsSelf": true,
+          "sourceIsEnemy": true,
+          "requireKind": "physical",
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceStanding": true,
+            "expression": {
+              "format": "round == fact.{manualId}.hurtRound"
+            }
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": {
+                "param": "reduction"
+              }
+            }
+          ]
+        },
+        {
+          "on": "onHitCalc",
+          "targetIsSelf": true,
+          "sourceIsEnemy": true,
+          "requireKind": "spell",
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceStanding": true,
+            "expression": {
+              "format": "round == fact.{manualId}.hurtRound"
+            }
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": {
+                "param": "reduction"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "repeatedMitigation": {
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "targetIsSelf": true,
+          "sourceIsEnemy": true,
+          "requireKind": "physical",
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceStanding": true,
+            "rootActionOnly": true,
+            "repeatedIncomingSkill": true
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": {
+                "param": "reduction"
+              }
+            }
+          ]
+        },
+        {
+          "on": "onHitCalc",
+          "targetIsSelf": true,
+          "sourceIsEnemy": true,
+          "requireKind": "spell",
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceStanding": true,
+            "rootActionOnly": true,
+            "repeatedIncomingSkill": true
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": {
+                "param": "reduction"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "unhurtRecovery": {
+      "hooks": [
+        {
+          "on": "onRoundEnd",
+          "aim": "self",
+          "when": {
+            "sourceStanding": true,
+            "expression": {
+              "format": "min(roundHpLoss == 0, min(source.hp < source.maxHp, fact.{manualId}.uses < 3)) > 0"
+            }
+          },
+          "effects": [
+            {
+              "type": "restoreHp",
+              "power": {
+                "format": "floor(source.maxHp * {value})"
+              },
+              "gainCounter": {
+                "format": "{manualId}.uses"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "secondaryDamage": {
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "sourceIsSelf": true,
+          "requireKind": "physical",
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceStanding": true,
+            "rootActionOnly": true,
+            "excludeSkillTags": [
+              "passive"
+            ],
+            "excludePercentageDamage": true,
+            "targetSlot": "secondary"
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": {
+                "param": "boost"
+              }
+            }
+          ]
+        },
+        {
+          "on": "onHitCalc",
+          "sourceIsSelf": true,
+          "requireKind": "spell",
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceStanding": true,
+            "rootActionOnly": true,
+            "excludeSkillTags": [
+              "passive"
+            ],
+            "excludePercentageDamage": true,
+            "targetSlot": "secondary"
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": {
+                "param": "boost"
+              }
+            }
+          ]
+        },
+        {
+          "on": "onHitCalc",
+          "sourceIsSelf": true,
+          "requireKind": "fixed",
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceStanding": true,
+            "rootActionOnly": true,
+            "excludeSkillTags": [
+              "passive"
+            ],
+            "excludePercentageDamage": true,
+            "targetSlot": "secondary"
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": {
+                "param": "boost"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "attackDispel": {
+      "hooks": [
+        {
+          "on": "afterHit",
+          "sourceIsSelf": true,
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceStanding": true,
+            "rootActionOnly": true,
+            "excludeSkillTags": [
+              "passive"
+            ],
+            "excludePercentageDamage": true,
+            "targetSlot": "primary",
+            "targetStatusDispelClasses": [
+              "numeric-buff",
+              "art"
+            ],
+            "targetStatusCategories": [
+              "buff"
+            ],
+            "expression": {
+              "format": "round >= fact.{manualId}.next"
+            }
+          },
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": {
+                "format": "{manualId}.next"
+              },
+              "value": "round + 2",
+              "valueType": "integer",
+              "lifetime": 2
+            },
+            {
+              "type": "changeStatuses",
+              "selection": {
+                "match": { "categories": ["buff"], "dispellable": true, "dispelClasses": ["numeric-buff", "art"] },
+                "order": "category",
+                "maxCount": 1
+              },
+              "change": { "operation": "remove", "matchReplacement": true, "chance": { "param": "value" } },
+              "guard": "group",
+              "fallbackSelf": true
+            }
+          ]
+        }
+      ]
+    },
+    "selfCleanse": {
+      "hooks": [
+        {
+          "on": "onRoundStart",
+          "aim": "self",
+          "when": {
+            "sourceStanding": true,
+            "sourceStatusDispelClasses": [
+              "numeric-debuff",
+              "hp-dot",
+              "art"
+            ],
+            "sourceStatusCategories": [
+              "debuff",
+              "dot"
+            ],
+            "sourceStatusEnemyApplied": true
+          },
+          "effects": [
+            {
+              "type": "changeStatuses",
+              "selection": {
+                "match": {
+                  "categories": ["debuff", "dot"],
+                  "dispellable": true,
+                  "source": "enemy",
+                  "dispelClasses": ["numeric-debuff", "hp-dot", "art"]
+                },
+                "order": "category",
+                "maxCount": 1
+              },
+              "change": { "operation": "remove", "matchReplacement": true, "chance": { "param": "value" } },
+              "guard": "group",
+              "fallbackSelf": true
+            }
+          ]
+        }
+      ]
+    },
+    "preActionMitigation": {
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "targetIsSelf": true,
+          "sourceIsEnemy": true,
+          "requireKind": "physical",
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceStanding": true,
+            "expression": {
+              "format": "round > fact.{manualId}.closed"
+            }
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": {
+                "param": "reduction"
+              }
+            }
+          ]
+        },
+        {
+          "on": "onHitCalc",
+          "targetIsSelf": true,
+          "sourceIsEnemy": true,
+          "requireKind": "spell",
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceStanding": true,
+            "expression": {
+              "format": "round > fact.{manualId}.closed"
+            }
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": {
+                "param": "reduction"
+              }
+            }
+          ]
+        },
+        {
+          "on": "afterActionWindow",
+          "sourceIsSelf": true,
+          "aim": "self",
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": {
+                "format": "{manualId}.closed"
+              },
+              "value": "round",
+              "valueType": "integer",
+              "lifetime": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

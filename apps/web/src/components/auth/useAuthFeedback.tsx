@@ -1,4 +1,7 @@
-import { useInkUI } from '@app/components/providers/InkUIProvider';
+import { Dialog, DialogActions } from '@app/components/design-system/dialog';
+import { Button } from '@app/components/design-system/button';
+import { DialogSubmit } from '@app/components/design-system/dialog-submit';
+import { useState, type ReactNode } from 'react';
 
 interface AuthDialogOptions {
   title: string;
@@ -10,24 +13,51 @@ interface AuthDialogOptions {
 }
 
 export function useAuthFeedback() {
-  const { openDialog } = useInkUI();
+  const [infoDialog] = useState(() => Dialog.createHandle<ReactNode>());
 
   const showDialog = ({
     title,
     message,
-    confirmLabel = '知道了',
+    confirmLabel = '收起',
     cancelLabel = null,
     onConfirm,
     onCancel,
   }: AuthDialogOptions) =>
-    openDialog({
-      title,
-      content: <p className="leading-7">{message}</p>,
-      confirmLabel,
-      cancelLabel,
-      onConfirm,
-      onCancel,
-    });
+    infoDialog.openWithPayload(
+      <Dialog.Surface
+        title={title}
+        footer={
+          <DialogActions>
+            {cancelLabel != null && (
+              <Button
+                variant="secondary"
+                onClick={async () => {
+                  await onCancel?.();
+                  infoDialog.close();
+                }}
+              >
+                {cancelLabel}
+              </Button>
+            )}
+            {confirmLabel != null &&
+              (onConfirm ? (
+                <DialogSubmit
+                  action={onConfirm}
+                  onComplete={() => infoDialog.close()}
+                >
+                  {confirmLabel}
+                </DialogSubmit>
+              ) : (
+                <Dialog.Close render={<Button variant="secondary" />}>
+                  {confirmLabel}
+                </Dialog.Close>
+              ))}
+          </DialogActions>
+        }
+      >
+        {<p className="leading-7">{message}</p>}
+      </Dialog.Surface>,
+    );
 
   const showErrorDialog = (message: string, title = '未能完成') =>
     showDialog({
@@ -36,6 +66,13 @@ export function useAuthFeedback() {
     });
 
   return {
+    dialogOutlet: (
+      <>
+        <Dialog.Root handle={infoDialog}>
+          {({ payload }) => payload}
+        </Dialog.Root>
+      </>
+    ),
     showDialog,
     showErrorDialog,
   };

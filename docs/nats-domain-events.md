@@ -20,7 +20,7 @@
 
 Redis 是当前 V6 战斗运行态和回放 outbox 的权威。`CombatV6RuntimeStore` 保存终局与回放，`combatV6Messaging` 向 `daoyou.combat-v6.replay.archive.v1` 发布 battle ID 指针，以 `${battleId}:combat-v6-replay` 作为 `Nats-Msg-Id`。消费者读取 Redis outbox，写入 `combat_replay_archives` / `combat_replay_participants`，确认 Redis replay ACK 后才 ACK JetStream。
 
-合法重复归档由来源和幂等唯一约束保护；幂等冲突属于永久错误，暂时失败按现有重试流程处理。运行细节以 `apps/api/src/runtime/messaging/combatV6Messaging.ts` 和 `apps/api/src/lib/mq/natsTopology.ts` 为准。旧完整 V5 回放 Stream、consumer 和 DLQ 不属于当前运行拓扑，不恢复其消费链。
+合法重复归档由来源和幂等唯一约束保护；幂等冲突属于永久错误，暂时失败按现有重试流程处理。运行细节以 `apps/api/src/runtime/messaging/combatV6Messaging.ts` 和 `apps/api/src/lib/mq/natsTopology.ts` 为准。
 
 ## 当前事件
 

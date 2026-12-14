@@ -10,7 +10,8 @@
       },
       "effects": [
         {
-          "type": "physicalHit",
+          "type": "strike",
+          "kind": "physical",
           "coeff": 0.96
         }
       ]
@@ -25,7 +26,8 @@
       },
       "effects": [
         {
-          "type": "spellHit",
+          "type": "strike",
+          "kind": "spell",
           "coeff": 0.89
         }
       ]
@@ -39,7 +41,8 @@
       },
       "effects": [
         {
-          "type": "spellHit",
+          "type": "strike",
+          "kind": "spell",
           "coeff": 0.76
         },
         {

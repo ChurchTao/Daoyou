@@ -1,4 +1,4 @@
-import { tierColorMap } from '@app/components/ui/inkBadgeTiers';
+import { tierColorMap } from '@app/components/design-system/badge-colors';
 import { REALM_VALUES } from '@daoyou/constants/realms';
 import {
   BEAST_REFINEMENT,
@@ -24,6 +24,7 @@ import {
   BEAST_LURE_SEARCHES,
 } from '@daoyou/game-rules/combat/wild';
 import { manualEffectLines } from '@daoyou/game-rules/manuals/presentation';
+import { formatRatioPercent } from '@daoyou/game-rules/presentation/numbers';
 import { isAdvancedManual } from '@daoyou/game-rules/manuals/projection';
 import {
   getSpiritGardenSpecies,
@@ -248,9 +249,7 @@ export const refinementAdapter: ItemAdapter = (item, def) => {
       sections: [
         {
           title: '洗炼效果',
-          entries: lines(
-            '重置等级，重新孕育资质、成长与技能。',
-          ),
+          entries: lines('重置等级，重新孕育资质、成长与技能。'),
         },
       ],
       description:
@@ -298,7 +297,7 @@ export const beastLureAdapter: ItemAdapter = (item) => ({
         title: '效果',
         tone: 'positive',
         entries: lines(
-          `接下来${BEAST_LURE_SEARCHES}次寻觅，稀有与变异概率各变为${BEAST_LURE_RATE_MULTIPLIER}倍。`,
+          `接下来 ${BEAST_LURE_SEARCHES} 次寻觅，稀有与变异概率均为原来的 ${formatRatioPercent(BEAST_LURE_RATE_MULTIPLIER)}。`,
         ),
       },
       {

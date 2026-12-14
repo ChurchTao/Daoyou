@@ -1,8 +1,8 @@
+import { Toast } from '@app/components/design-system/toast';
 import {
   getQiErrorMessage,
   useQiActionConfirm,
 } from '@app/components/feature/cultivator/useQiActionConfirm';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { apiFetch } from '@app/lib/api/fetch';
 import { pendingCommandRequest } from '@app/lib/pendingCommandRequest';
@@ -142,8 +142,8 @@ export function useAlchemyCraftSessionState(sectContext?: AlchemySectContext) {
     [currency.data, identity?.id, identity?.realm],
   );
   const { mutate, consumeChanges } = useResourceMutation();
-  const { pushToast } = useInkUI();
-  const { openQiActionConfirm } = useQiActionConfirm();
+  const { add: addToast } = Toast.useToastManager();
+  const { openQiActionConfirm, dialogOutlet } = useQiActionConfirm();
   const [phase, setPhase] = useState<AlchemyWorkspacePhase>('preparing');
   const [mode, setModeState] = useState<AlchemyMode>('improvised');
   const [intent, setIntentState] = useState('');
@@ -402,12 +402,12 @@ export function useAlchemyCraftSessionState(sectContext?: AlchemySectContext) {
       if (!material) return;
       const outcome = addMaterialToFurnace(material);
       if (outcome === 'limit-reached')
-        pushToast({
-          message: `一炉最多投入 ${ALCHEMY_MAX_MATERIALS} 种灵材。`,
-          tone: 'warning',
+        addToast({
+          title: `一炉最多投入 ${ALCHEMY_MAX_MATERIALS} 种灵材。`,
+          type: 'warning',
         });
     },
-    [addMaterialToFurnace, materials.ids, pushToast, removeMaterial],
+    [addMaterialToFurnace, materials.ids, addToast, removeMaterial],
   );
 
   const setMaterialDose = useCallback(
@@ -707,20 +707,20 @@ export function useAlchemyCraftSessionState(sectContext?: AlchemySectContext) {
           throw new Error(body.error || '丹方留存失败');
         setResult((current) => ({ ...current, formulaDiscovery: null }));
         if (save)
-          pushToast({
-            message: body.data?.formula
+          addToast({
+            title: body.data?.formula
               ? `已将【${body.data.formula.name}】收入玉简。`
               : '新丹方已收入玉简。',
-            tone: 'success',
+            type: 'success',
           });
       } catch (error) {
-        pushToast({
-          message: error instanceof Error ? error.message : '丹方留存失败',
-          tone: 'danger',
+        addToast({
+          title: error instanceof Error ? error.message : '丹方留存失败',
+          type: 'danger',
         });
       }
     },
-    [pushToast, result.formulaDiscovery],
+    [addToast, result.formulaDiscovery],
   );
 
   const requestCraft = useCallback(
@@ -855,7 +855,7 @@ export function useAlchemyCraftSessionState(sectContext?: AlchemySectContext) {
                 ? 'preparing'
                 : 'observing',
             );
-            pushToast({ message, tone: 'danger' });
+            addToast({ title: message, type: 'danger' });
           } finally {
             window.clearTimeout(firePulse);
             window.clearTimeout(essencePulse);
@@ -876,7 +876,7 @@ export function useAlchemyCraftSessionState(sectContext?: AlchemySectContext) {
       mode,
       mutate,
       openQiActionConfirm,
-      pushToast,
+      addToast,
       qiCost,
       readiness.estimatedSpiritStones,
       readyForFormulaFire,
@@ -912,6 +912,7 @@ export function useAlchemyCraftSessionState(sectContext?: AlchemySectContext) {
   }, [startNextBatch]);
 
   return {
+    dialogOutlet,
     cultivator,
     loading: profile.loading || currency.loading || playerSession.loading,
     note: playerSession.data?.note,

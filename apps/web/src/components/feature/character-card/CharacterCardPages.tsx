@@ -1,5 +1,7 @@
+import { tierColorMap } from '@app/components/design-system/badge-colors';
+import { ContentState } from '@app/components/design-system/content-state';
+import { DisclosureButton } from '@app/components/design-system/disclosure';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { tierColorMap } from '@app/components/ui/inkBadgeTiers';
 import type { ElementType } from '@daoyou/constants/elements';
 import type {
   CharacterCard,
@@ -58,14 +60,6 @@ function Section({
       </div>
       {children}
     </section>
-  );
-}
-
-function Empty({ children }: { children: ReactNode }) {
-  return (
-    <p className="text-ink-secondary border-ink/15 border-l-2 px-3 py-2 text-sm">
-      {children}
-    </p>
   );
 }
 
@@ -136,7 +130,7 @@ function Showcase({ card }: { card: CharacterCard }) {
             ))}
           </ul>
         ) : (
-          <Empty>尚未选择展示成就</Empty>
+          <ContentState kind="empty">尚未选择展示成就</ContentState>
         )}
       </Section>
       {!!card.equipment.length && (
@@ -279,9 +273,8 @@ function ManualsPage({ card }: { card: CharacterCard }) {
                     </>
                   ),
                 }}
-                renderPreview={(close) => (
+                renderPreview={() => (
                   <ItemPreviewView
-                    close={close}
                     model={{
                       title: manual.name,
                       titleColor: color,
@@ -307,7 +300,7 @@ function ManualsPage({ card }: { card: CharacterCard }) {
           })}
         </div>
       ) : (
-        <Empty>尚未装配功法</Empty>
+        <ContentState kind="empty">尚未装配功法</ContentState>
       )}
     </Section>
   );
@@ -339,16 +332,13 @@ function BackgroundStory({ text }: { text: string }) {
         {text}
       </p>
       {long && (
-        <button
-          type="button"
-          aria-expanded={expanded}
+        <DisclosureButton
+          expanded={expanded}
           aria-controls={id}
-          className="text-teal min-h-11 cursor-pointer text-sm"
-          onClick={() => setExpanded(!expanded)}
+          onClick={() => setExpanded((value) => !value)}
         >
-          {expanded ? '收起故事' : '展开全文'}{' '}
-          <span aria-hidden="true">{expanded ? '▴' : '▾'}</span>
-        </button>
+          {expanded ? '收起故事' : '展开全文'}
+        </DisclosureButton>
       )}
     </div>
   );
@@ -412,14 +402,14 @@ export function CardPageContent({
                 ))}
               </dl>
             ) : (
-              <Empty>暂无灵根记录</Empty>
+              <ContentState kind="empty">暂无灵根记录</ContentState>
             )}
           </Section>
           <Section title="背景故事">
             {card.background?.trim() ? (
               <BackgroundStory text={card.background} />
             ) : (
-              <Empty>身世未录</Empty>
+              <ContentState kind="empty">身世未录</ContentState>
             )}
           </Section>
         </>

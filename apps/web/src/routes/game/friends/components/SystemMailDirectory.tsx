@@ -1,3 +1,4 @@
+import { StatusLabel } from '@app/components/design-system/badge';
 import type { Mail } from '@app/components/mail/types';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { cn } from '@app/lib/cn';
@@ -89,23 +90,23 @@ export function SystemMailDirectory({
                     {mail.content}
                   </span>
                   {hasAttachments && mail.isClaimed ? (
-                    <span
-                      className="border-ink/15 text-ink-secondary inline-flex shrink-0 items-center gap-1 rounded-sm border px-1.5 py-0.5 text-xs leading-4"
+                    <StatusLabel
+                      tone="good"
+                      className="shrink-0"
                       title="附件已领取"
-                      aria-hidden="true"
+                      aria-hidden
                     >
-                      <GameIcon value="✓" />
                       已领
-                    </span>
+                    </StatusLabel>
                   ) : null}
                 </span>
                 {!mail.isRead || waiting ? (
                   <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
                     {!mail.isRead ? (
-                      <span className="text-crimson">未读</span>
+                      <StatusLabel tone="accent">未读</StatusLabel>
                     ) : null}
                     {waiting ? (
-                      <span className="text-crimson">附件待领取</span>
+                      <StatusLabel tone="accent">附件待领取</StatusLabel>
                     ) : null}
                   </span>
                 ) : null}

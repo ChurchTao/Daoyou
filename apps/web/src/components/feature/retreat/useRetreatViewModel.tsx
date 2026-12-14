@@ -1,8 +1,8 @@
+import { Toast } from '@app/components/design-system/toast';
 import {
   getQiErrorMessage,
   useQiActionConfirm,
 } from '@app/components/feature/cultivator/useQiActionConfirm';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
 import { ApiFailure, postEvents } from '@app/lib/api/postEvents';
 import { useTaskList } from '@app/lib/hooks/useTaskList';
 import { playerTaskSummaryResource } from '@app/lib/resources/definitions';
@@ -73,6 +73,7 @@ export interface BreakthroughChancePreviewData extends BreakthroughChancePresent
 }
 
 export interface UseRetreatViewModelReturn {
+  dialogOutlet: import('react').ReactNode;
   cultivator: RetreatCultivatorView | null;
   isLoading: boolean;
   note: string | undefined;
@@ -145,8 +146,8 @@ export function useRetreatViewModel(): UseRetreatViewModelReturn {
     progress.loading ||
     playerSession.loading;
   const note = playerSession.data?.note;
-  const { pushToast } = useInkUI();
-  const { openQiActionConfirm } = useQiActionConfirm();
+  const { add: addToast } = Toast.useToastManager();
+  const { openQiActionConfirm, dialogOutlet } = useQiActionConfirm();
   const { consumeChanges } = useResourceMutation();
   const navigate = useNavigate();
   const {
@@ -322,9 +323,9 @@ export function useRetreatViewModel(): UseRetreatViewModelReturn {
               },
               onError: (message) => {
                 setRetreatResultStreaming(false);
-                pushToast({
-                  message,
-                  tone: 'warning',
+                addToast({
+                  title: message,
+                  type: 'warning',
                 });
               },
             },
@@ -348,7 +349,7 @@ export function useRetreatViewModel(): UseRetreatViewModelReturn {
     [
       consumeChanges,
       cultivator,
-      pushToast,
+      addToast,
       profile,
       condition,
       progress,
@@ -364,9 +365,9 @@ export function useRetreatViewModel(): UseRetreatViewModelReturn {
 
     const parsedYears = Number(retreatYears || '0');
     if (!Number.isFinite(parsedYears) || parsedYears <= 0) {
-      pushToast({
-        message: '请输入大于 0 的闭关年限。',
-        tone: 'warning',
+      addToast({
+        title: '请输入大于 0 的闭关年限。',
+        type: 'warning',
       });
       return;
     }
@@ -398,10 +399,10 @@ export function useRetreatViewModel(): UseRetreatViewModelReturn {
             throw new Error(getQiErrorMessage(outcome.payload, '闭关失败'));
           }
         } catch (error) {
-          pushToast({
-            message:
+          addToast({
+            title:
               error instanceof Error ? error.message : '闭关失败，请稍后再试',
-            tone: 'danger',
+            type: 'danger',
           });
         }
       },
@@ -409,7 +410,7 @@ export function useRetreatViewModel(): UseRetreatViewModelReturn {
   }, [
     cultivator,
     openQiActionConfirm,
-    pushToast,
+    addToast,
     streamRetreatAction,
     retreatYears,
     remainingLifespan,
@@ -417,17 +418,17 @@ export function useRetreatViewModel(): UseRetreatViewModelReturn {
 
   const handleBreakthroughClick = useCallback(() => {
     if (isMajorBreakthrough && majorBreakthroughBlocked) {
-      pushToast({
-        message: tasksLoading
+      addToast({
+        title: tasksLoading
           ? '破境卷宗仍在整理，请稍后再试。'
           : '先完成当前破境任务，再回静室正式冲关。',
-        tone: 'warning',
+        type: 'warning',
       });
       return;
     }
 
     setShowBreakthroughConfirm(true);
-  }, [isMajorBreakthrough, majorBreakthroughBlocked, pushToast, tasksLoading]);
+  }, [isMajorBreakthrough, majorBreakthroughBlocked, addToast, tasksLoading]);
 
   const closeBreakthroughConfirm = useCallback(() => {
     setShowBreakthroughConfirm(false);
@@ -445,12 +446,12 @@ export function useRetreatViewModel(): UseRetreatViewModelReturn {
 
       if (!outcome.ok) {
         if (outcome.payload?.errorCode === 'MAJOR_BREAKTHROUGH_TASK_REQUIRED') {
-          pushToast({
-            message:
+          addToast({
+            title:
               typeof outcome.payload.error === 'string'
                 ? outcome.payload.error
                 : '大境界突破仍需先完成破境任务',
-            tone: 'warning',
+            type: 'warning',
           });
           return;
         }
@@ -458,13 +459,12 @@ export function useRetreatViewModel(): UseRetreatViewModelReturn {
         throw new Error(getQiErrorMessage(outcome.payload, '突破失败'));
       }
     } catch (error) {
-      pushToast({
-        message:
-          error instanceof Error ? error.message : '突破失败，请稍后再试',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '突破失败，请稍后再试',
+        type: 'danger',
       });
     }
-  }, [cultivator, pushToast, streamRetreatAction]);
+  }, [cultivator, addToast, streamRetreatAction]);
 
   const closeRetreatResult = useCallback(() => {
     if (retreatResultStreaming || retreatResult?.depleted) {
@@ -487,6 +487,7 @@ export function useRetreatViewModel(): UseRetreatViewModelReturn {
   }, [navigate, reincarnateContext]);
 
   return {
+    dialogOutlet,
     cultivator,
     isLoading,
     note,

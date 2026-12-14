@@ -51,7 +51,7 @@ export async function readCombatAutoStrategy(cultivatorId: string) {
   return {
     pathId,
     pathName: path.name,
-    defaultStrategy: defaultAutoStrategy(pathId) ?? {
+    defaultStrategy: defaultAutoStrategy(pathId, projected.unit.passives?.includes('xiaoyue.passive.mobile.gather')) ?? {
       version: 1 as const,
       rules: [],
     },
@@ -67,7 +67,7 @@ export async function readCombatAutoStrategy(cultivatorId: string) {
       const skill =
         projected.unit.skillOverrides?.find((entry) => entry.id === id) ??
         skillById.get(id);
-      return skill ? [{ id, name: skill.name }] : [];
+      return skill ? [{ id, name: skill.name, selfTarget: skill.targeting.side === 'self' }] : [];
     }),
     skillNames,
   };

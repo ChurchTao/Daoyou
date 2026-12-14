@@ -1,9 +1,17 @@
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
+import {
+  AlertDialog,
+  DialogActions,
+  DialogDismiss,
+} from '@app/components/design-system/dialog';
+import { Drawer } from '@app/components/design-system/drawer';
+import { Button } from '@app/components/design-system/button';
+import { formatRatioPercent } from '@daoyou/game-rules/presentation/numbers';
+
 import { COMBAT_V6_SECT_DEFINITIONS } from '@daoyou/game-content/sects';
 import { type MeridianNodeDefV6 } from '@daoyou/game-domain/combat';
 import { getLevelRealmStage } from '@daoyou/game-domain/progression';
 import {
+  automaticMeridianNodes,
   canSelectMeridianNode,
   connectedMeridianSelection,
   MERIDIAN_LEVELS,
@@ -12,6 +20,7 @@ import {
   toggleMeridianNode,
 } from '@daoyou/game-rules/sects';
 import {
+  levelPanelValue,
   SECT_PANEL_LABELS,
   sectSkillCatalog,
 } from '@daoyou/game-rules/sects/presentation';
@@ -33,7 +42,6 @@ function subscribeCompact(callback: () => void) {
 }
 const readCompact = () => window.matchMedia(compactQuery).matches;
 const readServerCompact = () => false;
-const layerNames = ['一', '二', '三', '四', '五', '六', '七'];
 
 export function MeridianEditor({
   view,
@@ -60,6 +68,7 @@ export function MeridianEditor({
     progress.meridianLoadouts.find((entry) => entry.pathId === pathId)!.nodeIds,
   );
   const nodes = draft ?? original;
+  const learnedRewards = new Set(automaticMeridianNodes(path, progress.meridianDepth, nodes).map(node => node.id));
   const dirty =
     nodes.length !== original.length ||
     nodes.some((id) => !original.includes(id));
@@ -106,6 +115,7 @@ export function MeridianEditor({
     ].map((skill) => [skill.definition.id, skill.definition.name]),
   );
   const blocker = useBlocker(dirty && !pending);
+  const confirmingLeave = !!leaving || blocker.state === 'blocked';
   useBeforeUnload((event) => {
     if (dirty) {
       event.preventDefault();
@@ -137,8 +147,10 @@ export function MeridianEditor({
   const details = (
     <NodeDetails
       node={focused}
-      selected={nodes.includes(focused.id)}
+      selected={nodes.includes(focused.id) || learnedRewards.has(focused.id)}
+      terminalRewardsOnSelection={path.terminalRewardsOnSelection === true}
       depth={progress.meridianDepth}
+      characterLevel={view.characterLevel}
       pathName={path.name}
       skillNames={skillNames}
       skillDetails={skillDetails}
@@ -177,7 +189,7 @@ export function MeridianEditor({
             </button>
           ))}
         </div>
-        <InkButton
+        <Button
           disabled={pending}
           onClick={() => {
             if (dirty) setLeaving('exit');
@@ -185,10 +197,10 @@ export function MeridianEditor({
           }}
         >
           返回
-        </InkButton>
+        </Button>
       </header>
       <p className="text-ink-secondary mt-3 text-sm leading-7">
-        {path.description}
+        <SkillDescription text={path.description} />
       </p>
       <div className="grid gap-5 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:gap-6">
         <div>
@@ -228,7 +240,7 @@ export function MeridianEditor({
                     .sort((a, b) => a.slot - b.slot)
                     .map((node) => {
                       const selected = node.automatic
-                        ? node.layer <= progress.meridianDepth
+                        ? learnedRewards.has(node.id)
                         : nodes.includes(node.id);
                       const changed =
                         !node.automatic &&
@@ -286,19 +298,19 @@ export function MeridianEditor({
           {progress.meridianDepth < 7 ? (
             <div className="text-ink-secondary flex flex-wrap items-center justify-between gap-2 text-xs">
               <span>
-                下一层 · 人物
+                下层 ·
                 {
                   getLevelRealmStage(
                     MERIDIAN_LEVELS[Number(progress.meridianDepth)],
                   ).label
                 }
               </span>
-              <InkButton
+              <Button
                 disabled={locked || dirty}
                 onClick={() => setUnlock(true)}
               >
                 解锁第{progress.meridianDepth + 1}层
-              </InkButton>
+              </Button>
             </div>
           ) : null}
         </div>
@@ -327,7 +339,7 @@ export function MeridianEditor({
         <div className="ml-auto flex flex-wrap gap-2">
           {dirty ? (
             <>
-              <InkButton
+              <Button
                 type="button"
                 variant="secondary"
                 className="focus-visible:outline-crimson/60 min-h-10 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none"
@@ -335,98 +347,107 @@ export function MeridianEditor({
                 onClick={() => setDraft(null)}
               >
                 放弃修改
-              </InkButton>
-              <InkButton
+              </Button>
+              <Button
                 type="button"
                 variant="primary"
                 className="focus-visible:outline-crimson/60 min-h-10 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none"
                 disabled={locked || !!saveProblem}
-                pending={pending}
-                pendingLabel="保存中……"
+                loading={pending}
+                loadingLabel="保存中……"
                 onClick={async () => {
                   if (await act(save)) setDraft(null);
                 }}
               >
                 保存方案
-              </InkButton>
+              </Button>
             </>
           ) : pathId !== progress.activePathId ? (
-            <InkButton
+            <Button
               type="button"
               variant="primary"
               className="focus-visible:outline-crimson/60 min-h-10 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none"
               disabled={locked}
-              pending={pending}
-              pendingLabel="启用中……"
+              loading={pending}
+              loadingLabel="启用中……"
               onClick={() => void act(activate)}
             >
               启用此流派
-            </InkButton>
+            </Button>
           ) : null}
         </div>
       </footer>
-      <InkDetailDrawer
-        isOpen={compact && detailOpen && !leaving && !unlock}
-        size="sm"
-        title={focused.name}
-        onClose={() => setDetailOpen(false)}
-      >
-        <div className="text-sm">{details}</div>
-      </InkDetailDrawer>
-      <InkDetailDrawer
-        isOpen={unlock}
-        size="sm"
-        title={`解锁第${progress.meridianDepth + 1}层`}
-        onClose={() => {
-          if (!pending) setUnlock(false);
+      <Drawer.Root
+        open={compact && detailOpen && !confirmingLeave && !unlock}
+        onOpenChange={(open) => {
+          if (!open) setDetailOpen(false);
         }}
       >
-        {progress.meridianDepth < 7 ? (
-          <div className="space-y-4 text-sm">
-            <p>两流派共用，只支付一次。</p>
-            <CostText cost={meridianUnlockCost(progress.meridianDepth + 1)} />
-            {unlockProblem ? <p role="alert">{unlockProblem}</p> : null}
-            <InkButton
-              pending={pending}
-              disabled={!!unlockProblem}
-              onClick={async () => {
-                if (await act(unlockAction)) setUnlock(false);
-              }}
-            >
-              确认解锁
-            </InkButton>
-          </div>
-        ) : null}
-      </InkDetailDrawer>
-      <InkDetailDrawer
-        isOpen={!!leaving || blocker.state === 'blocked'}
-        size="sm"
-        title="有未保存的经脉修改"
-        onClose={() => {
+        <Drawer.Surface size="sm" title={focused.name}>
+          <div className="text-sm">{details}</div>
+        </Drawer.Surface>
+      </Drawer.Root>
+      <AlertDialog.Root
+        open={unlock && !confirmingLeave}
+        busy={pending}
+        onOpenChange={(open) => {
+          if (!open) setUnlock(false);
+        }}
+      >
+        <AlertDialog.Surface
+          title={`解锁第${progress.meridianDepth + 1}层`}
+          footer={
+            <DialogActions>
+              <DialogDismiss>取消</DialogDismiss>
+              <Button
+                variant="primary"
+                loading={pending}
+                disabled={progress.meridianDepth >= 7 || !!unlockProblem}
+                onClick={async () => {
+                  if (await act(unlockAction)) setUnlock(false);
+                }}
+              >
+                确认解锁
+              </Button>
+            </DialogActions>
+          }
+        >
+          {progress.meridianDepth < 7 ? (
+            <div className="space-y-4 text-sm">
+              <p>2个流派共用，只支付1次。</p>
+              <CostText cost={meridianUnlockCost(progress.meridianDepth + 1)} />
+              {unlockProblem ? <p role="alert">{unlockProblem}</p> : null}
+            </div>
+          ) : null}
+        </AlertDialog.Surface>
+      </AlertDialog.Root>
+      <AlertDialog.Root
+        open={confirmingLeave}
+        onOpenChange={(open) => {
+          if (open) return;
           setLeaving(undefined);
           if (blocker.state === 'blocked') blocker.reset();
         }}
       >
-        <div className="space-y-4 text-sm">
-          <p>可先返回保存方案，或放弃修改后离开。</p>
-          <InkButton
-            onClick={() => {
-              setLeaving(undefined);
-              if (blocker.state === 'blocked') blocker.reset();
-            }}
-          >
-            返回保存
-          </InkButton>
-          <InkButton
-            onClick={() => {
-              if (blocker.state === 'blocked') blocker.proceed();
-              else if (leaving) leave(leaving);
-            }}
-          >
-            放弃修改
-          </InkButton>
-        </div>
-      </InkDetailDrawer>
+        <AlertDialog.Surface
+          title="有未保存的经脉修改"
+          description="离开会丢失本次修改。可先返回保存方案。"
+          footer={
+            <DialogActions>
+              <DialogDismiss>继续编辑</DialogDismiss>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  if (blocker.state === 'blocked') blocker.proceed();
+                  else if (leaving) leave(leaving);
+                }}
+              >
+                放弃修改
+              </Button>
+            </DialogActions>
+          }
+        />
+      </AlertDialog.Root>
     </div>
   );
 }
@@ -435,7 +456,9 @@ function NodeDetails({
   node,
   selected,
   depth,
+  characterLevel,
   pathName,
+  terminalRewardsOnSelection,
   skillNames,
   skillDetails,
   locked,
@@ -446,7 +469,9 @@ function NodeDetails({
   node: MeridianNodeDefV6;
   selected: boolean;
   depth: number;
+  characterLevel: number;
   pathName: string;
+  terminalRewardsOnSelection: boolean;
   skillNames: Map<string, string>;
   skillDetails: Map<string, { id: string; name: string; description: string }>;
   locked: boolean;
@@ -457,7 +482,6 @@ function NodeDetails({
   const relatedSkills = [
     ...new Set([
       ...(node.grantSkills ?? []).map((skill) => skill.definition.id),
-      ...(node.passives ?? []).map((skill) => skill.definition.id),
       ...(node.patches ?? []).map((patch) => patch.skillId),
     ]),
   ].flatMap((id) => {
@@ -472,7 +496,7 @@ function NodeDetails({
   return (
     <>
       <p className="text-ink-secondary mb-3 text-xs">
-        {pathName} · 第{layerNames[node.layer - 1]}层
+        {pathName} · 第{node.layer}层
       </p>
       {showTitle ? <h3>{node.name}</h3> : null}
       <p className="text-ink-secondary mt-3 mb-5 leading-7 whitespace-pre-line">
@@ -501,16 +525,24 @@ function NodeDetails({
           </>
         ) : (
           <>
-            {node.panel?.filter((panel) => !panel.sourceFact).map((panel, index) => (
-              <p key={index}>
-                {SECT_PANEL_LABELS[panel.attr] ?? panel.attr}{' '}
-                {panel.value >= 0 ? '+' : ''}
-                {panel.value}
-              </p>
-            ))}
+            {node.panel?.filter((panel) => !panel.sourceFact).map((panel, index) => {
+              const value = panel.perCharacterLevel
+                ? levelPanelValue(panel.attr, panel.value, characterLevel)
+                : panel.value;
+              return (
+                <p key={index}>
+                  {SECT_PANEL_LABELS[panel.attr] ?? panel.attr}{' '}
+                  {panel.mode === 'multiply'
+                    ? `${value >= 1 ? '+' : ''}${formatRatioPercent(value - 1)}`
+                    : `${value >= 0 ? '+' : ''}${value}`}
+                </p>
+              );
+            })}
             <p className="text-ink-secondary text-xs leading-relaxed">
               {node.automatic
-                ? '贯通本层后自动获得，不占经脉选择。'
+                ? terminalRewardsOnSelection
+                  ? '选中中央终点后自动获得。'
+                  : '本层解锁后自动获得。'
                 : selected
                   ? '当前方案已选择此节点。'
                   : '选择后替换本层原节点。'}
@@ -518,7 +550,7 @@ function NodeDetails({
           </>
         )}
       </div>
-      <InkButton
+      <Button
         type="button"
         variant={selected ? 'secondary' : 'primary'}
         className="focus-visible:outline-crimson/60 min-h-10 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none"
@@ -528,11 +560,11 @@ function NodeDetails({
         {unavailable
           ? '尚未解锁'
           : node.automatic
-            ? '已自动获得'
+            ? selected ? '已自动获得' : '等待选中终点'
             : selected
               ? '取消选择'
               : '选择此节点'}
-      </InkButton>
+      </Button>
     </>
   );
 }

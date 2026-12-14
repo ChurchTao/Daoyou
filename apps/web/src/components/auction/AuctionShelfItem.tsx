@@ -1,4 +1,8 @@
 import {
+  StatusLabel,
+  type BadgeText,
+} from '@app/components/design-system/badge';
+import {
   InventoryGrid,
   ItemSlotFace,
   type SlotItem,
@@ -28,7 +32,7 @@ export function AuctionShelfItem({
 }: {
   item: SlotItem;
   price: number;
-  badge?: string;
+  badge?: BadgeText;
   artwork?: ReactNode;
 }) {
   return (
@@ -36,21 +40,20 @@ export function AuctionShelfItem({
       <span className="bg-paper border-ink/15 @container relative block size-8 shrink-0 overflow-hidden border @min-[9rem]:size-11 @min-[11rem]:size-16">
         <ItemSlotFace item={item} artwork={artwork} hideName />
       </span>
-      <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
+      <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left @min-[11rem]:self-start">
         <span className="flex w-full min-w-0 items-start justify-between gap-0.5">
           <span
             className={cn(
               'line-clamp-2 min-w-0 text-xs leading-snug font-semibold wrap-anywhere @min-[11rem]:text-sm',
-              badge && '@min-[11rem]:pr-7',
               item.color,
             )}
           >
             {item.name}
           </span>
           {badge && (
-            <span className="text-crimson shrink-0 text-[10px] leading-4 @min-[11rem]:absolute @min-[11rem]:top-0.5 @min-[11rem]:right-1 @min-[11rem]:leading-3">
-              {badge}
-            </span>
+            <StatusLabel size="sm" tone={badge.tone} className="shrink-0">
+              {badge.text}
+            </StatusLabel>
           )}
         </span>
         <span className="text-xs @min-[11rem]:text-sm">

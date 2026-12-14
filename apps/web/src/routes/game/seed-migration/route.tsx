@@ -1,11 +1,19 @@
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import {
+  AlertDialog,
+  Dialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
+import { Input } from '@app/components/design-system/input';
+import { Pagination } from '@app/components/design-system/pagination';
 import {
   combatV6Request,
   mutationBody,
 } from '@app/components/feature/combat-v6/request';
 import { GameSceneFrame } from '@app/components/game-shell/GameSceneFrame';
-import { InkModal } from '@app/components/layout/InkModal';
-import { InkButton } from '@app/components/ui/InkButton';
-import { tierColorMap } from '@app/components/ui/inkBadgeTiers';
+
+import { tierColorMap } from '@app/components/design-system/badge-colors';
 import { apiFetch } from '@app/lib/api/fetch';
 import { consumeResourceMutation } from '@app/lib/resources/mutations';
 import { usePlayerSession } from '@app/lib/resources/player';
@@ -148,27 +156,27 @@ function MigrationPage({ ownerId }: { ownerId: string }) {
       {needsRetry ? (
         <div role="alert" className="space-y-2 text-sm">
           <p>上次转化结果尚未确认，请原样重试。重试不会重复消耗或重新抽取。</p>
-          <InkButton
+          <Button
             disabled={busy}
             onClick={() => {
               if (attempt.current) void perform(attempt.current);
             }}
           >
             确认上次转化
-          </InkButton>
+          </Button>
         </div>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
         <span>
           待转化 <span className="font-mono">{pending.length}</span> 组
         </span>
-        <InkButton
+        <Button
           variant="secondary"
           disabled={busy}
           onClick={() => void reload()}
         >
           刷新核对
-        </InkButton>
+        </Button>
       </div>
       {!view ? (
         <p role="status">正在清点旧日灵种……</p>
@@ -181,9 +189,9 @@ function MigrationPage({ ownerId }: { ownerId: string }) {
           ) : null}
           <div className="divide-ink/15 divide-y">
             {!pending.length ? (
-              <p className="text-ink-secondary py-6 text-sm">
+              <ContentState kind="empty">
                 没有待转化的旧灵种。新种子可在百草集购买。
-              </p>
+              </ContentState>
             ) : null}
             {pending
               .slice(currentPage * 20, currentPage * 20 + 20)
@@ -204,7 +212,7 @@ function MigrationPage({ ownerId }: { ownerId: string }) {
                       <p className="text-crimson text-sm">{source.problem}</p>
                     ) : null}
                   </div>
-                  <InkButton
+                  <Button
                     disabled={
                       locked || !!view.blockedReason || !!source.problem
                     }
@@ -214,141 +222,148 @@ function MigrationPage({ ownerId }: { ownerId: string }) {
                     }}
                   >
                     转化种子
-                  </InkButton>
+                  </Button>
                 </div>
               ))}
           </div>
           {pending.length > 20 ? (
-            <div className="flex items-center gap-3 py-3">
-              <InkButton
+            <Pagination.Root className="py-3">
+              <Pagination.Previous
                 disabled={locked || currentPage === 0}
                 onClick={() => setPage(currentPage - 1)}
-              >
-                上一页
-              </InkButton>
-              <span className="font-mono">
+              />
+              <Pagination.Count>
                 {currentPage + 1} / {Math.ceil(pending.length / 20)}
-              </span>
-              <InkButton
+              </Pagination.Count>
+              <Pagination.Next
                 disabled={locked || (currentPage + 1) * 20 >= pending.length}
                 onClick={() => setPage(currentPage + 1)}
-              >
-                下一页
-              </InkButton>
-            </div>
+              />
+            </Pagination.Root>
           ) : null}
         </>
       )}
-      <InkModal
-        isOpen={!!confirm}
-        onClose={() => {
-          if (!busy) setConfirm(null);
+      <AlertDialog.Root
+        busy={busy}
+        open={!!confirm}
+        onOpenChange={(open) => {
+          if (!open)
+            (() => {
+              if (!busy) setConfirm(null);
+            })();
         }}
-        title="转化旧灵种"
-        footer={
-          <div className="flex justify-end gap-2">
-            <InkButton
-              variant="secondary"
-              disabled={busy}
-              onClick={() => setConfirm(null)}
-            >
-              {needsRetry ? '返回清单' : '取消'}
-            </InkButton>
-            <InkButton
-              disabled={
-                busy ||
-                (!needsRetry && (!!view?.blockedReason || !validQuantity))
-              }
-              onClick={() => {
-                if (needsRetry && attempt.current)
-                  void perform(attempt.current);
-                else submit();
-              }}
-            >
-              {busy ? '正在转化…' : needsRetry ? '确认上次转化' : '确认转化'}
-            </InkButton>
-          </div>
-        }
       >
-        {confirm ? (
-          <div className="space-y-4 text-sm leading-7">
-            {needsRetry ? (
-              <p role="alert" className="text-crimson">
-                {error}。请原样重试确认，不会重复消耗或重新抽取。
-              </p>
-            ) : null}
-            <p className="break-words">
-              消耗「{confirm.name}」，等量获得{confirm.quality}新种子。
-            </p>
-            <div className="flex flex-wrap items-center gap-3">
-              <label htmlFor="seed-migration-quantity">转化数量</label>
-              <input
-                id="seed-migration-quantity"
-                type="number"
-                min={1}
-                max={maxQuantity}
-                step={1}
-                value={quantity}
-                disabled={locked}
-                onChange={(event) => setQuantity(event.target.value)}
-                className="border-ink/20 w-24 border-b bg-transparent p-2 font-mono text-base"
-              />
-              <InkButton
+        <AlertDialog.Surface
+          title="转化旧灵种"
+          footer={
+            <DialogActions>
+              <Button
                 variant="secondary"
-                disabled={locked}
-                onClick={() => setQuantity(String(maxQuantity))}
+                disabled={busy}
+                onClick={() => setConfirm(null)}
               >
-                本次最多
-              </InkButton>
-            </div>
-            {!validQuantity ? (
-              <p className="text-crimson">
-                请输入 <span className="font-mono">1–{maxQuantity}</span>{' '}
-                的整数。
+                {needsRetry ? '返回清单' : '取消'}
+              </Button>
+              <Button
+                variant="primary"
+                disabled={
+                  busy ||
+                  (!needsRetry && (!!view?.blockedReason || !validQuantity))
+                }
+                onClick={() => {
+                  if (needsRetry && attempt.current)
+                    void perform(attempt.current);
+                  else submit();
+                }}
+              >
+                {busy ? '正在转化…' : needsRetry ? '确认上次转化' : '确认转化'}
+              </Button>
+            </DialogActions>
+          }
+        >
+          {confirm ? (
+            <div className="space-y-4">
+              {needsRetry ? (
+                <p role="alert" className="text-crimson">
+                  {error}。请原样重试确认，不会重复消耗或重新抽取。
+                </p>
+              ) : null}
+              <p className="break-words">
+                消耗「{confirm.name}」，等量获得{confirm.quality}新种子。
               </p>
-            ) : null}
-            <p className="text-ink-secondary">
-              每枚独立等概率抽取同品质的四种灵植，可能重复。不消耗灵石或天地灵气；新种子发入储物袋，放不下的部分进入储藏室。
-            </p>
-            <p className="text-ink-secondary">
-              旧灵种的成长时间、习性与用途不会继承。转化完成后，旧灵种将被消耗。
-            </p>
-          </div>
-        ) : null}
-      </InkModal>
-      <InkModal
-        isOpen={!!result}
-        onClose={() => setResult(undefined)}
-        title="转化所得"
-        footer={
-          <InkButton onClick={() => setResult(undefined)}>收下</InkButton>
-        }
-      >
-        {result ? (
-          <div className="space-y-4 text-sm leading-7">
-            <ul className="space-y-3">
-              {result.seeds.map((seed) => (
-                <li
-                  key={seed.speciesId}
-                  className="flex items-start justify-between gap-3"
+              <div className="flex flex-wrap items-center gap-3">
+                <label htmlFor="seed-migration-quantity">转化数量</label>
+                <div className="w-24">
+                  <Input
+                    id="seed-migration-quantity"
+                    type="number"
+                    min={1}
+                    max={maxQuantity}
+                    step={1}
+                    value={quantity}
+                    disabled={locked}
+                    onValueChange={(nextValue) => setQuantity(nextValue)}
+                  />
+                </div>
+                <Button
+                  variant="secondary"
+                  disabled={locked}
+                  onClick={() => setQuantity(String(maxQuantity))}
                 >
-                  <span className={`${tierColorMap[seed.quality]} break-words`}>
-                    {seed.name}
-                  </span>
-                  <span className="shrink-0 font-mono">×{seed.quantity}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="text-ink-secondary">
-              已送至
-              {result.locations
-                .map((location) => locationNames[location])
-                .join('、')}
-              。
-            </p>
-          </div>
-        ) : null}
-      </InkModal>
+                  本次最多
+                </Button>
+              </div>
+              {!validQuantity ? (
+                <p className="text-crimson">
+                  请输入 <span className="font-mono">1–{maxQuantity}</span>{' '}
+                  的整数。
+                </p>
+              ) : null}
+              <p className="text-ink-secondary">
+                每枚独立等概率抽取同品质的四种灵植，可能重复。不消耗灵石或天地灵气；新种子发入储物袋，放不下的部分进入储藏室。
+              </p>
+              <p className="text-ink-secondary">
+                旧灵种的成长时间、习性与用途不会继承。转化完成后，旧灵种将被消耗。
+              </p>
+            </div>
+          ) : null}
+        </AlertDialog.Surface>
+      </AlertDialog.Root>
+      <Dialog.Root
+        open={!!result}
+        onOpenChange={(open) => {
+          if (!open) (() => setResult(undefined))();
+        }}
+      >
+        <Dialog.Surface title="转化所得">
+          {result ? (
+            <div className="space-y-4 text-sm leading-7">
+              <ul className="space-y-3">
+                {result.seeds.map((seed) => (
+                  <li
+                    key={seed.speciesId}
+                    className="flex items-start justify-between gap-3"
+                  >
+                    <span
+                      className={`${tierColorMap[seed.quality]} break-words`}
+                    >
+                      {seed.name}
+                    </span>
+                    <span className="shrink-0 font-mono">×{seed.quantity}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-ink-secondary">
+                已送至
+                {result.locations
+                  .map((location) => locationNames[location])
+                  .join('、')}
+                。
+              </p>
+            </div>
+          ) : null}
+        </Dialog.Surface>
+      </Dialog.Root>
     </GameSceneFrame>
   );
 }

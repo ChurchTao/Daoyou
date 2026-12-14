@@ -99,7 +99,7 @@
       },
       {
         "type": "narration",
-        "text": "你在泉边坐了好一阵，还是想不出脱身的办法。守阁长老知道你练过哪几卷心法，你想把这几步说给他听。"
+        "text": "你在泉边坐了好一阵，还是想不出脱身的办法。守阁长老知道你练过哪几卷心法。你想当面走一遍昨夜那几步，请长老看看。"
       },
       {
         "type": "end",
@@ -110,13 +110,13 @@
   {
     "id": "mine-baishui-ask-foundation",
     "title": "还能站住么",
-    "requires": [],
+    "requires": ["archive_keeper"],
     "cast": {
       "player": {
         "name": "你"
       },
       "elder": {
-        "name": "守阁长老"
+        "name": "{archive_keeper}"
       }
     },
     "cues": [
@@ -171,7 +171,7 @@
       {
         "type": "line",
         "speaker": "elder",
-        "text": "去丹房找你取药时见过的值事。他会带你去找管炉的长老。"
+        "text": "去丹房找你取药时见过的值事，请值事带你去见管炉的长老。"
       },
       {
         "type": "end",
@@ -182,13 +182,13 @@
   {
     "id": "mine-foundation-ask",
     "title": "筑基丹",
-    "requires": [],
+    "requires": ["alchemy_teacher"],
     "cast": {
       "player": {
         "name": "你"
       },
       "steward": {
-        "name": "丹房值事"
+        "name": "{alchemy_teacher}"
       },
       "elder": {
         "name": "丹房长老"

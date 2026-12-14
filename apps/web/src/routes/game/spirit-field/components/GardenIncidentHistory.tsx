@@ -1,3 +1,8 @@
+import { StatusLabel } from '@app/components/design-system/badge';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
 import { GameImage } from '@app/components/ui/GameImage';
 import {
   SPIRIT_GARDEN_BEAST_RECOVERY_MS,
@@ -80,13 +85,11 @@ export function GardenIncidentHistory({
               />
               <div className="min-w-0">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                  <span
-                    className={
-                      incident.kind === 'mutation' ? 'text-teal' : 'text-ink'
-                    }
+                  <StatusLabel
+                    tone={incident.kind === 'mutation' ? 'good' : 'neutral'}
                   >
                     {presentation.label}
-                  </span>
+                  </StatusLabel>
                   <time
                     dateTime={new Date(incident.occurredAt).toISOString()}
                     className="text-ink-secondary font-mono"
@@ -112,10 +115,10 @@ export function GardenIncidentHistory({
         })}
       </ol>
       {hasPests || hasBeast ? (
-        <details className="text-ink-secondary mt-3 text-xs leading-6">
-          <summary className="focus-visible:outline-crimson min-h-11 cursor-pointer content-center focus-visible:outline-2 focus-visible:outline-offset-2">
+        <Disclosure className="text-ink-secondary mt-3 text-xs leading-6">
+          <DisclosureSummary>
             恢复规则
-          </summary>
+          </DisclosureSummary>
           <div className="space-y-2 pb-2">
             <p>
               {hasPests ? (
@@ -142,20 +145,20 @@ export function GardenIncidentHistory({
               恢复期间照常消耗寿命。收成已满或灵植暂存时，恢复和寿命计时均暂停。
             </p>
           </div>
-        </details>
+        </Disclosure>
       ) : null}
       {hasBeast ? (
-        <details className="text-ink-secondary text-xs leading-6">
-          <summary className="focus-visible:outline-crimson min-h-11 cursor-pointer content-center focus-visible:outline-2 focus-visible:outline-offset-2">
+        <Disclosure className="text-ink-secondary text-xs leading-6">
+          <DisclosureSummary>
             灵兽遗种规则
-          </summary>
+          </DisclosureSummary>
           <p className="pb-2">
             灵兽偷吃后有 <span className="font-mono">10%</span> 概率留下灵种，
             凡品至神品的 <span className="font-mono">8</span> 个品质等概率，
             与本株品质无关；每株一生最多获得{' '}
             <span className="font-mono">1</span> 枚。
           </p>
-        </details>
+        </Disclosure>
       ) : null}
     </>
   );

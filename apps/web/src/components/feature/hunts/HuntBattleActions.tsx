@@ -1,4 +1,5 @@
-import { InkButton } from '@app/components/ui/InkButton';
+import { Button } from '@app/components/design-system/button';
+
 import type { HuntEvent, HuntTeam } from '@daoyou/game-domain/hunts';
 import { huntStartError } from '@daoyou/game-rules/hunts';
 
@@ -44,23 +45,23 @@ export function HuntBattleActions({
       )}
       <div className="flex flex-wrap gap-x-2">
         {!blocked && (
-          <InkButton
+          <Button
             variant="primary"
             className="min-h-11"
-            pending={busy}
-            pendingLabel="正在开战……"
+            loading={busy}
+            loadingLabel="正在开战……"
             onClick={onStart}
           >
             {starting ? '继续出战' : '开始讨伐'}
-          </InkButton>
+          </Button>
         )}
-        <InkButton
+        <Button
           variant={short ? 'primary' : 'secondary'}
           className="min-h-11"
           onClick={onParty}
         >
           查看队伍
-        </InkButton>
+        </Button>
       </div>
     </section>
   );

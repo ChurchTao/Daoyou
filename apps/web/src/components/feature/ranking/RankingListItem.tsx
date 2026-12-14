@@ -1,4 +1,6 @@
-import { InkButton } from '@app/components/ui';
+import { Badge } from '@app/components/design-system/badge';
+import { Button } from '@app/components/design-system/button';
+
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { cn } from '@app/lib/cn';
@@ -58,14 +60,6 @@ function RankSeal({ label, className }: { label: string; className: string }) {
   );
 }
 
-function MetaChip({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="border-ink/10 text-ink-secondary inline-flex min-h-6 items-center border border-dashed px-2 text-xs leading-5">
-      {children}
-    </span>
-  );
-}
-
 function BattleRankingCardComponent({
   item,
   isSelf,
@@ -109,13 +103,11 @@ function BattleRankingCardComponent({
             ) : null}
           </div>
           <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5">
-            {realmLabel ? (
-              <MetaChip>
-                <span className="text-crimson font-semibold">{realmLabel}</span>
-              </MetaChip>
-            ) : null}
-            <MetaChip>{item.age} 岁</MetaChip>
-            <MetaChip>{sectAffiliation}</MetaChip>
+            {realmLabel ? <Badge tone="accent">{realmLabel}</Badge> : null}
+            <span className="text-ink-secondary text-xs">
+              <span className="font-mono">{item.age}</span> 岁
+            </span>
+            <Badge>{sectAffiliation}</Badge>
           </div>
         </div>
 
@@ -128,23 +120,23 @@ function BattleRankingCardComponent({
             ) : null}
             {!isSelf ? (
               <>
-                <InkButton
+                <Button
                   onClick={() => onViewCard(item.id)}
                   variant="secondary"
                   className="text-sm"
                 >
                   名片
-                </InkButton>
+                </Button>
                 {canChallenge ? (
-                  <InkButton
+                  <Button
                     onClick={() => onChallenge(item.id)}
                     variant="primary"
-                    pending={isChallenging}
-                    pendingLabel="挑战中……"
+                    loading={isChallenging}
+                    loadingLabel="挑战中……"
                     className="text-sm"
                   >
                     挑战
-                  </InkButton>
+                  </Button>
                 ) : null}
               </>
             ) : null}
@@ -190,13 +182,11 @@ function WealthRankingCardComponent({
             ) : null}
           </div>
           <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5">
-            {realmLabel ? (
-              <MetaChip>
-                <span className="text-crimson font-semibold">{realmLabel}</span>
-              </MetaChip>
-            ) : null}
-            <MetaChip>{item.age} 岁</MetaChip>
-            <MetaChip>{origin}</MetaChip>
+            {realmLabel ? <Badge tone="accent">{realmLabel}</Badge> : null}
+            <span className="text-ink-secondary text-xs">
+              <span className="font-mono">{item.age}</span> 岁
+            </span>
+            <Badge>{origin}</Badge>
           </div>
         </div>
 

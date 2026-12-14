@@ -15,7 +15,6 @@ import {
   Post,
   Put,
   UseFilters,
-  UseGuards,
 } from '@nestjs/common';
 import { Access, CurrentCultivator } from '@server/auth/access.js';
 import { apiErrorFilter } from '@server/http/error-filter.js';
@@ -26,7 +25,6 @@ import type { ActiveCultivatorRef } from '@server/lib/auth/types.js';
 import { z, ZodError } from 'zod';
 import { BaixiaoDuelService } from './application/BaixiaoDuelService.js';
 import { BaixiaoMeetService } from './application/BaixiaoMeetService.js';
-import { BaixiaoDeviceGuard } from './baixiao-device.guard.js';
 
 const duelPath = z.object({ id: z.uuid(), sessionId: z.uuid().optional() });
 type DuelPath = z.infer<typeof duelPath>;
@@ -40,7 +38,6 @@ function duelId({ id, sessionId }: DuelPath) {
 
 @Controller('api/baixiao-meet/duel/:id/sessions')
 @Access('active')
-@UseGuards(BaixiaoDeviceGuard)
 @UseFilters(
   apiErrorFilter((error) =>
     error instanceof ZodError

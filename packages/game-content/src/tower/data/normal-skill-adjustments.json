@@ -1,0 +1,24 @@
+[
+  {
+    "skillId": "tower.mirror-master",
+    "location": {
+      "hook": 0,
+      "effect": 0
+    },
+    "factor": "1 - 0.2 * targetStatusStacks"
+  },
+  {
+    "skillId": "tower.heavy",
+    "location": {
+      "effect": 0
+    },
+    "coeff": 2.25
+  },
+  {
+    "skillId": "tower.wave",
+    "location": {
+      "effect": 0
+    },
+    "power": 351
+  }
+]

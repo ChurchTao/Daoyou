@@ -1,5 +1,6 @@
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkNotice } from '@app/components/ui/InkNotice';
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+
 import type {
   AdminCaptchaEventDetail,
   AdminCaptchaSensitiveDetail,
@@ -69,7 +70,7 @@ export function CaptchaEventDialog({
       <div className="space-y-4">
         {event === undefined && <p role="status">正在读取详情…</p>}
         {event === null && (
-          <InkNotice tone="warning">读取失败或这条记录已过期。</InkNotice>
+          <ContentState kind="error">读取失败或这条记录已过期。</ContentState>
         )}
         {event && (
           <>
@@ -152,12 +153,12 @@ export function CaptchaEventDialog({
                   />
                 ) : (
                   <>
-                    <InkButton
-                      pending={loadingSensitive}
+                    <Button
+                      loading={loadingSensitive}
                       onClick={() => void revealSensitive()}
                     >
                       查看原始请求信息
-                    </InkButton>
+                    </Button>
                     {sensitive === null && (
                       <p role="status" className="text-ink-secondary text-sm">
                         原始请求信息已过期、未采集或暂时无法读取。

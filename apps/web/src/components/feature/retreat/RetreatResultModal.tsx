@@ -1,14 +1,22 @@
-import { formatPercentValue } from '@daoyou/game-rules/presentation/numbers';
-import { InkModal } from '@app/components/layout';
-import { InkButton, InkIdentifyCelebration } from '@app/components/ui';
+import { Button, ButtonLink } from '@app/components/design-system/button';
+import { Dialog, DialogActions } from '@app/components/design-system/dialog';
+import { InkIdentifyCelebration } from '@app/components/ui';
 import type { RetreatResultData } from '@daoyou/contracts/retreat';
-import type { BreakthroughResult, CultivationResult } from '@daoyou/game-domain/cultivation';
+import { EPIPHANY_EXP_MULTIPLIER } from '@daoyou/game-content/cultivation';
 import {
-  getGameConceptLabel,
   getAttributeInfo,
+  getGameConceptLabel,
 } from '@daoyou/game-content/presentation/concepts';
 import type { Attributes } from '@daoyou/game-domain/character';
+import type {
+  BreakthroughResult,
+  CultivationResult,
+} from '@daoyou/game-domain/cultivation';
 import { getNextMajorRealm } from '@daoyou/game-rules/consumables/breakthrough';
+import {
+  formatPercentValue,
+  formatRatioPercent,
+} from '@daoyou/game-rules/presentation/numbers';
 import { useMemo } from 'react';
 import { BreakthroughChanceDetails } from './BreakthroughChanceDetails';
 import { buildBreakthroughChancePresentation } from './breakthroughChancePresentation';
@@ -57,47 +65,50 @@ export function RetreatResultModal({
 
   return (
     <>
-      <InkModal
-        isOpen={isOpen}
-        onClose={onClose}
-        title={title}
-        className="max-w-2xl"
-        footer={
-          <div className="flex w-full flex-wrap gap-3">
-            {canGoAllocateAttributes && allowAttributeNavigation ? (
-              <InkButton
-                href="/game/cultivator/attributes"
-                variant="secondary"
-                className="w-full sm:w-auto"
-              >
-                分配根基属性
-              </InkButton>
-            ) : null}
-            <InkButton
-              variant="primary"
-              onClick={retreatResult.depleted ? onGoReincarnate : onClose}
-              disabled={isStreaming}
-              className={canGoAllocateAttributes && allowAttributeNavigation ? 'w-full sm:w-auto' : 'w-full'}
-            >
-              {primaryLabel}
-            </InkButton>
-          </div>
-        }
+      <Dialog.Root
+        busy={isStreaming}
+        open={isOpen}
+        onOpenChange={(open) => {
+          if (!open) onClose();
+        }}
       >
-        <div className="space-y-5">
-          {showStoryPanel ? (
-            <div className="border-ink/10 bg-paper-2 border border-dashed p-4 text-sm leading-7 whitespace-pre-line">
-              {getStoryText(retreatResult, isStreaming)}
-            </div>
-          ) : null}
+        <Dialog.Surface
+          title={title}
+          footer={
+            <DialogActions>
+              {canGoAllocateAttributes && allowAttributeNavigation ? (
+                <ButtonLink
+                  href="/game/cultivator/attributes"
+                  variant="secondary"
+                >
+                  分配根基属性
+                </ButtonLink>
+              ) : null}
+              <Button
+                variant="primary"
+                onClick={retreatResult.depleted ? onGoReincarnate : onClose}
+                disabled={isStreaming}
+              >
+                {primaryLabel}
+              </Button>
+            </DialogActions>
+          }
+        >
+          <div className="space-y-5">
+            {showStoryPanel ? (
+              <div className="border-ink/10 bg-paper-2 border border-dashed p-4 text-sm leading-7 whitespace-pre-line">
+                {getStoryText(retreatResult, isStreaming)}
+              </div>
+            ) : null}
 
-          {retreatResult.action === 'cultivate' ? (
-            <CultivationResultContent retreatResult={retreatResult} />
-          ) : (
-            <BreakthroughResultContent retreatResult={retreatResult} />
-          )}
-        </div>
-      </InkModal>
+            {retreatResult.action === 'cultivate' ? (
+              <CultivationResultContent retreatResult={retreatResult} />
+            ) : (
+              <BreakthroughResultContent retreatResult={retreatResult} />
+            )}
+          </div>
+        </Dialog.Surface>
+      </Dialog.Root>
 
       {isOpen &&
       celebrationTick > 0 &&
@@ -131,7 +142,7 @@ function CultivationResultContent({
       ) : null}
 
       {summary.epiphany_triggered ? (
-        <p className="text-gold">✨ 触发顿悟！修为翻倍，感悟大增！</p>
+        <p className="text-gold">顿悟使本次修为收益提高 {formatRatioPercent(EPIPHANY_EXP_MULTIPLIER - 1)}，并获得额外感悟。</p>
       ) : null}
 
       {summary.bottleneck_entered ? (

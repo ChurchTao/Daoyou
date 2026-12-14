@@ -1,5 +1,6 @@
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkNotice } from '@app/components/ui/InkNotice';
+import { Notice } from '@app/components/design-system/notice';
+import { Button, ButtonLink } from '@app/components/design-system/button';
+
 import { cn } from '@app/lib/cn';
 import type { RealmType } from '@daoyou/constants/realms';
 import { QI_ACTION_COSTS } from '@daoyou/game-content/qi/config';
@@ -40,9 +41,9 @@ export function DungeonMapSelector({
           在地图上点一处有秘境的地点，就能从这里
           {mode === 'exorcism' ? '开始除祟' : '出发'}。
         </p>
-        <InkButton href="/game/map-v2" variant="primary">
+        <ButtonLink href="/game/map-v2" variant="primary">
           前往地图
-        </InkButton>
+        </ButtonLink>
       </div>
     );
   }
@@ -53,11 +54,11 @@ export function DungeonMapSelector({
     <div className="space-y-5">
       <MapNodeCard node={selectedNode} playerRealm={playerRealm} mode={mode} />
       {realmBlockReason ? (
-        <InkNotice tone="warning">{realmBlockReason}</InkNotice>
+        <Notice tone="warning">{realmBlockReason}</Notice>
       ) : readiness?.shouldBlock ? (
-        <InkNotice tone="warning">
+        <Notice tone="warning">
           {readiness.reasons[0] ?? '出行前还需准备。'}
-        </InkNotice>
+        </Notice>
       ) : null}
       <div
         className={cn(
@@ -76,19 +77,19 @@ export function DungeonMapSelector({
           </span>
         </span>
         <div className="flex gap-2">
-          <InkButton
+          <ButtonLink
             href="/game/map-v2"
             variant="secondary"
             disabled={isStarting}
           >
             重新选择
-          </InkButton>
-          <InkButton
+          </ButtonLink>
+          <Button
             variant="primary"
             onClick={() => onStart(selectedNode.id)}
             disabled={blocked}
-            pending={isStarting}
-            pendingLabel="启动中……"
+            loading={isStarting}
+            loadingLabel="启动中……"
           >
             {realmBlockReason
               ? '境界不足'
@@ -97,7 +98,7 @@ export function DungeonMapSelector({
                 : mode === 'exorcism'
                   ? '开始除祟'
                   : '开始探索'}
-          </InkButton>
+          </Button>
         </div>
       </div>
       {mode === 'exorcism' ? null : (

@@ -61,7 +61,6 @@ export function compileCurrentSectCombatV6(
 export {
   LINGXIAO_METHOD_ID,
   LINGXIAO_PATH_ID,
-  LINGXIAO_RESOURCE_ID,
   LINGXIAO_SKILL_ID,
   LINGXIAO_V6_DEFINITION,
   LINGXIAO_V6_ID,
@@ -90,16 +89,9 @@ export {
   TIANYAN_MARK_KIND,
   TIANYAN_METHOD_ID,
   TIANYAN_PATH_ID,
-  TIANYAN_REACTIONS_V1,
   TIANYAN_SKILL_ID,
   TIANYAN_V6_DEFINITION,
   TIANYAN_V6_ID,
-} from '@daoyou/game-content/sects/tianyan';
-
-export type {
-  TianyanElementV1,
-  TianyanReactionDefV1,
-  TianyanReactionKindV1,
 } from '@daoyou/game-content/sects/tianyan';
 
 export {
@@ -109,7 +101,6 @@ export {
   JIUJIE_STATUS_ID,
   JIUJIE_V6_DEFINITION,
   JIUJIE_V6_ID,
-  validateJiujieContentV1,
 } from '@daoyou/game-content/sects/jiujie';
 
 export type { CombatV6PanelContribution } from '@daoyou/game-domain/combat';

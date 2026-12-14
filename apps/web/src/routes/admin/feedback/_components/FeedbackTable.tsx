@@ -1,7 +1,20 @@
+import {
+  Badge,
+  StatusLabel,
+  type BadgeTone,
+} from '@app/components/design-system/badge';
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { DisclosureButton } from '@app/components/design-system/disclosure';
+import { Input, Textarea } from '@app/components/design-system/input';
+import { Pagination } from '@app/components/design-system/pagination';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
+import { Toast } from '@app/components/design-system/toast';
 import { apiFetch } from '@app/lib/api/fetch';
-import { InkButton, InkSelect, inkFieldVariants } from '@app/components/ui';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { cn } from '@app/lib/cn';
+
 import { useEffect, useState } from 'react';
 
 type FeedbackType = 'bug' | 'feature' | 'balance' | 'other';
@@ -26,11 +39,11 @@ const STATUS_LABELS: Record<FeedbackStatus, string> = {
   closed: '已关闭',
 };
 
-const STATUS_COLORS: Record<FeedbackStatus, string> = {
-  pending: 'text-crimson',
-  processing: 'text-wood',
-  resolved: 'text-teal',
-  closed: 'text-ink-secondary',
+const STATUS_TONES: Record<FeedbackStatus, BadgeTone> = {
+  pending: 'accent',
+  processing: 'info',
+  resolved: 'good',
+  closed: 'neutral',
 };
 
 const TYPE_LABELS: Record<FeedbackType, string> = {
@@ -41,7 +54,7 @@ const TYPE_LABELS: Record<FeedbackType, string> = {
 };
 
 export function FeedbackTable() {
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState<FeedbackStatus | 'all'>('all');
   const [type, setType] = useState<FeedbackType | 'all'>('all');
@@ -72,9 +85,9 @@ export function FeedbackTable() {
       setItems(data.feedbacks ?? []);
       setTotal(data.total ?? 0);
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '加载反馈失败',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '加载反馈失败',
+        type: 'danger',
       });
     } finally {
       setLoading(false);
@@ -101,9 +114,9 @@ export function FeedbackTable() {
         setTotal(data.total ?? 0);
       } catch (error) {
         if (cancelled) return;
-        pushToast({
-          message: error instanceof Error ? error.message : '加载反馈失败',
-          tone: 'danger',
+        addToast({
+          title: error instanceof Error ? error.message : '加载反馈失败',
+          type: 'danger',
         });
       } finally {
         if (!cancelled) {
@@ -117,7 +130,7 @@ export function FeedbackTable() {
     return () => {
       cancelled = true;
     };
-  }, [limit, page, pushToast, search, status, type]);
+  }, [limit, page, addToast, search, status, type]);
 
   const handleSearch = () => {
     setPage(1);
@@ -146,12 +159,12 @@ export function FeedbackTable() {
       } else {
         message = '状态已更新并通知用户';
       }
-      pushToast({ message, tone: 'success' });
+      addToast({ title: message, type: 'success' });
       await fetchFeedbacks();
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '更新状态失败',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '更新状态失败',
+        type: 'danger',
       });
     } finally {
       setUpdatingId(null);
@@ -182,45 +195,47 @@ export function FeedbackTable() {
     <div className="space-y-4">
       {/* 筛选条件 */}
       <div className="flex flex-wrap items-center gap-3">
-        <InkSelect
+        <SelectField
           size="sm"
           value={status}
-          onChange={(value) => {
+          onValueChange={(value) => {
             setStatus(value as FeedbackStatus | 'all');
             setPage(1);
           }}
         >
-          <option value="all">全部状态</option>
-          <option value="pending">待处理</option>
-          <option value="processing">处理中</option>
-          <option value="resolved">已解决</option>
-          <option value="closed">已关闭</option>
-        </InkSelect>
-        <InkSelect
+          <SelectOption value="all">全部状态</SelectOption>
+          <SelectOption value="pending">待处理</SelectOption>
+          <SelectOption value="processing">处理中</SelectOption>
+          <SelectOption value="resolved">已解决</SelectOption>
+          <SelectOption value="closed">已关闭</SelectOption>
+        </SelectField>
+        <SelectField
           size="sm"
           value={type}
-          onChange={(value) => {
+          onValueChange={(value) => {
             setType(value as FeedbackType | 'all');
             setPage(1);
           }}
         >
-          <option value="all">全部类型</option>
-          <option value="bug">Bug 反馈</option>
-          <option value="feature">功能建议</option>
-          <option value="balance">游戏平衡</option>
-          <option value="other">其他意见</option>
-        </InkSelect>
-        <input
-          type="text"
-          placeholder="搜索内容..."
-          className={cn(inkFieldVariants({ size: 'sm' }), 'min-w-[200px]')}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-        />
-        <InkButton onClick={handleSearch} variant="secondary">
+          <SelectOption value="all">全部类型</SelectOption>
+          <SelectOption value="bug">Bug 反馈</SelectOption>
+          <SelectOption value="feature">功能建议</SelectOption>
+          <SelectOption value="balance">游戏平衡</SelectOption>
+          <SelectOption value="other">其他意见</SelectOption>
+        </SelectField>
+        <div className="min-w-[200px]">
+          <Input
+            size="sm"
+            type="text"
+            placeholder="搜索内容..."
+            value={search}
+            onValueChange={(nextValue) => setSearch(nextValue)}
+            onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+          />
+        </div>
+        <Button onClick={handleSearch} variant="secondary">
           搜索
-        </InkButton>
+        </Button>
       </div>
 
       {/* 表格 */}
@@ -245,7 +260,7 @@ export function FeedbackTable() {
             ) : items.length === 0 ? (
               <tr>
                 <td className="text-ink-secondary px-3 py-4" colSpan={5}>
-                  暂无反馈
+                  <ContentState kind="empty">暂无反馈</ContentState>
                 </td>
               </tr>
             ) : (
@@ -258,14 +273,18 @@ export function FeedbackTable() {
                       setExpandedId(expandedId === item.id ? null : item.id)
                     }
                   >
-                    <td
-                      className={`px-3 py-2 font-medium ${STATUS_COLORS[item.status]}`}
-                    >
-                      {STATUS_LABELS[item.status]}
+                    <td className="px-3 py-2">
+                      <StatusLabel tone={STATUS_TONES[item.status]}>
+                        {STATUS_LABELS[item.status]}
+                      </StatusLabel>
                     </td>
-                    <td className="px-3 py-2">{TYPE_LABELS[item.type]}</td>
+                    <td className="px-3 py-2">
+                      <Badge>{TYPE_LABELS[item.type]}</Badge>
+                    </td>
                     <td className="max-w-[300px] truncate px-3 py-2">
-                      {truncateContent(item.content)}
+                      <DisclosureButton expanded={expandedId === item.id}>
+                        <span className="block truncate">{truncateContent(item.content)}</span>
+                      </DisclosureButton>
                     </td>
                     <td className="px-3 py-2">{item.cultivatorName || '-'}</td>
                     <td className="text-ink-secondary px-3 py-2">
@@ -302,22 +321,22 @@ export function FeedbackTable() {
                             >
                               管理员留言（会附在站内信中）
                             </label>
-                            <textarea
-                              id={`feedback-admin-message-${item.id}`}
-                              className={cn(
-                                inkFieldVariants({ size: 'sm' }),
-                                'mt-1 min-h-20',
-                              )}
-                              placeholder="可选：填写给用户的说明、处理结果或补偿原因"
-                              value={adminMessages[item.id] ?? ''}
-                              onChange={(e) =>
-                                setAdminMessages((prev) => ({
-                                  ...prev,
-                                  [item.id]: e.target.value,
-                                }))
-                              }
-                              maxLength={1000}
-                            />
+                            <div className="mt-1">
+                              <Textarea
+                                size="sm"
+                                rows={3}
+                                id={`feedback-admin-message-${item.id}`}
+                                placeholder="可选：填写给用户的说明、处理结果或补偿原因"
+                                value={adminMessages[item.id] ?? ''}
+                                onChange={(e) =>
+                                  setAdminMessages((prev) => ({
+                                    ...prev,
+                                    [item.id]: e.target.value,
+                                  }))
+                                }
+                                maxLength={1000}
+                              />
+                            </div>
                           </div>
                           <div className="flex gap-2">
                             <span className="text-ink-secondary text-sm">
@@ -331,16 +350,18 @@ export function FeedbackTable() {
                                 'closed',
                               ] as FeedbackStatus[]
                             ).map((s) => (
-                              <InkButton
+                              <Button
                                 key={s}
                                 disabled={updatingId === item.id}
                                 onClick={() => updateStatus(item.id, s)}
-                                variant={item.status === s ? 'primary' : 'secondary'}
+                                variant={
+                                  item.status === s ? 'primary' : 'secondary'
+                                }
                               >
                                 {s === 'resolved'
                                   ? `${STATUS_LABELS[s]} (+8000灵石)`
                                   : STATUS_LABELS[s]}
-                              </InkButton>
+                              </Button>
                             ))}
                           </div>
                         </div>
@@ -360,22 +381,16 @@ export function FeedbackTable() {
           <span>
             共 {total} 条，第 {page} / {totalPages} 页
           </span>
-          <div className="flex gap-2">
-            <InkButton
+          <Pagination.Root>
+            <Pagination.Previous
               disabled={page <= 1}
               onClick={() => setPage((p) => p - 1)}
-              variant="secondary"
-            >
-              上一页
-            </InkButton>
-            <InkButton
+            />
+            <Pagination.Next
               disabled={page >= totalPages}
               onClick={() => setPage((p) => p + 1)}
-              variant="secondary"
-            >
-              下一页
-            </InkButton>
-          </div>
+            />
+          </Pagination.Root>
         </div>
       )}
     </div>

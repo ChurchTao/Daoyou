@@ -3,38 +3,10 @@ export type {
   SectAdmissionContext,
   SectAdmissionResult,
 } from '../sects/contexts.js';
-export {
-  isListedSectAbility,
-  sectAbilityMethodId,
-  sectAbilityUnlockLevel,
-} from '../sects/definitions.js';
 export type {
   PlayerRaceId,
-  SectAbilityDefinition,
-  SectAbilityId,
-  SectAbilityRole,
-  SectAbilityUnlock,
-  SectAbilityVisibility,
-  SectActiveAbilityDefinition,
-  SectDefaultAbilityDefinition,
   SectDefinition,
-  SectDefinitionWithoutPaths,
-  SectHeartMethodDefinition,
   SectId,
-  SectMeridianNodeDefinition,
-  SectMethodId,
-  SectNodeId,
-  SectOnboardingDefinition,
-  SectPassiveAbilityDefinition,
-  SectPathDefinition,
-  SectPathDefinitionWithoutNodes,
-  SectPathId,
-  SectPathLayerDefinition,
-  SectPathLayerId,
-  SectPathPresentation,
-  SectRequirementDefinition,
-  SectTacticId,
-  SectTacticPreset,
   SectTrainingCost,
 } from '../sects/definitions.js';
 export {

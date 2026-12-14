@@ -1,11 +1,17 @@
-import { EXORCISM_BOSSES } from '@daoyou/game-content/dungeon/exorcism';
+import { Button, ButtonLink } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+import { Notice } from '@app/components/design-system/notice';
 import { DungeonMysteryResult } from '@app/components/feature/dungeon/DungeonMysteryResult';
 import { MysteryLogLine } from '@app/components/feature/dungeon/MysteryLogLine';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
 import { GameLoadingState, GameSceneFrame } from '@app/components/game-shell';
-import { InkButton, InkNotice } from '@app/components/ui';
 import { usePlayerSession } from '@app/lib/resources/player';
 import type { DungeonHistoryDetail } from '@daoyou/contracts/dungeon/history';
+import { EXORCISM_BOSSES } from '@daoyou/game-content/dungeon/exorcism';
 import { getResourceTypeLabel } from '@daoyou/game-content/presentation/concepts';
 import type { MysteryLogEntry } from '@daoyou/game-domain/dungeon/mystery';
 import { dungeonRewardItemName } from '@daoyou/game-rules/rewards/dungeon';
@@ -52,12 +58,12 @@ function HistoryDetail({
       }
       headerMeta={
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-          <InkButton
+          <ButtonLink
             href={`/game/dungeon/history${page > 1 ? `?page=${page}` : ''}`}
             variant="ghost"
           >
             返回札记
-          </InkButton>
+          </ButtonLink>
           {exorcism && !exorcism.grade ? (
             <span className="text-ink-secondary">未成</span>
           ) : data?.result.settlement?.reward_tier ? (
@@ -72,10 +78,12 @@ function HistoryDetail({
       }
     >
       {error ? (
-        <div role="alert">
-          <InkNotice tone="danger">{error}</InkNotice>
-          <InkButton onClick={retry}>重新翻阅</InkButton>
-        </div>
+        <ContentState
+          kind="error"
+          action={<Button onClick={retry}>重新翻阅</Button>}
+        >
+          {error}
+        </ContentState>
       ) : !data ? (
         <GameLoadingState message="正在展开这卷札记……" variant="inline" />
       ) : (
@@ -91,16 +99,18 @@ function HistoryDetail({
           {mystery?.result ? (
             <DungeonMysteryResult result={mystery.result} />
           ) : mystery ? (
-            <InkNotice>此行未完成推理结案，未留下评分与答案解析。</InkNotice>
+            <ContentState kind="empty">
+              此行未完成推理结案，未留下评分与答案解析。
+            </ContentState>
           ) : null}
           <HistoryRewards record={data} />
           {mystery ? (
             <>
-              <details className="border-ink/15 border-t border-dashed pt-4">
-                <summary className="cursor-pointer text-sm font-semibold">
+              <Disclosure className="border-ink/15 border-t border-dashed pt-4">
+                <DisclosureSummary>
                   已获线索 ·{' '}
                   <span className="font-mono">{mystery.clues.length}</span> 条
-                </summary>
+                </DisclosureSummary>
                 {mystery.clues.length ? (
                   <dl className="mt-3 space-y-4 text-sm">
                     {mystery.clues.map((clue) => (
@@ -120,19 +130,19 @@ function HistoryDetail({
                     ))}
                   </dl>
                 ) : (
-                  <InkNotice>此行未获得线索。</InkNotice>
+                  <Notice>此行未获得线索。</Notice>
                 )}
-              </details>
-              <details
+              </Disclosure>
+              <Disclosure
                 className="border-ink/15 border-t border-dashed pt-4"
                 open
               >
-                <summary className="cursor-pointer text-sm font-semibold">
+                <DisclosureSummary>
                   调查经过 · <span className="font-mono">{mystery.turn}</span>{' '}
                   次行动
-                </summary>
+                </DisclosureSummary>
                 <InvestigationLog entries={mystery.log} />
-              </details>
+              </Disclosure>
             </>
           ) : (
             <LegacyLog log={data.log} />
@@ -178,7 +188,7 @@ function HistoryRewards({ record }: { record: DungeonHistoryDetail }) {
         </div>
       ) : null}
       {!items.length && !record.realGains?.length ? (
-        <p className="text-ink-secondary text-sm">此行未获物品或修为。</p>
+        <ContentState kind="empty">此行未获物品或修为。</ContentState>
       ) : null}
     </section>
   );
@@ -209,7 +219,9 @@ function InvestigationLog({ entries }: { entries: MysteryLogEntry[] }) {
           ))}
         </section>
       ))}
-      {!entries.length ? <InkNotice>此行未留下调查经过。</InkNotice> : null}
+      {!entries.length ? (
+        <ContentState kind="empty">此行未留下调查经过。</ContentState>
+      ) : null}
     </div>
   );
 }
@@ -247,10 +259,10 @@ function LegacyLog({ log }: { log: string }) {
             ) : null}
           </div>
         ))
+      ) : log ? (
+        <p className="text-sm leading-7 whitespace-pre-line">{log}</p>
       ) : (
-        <p className="text-sm leading-7 whitespace-pre-line">
-          {log || '暂无详细记录。'}
-        </p>
+        <ContentState kind="empty">暂无详细记录。</ContentState>
       )}
     </section>
   );

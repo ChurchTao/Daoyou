@@ -1,0 +1,656 @@
+{
+  "$schema": "./combat-pack.schema.json",
+  "formatVersion": 3,
+  "contentRevision": 2,
+  "effectBlocks": {
+    "freeze": {
+      "type": "applyStatus",
+      "statusId": "guanghan.status.ice",
+      "duration": 3,
+      "when": {
+        "sourceStanding": true,
+        "targetStanding": true,
+        "targetEnemy": true,
+        "targetAbsentStatusKinds": [
+          "guanghan.status.ice",
+          "wuxiang.ice"
+        ],
+        "expression": "(target.hp > 1) * (floor(0.8 * effective.physicalAtk + 0.15 * effective.speed * known.guanghan.passive.thick) > 0)"
+      },
+      "skipIfImmune": true,
+      "afterApplied": [
+        {
+          "type": "applyBarrier",
+          "id": "guanghan.barrier.ice",
+          "kind": "guanghan.barrier.ice",
+          "name": "冰块",
+          "fixedBase": true,
+          "absorbsHealing": true,
+          "reserveHp": true,
+          "linkToAppliedStatus": true,
+          "power": "floor(0.8 * effective.physicalAtk + 0.15 * effective.speed * known.guanghan.passive.thick)",
+          "duration": 3
+        }
+      ],
+      "hit": "seal",
+      "sealBase": "47 + 11 * (hasStatus.guanghan.status.new - hasStatus.guanghan.status.full) + 3 * known.guanghan.passive.empty * (allyStatus.guanghan.status.ice + enemyStatus.guanghan.status.ice + allyStatus.wuxiang.ice + enemyStatus.wuxiang.ice == 0) + statusStacks.guanghan.status.focus + 8 * hasStatus.guanghan.status.new * known.guanghan.passive.cold - 8 * hasStatus.guanghan.status.full * known.guanghan.passive.bright + 4 * min(1, allyStandingPassiveCount.guanghan.passive.clear) + 6 * hasStatus.guanghan.status.next",
+      "statusSkill": {
+        "id": "guanghan.skill.freeze",
+        "name": "月凝",
+        "tags": [
+          "seal"
+        ]
+      },
+      "sealLevelFallback": "max(1, fact.guanghan_frost_level)",
+      "checkImmunityBeforeRoll": true,
+      "afterResolved": [
+        {
+          "type": "changeStatuses",
+          "targeting": {
+            "side": "self"
+          },
+          "selection": {
+            "match": {
+              "statusIds": [
+                "guanghan.status.next"
+              ]
+            }
+          },
+          "change": {
+            "operation": "remove",
+            "reason": "consumed"
+          },
+          "when": {
+            "statusResults": [
+              "applied",
+              "miss"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "baseSkillIds": [
+    "guanghan.passive.cycle",
+    "guanghan.skill.blade",
+    "guanghan.skill.radiance",
+    "guanghan.skill.freeze",
+    "guanghan.skill.step",
+    "guanghan.skill.osmanthus",
+    "guanghan.skill.shatter",
+    "guanghan.skill.glory"
+  ],
+  "skills": [
+    {
+      "id": "guanghan.passive.cycle",
+      "name": "时之月",
+      "school": "guanghan",
+      "description": "入场为新月。施展本门神通后依次转为上弦月、满月、下弦月、新月。月圆时攻击更强，月缺时更易冰冻。新月步直接回到新月。",
+      "tags": [
+        "passive"
+      ],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "innate": {
+        "entryStatus": {
+          "statusId": "guanghan.status.new",
+          "minDuration": 1,
+          "maxDuration": 1
+        }
+      },
+      "hooks": [
+        {
+          "on": "afterAction",
+          "aim": "self",
+          "effects": [
+            {
+              "type": "chooseEffects",
+              "choices": [
+                {
+                  "when": {
+                    "expression": "hasStatus.guanghan.status.new"
+                  },
+                  "effects": [
+                    {
+                      "type": "applyStatus",
+                      "statusId": "guanghan.status.waxing",
+                      "duration": 1,
+                      "self": true,
+                      "allowDowned": true
+                    }
+                  ]
+                },
+                {
+                  "when": {
+                    "expression": "hasStatus.guanghan.status.waxing"
+                  },
+                  "effects": [
+                    {
+                      "type": "applyStatus",
+                      "statusId": "guanghan.status.full",
+                      "duration": 1,
+                      "self": true,
+                      "allowDowned": true
+                    }
+                  ]
+                },
+                {
+                  "when": {
+                    "expression": "hasStatus.guanghan.status.full"
+                  },
+                  "effects": [
+                    {
+                      "type": "applyStatus",
+                      "statusId": "guanghan.status.waning",
+                      "duration": 1,
+                      "self": true,
+                      "allowDowned": true
+                    }
+                  ]
+                },
+                {
+                  "when": {
+                    "expression": "hasStatus.guanghan.status.waning"
+                  },
+                  "effects": [
+                    {
+                      "type": "applyStatus",
+                      "statusId": "guanghan.status.waves",
+                      "duration": 1,
+                      "self": true,
+                      "when": {
+                        "expression": "known.guanghan.passive.waves",
+                        "sourceStanding": true
+                      }
+                    },
+                    {
+                      "type": "applyStatus",
+                      "statusId": "guanghan.status.new",
+                      "duration": 1,
+                      "self": true,
+                      "allowDowned": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "when": {
+            "actionSucceeded": true,
+            "skillIds": [
+              "guanghan.skill.blade",
+              "guanghan.skill.radiance",
+              "guanghan.skill.freeze",
+              "guanghan.skill.osmanthus",
+              "guanghan.skill.shatter",
+              "guanghan.skill.glory"
+            ]
+          },
+          "sourceIsSelf": true
+        }
+      ],
+      "resultModifiers": [
+        {
+          "phase": "strike",
+          "holder": "source",
+          "factor": "1.05 + 0.05 * ownedTargetStatusStacks.guanghan.status.mark",
+          "when": {
+            "targetOwnedStatus": {
+              "kind": "guanghan.status.mark"
+            }
+          }
+        },
+        {
+          "phase": "strike",
+          "holder": "source",
+          "factor": "1.08 + 0.08 * (hasStatus.guanghan.status.full - hasStatus.guanghan.status.new)",
+          "when": {
+            "skillTags": [
+              "art"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "guanghan.skill.blade",
+      "name": "月刃",
+      "school": "guanghan",
+      "description": "对1名敌人造成2段物理伤害。命中后施加月刃标记，持续3回合。自身对标记目标的伤害提高10%。",
+      "tags": [
+        "physical"
+      ],
+      "targeting": {
+        "side": "enemy"
+      },
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "physical",
+          "checkHit": true,
+          "hits": 2,
+          "coeff": 0.72,
+          "power": "0.7 * skillLevel",
+          "resultFactor": "if(hasStatus.guanghan.status.full, 1.22, if(hasStatus.guanghan.status.new, 0.9, 1) * if(level < 70, 0.95, if(level < 90, 0.98, 1)))",
+          "afterAttack": [
+            {
+              "type": "applyStatus",
+              "statusId": "guanghan.status.mark",
+              "duration": 3,
+              "stackLimit": "1 + 2 * known.guanghan.passive.mark",
+              "when": {
+                "targetStanding": true
+              }
+            }
+          ]
+        }
+      ],
+      "costMp": "80 + 8 * statusStacks.guanghan.status.waves",
+      "failWithoutFallback": true
+    },
+    {
+      "id": "guanghan.skill.radiance",
+      "name": "月影摇光",
+      "school": "guanghan",
+      "description": "对3名敌人造成物理伤害，优先补选有月刃标记的目标。满月伤害最高，桂花醉和沧海明月各有机会多攻击1名敌人。",
+      "tags": [
+        "physical"
+      ],
+      "targeting": {
+        "mode": "fill",
+        "maxSelected": 1,
+        "side": "enemy",
+        "count": 3,
+        "rankBy": "targetStatusRounds.guanghan.status.mark > 0",
+        "extraTargetRolls": [
+          "0.5 * hasStatus.guanghan.status.wine",
+          "known.guanghan.passive.sea * if(hasStatus.guanghan.status.full, 0.9, 0.3)"
+        ]
+      },
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "physical",
+          "checkHit": true,
+          "coeff": 0.9,
+          "power": "0.7 * skillLevel",
+          "resultFactor": "if(hasStatus.guanghan.status.new, 0.86, if(hasStatus.guanghan.status.full, if(level < 70, 1.08, if(level < 90, 1.15, 1.25)), 1))",
+          "afterStrike": [
+            {
+              "type": "randomBranch",
+              "branchId": "guanghan.condense",
+              "chance": 0.1,
+              "successEffects": [
+                {
+                  "use": "freeze"
+                }
+              ],
+              "failureEffects": [],
+              "when": {
+                "targetSlot": "primary",
+                "targetStanding": true,
+                "expression": "known.guanghan.passive.condense * (strikeDamage > 0.4 * target.maxHp)"
+              }
+            }
+          ]
+        }
+      ],
+      "costMp": "min(3, targets) * (40 + 4 * statusStacks.guanghan.status.waves)",
+      "failWithoutFallback": true
+    },
+    {
+      "id": "guanghan.skill.freeze",
+      "name": "月凝",
+      "school": "guanghan",
+      "description": "尝试冰冻1名敌人，持续3回合，将部分气血封入冰块。冰冻时无法行动。伤害击碎冰块，治疗使冰量转回气血。新月时冰冻命中率最高。",
+      "tags": [
+        "seal"
+      ],
+      "targeting": {
+        "side": "enemy"
+      },
+      "effects": [
+        {
+          "use": "freeze"
+        }
+      ],
+      "costMp": "80 + 8 * statusStacks.guanghan.status.waves",
+      "failWithoutFallback": true
+    },
+    {
+      "id": "guanghan.skill.step",
+      "name": "新月步",
+      "school": "guanghan",
+      "description": "立刻回到新月。5回合内降低自身速度20%，物防提高降速量的200%，基础增量上限为境界等级的800%。",
+      "tags": [
+        "support"
+      ],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "guanghan.status.new",
+          "duration": 1,
+          "self": true
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "guanghan.status.step",
+          "duration": 5,
+          "self": true
+        }
+      ],
+      "costMp": "60 + 6 * statusStacks.guanghan.status.waves",
+      "failWithoutFallback": true
+    },
+    {
+      "id": "guanghan.skill.osmanthus",
+      "name": "桂花醉",
+      "school": "guanghan",
+      "description": "持续4回合，每次施展月影摇光有50%概率多攻击1名敌人。",
+      "tags": [
+        "support"
+      ],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "guanghan.status.wine",
+          "duration": 4,
+          "self": true,
+          "durationBonus": {
+            "branchId": "guanghan.extend",
+            "chance": "0.3 * known.guanghan.passive.extend",
+            "amount": 1
+          }
+        }
+      ],
+      "costMp": "60 + 6 * statusStacks.guanghan.status.waves",
+      "failWithoutFallback": true
+    },
+    {
+      "id": "guanghan.skill.shatter",
+      "name": "碎玉击",
+      "school": "guanghan",
+      "description": "对1名敌人造成物理伤害。攻击冰冻目标时物攻额外提高心法等级的200%，击碎冰块且目标存活时再尝试1次月凝。",
+      "tags": [
+        "physical"
+      ],
+      "targeting": {
+        "side": "enemy"
+      },
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "physical",
+          "checkHit": true,
+          "power": "skillLevel",
+          "attackAdd": "2 * skillLevel * (targetStatusRounds.guanghan.status.ice + targetStatusRounds.wuxiang.ice > 0)",
+          "resultFactor": "if(hasStatus.guanghan.status.full, 1.22, if(hasStatus.guanghan.status.new, 0.9, 1))",
+          "afterStrike": [
+            {
+              "type": "chooseEffects",
+              "choices": [
+                {
+                  "when": {
+                    "expression": "strikeBrokeControlBarrier",
+                    "targetStanding": true
+                  },
+                  "effects": [
+                    {
+                      "use": "freeze"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "costMp": "80 + 8 * statusStacks.guanghan.status.waves",
+      "failWithoutFallback": true
+    },
+    {
+      "id": "guanghan.skill.glory",
+      "name": "广寒清辉",
+      "school": "guanghan",
+      "description": "消耗130点战意。对多个目标造成物理伤害，优先补选带有月刃标记的敌人。新月、弦月、满月时分别攻击5、6、7个目标。命中后各有机会施展月凝，下回合调息。",
+      "tags": [
+        "physical"
+      ],
+      "targeting": {
+        "mode": "fill",
+        "maxSelected": 1,
+        "side": "enemy",
+        "count": "6 + hasStatus.guanghan.status.full - hasStatus.guanghan.status.new",
+        "rankBy": "targetStatusRounds.guanghan.status.mark > 0"
+      },
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "physical",
+          "checkHit": true,
+          "afterStrike": [
+            {
+              "type": "randomBranch",
+              "branchId": "guanghan.glory",
+              "chance": "0.1 + floor(skillLevel / 20) * 0.01",
+              "successEffects": [
+                {
+                  "use": "freeze"
+                }
+              ],
+              "failureEffects": [],
+              "when": {
+                "targetStanding": true
+              }
+            }
+          ]
+        },
+        {
+          "type": "skipNextAction"
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "guanghan.status.recovery",
+          "duration": 2,
+          "self": true
+        }
+      ],
+      "equipmentRageDiscount": true,
+      "resourceCosts": [
+        {
+          "resourceId": "combat.resource.rage",
+          "amount": 130
+        }
+      ],
+      "failWithoutFallback": true,
+      "recoveryStatusId": "guanghan.status.recovery"
+    }
+  ],
+  "statuses": [
+    {
+      "id": "guanghan.status.new",
+      "kind": "guanghan.status.phase",
+      "name": "新月",
+      "description": "随后转为上弦月。冰冻命中最高。",
+      "category": "buff",
+      "persistWhenDowned": true,
+      "damageTakenPhysical": 1,
+      "damageTakenSpell": 1,
+      "untilBattleEnd": true,
+      "dispellable": false
+    },
+    {
+      "id": "guanghan.status.waxing",
+      "kind": "guanghan.status.phase",
+      "name": "上弦月",
+      "description": "随后转为满月。受到的物理伤害和法术伤害提高3%。",
+      "category": "buff",
+      "persistWhenDowned": true,
+      "damageTakenPhysical": 1.03,
+      "damageTakenSpell": 1.03,
+      "untilBattleEnd": true,
+      "dispellable": false
+    },
+    {
+      "id": "guanghan.status.full",
+      "kind": "guanghan.status.phase",
+      "name": "满月",
+      "description": "随后转为下弦月。攻击最强，受到的物理伤害和法术伤害提高6%。",
+      "category": "buff",
+      "persistWhenDowned": true,
+      "damageTakenPhysical": 1.06,
+      "damageTakenSpell": 1.06,
+      "untilBattleEnd": true,
+      "dispellable": false
+    },
+    {
+      "id": "guanghan.status.waning",
+      "kind": "guanghan.status.phase",
+      "name": "下弦月",
+      "description": "随后转为新月。受到的物理伤害和法术伤害提高3%。",
+      "category": "buff",
+      "persistWhenDowned": true,
+      "damageTakenPhysical": 1.03,
+      "damageTakenSpell": 1.03,
+      "untilBattleEnd": true,
+      "dispellable": false
+    },
+    {
+      "id": "guanghan.status.mark",
+      "kind": "guanghan.status.mark",
+      "name": "月刃标记",
+      "description": "施加者对标记目标造成的伤害提高，月影摇光和广寒清辉优先补选。",
+      "category": "debuff",
+      "sourceBound": true,
+      "maxStacks": 3,
+      "dispellable": true,
+      "transferToOwnerOnDefeat": "guanghan.passive.transfer",
+      "resultModifiers": [
+        {
+          "phase": "strike",
+          "holder": "target",
+          "factor": 1.03,
+          "when": {
+            "damageKinds": [
+              "physical",
+              "spell"
+            ]
+          },
+          "applierPassive": "guanghan.passive.expose"
+        }
+      ],
+      "expireSameRound": true
+    },
+    {
+      "id": "guanghan.status.ice",
+      "kind": "guanghan.status.ice",
+      "name": "月凝",
+      "description": "冰冻期间无法行动。受伤先扣冰量，治疗优先化冰，解封返还余冰。",
+      "category": "control",
+      "isSeal": true,
+      "sealScope": "all",
+      "sourceBound": true,
+      "expireSameRound": true
+    },
+    {
+      "id": "guanghan.status.step",
+      "kind": "guanghan.status.step",
+      "name": "新月步",
+      "description": "降低速度，提高物防。",
+      "category": "buff",
+      "attrMods": {
+        "speed": "0 - floor(0.2 * source.speed)",
+        "physicalDef": "min(8 * level, 2 * floor(0.2 * source.speed)) + floor(0.5 * floor(0.2 * source.speed)) * known.guanghan.passive.armor"
+      },
+      "expireSameRound": true
+    },
+    {
+      "id": "guanghan.status.wine",
+      "kind": "guanghan.status.wine",
+      "name": "桂花醉",
+      "description": "月影摇光有50%概率额外攻击1名敌人。",
+      "category": "buff",
+      "expireSameRound": true
+    },
+    {
+      "id": "guanghan.status.waves",
+      "kind": "guanghan.status.waves",
+      "name": "凌波曲",
+      "description": "每层提高1%物理伤害结果，法力消耗提高10%。",
+      "category": "buff",
+      "maxStacks": 5,
+      "untilBattleEnd": true,
+      "dispellable": false
+    },
+    {
+      "id": "guanghan.status.focus",
+      "kind": "guanghan.status.focus",
+      "name": "玄晖",
+      "description": "每层提高月凝封印命中率1%。",
+      "category": "buff",
+      "maxStacks": 5,
+      "untilBattleEnd": true,
+      "dispellable": false
+    },
+    {
+      "id": "guanghan.status.power",
+      "kind": "guanghan.status.power",
+      "name": "天枢",
+      "description": "每层提高境界等级30%的物攻。",
+      "category": "buff",
+      "maxStacks": 5,
+      "attrModsPerStack": {
+        "physicalAtk": "floor(level * 0.3)"
+      },
+      "untilBattleEnd": true,
+      "dispellable": false
+    },
+    {
+      "id": "guanghan.status.frost",
+      "kind": "guanghan.status.frost",
+      "name": "霜华",
+      "description": "每段物理伤害结算倍率后，额外附加境界等级100%的物理伤害。",
+      "category": "buff",
+      "expireSameRound": true
+    },
+    {
+      "id": "guanghan.status.next",
+      "kind": "guanghan.status.next",
+      "name": "敛月清辉",
+      "description": "下次月凝命中率额外提高6%。",
+      "category": "buff",
+      "untilBattleEnd": true,
+      "dispellable": false
+    },
+    {
+      "id": "guanghan.status.recovery",
+      "kind": "guanghan.status.recovery",
+      "name": "调息",
+      "description": "下次行动时休息。",
+      "category": "buff",
+      "selfRestriction": "rest",
+      "dispellable": false,
+      "expireSameRound": true
+    },
+    {
+      "id": "guanghan.status.lone",
+      "kind": "guanghan.status.lone",
+      "name": "月魁",
+      "description": "己方仅有1名广寒宫弟子，抵抗封印提高50。",
+      "category": "buff",
+      "attrMods": {
+        "sealResist": 50
+      },
+      "untilBattleEnd": true,
+      "dispellable": false
+    }
+  ]
+}

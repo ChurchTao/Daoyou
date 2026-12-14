@@ -1,7 +1,6 @@
 import { MAX_PLAYER_ITEM_QUANTITY } from '@daoyou/game-domain/inventory';
 import type {
   CultivatorSectState,
-  SectDefinition,
   SectDiscipleRank,
   SectFacilityState,
 } from '@daoyou/game-domain/sects';
@@ -355,25 +354,6 @@ export type SectCatalogData = {
   sects: SectCatalogEntry[];
 };
 
-export type SectDetailData = {
-  definition: SectDefinition;
-  sect: CultivatorSectState | null;
-  methodLevelCap: number;
-  knownAbilityIds: string[];
-};
-
 export type SectMutationResponse = PlayerStateMutationResponse<{
   sect: CultivatorSectState;
-}>;
-export type SectTrainResponse = PlayerStateMutationResponse<{
-  sect: CultivatorSectState;
-  methodId?: string;
-  pathId?: string;
-  layerId?: string;
-  targetLevel?: number;
-  cost: {
-    cultivationExp: number;
-    comprehensionInsight: number;
-    spiritStones: number;
-  };
 }>;

@@ -1,4 +1,8 @@
-import { apiFetch } from '@app/lib/api/fetch';
+import { Badge } from '@app/components/design-system/badge';
+import { Button } from '@app/components/design-system/button';
+import { Card } from '@app/components/design-system/card';
+import { Notice } from '@app/components/design-system/notice';
+import { Toast } from '@app/components/design-system/toast';
 import { FateDetailModal } from '@app/components/feature/fates/FateDetailModal';
 import { toFateDisplayModel } from '@app/components/feature/fates/FateDisplayAdapter';
 import { FateEffectInlineList } from '@app/components/feature/fates/FateEffectInlineList';
@@ -9,16 +13,8 @@ import {
   GameSceneNote,
   GameSceneSection,
 } from '@app/components/game-shell';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import {
-  InkActionGroup,
-  InkButton,
-  InkCard,
-  InkList,
-  InkNotice,
-  InkTag,
-  ItemCard,
-} from '@app/components/ui';
+import { InkActionGroup, InkList, ItemCard } from '@app/components/ui';
+import { apiFetch } from '@app/lib/api/fetch';
 import { useResourceMutation } from '@app/lib/resources/mutations';
 import {
   useCultivatorIdentity,
@@ -68,7 +64,7 @@ export default function FateReshapePage() {
   const note = playerSession.data?.note;
   const isLoading = profile.loading || playerSession.loading;
   const { mutate } = useResourceMutation();
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const [session, setSession] = useState<FateReshapeSessionDTO | null>(null);
   const [talismanCount, setTalismanCount] = useState(0);
   const [selectedIndices, setSelectedIndices] = useState<number[]>([]);
@@ -99,17 +95,17 @@ export default function FateReshapePage() {
         setSelectedIndices([]);
       } catch (error) {
         if (showErrorToast) {
-          pushToast({
-            message:
+          addToast({
+            title:
               error instanceof Error ? error.message : '获取命格重塑状态失败',
-            tone: 'danger',
+            type: 'danger',
           });
         }
       } finally {
         setIsBooting(false);
       }
     },
-    [cultivator, pushToast],
+    [cultivator, addToast],
   );
 
   useEffect(() => {
@@ -183,14 +179,14 @@ export default function FateReshapePage() {
       setSession(result.session);
       setTalismanCount(result.talismanCount ?? talismanCount);
       setSelectedIndices([]);
-      pushToast({
-        message: '命格重塑已开启。',
-        tone: 'success',
+      addToast({
+        title: '命格重塑已开启。',
+        type: 'success',
       });
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '开启命格重塑失败',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '开启命格重塑失败',
+        type: 'danger',
       });
     } finally {
       setPendingAction(null);
@@ -211,14 +207,14 @@ export default function FateReshapePage() {
 
       setSession(result.data.session);
       setSelectedIndices([]);
-      pushToast({
-        message: '天机再转，命格候选已重置。',
-        tone: 'success',
+      addToast({
+        title: '天机再转，命格候选已重置。',
+        type: 'success',
       });
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '命格重抽失败',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '命格重抽失败',
+        type: 'danger',
       });
     } finally {
       setPendingAction(null);
@@ -227,7 +223,7 @@ export default function FateReshapePage() {
 
   const handleConfirm = async () => {
     if (selectedIndices.length !== 3) {
-      pushToast({ message: '请选择 3 个命格进行替换。', tone: 'warning' });
+      addToast({ title: '请选择 3 个命格进行替换。', type: 'warning' });
       return;
     }
 
@@ -244,14 +240,14 @@ export default function FateReshapePage() {
       setSession(null);
       setSelectedIndices([]);
       await loadSession(false);
-      pushToast({
-        message: '已用选中的 3 个命格替换原命格。',
-        tone: 'success',
+      addToast({
+        title: '已用选中的 3 个命格替换原命格。',
+        type: 'success',
       });
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '确认命格重塑失败',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '确认命格重塑失败',
+        type: 'danger',
       });
     } finally {
       setPendingAction(null);
@@ -272,15 +268,15 @@ export default function FateReshapePage() {
 
       setSession(null);
       setSelectedIndices([]);
-      pushToast({
-        message: '已放弃本次重塑，原命格保持不变。',
-        tone: 'success',
+      addToast({
+        title: '已放弃本次重塑，原命格保持不变。',
+        type: 'success',
       });
       await loadSession(false);
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '放弃命格重塑失败',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '放弃命格重塑失败',
+        type: 'danger',
       });
     } finally {
       setPendingAction(null);
@@ -298,7 +294,7 @@ export default function FateReshapePage() {
         title="【命格重塑】"
         description="需先踏入仙途，方能拨动天机。"
       >
-        <InkNotice>当前没有活跃角色，暂无法进行命格重塑。</InkNotice>
+        <Notice>当前没有活跃角色，暂无法进行命格重塑。</Notice>
       </GameSceneFrame>
     );
   }
@@ -366,7 +362,7 @@ export default function FateReshapePage() {
     >
       <GameSceneSection title="当前命格">
         {currentFates.length === 0 ? (
-          <InkNotice>当前道身暂无先天命格可供重塑。</InkNotice>
+          <Notice>当前道身暂无先天命格可供重塑。</Notice>
         ) : (
           <InkList>
             {currentFates.map((fate, idx) => {
@@ -381,12 +377,12 @@ export default function FateReshapePage() {
                   }
                   description={fate.description}
                   actions={
-                    <InkButton
+                    <Button
                       variant="secondary"
                       onClick={() => setDetailFate(fate)}
                     >
                       详情
-                    </InkButton>
+                    </Button>
                   }
                   layout="col"
                 />
@@ -398,11 +394,11 @@ export default function FateReshapePage() {
 
       {isBooting && !session ? (
         <GameSceneSection title="开始重塑">
-          <InkNotice>正在恢复上次的命格重塑……</InkNotice>
+          <Notice>正在恢复上次的命格重塑……</Notice>
         </GameSceneSection>
       ) : !session ? (
         <GameSceneSection title="开始重塑">
-          <InkCard variant="elevated" padding="lg" className="space-y-4">
+          <Card variant="elevated" padding="lg" className="space-y-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="border-ink/10 border border-dashed px-3 py-2">
                 <div className="text-ink-secondary text-xs">天机逆命符</div>
@@ -416,30 +412,30 @@ export default function FateReshapePage() {
               <p>选出 3 个替换当前命格。中途放弃，符箓不返还。</p>
             </div>
             {talismanCount <= 0 && (
-              <InkNotice tone="warning">
+              <Notice tone="warning">
                 你现在没有天机逆命符，暂时不能开始重塑命格。
-              </InkNotice>
+              </Notice>
             )}
             <InkActionGroup align="center">
-              <InkButton
+              <Button
                 variant="primary"
                 onClick={handleStart}
                 disabled={
                   (pendingAction !== null && pendingAction !== 'start') ||
                   talismanCount <= 0
                 }
-                pending={pendingAction === 'start'}
-                pendingLabel="启封中……"
+                loading={pendingAction === 'start'}
+                loadingLabel="启封中……"
               >
                 消耗 1 张天机逆命符，开启重塑
-              </InkButton>
+              </Button>
             </InkActionGroup>
-          </InkCard>
+          </Card>
         </GameSceneSection>
       ) : (
         <>
           <GameSceneSection title="当前进度">
-            <InkCard variant="elevated" padding="lg" className="space-y-3">
+            <Card variant="elevated" padding="lg" className="space-y-3">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="border-ink/10 border border-dashed px-3 py-2">
                   <div className="text-ink-secondary text-xs">剩余重抽</div>
@@ -459,36 +455,36 @@ export default function FateReshapePage() {
               <p className="text-ink-secondary text-sm leading-6">
                 离开后仍可继续，直到确认、放弃或本次重塑过期。
               </p>
-            </InkCard>
+            </Card>
           </GameSceneSection>
 
           <GameSceneSection title="命格候选">
             <div className="mb-4 flex items-center justify-between gap-3">
               <span className="text-ink-secondary text-sm">{`已选 ${selectedIndices.length}/3`}</span>
               <div className="flex flex-wrap items-center gap-2">
-                <InkButton
+                <Button
                   variant="secondary"
                   onClick={handleReroll}
                   disabled={
                     (pendingAction !== null && pendingAction !== 'reroll') ||
                     !session.canReroll
                   }
-                  pending={pendingAction === 'reroll'}
-                  pendingLabel="重塑中……"
+                  loading={pendingAction === 'reroll'}
+                  loadingLabel="重塑中……"
                 >
                   重抽候选
-                </InkButton>
-                <InkButton
+                </Button>
+                <Button
                   variant="secondary"
                   onClick={handleAbandon}
                   disabled={
                     pendingAction !== null && pendingAction !== 'abandon'
                   }
-                  pending={pendingAction === 'abandon'}
-                  pendingLabel="放弃中……"
+                  loading={pendingAction === 'abandon'}
+                  loadingLabel="放弃中……"
                 >
                   放弃重塑
-                </InkButton>
+                </Button>
               </div>
             </div>
 
@@ -497,9 +493,9 @@ export default function FateReshapePage() {
             </p>
 
             {isBooting ? (
-              <InkNotice>正在恢复重塑状态……</InkNotice>
+              <Notice>正在恢复重塑状态……</Notice>
             ) : candidateFates.length === 0 ? (
-              <InkNotice tone="warning">当前没有可用的命格。</InkNotice>
+              <Notice tone="warning">当前没有可用的命格。</Notice>
             ) : (
               <InkList>
                 {candidateFates.map((fate, idx) => {
@@ -539,14 +535,14 @@ export default function FateReshapePage() {
                               className="flex gap-2"
                               onClick={(event) => event.stopPropagation()}
                             >
-                              <InkButton
+                              <Button
                                 variant="secondary"
                                 onClick={() => setDetailFate(fate)}
                               >
                                 详情
-                              </InkButton>
+                              </Button>
                               {isSelected ? (
-                                <InkTag tone="good">已选</InkTag>
+                                <Badge tone="good">已选</Badge>
                               ) : null}
                             </div>
                           }
@@ -561,18 +557,18 @@ export default function FateReshapePage() {
           </GameSceneSection>
 
           <InkActionGroup align="center">
-            <InkButton
+            <Button
               variant="primary"
               onClick={handleConfirm}
               disabled={
                 (pendingAction !== null && pendingAction !== 'confirm') ||
                 selectedIndices.length !== 3
               }
-              pending={pendingAction === 'confirm'}
-              pendingLabel="替换中……"
+              loading={pendingAction === 'confirm'}
+              loadingLabel="替换中……"
             >
               确认替换 3 个命格
-            </InkButton>
+            </Button>
           </InkActionGroup>
         </>
       )}

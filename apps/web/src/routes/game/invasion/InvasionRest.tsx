@@ -1,5 +1,11 @@
+import { Button } from '@app/components/design-system/button';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+import { Progress } from '@app/components/design-system/progress';
 import { RewardItemGrid } from '@app/components/feature/items/RewardItemGrid';
-import { InkButton } from '@app/components/ui';
+
 import type {
   InvasionCommand,
   InvasionPreviousWave,
@@ -110,10 +116,11 @@ export function InvasionRest({
           <strong className="font-mono">
             {invasionClock(remaining, true)}
           </strong>
-          <progress
+          <Progress
+            aria-label="休憩剩余时间"
+            className="text-crimson w-28 max-w-full"
             max={INVASION_REST_MS}
             value={remaining}
-            aria-label="休憩剩余时间"
           />
         </div>
       </header>
@@ -128,14 +135,14 @@ export function InvasionRest({
         <p>{now >= closesAt ? '本期已收阵。' : '休憩结束后自动开阵。'}</p>
         {team.leader && (
           <div className="invasion-action-row">
-            <InkButton
+            <Button
               variant="secondary"
               disabled={!enabled}
               onClick={() => void send({ type: 'withdraw' })}
             >
               全队返回集结
-            </InkButton>
-            <InkButton
+            </Button>
+            <Button
               variant="primary"
               disabled={!enabled}
               onClick={() =>
@@ -143,15 +150,15 @@ export function InvasionRest({
               }
             >
               开启下一波
-            </InkButton>
+            </Button>
           </div>
         )}
       </footer>
       {team.previousWave && (
-        <details className="invasion-secondary">
-          <summary>上一波收益</summary>
+        <Disclosure className="invasion-secondary">
+          <DisclosureSummary>上一波收益</DisclosureSummary>
           <PreviousWaveReward result={team.previousWave} />
-        </details>
+        </Disclosure>
       )}
     </section>
   );

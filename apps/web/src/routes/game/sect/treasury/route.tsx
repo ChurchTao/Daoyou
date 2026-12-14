@@ -1,4 +1,11 @@
-import { apiFetch } from '@app/lib/api/fetch';
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
+import { DialogSubmit } from '@app/components/design-system/dialog-submit';
+import { Toast } from '@app/components/design-system/toast';
 import { ItemExchangeShelf } from '@app/components/feature/item-shop/ItemExchangeShelf';
 import {
   canonicalExchangeLines,
@@ -13,12 +20,12 @@ import {
   type SectNpcConversationRendererProps,
 } from '@app/components/feature/sect/room';
 import { useSectShopQuery } from '@app/components/feature/sect/sectResources';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui';
+import { apiFetch } from '@app/lib/api/fetch';
+
 import { useResourceMutation } from '@app/lib/resources/mutations';
 import type { SectShopCartBuyResponse } from '@daoyou/contracts/shops/sect';
 import { STANDARD_SECT_PRESENTATION } from '@daoyou/game-rules/sect-organization';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import {
   postJson,
   SectPermissionBoundary,
@@ -51,7 +58,8 @@ function TreasuryConversation({
   const items = shop.data?.items ?? [];
   const contribution = shop.data?.contribution;
   const { mutate } = useResourceMutation();
-  const { openDialog, pushToast } = useInkUI();
+  const [infoDialog] = useState(() => AlertDialog.createHandle<ReactNode>());
+  const { add: addToast } = Toast.useToastManager();
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
@@ -63,7 +71,9 @@ function TreasuryConversation({
     const total = cart.total;
     if (busy.current || !lines.length) return;
     if (contribution === undefined || contribution < total) {
-      pushToast({ message: '宗门贡献不足。', tone: 'warning' });
+      if (total > HIGH_VALUE_EXCHANGE_CONFIRM_THRESHOLD)
+        throw new Error('宗门贡献不足。');
+      addToast({ title: '宗门贡献不足。', type: 'warning' });
       return;
     }
     const itemsToBuy = canonicalExchangeLines(lines);
@@ -84,14 +94,9 @@ function TreasuryConversation({
       );
       attempt.current = null;
       cart.clear(lines.map((line) => line.id));
-      pushToast({
-        message: `${exchangeSummary(lines)}，存入${result.destinations.map((location) => (location === 'bag' ? '储物袋' : '洞府储藏室')).join('／')}。`,
-        tone: 'success',
-      });
-    } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '支取失败',
-        tone: 'danger',
+      addToast({
+        title: `${exchangeSummary(lines)}，存入${result.destinations.map((location) => (location === 'bag' ? '储物袋' : '洞府储藏室')).join('／')}。`,
+        type: 'success',
       });
     } finally {
       busy.current = false;
@@ -102,57 +107,90 @@ function TreasuryConversation({
   const requestCheckout = () => {
     if (busy.current || !cart.lines.length) return;
     if (cart.total > HIGH_VALUE_EXCHANGE_CONFIRM_THRESHOLD) {
-      openDialog({
-        title: '确认兑换',
-        content: (
-          <div className="space-y-2 text-sm leading-7">
-            <p>
-              确认兑换所选 <span className="font-mono">{cart.lines.length}</span>{' '}
-              种，共 <span className="font-mono">{cart.pieces}</span> 次？
-            </p>
-            <p className="text-crimson font-bold">
-              将消耗：<span className="font-mono">{cart.total}</span> 宗门贡献
-            </p>
-          </div>
-        ),
-        confirmLabel: '确认兑换',
-        cancelLabel: '再看看',
-        onConfirm: executeCheckout,
-      });
+      infoDialog.openWithPayload(
+        <AlertDialog.Surface
+          title={'确认兑换'}
+          footer={
+            <DialogActions>
+              <AlertDialog.Close render={<Button variant="secondary" />}>
+                {'取消'}
+              </AlertDialog.Close>
+              <DialogSubmit
+                action={executeCheckout}
+                onComplete={() => infoDialog.close()}
+              >
+                {'确认兑换'}
+              </DialogSubmit>
+            </DialogActions>
+          }
+        >
+          {
+            <div className="space-y-2">
+              <p>
+                确认兑换所选{' '}
+                <span className="font-mono">{cart.lines.length}</span> 种，共{' '}
+                <span className="font-mono">{cart.pieces}</span> 次？
+              </p>
+              <p className="text-crimson font-bold">
+                将消耗：<span className="font-mono">{cart.total}</span> 宗门贡献
+              </p>
+            </div>
+          }
+        </AlertDialog.Surface>,
+      );
       return;
     }
-    void executeCheckout();
+    void executeCheckout().catch((error) => {
+      addToast({
+        title: error instanceof Error ? error.message : '支取失败',
+        type: 'danger',
+      });
+    });
   };
 
   if (catalogOpen)
     return (
-      <TreasuryShelfWorkspace
-        items={items}
-        contribution={contribution}
-        pending={pending}
-        cart={cart}
-        loading={shop.loading}
-        error={shop.error}
-        onCheckout={requestCheckout}
-        onUnavailable={(message) => pushToast({ message, tone: 'warning' })}
-        onBack={() => setCatalogOpen(false)}
-      />
+      <>
+        <TreasuryShelfWorkspace
+          items={items}
+          contribution={contribution}
+          pending={pending}
+          cart={cart}
+          loading={shop.loading}
+          error={shop.error}
+          onCheckout={requestCheckout}
+          onUnavailable={(message) =>
+            addToast({ title: message, type: 'warning' })
+          }
+          onBack={() => setCatalogOpen(false)}
+        />
+        <AlertDialog.Root handle={infoDialog}>
+          {({ payload }) => payload}
+        </AlertDialog.Root>
+      </>
     );
 
   return (
-    <NpcConversation
-      actor={actor}
-      messages={[{ id: 'greeting', speaker: actor.name, body: actor.greeting }]}
-      options={[
-        { id: 'catalog', label: '有劳执事取来本周库单', tone: 'primary' },
-        { id: 'leave', label: '弟子告退', tone: 'muted' },
-      ]}
-      error={shop.error}
-      onSelectOption={(optionId) => {
-        if (optionId === 'leave') onExit();
-        else if (optionId === 'catalog') setCatalogOpen(true);
-      }}
-    />
+    <>
+      <NpcConversation
+        actor={actor}
+        messages={[
+          { id: 'greeting', speaker: actor.name, body: actor.greeting },
+        ]}
+        options={[
+          { id: 'catalog', label: '有劳执事取来本周库单', tone: 'primary' },
+          { id: 'leave', label: '弟子告退', tone: 'muted' },
+        ]}
+        error={shop.error}
+        onSelectOption={(optionId) => {
+          if (optionId === 'leave') onExit();
+          else if (optionId === 'catalog') setCatalogOpen(true);
+        }}
+      />
+      <AlertDialog.Root handle={infoDialog}>
+        {({ payload }) => payload}
+      </AlertDialog.Root>
+    </>
   );
 }
 
@@ -191,7 +229,7 @@ function TreasuryShelfWorkspace({
               : contribution.toLocaleString('zh-CN')}
           </p>
         </div>
-        <InkButton onClick={onBack}>合上库单</InkButton>
+        <Button onClick={onBack}>合上库单</Button>
       </div>
       <div className="mt-5">
         <ItemExchangeShelf
@@ -206,9 +244,7 @@ function TreasuryShelfWorkspace({
           loadingText="宝库执事正在核验封签……"
           emptyText="宝库暂未陈列可兑换之物。"
         />
-        {error ? (
-          <p className="text-crimson mt-4 text-sm leading-7">{error}</p>
-        ) : null}
+        {error ? <ContentState kind="error">{error}</ContentState> : null}
       </div>
     </div>
   );

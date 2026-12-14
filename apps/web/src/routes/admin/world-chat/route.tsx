@@ -1,10 +1,20 @@
+import { Button } from '@app/components/design-system/button';
+import { Checkbox } from '@app/components/design-system/choices';
+import { ContentState } from '@app/components/design-system/content-state';
+import {
+  AlertDialog,
+  Dialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
+import { TextareaField } from '@app/components/design-system/input';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
+import { Toast } from '@app/components/design-system/toast';
 import { WorldChatMessageItem } from '@app/components/feature/world-chat/WorldChatMessageItem';
 import { mergeWorldChatMessages } from '@app/components/feature/world-chat/worldChatFeedHelpers';
-import { InkModal } from '@app/components/layout';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkInput } from '@app/components/ui/InkInput';
-import { InkSelect } from '@app/components/ui/InkSelect';
+
 import { apiFetch } from '@app/lib/api/fetch';
 import {
   MAX_WORLD_CHAT_MUTE_ACCOUNTS,
@@ -53,7 +63,7 @@ function dateLabel(createdAt: string) {
 }
 
 export default function AdminWorldChatPage() {
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const [messages, setMessages] = useState<WorldChatMessageDTO[]>([]);
   const [pagination, setPagination] = useState(emptyPagination);
   const [mutes, setMutes] = useState<Record<string, AdminWorldChatMute>>({});
@@ -278,29 +288,29 @@ export default function AdminWorldChatPage() {
           <div className="flex flex-wrap gap-2">
             {selectedAccounts ? (
               <>
-                <InkButton
+                <Button
                   variant="primary"
                   disabled={!selectedAccounts.size}
                   onClick={() => setReviewBatch(true)}
                 >
                   禁言所选账号（{selectedAccounts.size}）
-                </InkButton>
-                <InkButton onClick={() => setSelectedAccounts(null)}>
+                </Button>
+                <Button onClick={() => setSelectedAccounts(null)}>
                   取消选择
-                </InkButton>
+                </Button>
               </>
             ) : (
-              <InkButton onClick={() => setSelectedAccounts(new Map())}>
+              <Button onClick={() => setSelectedAccounts(new Map())}>
                 批量禁言
-              </InkButton>
+              </Button>
             )}
-            <InkButton variant="primary" onClick={() => setAction('announce')}>
+            <Button variant="primary" onClick={() => setAction('announce')}>
               系统发言
-            </InkButton>
-            <InkButton onClick={() => setAction('clear')}>清屏</InkButton>
-            <InkButton disabled={loading} onClick={() => void read('latest')}>
+            </Button>
+            <Button onClick={() => setAction('clear')}>清屏</Button>
+            <Button disabled={loading} onClick={() => void read('latest')}>
               回到最新
-            </InkButton>
+            </Button>
           </div>
         </div>
         {selectedAccounts && (
@@ -310,12 +320,16 @@ export default function AdminWorldChatPage() {
           </p>
         )}
         {error ? (
-          <div role="alert" className="text-crimson px-4 py-2 text-sm">
-            {error}{' '}
-            <InkButton disabled={loading} onClick={() => void read('latest')}>
-              重试
-            </InkButton>
-          </div>
+          <ContentState
+            kind="error"
+            action={
+              <Button disabled={loading} onClick={() => void read('latest')}>
+                重试
+              </Button>
+            }
+          >
+            {error}
+          </ContentState>
         ) : null}
         <div
           ref={listRef}
@@ -335,7 +349,7 @@ export default function AdminWorldChatPage() {
           }}
         >
           <div className="text-center">
-            <InkButton
+            <Button
               disabled={loading || !pagination.hasMoreBefore}
               onClick={() => void read('before')}
             >
@@ -344,12 +358,10 @@ export default function AdminWorldChatPage() {
                 : pagination.hasMoreBefore
                   ? '加载更早消息'
                   : '已到最早记录'}
-            </InkButton>
+            </Button>
           </div>
           {!loading && !messages.length ? (
-            <p className="text-ink-secondary py-10 text-center text-sm">
-              世界频道暂无记录
-            </p>
+            <ContentState kind="empty">世界频道暂无记录</ContentState>
           ) : null}
           {chronological.map((message, index) => {
             const previous = chronological[index - 1];
@@ -367,14 +379,13 @@ export default function AdminWorldChatPage() {
                   message.senderCultivatorId &&
                   message.senderUserId !== 'system' && (
                     <label className="text-ink-secondary mt-1 inline-flex min-h-9 items-center gap-2 text-sm">
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={selectedAccounts.has(message.senderUserId)}
                         disabled={
                           !selectedAccounts.has(message.senderUserId) &&
                           selectedAccounts.size >= MAX_WORLD_CHAT_MUTE_ACCOUNTS
                         }
-                        onChange={() => toggleAccount(message)}
+                        onCheckedChange={() => toggleAccount(message)}
                       />
                       选择 {message.senderName}
                     </label>
@@ -402,9 +413,9 @@ export default function AdminWorldChatPage() {
           })}
           {pagination.hasMoreAfter ? (
             <div className="text-center">
-              <InkButton disabled={loading} onClick={() => void read('after')}>
+              <Button disabled={loading} onClick={() => void read('after')}>
                 加载较新消息
-              </InkButton>
+              </Button>
             </div>
           ) : null}
         </div>
@@ -414,9 +425,9 @@ export default function AdminWorldChatPage() {
           action={action}
           onClose={() => setAction(null)}
           onSuccess={() => {
-            pushToast({
-              message: action === 'clear' ? '世界频道已清屏' : '系统消息已发送',
-              tone: 'success',
+            addToast({
+              title: action === 'clear' ? '世界频道已清屏' : '系统消息已发送',
+              type: 'success',
             });
             setAction(null);
             void read('latest');
@@ -432,9 +443,9 @@ export default function AdminWorldChatPage() {
             setMutes((previous) => ({ ...previous, ...updated }));
             setReviewBatch(false);
             setSelectedAccounts(null);
-            pushToast({
-              message: `已禁言 ${Object.keys(updated).length} 个账号`,
-              tone: 'success',
+            addToast({
+              title: `已禁言 ${Object.keys(updated).length} 个账号`,
+              type: 'success',
             });
           }}
         />
@@ -453,50 +464,61 @@ export default function AdminWorldChatPage() {
               else delete next[target.senderUserId];
               return next;
             });
-            pushToast({
-              message: mute ? '已禁言该账号' : '已解除该账号禁言',
-              tone: 'success',
+            addToast({
+              title: mute ? '已禁言该账号' : '已解除该账号禁言',
+              type: 'success',
             });
           }}
         />
       ) : null}
       {packet ? (
-        <InkModal
-          isOpen
-          title="灵石红包"
-          onClose={() => setPacket(null)}
-          footer={<InkButton onClick={() => setPacket(null)}>关闭</InkButton>}
+        <Dialog.Root
+          open={true}
+          onOpenChange={(open) => {
+            if (!open) setPacket(null);
+          }}
         >
-          <dl className="space-y-2 text-sm">
-            <div>
-              <dt className="text-ink-secondary">祝福语</dt>
-              <dd>{packet.greeting}</dd>
-            </div>
-            <div>
-              <dt className="text-ink-secondary">总额 / 剩余份数</dt>
-              <dd className="font-mono">
-                {packet.amount.toLocaleString()} / {packet.remainingCount}（共{' '}
-                {packet.count} 份）
-              </dd>
-            </div>
-            <div>
-              <dt className="text-ink-secondary">状态</dt>
-              <dd>
-                {packet.status === 'open'
-                  ? '可领取'
-                  : packet.status === 'expired'
-                    ? '已过期'
-                    : '已领完'}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-ink-secondary">到期时间</dt>
-              <dd className="font-mono">
-                {new Date(packet.expiresAt).toLocaleString('zh-CN')}
-              </dd>
-            </div>
-          </dl>
-        </InkModal>
+          <Dialog.Surface
+            title="灵石红包"
+            footer={
+              <DialogActions>
+                <Dialog.Close render={<Button variant="secondary" />}>
+                  关闭
+                </Dialog.Close>
+              </DialogActions>
+            }
+          >
+            <dl className="space-y-2 text-sm">
+              <div>
+                <dt className="text-ink-secondary">祝福语</dt>
+                <dd>{packet.greeting}</dd>
+              </div>
+              <div>
+                <dt className="text-ink-secondary">总额 / 剩余份数</dt>
+                <dd className="font-mono">
+                  {packet.amount.toLocaleString()} / {packet.remainingCount}（共{' '}
+                  {packet.count} 份）
+                </dd>
+              </div>
+              <div>
+                <dt className="text-ink-secondary">状态</dt>
+                <dd>
+                  {packet.status === 'open'
+                    ? '可领取'
+                    : packet.status === 'expired'
+                      ? '已过期'
+                      : '已领完'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-ink-secondary">到期时间</dt>
+                <dd className="font-mono">
+                  {new Date(packet.expiresAt).toLocaleString('zh-CN')}
+                </dd>
+              </div>
+            </dl>
+          </Dialog.Surface>
+        </Dialog.Root>
       ) : null}
     </div>
   );
@@ -538,52 +560,57 @@ function ChannelActionDialog({
     }
   }
   return (
-    <InkModal
-      isOpen
-      title={clear ? '清屏世界频道' : '世界频道系统发言'}
-      onClose={() => {
-        if (!pending) onClose();
+    <AlertDialog.Root
+      busy={pending}
+      open={true}
+      onOpenChange={(open) => {
+        if (!open) onClose();
       }}
-      footer={
-        <div className="flex justify-end gap-3">
-          <InkButton disabled={pending} onClick={onClose}>
-            取消
-          </InkButton>
-          <InkButton
-            variant="primary"
-            pending={pending}
-            disabled={!clear && !text.trim()}
-            onClick={() => void submit()}
-          >
-            {clear ? '确认清屏' : '以系统身份发送'}
-          </InkButton>
-        </div>
-      }
     >
-      {clear ? (
-        <p>
-          所有玩家将立即看不到此前的世界频道消息。后台仍可查阅最近 30 天的记录。
-        </p>
-      ) : (
-        <InkInput
-          multiline
-          label="发言内容"
-          hint="世界频道的所有玩家都将看到这条系统消息，最多 500 字。"
-          maxLength={500}
-          value={text}
-          disabled={pending}
-          onChange={(value) => {
-            setText(value);
-            setClientMessageId(crypto.randomUUID());
-          }}
-        />
-      )}
-      {error && (
-        <p role="alert" className="text-crimson mt-2 text-sm">
-          {error}
-        </p>
-      )}
-    </InkModal>
+      <AlertDialog.Surface
+        title={clear ? '清屏世界频道' : '世界频道系统发言'}
+        footer={
+          <DialogActions>
+            <AlertDialog.Close render={<Button variant="secondary" />}>
+              取消
+            </AlertDialog.Close>
+            <Button
+              variant="primary"
+              loading={pending}
+              disabled={!clear && !text.trim()}
+              onClick={() => void submit()}
+            >
+              {clear ? '确认清屏' : '以系统身份发送'}
+            </Button>
+          </DialogActions>
+        }
+      >
+        {clear ? (
+          <p>
+            所有玩家将立即看不到此前的世界频道消息。后台仍可查阅最近 30
+            天的记录。
+          </p>
+        ) : (
+          <TextareaField
+            label="发言内容"
+            hint="世界频道的所有玩家都将看到这条系统消息，最多 500 字。"
+            maxLength={500}
+            value={text}
+            disabled={pending}
+            onChange={(event) => {
+              const value = event.currentTarget.value;
+              setText(value);
+              setClientMessageId(crypto.randomUUID());
+            }}
+          />
+        )}
+        {error && (
+          <p role="alert" className="text-crimson mt-2 text-sm">
+            {error}
+          </p>
+        )}
+      </AlertDialog.Surface>
+    </AlertDialog.Root>
   );
 }
 
@@ -668,71 +695,79 @@ function ModerationDialog({
   }
   const active = mute && +new Date(mute.expiresAt) > now;
   return (
-    <InkModal
-      isOpen
-      title={`发言管理 · ${message.senderName}`}
-      onClose={() => {
-        if (!pending) onClose();
+    <AlertDialog.Root
+      busy={pending}
+      open={true}
+      onOpenChange={(open) => {
+        if (!open) onClose();
       }}
-      footer={
-        <div className="flex flex-wrap justify-end gap-3">
-          <InkButton disabled={pending} onClick={onClose}>
-            取消
-          </InkButton>
-          {active ? (
-            <InkButton
-              pending={pending}
-              disabled={loading}
-              onClick={() => void submit(true)}
-            >
-              解除禁言
-            </InkButton>
-          ) : null}
-          <InkButton
-            variant="primary"
-            pending={pending}
-            disabled={loading || !ready || !reason.trim()}
-            onClick={() => void submit()}
-          >
-            {active ? '更新禁言' : '确认禁言'}
-          </InkButton>
-        </div>
-      }
     >
-      <div className="space-y-4">
-        <p className="text-ink-secondary text-sm">
-          禁言作用于该账号的所有角色，仅限制世界频道发言，最长 24
-          小时，到期自动解除。
-        </p>
-        {loading ? (
-          <p className="text-sm">正在读取禁言状态……</p>
-        ) : active ? (
-          <div className="border-crimson/20 bg-crimson/5 space-y-1 border p-3 text-sm">
-            <p>
-              当前禁言：至 {new Date(mute.expiresAt).toLocaleString('zh-CN')}
-            </p>
-            <p className="break-words">原因：{mute.reason}</p>
-          </div>
-        ) : (
-          <p className="text-sm">当前未禁言</p>
-        )}
-        {error ? (
-          <div role="alert" className="text-crimson text-sm">
-            {error}
-            <InkButton onClick={() => setAttempt((value) => value + 1)}>
-              重新读取
-            </InkButton>
-          </div>
-        ) : null}
-        <MuteFields
-          duration={duration}
-          setDuration={setDuration}
-          reason={reason}
-          setReason={setReason}
-          disabled={loading || pending}
-        />
-      </div>
-    </InkModal>
+      <AlertDialog.Surface
+        title={`发言管理 · ${message.senderName}`}
+        footer={
+          <DialogActions>
+            <AlertDialog.Close render={<Button variant="secondary" />}>
+              取消
+            </AlertDialog.Close>
+            {active ? (
+              <Button
+                loading={pending}
+                disabled={loading}
+                onClick={() => void submit(true)}
+              >
+                解除禁言
+              </Button>
+            ) : null}
+            <Button
+              variant="primary"
+              loading={pending}
+              disabled={loading || !ready || !reason.trim()}
+              onClick={() => void submit()}
+            >
+              {active ? '更新禁言' : '确认禁言'}
+            </Button>
+          </DialogActions>
+        }
+      >
+        <div className="space-y-4">
+          <p className="text-ink-secondary text-sm">
+            禁言作用于该账号的所有角色，仅限制世界频道发言，最长 24
+            小时，到期自动解除。
+          </p>
+          {loading ? (
+            <p className="text-sm">正在读取禁言状态……</p>
+          ) : active ? (
+            <div className="border-crimson/20 bg-crimson/5 space-y-1 border p-3 text-sm">
+              <p>
+                当前禁言：至 {new Date(mute.expiresAt).toLocaleString('zh-CN')}
+              </p>
+              <p className="break-words">原因：{mute.reason}</p>
+            </div>
+          ) : (
+            <p className="text-sm">当前未禁言</p>
+          )}
+          {error ? (
+            <ContentState
+              kind="error"
+              action={
+                <Button onClick={() => setAttempt((value) => value + 1)}>
+                  重新读取
+                </Button>
+              }
+            >
+              {error}
+            </ContentState>
+          ) : null}
+          <MuteFields
+            duration={duration}
+            setDuration={setDuration}
+            reason={reason}
+            setReason={setReason}
+            disabled={loading || pending}
+          />
+        </div>
+      </AlertDialog.Surface>
+    </AlertDialog.Root>
   );
 }
 
@@ -751,26 +786,26 @@ function MuteFields({
 }) {
   return (
     <>
-      <InkSelect
+      <SelectField
         label="禁言时长"
         value={duration}
-        onChange={setDuration}
+        onValueChange={setDuration}
         disabled={disabled}
       >
-        <option value="5">5 分钟</option>
-        <option value="30">30 分钟</option>
-        <option value="60">1 小时</option>
-        <option value="360">6 小时</option>
-        <option value="720">12 小时</option>
-        <option value="1440">24 小时</option>
-      </InkSelect>
-      <InkInput
+        <SelectOption value="5">5 分钟</SelectOption>
+        <SelectOption value="30">30 分钟</SelectOption>
+        <SelectOption value="60">1 小时</SelectOption>
+        <SelectOption value="360">6 小时</SelectOption>
+        <SelectOption value="720">12 小时</SelectOption>
+        <SelectOption value="1440">24 小时</SelectOption>
+      </SelectField>
+      <TextareaField
         label="禁言原因"
-        multiline
+
         rows={3}
         maxLength={200}
         value={reason}
-        onChange={setReason}
+        onChange={(event) => setReason(event.currentTarget.value)}
         disabled={disabled}
         placeholder="说明违规行为，最多 200 字"
       />
@@ -817,58 +852,62 @@ function BatchMuteDialog({
   }
 
   return (
-    <InkModal
-      isOpen
-      title={`批量禁言 · ${accounts.size} 个账号`}
-      onClose={() => {
-        if (!pending) onClose();
+    <AlertDialog.Root
+      busy={pending}
+      open={true}
+      onOpenChange={(open) => {
+        if (!open) onClose();
       }}
-      footer={
-        <div className="flex flex-wrap justify-end gap-3">
-          <InkButton disabled={pending} onClick={onClose}>
-            返回选择
-          </InkButton>
-          <InkButton
-            variant="primary"
-            pending={pending}
-            disabled={!reason.trim()}
-            onClick={() => void submit()}
-          >
-            确认禁言 {accounts.size} 个账号
-          </InkButton>
-        </div>
-      }
     >
-      <div className="space-y-4">
-        <ul
-          aria-label="所选账号"
-          className="battle-scroll max-h-36 space-y-1 overflow-auto text-sm"
-        >
-          {[...accounts].map(([id, name]) => (
-            <li key={id}>
-              {name}{' '}
-              <span className="text-ink-secondary font-mono text-xs">
-                #{id.slice(-8)}
-              </span>
-            </li>
-          ))}
-        </ul>
-        <p className="text-ink-secondary text-sm">
-          所选账号的所有角色都将被限制在世界频道发言。已有禁言将按本次原因和时长重新计时。
-        </p>
-        <MuteFields
-          duration={duration}
-          setDuration={setDuration}
-          reason={reason}
-          setReason={setReason}
-          disabled={pending}
-        />
-        {error && (
-          <p role="alert" className="text-crimson text-sm">
-            {error}
+      <AlertDialog.Surface
+        title={`批量禁言 · ${accounts.size} 个账号`}
+        footer={
+          <DialogActions>
+            <AlertDialog.Close render={<Button variant="secondary" />}>
+              返回选择
+            </AlertDialog.Close>
+            <Button
+              variant="primary"
+              loading={pending}
+              disabled={!reason.trim()}
+              onClick={() => void submit()}
+            >
+              确认禁言 {accounts.size} 个账号
+            </Button>
+          </DialogActions>
+        }
+      >
+        <div className="space-y-4">
+          <ul
+            aria-label="所选账号"
+            className="battle-scroll max-h-36 space-y-1 overflow-auto text-sm"
+          >
+            {[...accounts].map(([id, name]) => (
+              <li key={id}>
+                {name}{' '}
+                <span className="text-ink-secondary font-mono text-xs">
+                  #{id.slice(-8)}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-ink-secondary text-sm">
+            所选账号的所有角色都将被限制在世界频道发言。已有禁言将按本次原因和时长重新计时。
           </p>
-        )}
-      </div>
-    </InkModal>
+          <MuteFields
+            duration={duration}
+            setDuration={setDuration}
+            reason={reason}
+            setReason={setReason}
+            disabled={pending}
+          />
+          {error && (
+            <p role="alert" className="text-crimson text-sm">
+              {error}
+            </p>
+          )}
+        </div>
+      </AlertDialog.Surface>
+    </AlertDialog.Root>
   );
 }

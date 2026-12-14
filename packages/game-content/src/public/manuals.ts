@@ -2,6 +2,7 @@
 export {
   CHARACTER_MANUALS_V1,
   MANUAL_PACK,
+  manualPassiveId,
   manualRule,
 } from '../manuals/content.js';
 export {

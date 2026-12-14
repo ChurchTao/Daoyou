@@ -1,4 +1,4 @@
-import { useInkUI } from '@app/components/providers/InkUIProvider';
+import { Toast } from '@app/components/design-system/toast';
 import {
   REALTIME_BLOCK_MESSAGES,
   realtimeClient,
@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { REALTIME_CHANNEL_META } from './realtimeStatusView';
 
 export function RealtimeConnectionToasts() {
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const [notice, setNotice] = useState<{
     reason: RealtimeBlock;
     canReplace: boolean;
@@ -71,12 +71,12 @@ export function RealtimeConnectionToasts() {
         restoreToastActive.current = false;
         if (!disconnectToastActive.current) {
           disconnectToastActive.current = true;
-          pushToast({
-            message: hasBlockedChannel
+          addToast({
+            title: hasBlockedChannel
               ? '实时功能暂不可用'
               : '实时功能连接中断，正在重连',
-            tone: hasBlockedChannel ? 'danger' : 'warning',
-            duration: 3600,
+            type: hasBlockedChannel ? 'danger' : 'warning',
+            timeout: 3600,
           });
         }
         return;
@@ -86,10 +86,10 @@ export function RealtimeConnectionToasts() {
         disconnectToastActive.current = false;
         if (!restoreToastActive.current) {
           restoreToastActive.current = true;
-          pushToast({
-            message: '实时功能连接已恢复',
-            tone: 'success',
-            duration: 2600,
+          addToast({
+            title: '实时功能连接已恢复',
+            type: 'success',
+            timeout: 2600,
           });
         }
         return;
@@ -99,7 +99,7 @@ export function RealtimeConnectionToasts() {
         restoreToastActive.current = false;
       }
     });
-  }, [pushToast]);
+  }, [addToast]);
 
   if (!notice) return null;
   return (
