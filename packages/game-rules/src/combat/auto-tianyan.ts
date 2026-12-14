@@ -32,7 +32,7 @@ import {
   type AutoStrategy,
 } from '@daoyou/game-domain/combat/auto';
 import { observeAutoBattle } from './auto-observation.js';
-import { daoyouFormulasV3 } from './daoyou/formulas.js';
+import { daoyouFormulas } from './daoyou/formulas.js';
 import {
   tianyanAfterAttackHealing,
   tianyanAttack,
@@ -87,7 +87,7 @@ function estimateTianyanHit(
     )
     .reduce((sum, barrier) => sum + barrier.current, 0);
   const damage = Math.floor(
-    daoyouFormulasV3.baseDamage({
+    daoyouFormulas.baseDamage({
       family: FormulaFamily.Spell,
       kind: DamageKind.Spell,
       source: caster,

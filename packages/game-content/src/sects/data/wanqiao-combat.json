@@ -75,7 +75,6 @@
       "requirement": "resource.wanqiao.resource.chime < resourceMax.wanqiao.resource.chime",
       "requirementReason": "wanqiao-gathered",
       "costMp": "40*targets",
-      "formula": "spell",
       "failWithoutFallback": true,
       "requireCurrentCosts": true
     },
@@ -131,7 +130,6 @@
       "requirement": "resource.wanqiao.resource.chime < resourceMax.wanqiao.resource.chime",
       "requirementReason": "wanqiao-gathered",
       "costMp": 75,
-      "formula": "spell",
       "failWithoutFallback": true,
       "requireCurrentCosts": true
     },
@@ -316,7 +314,6 @@
       "requirementReason": "wanqiao-not-gathered",
       "costMp": 100,
       "resourceCosts": [{"resourceId": "wanqiao.resource.chime", "amount": "resourceMax.wanqiao.resource.chime"}],
-      "formula": "spell",
       "failWithoutFallback": true,
       "requireCurrentCosts": true
     },
@@ -372,7 +369,6 @@
       "requirement": "resource.wanqiao.resource.chime == resourceMax.wanqiao.resource.chime",
       "requirementReason": "wanqiao-not-gathered",
       "resourceCosts": [{"resourceId": "wanqiao.resource.chime", "amount": "resourceMax.wanqiao.resource.chime"},{"resourceId": "combat.resource.rage", "amount": 130}],
-      "formula": "spell",
       "failWithoutFallback": true,
       "requireCurrentCosts": true
     },

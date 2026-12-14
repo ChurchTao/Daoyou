@@ -40,10 +40,6 @@ export function attackDifferenceBase(attack: number, defense: number, difference
   return (attack - defense + Math.min(difference, cap)) * (difference > 0 ? 1.5 : 0.5)
 }
 
-export function spellBase(magicAtk: number, magicDef: number, power: number): number {
-  return Math.max(DaoyouRule.minDamage, magicAtk - magicDef + power)
-}
-
 /** 人物法攻放大后再减法防；法防达到放大后法攻的九成时，保底一成法攻。其他单位仍用法攻减法防。 */
 function spellMargin(source: Unit, magicDef: number): number {
   const magicAtk = source.attrs.magicAtk
@@ -97,8 +93,6 @@ const families: Record<string, (input: StrikeFormulaInput) => number> = {
     )
   },
   [FormulaFamily.Spell]: magicStrike,
-  // 旧战局的公式标识沿用统一法术结算。
-  [FormulaFamily.Dragon]: magicStrike,
   [FormulaFamily.Judge]: (input) => finish(input.power),
   [FormulaFamily.Fixed]: (input) => finish(
     input.percentageDamage || (input.origin ?? DamageOrigin.ActionDirect) !== DamageOrigin.ActionDirect
@@ -107,8 +101,13 @@ const families: Record<string, (input: StrikeFormulaInput) => number> = {
   ),
 }
 
+/** 仅旧战局可能携带此标识，新技能根据打击类型选用普通公式。 */
+export function resolveFormulaFamily(family: string): string {
+  return family === 'dragon' ? FormulaFamily.Spell : family
+}
+
 export function baseDamage(input: StrikeFormulaInput): number {
-  const compute = families[input.family]
+  const compute = families[resolveFormulaFamily(input.family)]
   if (compute) return compute(input)
   return families[
     input.kind === DamageKind.Physical ? FormulaFamily.Physical : FormulaFamily.Spell
@@ -124,8 +123,6 @@ export const daoyouFormulas: FormulaSet = {
   furyAtkMultiplier: DaoyouRule.physicalFuryAtkMultiplier,
   defendPhysicalFactor: DaoyouRule.defendPhysicalFactor,
   sealChanceCeil: DaoyouRule.sealChanceCeil,
-  physicalBase,
-  spellBase,
   baseDamage,
   physicalHitChance(source, target) {
     const delta = source.attrs.hit - target.attrs.dodge
@@ -182,5 +179,3 @@ export const daoyouFormulas: FormulaSet = {
     )
   },
 }
-
-export const daoyouFormulasV3 = daoyouFormulas

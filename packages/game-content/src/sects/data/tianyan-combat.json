@@ -18,7 +18,6 @@
       "name": "森罗缚",
       "description": "对1名敌人造成法术伤害，心法90级起增至2名。施加[[tianyan.status.bind]]。持水印触发滋荣，持土印触发裂土。",
       "tags": ["spell"],
-      "formula": "spell",
       "costMp": "ceil((70+25*max(0,targets-1))*(1-0.15*(1-hasStatus.tianyan.status.mark.wood-hasStatus.tianyan.status.mark.fire-hasStatus.tianyan.status.mark.earth-hasStatus.tianyan.status.mark.metal-hasStatus.tianyan.status.mark.water)*(1-fact.tianyan_started)))",
       "targeting": {"side": "enemy", "mode": "fill", "count": "1+(skillLevel>=90)", "maxSelected": 1,"requireSelectedPrimary": true},
       "effects": [
@@ -223,7 +222,6 @@
       "name": "焚天流火",
       "description": "对2名敌人造成法术伤害，心法35级起增至3名。持木印触发燎原，增加攻击目标。持金印触发熔锋，降低目标物攻和法攻。",
       "tags": ["spell"],
-      "formula": "spell",
       "costMp": "ceil((38*min(targets,2+(skillLevel>=35))+26*max(0,targets-(2+(skillLevel>=35)))-26*(max(0,targets-(2+(skillLevel>=35)))>0)*known.tianyan.passive.mobile.wind*(round>=2)*(fact.tianyan_generate_round==round-1))*(1-0.15*(1-hasStatus.tianyan.status.mark.wood-hasStatus.tianyan.status.mark.fire-hasStatus.tianyan.status.mark.earth-hasStatus.tianyan.status.mark.metal-hasStatus.tianyan.status.mark.water)*(1-fact.tianyan_started)))",
       "targeting": {
         "side": "enemy",
@@ -420,7 +418,6 @@
       "name": "山河倾覆",
       "description": "对1名敌人造成法术伤害，心法90级起增至2名。对首目标施加[[tianyan.status.weaken]]。持火印触发烬垒，持水印触发[[tianyan.status.seal]]。",
       "tags": ["spell"],
-      "formula": "spell",
       "costMp": "ceil((75+26*max(0,targets-1))*(1-0.15*(1-hasStatus.tianyan.status.mark.wood-hasStatus.tianyan.status.mark.fire-hasStatus.tianyan.status.mark.earth-hasStatus.tianyan.status.mark.metal-hasStatus.tianyan.status.mark.water)*(1-fact.tianyan_started)))",
       "sealBase": 36,
       "targeting": {"side": "enemy", "mode": "fill", "count": "1+(skillLevel>=90)", "maxSelected": 1,"requireSelectedPrimary": true},
@@ -689,7 +686,6 @@
       "name": "天锋一线",
       "description": "对1名敌人造成法术伤害，额外损毁护盾。持土印触发淬锋，持木印触发断枝。",
       "tags": ["spell"],
-      "formula": "spell",
       "costMp": "ceil((90+30*max(0,targets-1))*(1-0.15*(1-hasStatus.tianyan.status.mark.wood-hasStatus.tianyan.status.mark.fire-hasStatus.tianyan.status.mark.earth-hasStatus.tianyan.status.mark.metal-hasStatus.tianyan.status.mark.water)*(1-fact.tianyan_started)))",
       "targeting": {
         "side": "enemy",
@@ -890,7 +886,6 @@
       "name": "沧海横流",
       "description": "对2名敌人造成法术伤害，心法35级起增至3名。持金印触发凝露，持火印触发蒸腾。",
       "tags": ["spell"],
-      "formula": "spell",
       "costMp": "ceil((34*targets*(1-(hasStatus.tianyan.status.mark.fire*known.tianyan.passive.mobile.focus))+100*(hasStatus.tianyan.status.mark.fire*known.tianyan.passive.mobile.focus))*(1-0.15*(1-hasStatus.tianyan.status.mark.wood-hasStatus.tianyan.status.mark.fire-hasStatus.tianyan.status.mark.earth-hasStatus.tianyan.status.mark.metal-hasStatus.tianyan.status.mark.water)*(1-fact.tianyan_started)))",
       "targeting": {
         "side": "enemy",
@@ -1124,7 +1119,6 @@
       "name": "五气归元",
       "description": "上回合有效相生后，对至多5名敌人造成法术伤害，命中后立即给气血比例最低的至多2名伤员回血。上回合有效相克后，只对首目标造成法术伤害，忽视40%法防并额外损毁护盾。施放后休息1回合。",
       "tags": ["spell"],
-      "formula": "spell",
       "costMp": 0,
       "failWithoutFallback": true,
       "countsAsAttack": false,

@@ -272,9 +272,6 @@
           "type": "string",
           "enum": [
             "guardBreak",
-            "physical",
-            "spell",
-            "dragon",
             "attackDifference",
             "judge",
             "fixed"

@@ -12,13 +12,13 @@ import { COMBAT_V6_SEAL_CURVE_TRAINING_VERSIONS } from '@daoyou/game-domain/comb
 import { describe, expect, it } from 'vitest';
 import {
   createDaoyouRuleset,
-  daoyouFormulasV3,
+  daoyouFormulas,
 } from '../combat/daoyou/index.js';
 
 const ruleset = createDaoyouRuleset({
   maxRounds: 200,
   formulas: {
-    ...daoyouFormulasV3,
+    ...daoyouFormulas,
     physicalHitChance: () => 1,
     physicalFluctuationMin: 1,
     physicalFluctuationMax: 1,

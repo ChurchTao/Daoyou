@@ -1416,8 +1416,6 @@ export type FormulaSet = {
   critMultiplier: number;
   furyAtkMultiplier: number;
   defendPhysicalFactor: number;
-  physicalBase(atk: number, def: number): number;
-  spellBase(magicAtk: number, magicDef: number, power: number): number;
   /** 按 family 分发；未知 family 回退到 physical/spell */
   baseDamage(input: StrikeFormulaInput): number;
   /** Used by ordinary attacks. */

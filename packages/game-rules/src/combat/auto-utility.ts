@@ -8,7 +8,7 @@ import { passiveIds, expandTargetSelection, isActiveAttackSkill, isInvokableAtta
   poolFor, quoteEffectTargets, selectEffectBranch, statusCandidates } from '@daoyou/combat-core';
 import { FailReason, HookName } from '@daoyou/combat-core/enums';
 import { matchesWhen, targetStatusStacks } from '@daoyou/combat-core/when';
-import { daoyouFormulasV3 } from './daoyou/formulas.js';
+import { daoyouFormulas } from './daoyou/formulas.js';
 import { linkedBarrierEffect, linkedBarrierProfile } from './barrier-estimates.js';
 import { pvpRecoveryMultiplier } from './pvp.js';
 import type { AutoObservation } from './auto-observation.js';
@@ -79,7 +79,7 @@ export function rankAutoActions(
   };
   const weights = { offense: 1, survival: 1.2, control: 1, economy: 0.5 };
   const candidates: AutoCandidate[] = [];
-  const formulas = daoyouFormulasV3;
+  const formulas = daoyouFormulas;
   const recoveryFactor = pvpRecoveryMultiplier(observation);
   // matchesWhen only reads the round, visible units and definitions; never a live context.
   const context = {

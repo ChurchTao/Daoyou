@@ -16,7 +16,6 @@
         "tags": [
           "spell"
         ],
-        "formula": "spell",
         "targeting": {
           "side": "enemy",
           "count": 1
@@ -599,7 +598,6 @@
         "tags": [
           "spell"
         ],
-        "formula": "spell",
         "targeting": {
           "side": "enemy",
           "count": 1
@@ -627,7 +625,6 @@
         "tags": [
           "spell"
         ],
-        "formula": "spell",
         "targeting": {
           "side": "enemy",
           "count": 1
@@ -655,7 +652,6 @@
         "tags": [
           "spell"
         ],
-        "formula": "spell",
         "targeting": {
           "side": "enemy",
           "count": 1
@@ -1399,7 +1395,6 @@
         "tags": [
           "spell"
         ],
-        "formula": "spell",
         "targeting": {
           "side": "enemy",
           "mode": "fill",
@@ -1428,7 +1423,6 @@
         "tags": [
           "spell"
         ],
-        "formula": "spell",
         "targeting": {
           "side": "enemy",
           "mode": "fill",
@@ -1457,7 +1451,6 @@
         "tags": [
           "spell"
         ],
-        "formula": "spell",
         "targeting": {
           "side": "enemy",
           "mode": "fill",
@@ -1486,7 +1479,6 @@
         "tags": [
           "spell"
         ],
-        "formula": "spell",
         "targeting": {
           "side": "enemy",
           "mode": "fill",
@@ -2264,7 +2256,6 @@
         "tags": [
           "physical"
         ],
-        "formula": "physical",
         "targeting": {
           "side": "enemy",
           "count": 1
@@ -2602,7 +2593,6 @@
         "tags": [
           "physical"
         ],
-        "formula": "physical",
         "targeting": {
           "side": "enemy",
           "count": 1
@@ -2897,7 +2887,6 @@
         "tags": [
           "physical"
         ],
-        "formula": "physical",
         "targeting": {
           "side": "enemy",
           "mode": "fill",
@@ -3063,7 +3052,6 @@
         "tags": [
           "spell"
         ],
-        "formula": "spell",
         "targeting": {
           "side": "enemy",
           "mode": "fill",

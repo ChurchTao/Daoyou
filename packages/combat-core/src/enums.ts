@@ -220,7 +220,6 @@ export const FormulaFamily = {
   GuardBreak: 'guardBreak',
   Physical: 'physical',
   Spell: 'spell',
-  Dragon: 'dragon',
   AttackDifference: 'attackDifference',
   Judge: 'judge',
   Fixed: 'fixed',

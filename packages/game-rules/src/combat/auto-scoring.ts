@@ -2,7 +2,7 @@ import { DamageOrigin, FormulaFamily } from '@daoyou/combat-core/enums';
 import type { DamageOrigin as DamageOriginType } from '@daoyou/combat-core/enums';
 import type { SchoolTerm, SplashSpec, Unit } from '@daoyou/combat-core/types';
 import { DaoyouRule } from '@daoyou/game-content/combat/tuning';
-import { applyCultivate, attackDifferenceBase, spellDamage } from './daoyou/formulas.js';
+import { applyCultivate, attackDifferenceBase, resolveFormulaFamily, spellDamage } from './daoyou/formulas.js';
 import { cultivationModifiers } from './daoyou/cultivation.js';
 
 /** 公开气血比例低于此值时，给自动估分一小段收尾加分。 */
@@ -71,7 +71,8 @@ export function visibleOutgoingDamage(input: {
   splash?: SplashSpec;
   targetCount: number;
 }): number {
-  const { source, family, coeff, power } = input;
+  const { source, coeff, power } = input;
+  const family = resolveFormulaFamily(input.family);
   if (family === FormulaFamily.Judge)
     return finish(power);
   if (family === FormulaFamily.Fixed)
@@ -85,7 +86,7 @@ export function visibleOutgoingDamage(input: {
     return finish(applyCultivate(base * coeff, source.attrs.attackCultivate));
   }
   if (family === FormulaFamily.GuardBreak) return ownPhysical(source, 1, power);
-  if (family === FormulaFamily.Spell || family === FormulaFamily.Dragon)
+  if (family === FormulaFamily.Spell)
     return spellDamage(input, 0, 0);
   return ownPhysical(source, coeff, power);
 }

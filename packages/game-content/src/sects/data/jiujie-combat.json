@@ -44,7 +44,6 @@
         "count": "5 + (skillLevel >= 50) + (skillLevel >= 70)"
       },
       "costMp": "40 + 6 * floor(skillLevel / 10)",
-      "formula": "spell",
       "innate": {
         "spellRepeat": {
           "chance": 0,
@@ -110,7 +109,6 @@
         "side": "enemy"
       },
       "costMp": "40 + 6 * floor(skillLevel / 10)",
-      "formula": "spell",
       "innate": {
         "spellRepeat": {
           "chance": 0,
@@ -150,7 +148,6 @@
         "mode": "all"
       },
       "costMp": "40 + 6 * floor(skillLevel / 10)",
-      "formula": "spell",
       "innate": {
         "spellRepeat": {
           "chance": 0,
@@ -280,7 +277,6 @@
         "side": "enemy"
       },
       "costMp": "60 + 6 * floor(skillLevel / 10)",
-      "formula": "spell",
       "innate": {
         "spellRepeat": {
           "chance": 0,
@@ -361,7 +357,6 @@
         "mode": "all",
         "count": 7
       },
-      "formula": "spell",
       "innate": {
         "spellRepeat": {
           "chance": 0,

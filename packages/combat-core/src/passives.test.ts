@@ -25,9 +25,6 @@ const ruleset: Ruleset = {
     critMultiplier: 2,
     furyAtkMultiplier: 1,
     defendPhysicalFactor: 1,
-    physicalBase: (attack, defense) => Math.max(1, attack - defense),
-    spellBase: (attack, defense, power) =>
-      Math.max(1, attack - defense + power),
     baseDamage: ({ source, target, coeff, power }) =>
       Math.max(
         1,

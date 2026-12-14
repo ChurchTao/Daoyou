@@ -145,7 +145,7 @@ const ruleset: Ruleset = {
   formulas: {
     fluctuationMin: 1, fluctuationMax: 1, defendPhysicalFactor: 1, critMultiplier: 1, furyAtkMultiplier: 1,
     physicalFluctuationMin: 1, physicalFluctuationMax: 1,
-    physicalBase: () => 1, spellBase: (_attack, _defense, power) => power, baseDamage: input => input.power,
+    baseDamage: input => input.power,
     physicalHitChance: () => 1, sealHitChance: () => 1, fleeChance: () => 0,
   },
   hpZeroOutcome: () => 'downed',

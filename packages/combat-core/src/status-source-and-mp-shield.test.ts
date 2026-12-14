@@ -19,8 +19,6 @@ const rules: Ruleset = {
   formulas: {
     fluctuationMin: 1, fluctuationMax: 1, physicalFluctuationMin: 1, physicalFluctuationMax: 1,
     critMultiplier: 2, furyAtkMultiplier: 1, defendPhysicalFactor: 1,
-    physicalBase: (attack, defense) => Math.max(1, attack - defense),
-    spellBase: (attack, defense, power) => Math.max(1, attack - defense + power),
     baseDamage: ({ power }) => power,
     physicalHitChance: () => 1,
     sealHitChance: () => 1, fleeChance: () => 0,
