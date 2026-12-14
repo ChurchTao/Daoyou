@@ -1,8 +1,8 @@
-import { DamageOrigin, FormulaFamily, UnitKind } from '@daoyou/combat-core/enums';
+import { DamageOrigin, FormulaFamily } from '@daoyou/combat-core/enums';
 import type { DamageOrigin as DamageOriginType } from '@daoyou/combat-core/enums';
 import type { SchoolTerm, SplashSpec, Unit } from '@daoyou/combat-core/types';
 import { DaoyouRule } from '@daoyou/game-content/combat/tuning';
-import { applyCultivate, attackDifferenceBase, schoolTermValue, splashFactor } from './daoyou/formulas.js';
+import { applyCultivate, attackDifferenceBase, spellDamage } from './daoyou/formulas.js';
 import { cultivationModifiers } from './daoyou/cultivation.js';
 
 /** 公开气血比例低于此值时，给自动估分一小段收尾加分。 */
@@ -54,31 +54,6 @@ function ownPhysical(source: Unit, coeff: number, power: number): number {
   );
 }
 
-/** 对方法防、抗性修为不进入估分。人物法攻是否放大取决于公式族。 */
-function ownSpell(
-  source: Unit,
-  family: string,
-  power: number,
-  skillLevel: number,
-  schoolTerm: SchoolTerm | undefined,
-  splash: SplashSpec | undefined,
-  targetCount: number,
-  coeff: number,
-  postSplashPower = 0,
-): number {
-  const magicAtk = source.attrs.magicAtk;
-  const margin =
-    family === FormulaFamily.Spell && source.kind === UnitKind.Player
-      ? Math.max(0, magicAtk) * DaoyouRule.playerSpellAttackScale
-      : magicAtk;
-  const splashed =
-    (margin + schoolTermValue(schoolTerm, skillLevel) + power) *
-    splashFactor(splash, targetCount);
-  return finish(
-    applyCultivate(splashed * coeff + postSplashPower, source.attrs.spellCultivate),
-  );
-}
-
 /**
  * 对敌伤害只保留施法者自己的输出。
  * 对方防御、攻击及其决定的伤害分支不参与估分。
@@ -96,7 +71,7 @@ export function visibleOutgoingDamage(input: {
   splash?: SplashSpec;
   targetCount: number;
 }): number {
-  const { source, family, coeff, power, skillLevel, schoolTerm, splash, targetCount } = input;
+  const { source, family, coeff, power } = input;
   if (family === FormulaFamily.Judge)
     return finish(power);
   if (family === FormulaFamily.Fixed)
@@ -111,7 +86,7 @@ export function visibleOutgoingDamage(input: {
   }
   if (family === FormulaFamily.GuardBreak) return ownPhysical(source, 1, power);
   if (family === FormulaFamily.Spell || family === FormulaFamily.Dragon)
-    return ownSpell(source, family, power, skillLevel, schoolTerm, splash, targetCount, coeff, input.postSplashPower);
+    return spellDamage(input, 0, 0);
   return ownPhysical(source, coeff, power);
 }
 
