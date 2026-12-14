@@ -89,9 +89,9 @@ const hit: Command = { type: 'skill', skillId: 'test.hit', targets: ['e0'] };
 const defend: Command = { type: 'defend' };
 
 describe('广寒宫', () => {
-  it('云梦山脉接引与转宗共用筑基门槛', () => {
+  it('人族从炼气初期即可通过广寒宫的入宗与转宗准入校验', () => {
     const palace = sectRegistry.require(definition.id);
-    expect(palace.checkAdmission({ playerRace: 'human', realm: '炼气', stage: '圆满' }).allowed).toBe(false);
+    expect(palace.checkAdmission({ playerRace: 'human', realm: '炼气', stage: '初期' }).allowed).toBe(true);
     expect(palace.checkAdmission({ playerRace: 'human', realm: '筑基', stage: '初期' }).allowed).toBe(true);
   });
 
