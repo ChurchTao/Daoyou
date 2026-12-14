@@ -843,13 +843,6 @@ export default function MarketRecyclePage() {
               </label>
             ) : null}
             <div className="space-y-2">
-              <p>
-                品质范围：
-                {draftMinQuality > 0 ||
-                draftMaxQuality < QUALITY_VALUES.length - 1
-                  ? '已限定'
-                  : '不限'}
-              </p>
               <RangeSlider
                 label="品质"
                 options={QUALITY_VALUES}

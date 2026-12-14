@@ -1,0 +1,88 @@
+.control,
+.labels,
+.grades {
+  position: relative;
+  margin-inline: 22px;
+  height: 44px;
+}
+.control {
+  display: flex;
+  align-items: center;
+  color: var(--color-crimson);
+  touch-action: none;
+  cursor: pointer;
+  user-select: none;
+}
+.control[data-disabled] {
+  color: var(--color-ink-secondary);
+  cursor: default;
+  opacity: 0.55;
+}
+.thumb {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.thumb::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: currentColor;
+  box-shadow: 0 0 0 2px var(--color-paper);
+}
+.thumb:has(input:focus-visible)::before {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.control[data-dragging] .thumb:focus-within::before {
+  box-shadow:
+    0 0 0 2px var(--color-paper),
+    0 0 0 7px color-mix(in srgb, currentColor 12%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .thumb::before {
+    transition:
+      transform 100ms ease-out,
+      box-shadow 100ms ease-out;
+  }
+  .control[data-dragging] .thumb:focus-within::before {
+    transform: scale(1.14);
+  }
+}
+.labels button {
+  min-height: 44px;
+}
+.range {
+  container-type: inline-size;
+}
+.grades {
+  height: 20px;
+  pointer-events: none;
+}
+.range[data-merged] .thumb::before {
+  width: 18px;
+  background: linear-gradient(
+    to right,
+    currentColor 45%,
+    var(--color-paper) 45% 55%,
+    currentColor 55%
+  );
+}
+.range[data-merged] .thumb[data-index='0']:not(:focus-within)::before,
+.range[data-merged]:has(.thumb[data-index='0']:focus-within)
+  .thumb[data-index='1']::before {
+  visibility: hidden;
+}
+.range:has(.thumb[data-index='0'] input:focus-visible) output::before {
+  content: '下限 · ';
+}
+.range:has(.thumb[data-index='1'] input:focus-visible) output::before {
+  content: '上限 · ';
+}
+@container (width < 240px) {
+  .grades > span > span {
+    display: none;
+  }
+}
