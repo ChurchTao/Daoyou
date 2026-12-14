@@ -42,7 +42,6 @@ function subscribeCompact(callback: () => void) {
 }
 const readCompact = () => window.matchMedia(compactQuery).matches;
 const readServerCompact = () => false;
-const layerNames = ['一', '二', '三', '四', '五', '六', '七'];
 
 export function MeridianEditor({
   view,
@@ -201,7 +200,7 @@ export function MeridianEditor({
         </Button>
       </header>
       <p className="text-ink-secondary mt-3 text-sm leading-7">
-        {path.description}
+        <SkillDescription text={path.description} />
       </p>
       <div className="grid gap-5 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:gap-6">
         <div>
@@ -299,7 +298,7 @@ export function MeridianEditor({
           {progress.meridianDepth < 7 ? (
             <div className="text-ink-secondary flex flex-wrap items-center justify-between gap-2 text-xs">
               <span>
-                下一层 · 人物
+                下层 ·
                 {
                   getLevelRealmStage(
                     MERIDIAN_LEVELS[Number(progress.meridianDepth)],
@@ -415,7 +414,7 @@ export function MeridianEditor({
         >
           {progress.meridianDepth < 7 ? (
             <div className="space-y-4 text-sm">
-              <p>两流派共用，只支付一次。</p>
+              <p>2个流派共用，只支付1次。</p>
               <CostText cost={meridianUnlockCost(progress.meridianDepth + 1)} />
               {unlockProblem ? <p role="alert">{unlockProblem}</p> : null}
             </div>
@@ -497,7 +496,7 @@ function NodeDetails({
   return (
     <>
       <p className="text-ink-secondary mb-3 text-xs">
-        {pathName} · 第{layerNames[node.layer - 1]}层
+        {pathName} · 第{node.layer}层
       </p>
       {showTitle ? <h3>{node.name}</h3> : null}
       <p className="text-ink-secondary mt-3 mb-5 leading-7 whitespace-pre-line">

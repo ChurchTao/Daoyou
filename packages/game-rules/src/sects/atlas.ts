@@ -4,7 +4,7 @@ import { createUnit } from '@daoyou/combat-core/units';
 import type { CombatResourceState, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
 import { REALM_STAGE_VALUES, REALM_VALUES } from '@daoyou/constants/realms';
 import { COMBAT_V6_SECT_DEFINITIONS } from '@daoyou/game-content/sects';
-import { getRealmStageLevel } from '@daoyou/game-domain/progression';
+import { getLevelRealmStage, getRealmStageLevel } from '@daoyou/game-domain/progression';
 import type { CombatV6SectId, SectCombatProgressV6, SectDefinitionV6, SectSkillDefV6 } from '@daoyou/game-domain/combat';
 import { combatV6SkillDetails } from '../combat/skill-details.js';
 import { schoolTermValue } from '../combat/daoyou/formulas.js';
@@ -123,7 +123,7 @@ const labels: Record<string, string> = {
   current: '初始层数', speedMod: '速度修正', maxCount: '最多处理数量', physicalAttackAdd: '物攻加值', physicalDefenseAdd: '物防加值', magicDefenseAdd: '法防加值', recoverySkipChance: '免休息概率',
 };
 const variables: Record<string, string> = {
-  skillLevel: '所属心法等级', level: '人物战斗等级', targets: '实际目标数', round: '当前回合', damage: '本次伤害', hpDamage: '实际气血损失',
+  skillLevel: '所属心法等级', level: '境界等级', targets: '实际目标数', round: '当前回合', damage: '本次伤害', hpDamage: '实际气血损失',
   actionTargetCount: '本次出手目标数', actionTargetIndex: '本次出手目标序号', targetGroupIndex: '目标组内序号', injuredAllyCount: '可恢复伤员数',
   strikeDamage: '本段伤害结果', strikeSegment: '本段序号',
   impactDamage: '本次攻击伤害', resourceCost: '本次资源消耗', originalResourceCost: '折扣前资源消耗', statusDuration: '状态持续回合', statusChance: '状态命中概率',
@@ -350,13 +350,13 @@ export function previewSectAtlasBuild(input: SectAtlasBuildInput): SectAtlasBuil
   if (!path) throw new Error('流派不属于当前宗门');
   const diagnostics: SectAtlasDiagnostic[] = [];
   const characterLevel = Math.max(1, Math.min(maxCharacterLevel, Math.floor(Number.isFinite(input.characterLevel) ? input.characterLevel : maxCharacterLevel)));
-  if (characterLevel !== input.characterLevel) diagnostics.push({ severity: 'warning', code: 'ATLAS_CHARACTER_LEVEL_NORMALIZED', message: '人物等级已调整到当前可用范围' });
+  if (characterLevel !== input.characterLevel) diagnostics.push({ severity: 'warning', code: 'ATLAS_CHARACTER_LEVEL_NORMALIZED', message: '境界等级已调整到当前可用范围' });
   const cap = methodLevelCap(characterLevel);
   const primary = definition.methods.find(method => method.isPrimary)!;
   const clampMethod = (id: string, limit: number) => {
     const raw = input.methods?.[id] ?? cap;
     const level = Math.max(0, Math.min(limit, Math.floor(Number.isFinite(raw) ? raw : 0)));
-    if (raw !== level) diagnostics.push({ severity: 'warning', code: 'ATLAS_METHOD_LEVEL_NORMALIZED', message: `${definition.methods.find(method => method.id === id)!.name}等级已按人物与主心法上限调整`, path: `methods.${id}` });
+    if (raw !== level) diagnostics.push({ severity: 'warning', code: 'ATLAS_METHOD_LEVEL_NORMALIZED', message: `${definition.methods.find(method => method.id === id)!.name}等级已按境界与主心法上限调整`, path: `methods.${id}` });
     return level;
   };
   const primaryLevel = clampMethod(primary.id, cap);
@@ -384,7 +384,7 @@ export function previewSectAtlasBuild(input: SectAtlasBuildInput): SectAtlasBuil
     ok: compiled.ok, characterLevel, progress, selectedNodeIds, automaticNodeIds, diagnostics,
     nodeOptions: path.nodes.map(node => ({ id: node.id, selected: node.automatic ? effectiveNodes.has(node.id) : selectedNodeIds.includes(node.id), automatic: !!node.automatic,
       selectable: !node.automatic && node.layer <= progress.meridianDepth && canSelectMeridianNode(path, selectedNodeIds, node),
-      requirement: node.layer > progress.meridianDepth ? `人物${MERIDIAN_LEVELS[node.layer - 1]}级解锁` : node.automatic ? (path.terminalRewardsOnSelection ? '选中中央终点后自动获得' : '本层解锁后自动获得') : canSelectMeridianNode(path, selectedNodeIds, node) ? '' : '需与前一层已选节点连通' })),
+      requirement: node.layer > progress.meridianDepth ? `${getLevelRealmStage(MERIDIAN_LEVELS[node.layer - 1]).label}解锁` : node.automatic ? (path.terminalRewardsOnSelection ? '选中中央终点后自动获得' : '本层解锁后自动获得') : canSelectMeridianNode(path, selectedNodeIds, node) ? '' : '需与上层已选节点连通' })),
     skills: atlasEntry(definition).skills.map(skill => {
       const actual = effective.get(skill.id) ?? skill.definition;
       const available = effective.has(skill.id);
@@ -394,7 +394,7 @@ export function previewSectAtlasBuild(input: SectAtlasBuildInput): SectAtlasBuil
         ...path.nodes.filter(node => effectiveNodes.has(node.id) && node.patches?.some(patch => patch.skillId === skill.id)).map(node => ({ type: 'node-patch' as const, pathId: path.id, nodeId: node.id, label: `${path.name}·第${node.layer}层 ${node.name}` })),
       ];
       return { ...skill, name: actual.name, definition: structuredClone(actual), description: combatV6SkillDetails([actual], definition.statuses)[actual.id].description, skillLevel: level, available,
-        requirement: available ? '' : level < skill.unlockMethodLevel ? `${skill.levelSource === 'lowestMethod' ? '六本心法均达到' : '所属心法'}${skill.unlockMethodLevel}级解锁` : !skill.sources.some(sourceApplies) ? '需选择对应流派或经脉节点' : '当前流派或经脉替换了此神通',
+        requirement: available ? '' : level < skill.unlockMethodLevel ? `${skill.levelSource === 'lowestMethod' ? '6本心法均达到' : '所属心法'}${skill.unlockMethodLevel}级解锁` : !skill.sources.some(sourceApplies) ? '需选择对应流派或经脉节点' : '当前流派或经脉替换了此神通',
         numericFields: numericFields(actual, level, '', '', numericSource), changedFields: changedFields(skill.definition, actual), changeSources: [...skill.sources.filter(sourceApplies), ...changes] };
     }),
     panel: structuredClone(projection?.panel ?? []), resources: structuredClone(projection?.resources ?? []),

@@ -16,7 +16,7 @@
       "id": "tianyan.skill.wood",
       "school": "tianyan",
       "name": "森罗缚",
-      "description": "攻击敌人并施加[[tianyan.status.bind]]。持水印触发滋荣，持土印触发裂土。",
+      "description": "对1名敌人造成法术伤害，心法90级起增至2名。施加[[tianyan.status.bind]]。持水印触发滋荣，持土印触发裂土。",
       "tags": ["spell"],
       "formula": "spell",
       "costMp": "ceil((70+25*max(0,targets-1))*(1-0.15*(1-hasStatus.tianyan.status.mark.wood-hasStatus.tianyan.status.mark.fire-hasStatus.tianyan.status.mark.earth-hasStatus.tianyan.status.mark.metal-hasStatus.tianyan.status.mark.water)*(1-fact.tianyan_started)))",
@@ -221,7 +221,7 @@
       "id": "tianyan.skill.fire",
       "school": "tianyan",
       "name": "焚天流火",
-      "description": "群体法术。持木印触发扩大覆盖的燎原，持金印触发降低敌方攻势的熔锋。",
+      "description": "对2名敌人造成法术伤害，心法35级起增至3名。持木印触发燎原，增加攻击目标。持金印触发熔锋，降低目标物攻和法攻。",
       "tags": ["spell"],
       "formula": "spell",
       "costMp": "ceil((38*min(targets,2+(skillLevel>=35))+26*max(0,targets-(2+(skillLevel>=35)))-26*(max(0,targets-(2+(skillLevel>=35)))>0)*known.tianyan.passive.mobile.wind*(round>=2)*(fact.tianyan_generate_round==round-1))*(1-0.15*(1-hasStatus.tianyan.status.mark.wood-hasStatus.tianyan.status.mark.fire-hasStatus.tianyan.status.mark.earth-hasStatus.tianyan.status.mark.metal-hasStatus.tianyan.status.mark.water)*(1-fact.tianyan_started)))",
@@ -418,7 +418,7 @@
       "id": "tianyan.skill.earth",
       "school": "tianyan",
       "name": "山河倾覆",
-      "description": "攻击敌人，对首目标施加[[tianyan.status.weaken]]。持火印触发烬垒，持水印触发[[tianyan.status.seal]]。",
+      "description": "对1名敌人造成法术伤害，心法90级起增至2名。对首目标施加[[tianyan.status.weaken]]。持火印触发烬垒，持水印触发[[tianyan.status.seal]]。",
       "tags": ["spell"],
       "formula": "spell",
       "costMp": "ceil((75+26*max(0,targets-1))*(1-0.15*(1-hasStatus.tianyan.status.mark.wood-hasStatus.tianyan.status.mark.fire-hasStatus.tianyan.status.mark.earth-hasStatus.tianyan.status.mark.metal-hasStatus.tianyan.status.mark.water)*(1-fact.tianyan_started)))",
@@ -687,7 +687,7 @@
       "id": "tianyan.skill.metal",
       "school": "tianyan",
       "name": "天锋一线",
-      "description": "攻击一名敌人，额外损毁护盾。持土印触发淬锋，持木印触发断枝。",
+      "description": "对1名敌人造成法术伤害，额外损毁护盾。持土印触发淬锋，持木印触发断枝。",
       "tags": ["spell"],
       "formula": "spell",
       "costMp": "ceil((90+30*max(0,targets-1))*(1-0.15*(1-hasStatus.tianyan.status.mark.wood-hasStatus.tianyan.status.mark.fire-hasStatus.tianyan.status.mark.earth-hasStatus.tianyan.status.mark.metal-hasStatus.tianyan.status.mark.water)*(1-fact.tianyan_started)))",
@@ -888,7 +888,7 @@
       "id": "tianyan.skill.water",
       "school": "tianyan",
       "name": "沧海横流",
-      "description": "省法力的群法。持金印触发凝露，持火印触发蒸腾。",
+      "description": "对2名敌人造成法术伤害，心法35级起增至3名。持金印触发凝露，持火印触发蒸腾。",
       "tags": ["spell"],
       "formula": "spell",
       "costMp": "ceil((34*targets*(1-(hasStatus.tianyan.status.mark.fire*known.tianyan.passive.mobile.focus))+100*(hasStatus.tianyan.status.mark.fire*known.tianyan.passive.mobile.focus))*(1-0.15*(1-hasStatus.tianyan.status.mark.wood-hasStatus.tianyan.status.mark.fire-hasStatus.tianyan.status.mark.earth-hasStatus.tianyan.status.mark.metal-hasStatus.tianyan.status.mark.water)*(1-fact.tianyan_started)))",
@@ -1056,7 +1056,7 @@
       "id": "tianyan.skill.clarity",
       "school": "tianyan",
       "name": "澄灵诀",
-      "description": "为一名存活友方解除一项持续伤害或普通减益，优先解除持续伤害。",
+      "description": "为1名存活友方解除1项持续伤害或普通减益，优先解除持续伤害。",
       "tags": ["spell"],
       "costMp": 76,
       "cooldownRounds": 2,
@@ -1122,7 +1122,7 @@
       "id": "tianyan.skill.five_qi",
       "school": "tianyan",
       "name": "五气归元",
-      "description": "上回合有效相生后，攻击至多五名敌人，命中后立即给气血比例最低的至多两名伤员回血。上回合有效相克后，只攻击首目标，忽视40%法防并额外损毁护盾。施放后休息一回合。",
+      "description": "上回合有效相生后，对至多5名敌人造成法术伤害，命中后立即给气血比例最低的至多2名伤员回血。上回合有效相克后，只对首目标造成法术伤害，忽视40%法防并额外损毁护盾。施放后休息1回合。",
       "tags": ["spell"],
       "formula": "spell",
       "costMp": 0,
@@ -1197,7 +1197,7 @@
       "persistWhenDowned": true,
       "dispellable": false,
       "extendable": false,
-      "description": "由普通五行神通留下，决定下一道五行神通的生克。"
+      "description": "由普通五行神通留下，决定下次施放的五行神通的生克。"
     },
     {
       "id": "tianyan.status.mark.fire",
@@ -1209,7 +1209,7 @@
       "persistWhenDowned": true,
       "dispellable": false,
       "extendable": false,
-      "description": "由普通五行神通留下，决定下一道五行神通的生克。"
+      "description": "由普通五行神通留下，决定下次施放的五行神通的生克。"
     },
     {
       "id": "tianyan.status.mark.earth",
@@ -1221,7 +1221,7 @@
       "persistWhenDowned": true,
       "dispellable": false,
       "extendable": false,
-      "description": "由普通五行神通留下，决定下一道五行神通的生克。"
+      "description": "由普通五行神通留下，决定下次施放的五行神通的生克。"
     },
     {
       "id": "tianyan.status.mark.metal",
@@ -1233,7 +1233,7 @@
       "persistWhenDowned": true,
       "dispellable": false,
       "extendable": false,
-      "description": "由普通五行神通留下，决定下一道五行神通的生克。"
+      "description": "由普通五行神通留下，决定下次施放的五行神通的生克。"
     },
     {
       "id": "tianyan.status.mark.water",
@@ -1245,7 +1245,7 @@
       "persistWhenDowned": true,
       "dispellable": false,
       "extendable": false,
-      "description": "由普通五行神通留下，决定下一道五行神通的生克。"
+      "description": "由普通五行神通留下，决定下次施放的五行神通的生克。"
     },
     {
       "id": "tianyan.status.bind",
@@ -1255,7 +1255,7 @@
       "category": "debuff",
       "priority": "floor(target.speed * skillLevel)",
       "speedMod": "-floor(target.speed * skillLevel)",
-      "description": "降低速度，影响下一回合出手顺序。"
+      "description": "降低速度，影响下回合出手顺序。"
     },
     {
       "id": "tianyan.status.weaken",
@@ -1263,7 +1263,7 @@
       "name": "山河压伤",
       "school": "tianyan",
       "category": "debuff",
-      "description": "降低下一次符合条件的直接物理或法术伤害。",
+      "description": "降低下次符合条件的直接物理或法术伤害。",
       "priority": "skillLevel",
       "priorityTie": "replace",
       "directStrikeFactor": {"factor": "1 - skillLevel", "minTargets": "1 + (skillLevel == 0.20)", "consumeAfterAction": true}
@@ -1284,6 +1284,7 @@
       "id": "tianyan.status.foundation_break",
       "kind": "tianyan.status.foundation_break",
       "name": "裂土",
+      "description": "降低目标10%法防。激活对应经脉后，额外降低8%物防。",
       "school": "tianyan",
       "category": "debuff",
       "attrMods": {
@@ -1296,6 +1297,7 @@
       "id": "tianyan.status.melt",
       "kind": "tianyan.status.melt",
       "name": "熔锋",
+      "description": "同时降低目标的物攻和法攻。",
       "school": "tianyan",
       "category": "debuff",
       "attrMods": {"physicalAtk": "-floor(target.physicalAtk * skillLevel)", "magicAtk": "-floor(target.magicAtk * skillLevel)"},
@@ -1325,13 +1327,14 @@
       "name": "拒护",
       "school": "tianyan",
       "category": "debuff",
-      "description": "降低下一面新施加的普通物法护盾。",
+      "description": "降低下次获得的普通物理和法术护盾值。",
       "reduceNewBarrier": {"percent": 35,"cap": 240,"damageKinds": ["physical", "spell"],"excludeHealingAbsorption": true,"consume": true}
     },
     {
       "id": "tianyan.status.haste",
       "kind": "tianyan.status.haste",
       "name": "后着",
+      "description": "速度提高25点。",
       "school": "tianyan",
       "category": "buff",
       "speedMod": 25
@@ -1340,6 +1343,7 @@
       "id": "tianyan.status.rest",
       "kind": "tianyan.status.rest",
       "name": "归元调息",
+      "description": "下次行动时休息，无法驱散。",
       "school": "tianyan",
       "category": "control",
       "dispellable": false,

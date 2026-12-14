@@ -6,132 +6,132 @@
     {
       "id": "wuxiang.passive.compassion.entry",
       "name": "无涯",
-      "description": "开战获得 1 枚寂念。"
+      "description": "开战获得1枚寂念。"
     },
     {
       "id": "wuxiang.passive.compassion.mix",
       "name": "金身",
-      "description": "出手前有烈念，斩业火和一念成佛的法术伤害结果提高 5%"
+      "description": "出手前有烈念，斩业火和一念成佛的法术伤害结果提高5%。"
     },
     {
       "id": "wuxiang.passive.compassion.poise",
       "name": "恣意",
-      "description": "每持有 1 枚心念，法攻提高角色等级的 20%。"
+      "description": "每持有1枚心念，法攻提高境界等级的20%。"
     },
     {
       "id": "wuxiang.passive.compassion.shield",
       "name": "护念",
-      "description": "佛心度厄的盾量额外增加角色等级的 80%，向下取整。"
+      "description": "佛心度厄的盾量额外增加境界等级的80%，向下取整。"
     },
     {
       "id": "wuxiang.passive.compassion.rage",
       "name": "机锋",
-      "description": "敌人受到斩业火或一念成佛的伤害时，获得的受击战意减至原值的 80%，向下取整。"
+      "description": "敌人受到斩业火或一念成佛的伤害时，获得的受击战意减至原值的80%，向下取整。"
     },
     {
       "id": "wuxiang.passive.compassion.piercing",
       "name": "气定",
-      "description": "一念成佛每消耗 1 枚寂念，额外忽视每个目标 3% 法防"
+      "description": "一念成佛每消耗1枚寂念，额外忽视每个目标3%法防。"
     },
     {
       "id": "wuxiang.passive.compassion.guard",
       "name": "持戒",
-      "description": "佛心度厄每枚寂念提供 6% 物理减伤，上限 18%。"
+      "description": "佛心度厄每枚寂念提供6%物理减伤，上限18%。"
     },
     {
       "id": "wuxiang.passive.compassion.brand",
       "name": "戒印",
-      "description": "斩业火、一念成佛击败后加一层。每回合至多 1 层，每层为自身主动直接法术额外忽视 2% 法防，最多 5 层，倒地清除。新层从下一次动作生效"
+      "description": "斩业火、一念成佛击败后加1层。每回合至多1层，每层为自身主动直接法术额外忽视2%法防，最多5层，倒地清除。新层从下次动作生效。"
     },
     {
       "id": "wuxiang.passive.compassion.refund",
       "name": "归念",
-      "description": "斩业火直接击败敌人时，有 50% 概率补回 1 枚寂念。每回合最多判一次，心念有空位时生效"
+      "description": "斩业火直接击败敌人时，有50%概率补回1枚寂念。每回合最多判定1次，心念有空位时生效。"
     },
     {
       "id": "wuxiang.passive.compassion.rescue",
       "name": "照业",
-      "description": "佛心度厄给施法时气血低于 40% 的其他人物加盾时，盾量再提高 10%，最后取整"
+      "description": "佛心度厄给施法时气血低于40%的其他人物加盾时，盾量再提高10%，最后取整。"
     },
     {
       "id": "wuxiang.passive.compassion.wide",
       "name": "宝相",
-      "description": "一念成佛同时锁定至少 5 个可攻击目标时，额外忽视这些目标 6% 法防"
+      "description": "一念成佛同时锁定至少5个可攻击目标时，额外忽视这些目标6%法防。"
     },
     {
       "id": "wuxiang.passive.compassion.ultimate",
       "name": "明镜",
-      "description": "魔临无间逐枚抽到寂念的概率设为 60%"
+      "description": "魔临无间逐枚抽到寂念的概率设为60%。"
     },
     {
       "id": "wuxiang.passive.compassion.fixed",
       "name": "无相护世",
-      "description": "有效佛心度厄在身时，承受的直接固定伤害结果 -5%，先减伤后扣盾"
+      "description": "有效佛心度厄在身时，承受的直接固定伤害结果-5%，先减伤后扣盾。"
     },
     {
       "id": "wuxiang.passive.compassion.extend",
       "name": "续藏",
-      "description": "开藏期间，斩业火或一念成佛直接击败敌人时，有 15% 概率延长开藏 1 回合。每回合最多判一次，剩余最多 7 回合"
+      "description": "无相开藏期间，斩业火或一念成佛直接击败敌人时，有15%概率延长无相开藏1回合。每回合最多判定1次，剩余最多7回合。"
     },
     {
       "id": "wuxiang.passive.compassion.dual",
       "name": "双照",
-      "description": "施放佛心度厄时同时持有寂念和烈念，物理与法术减伤各加 2%，受各自上限限制。"
+      "description": "施放佛心度厄时同时持有寂念和烈念，物理与法术减伤各加2%，受各自上限限制。"
     },
     {
       "id": "wuxiang.passive.compassion.terminal",
       "name": "业焰焚心",
-      "description": "斩业火有 30% 概率多蓄 1 枚寂念。一念成佛有 50% 概率给首目标留下 4 回合火纹"
+      "description": "斩业火有30%概率多蓄1枚寂念。一念成佛有50%概率给首目标留下4回合火纹。"
     },
     {
       "id": "wuxiang.passive.wrath.entry",
       "name": "无极",
-      "description": "开战获得 1 枚烈念。"
+      "description": "开战获得1枚烈念。"
     },
     {
       "id": "wuxiang.passive.wrath.chill",
       "name": "摄寒",
-      "description": "迷心障和一劫为魔的冰封基础概率加 2%，受基础概率上限限制。"
+      "description": "迷心障和一劫为魔的冰封基础概率提高2%，受基础概率上限限制。"
     },
     {
       "id": "wuxiang.passive.wrath.poise",
       "name": "恣意",
-      "description": "每持有 1 枚心念，法攻提高角色等级的 20%。"
+      "description": "每持有1枚心念，法攻提高境界等级的20%。"
     },
     {
       "id": "wuxiang.passive.wrath.mix",
       "name": "魔性",
-      "description": "出手前有寂念，迷心障和一劫为魔额外忽视 5% 法防"
+      "description": "出手前有寂念，迷心障和一劫为魔额外忽视5%法防。"
     },
     {
       "id": "wuxiang.passive.wrath.thick",
       "name": "无计",
-      "description": "冻结速度高于自己的目标时，初始冰层提高 40%，向下取整"
+      "description": "冻结速度高于自己的目标时，初始冰层提高40%，向下取整。"
     },
     {
       "id": "wuxiang.passive.wrath.fast",
       "name": "欺天",
-      "description": "迷心障和一劫为魔攻击速度高于自己的首目标时，对其造成的伤害提高 10%"
+      "description": "迷心障和一劫为魔攻击速度高于自己的首目标时，对其造成的伤害提高10%。"
     },
     {
       "id": "wuxiang.passive.wrath.focus",
       "name": "强能",
-      "description": "一劫为魔消耗烈念后获得 1 层强能，下一次行动起生效。每层使冰封基础概率加 2%，受概率上限限制。每回合最多获得 1 层，上限 5 层，倒地清空。"
+      "description": "一劫为魔消耗烈念后获得1层强能，下次行动起生效。每层使冰封基础概率提高2%，受概率上限限制。每回合最多获得1层，上限5层，倒地清空。"
     },
     {
       "id": "wuxiang.passive.wrath.refund",
       "name": "逐影",
-      "description": "一劫为魔直接击败原主目标后，50% 概率填回 1 烈念，每回合至多判一次"
+      "description": "一劫为魔直接击败首目标后，有50%概率补回1枚烈念，每回合至多判定1次。"
     },
     {
       "id": "wuxiang.passive.wrath.guard",
       "name": "守藏",
-      "description": "佛心度厄每枚烈念提供 6% 法术减伤，上限 18%。"
+      "description": "佛心度厄每枚烈念提供6%法术减伤，上限18%。"
     },
     {
       "id": "wuxiang.passive.wrath.fracture",
       "name": "魔障",
-      "description": "本人一劫为魔施加的冰被直接攻击打破，且本人存活、池有空位时，40% 概率填 1 烈念，每回合至多判一次",
+      "description": "一劫为魔施加的冰层被直接攻击打碎时，若自身存活且心念有空位，有40%概率获得1枚烈念，每回合至多判定1次。",
       "hooks": [
         {
           "on": "onStatusRemoved",
@@ -170,32 +170,32 @@
     {
       "id": "wuxiang.passive.wrath.force",
       "name": "神劲",
-      "description": "一劫为魔每消耗 1 枚烈念，每段有效命中额外造成角色等级 15% 的法术伤害，向下取整。"
+      "description": "一劫为魔每消耗1枚烈念，每段有效命中额外造成境界等级15%的法术伤害，向下取整。"
     },
     {
       "id": "wuxiang.passive.wrath.ultimate",
       "name": "叩深",
-      "description": "魔临无间逐枚抽到烈念的概率设为 60%"
+      "description": "魔临无间逐枚抽到烈念的概率设为60%。"
     },
     {
       "id": "wuxiang.passive.wrath.hard",
       "name": "坚冰",
-      "description": "迷心障或一劫为魔有至少 4 段有效命中并成功冰封时，初始冰层额外增加角色等级的 150%，向下取整。"
+      "description": "迷心障或一劫为魔有至少4段有效命中并成功冰封时，初始冰层额外增加境界等级的150%，向下取整。"
     },
     {
       "id": "wuxiang.passive.wrath.extend",
       "name": "连势",
-      "description": "开藏期间一劫为魔直接击败原主目标时延续开藏 1 回合，每回合一次，按当前回合计剩余最多 7"
+      "description": "无相开藏期间，一劫为魔直接击败首目标时使无相开藏延长1回合。每回合最多1次，含当前回合最多剩余7回合。"
     },
     {
       "id": "wuxiang.passive.wrath.extra",
       "name": "逆念",
-      "description": "开藏期间，心念有空位时，迷心障额外蓄念的概率加 5%。"
+      "description": "无相开藏期间，心念有空位时，迷心障额外蓄念的概率提高5%。"
     },
     {
       "id": "wuxiang.passive.wrath.terminal",
       "name": "暗影迷心",
-      "description": "迷心障有 30% 概率多蓄 1 枚烈念。自己施加的冰层被直接攻击打碎且目标仍存活时，有 20% 概率对其追击一次迷心障",
+      "description": "迷心障有30%概率多蓄1枚烈念。自己施加的冰层被直接攻击打碎且目标仍存活时，有20%概率对其追击1次迷心障。",
       "hooks": [
         {
           "on": "onStatusRemoved",
@@ -269,7 +269,7 @@
     {
       "id": "wuxiang.path.compassion",
       "name": "佛心济世",
-      "description": "以斩业火积寂念，借一念成佛同时压制多名敌人。危急时用佛心度厄守住一名同伴。练到业焰焚心，一念成佛可在首目标身上留下火纹，后续的佛法会打得更重。",
+      "description": "以斩业火积寂念，借一念成佛同时压制多名敌人。危急时用佛心度厄守住1名同伴。练到业焰焚心，一念成佛可在首目标身上留下火纹，后续的佛法会打得更重。",
       "requiresConnectedNodes": true,
       "foundationPassives": [],
       "grantSkills": [],
@@ -283,7 +283,7 @@
           "name": "独尊",
           "layer": 1,
           "slot": 1,
-          "description": "封抗 +10",
+          "description": "抗封+10。",
           "panel": [
             {
               "attr": "sealResist",
@@ -297,7 +297,7 @@
           "name": "佛象",
           "layer": 1,
           "slot": 2,
-          "description": "法攻 +3%",
+          "description": "法攻+3%。",
           "panel": [
             {
               "attr": "magicAtk",
@@ -311,7 +311,7 @@
           "name": "无涯",
           "layer": 1,
           "slot": 3,
-          "description": "开战获得 1 枚寂念。",
+          "description": "开战获得1枚寂念。",
           "passives": [
             "wuxiang.passive.compassion.entry"
           ]
@@ -321,7 +321,7 @@
           "name": "金身",
           "layer": 2,
           "slot": 1,
-          "description": "出手前有烈念，斩业火和一念成佛的法术伤害结果提高 5%",
+          "description": "出手前有烈念，斩业火和一念成佛的法术伤害结果提高5%。",
           "passives": [
             "wuxiang.passive.compassion.mix"
           ]
@@ -331,7 +331,7 @@
           "name": "恣意",
           "layer": 2,
           "slot": 2,
-          "description": "每持有 1 枚心念，法攻提高角色等级的 20%。",
+          "description": "每持有1枚心念，法攻提高境界等级的20%。",
           "passives": [
             "wuxiang.passive.compassion.poise"
           ]
@@ -341,7 +341,7 @@
           "name": "定息",
           "layer": 2,
           "slot": 3,
-          "description": "法防提高 5%",
+          "description": "法防提高5%。",
           "panel": [
             {
               "attr": "magicDef",
@@ -355,7 +355,7 @@
           "name": "护念",
           "layer": 3,
           "slot": 1,
-          "description": "佛心度厄的盾量额外增加角色等级的 80%，向下取整。",
+          "description": "佛心度厄的盾量额外增加境界等级的80%，向下取整。",
           "passives": [
             "wuxiang.passive.compassion.shield"
           ]
@@ -365,7 +365,7 @@
           "name": "机锋",
           "layer": 3,
           "slot": 2,
-          "description": "敌人受到斩业火或一念成佛的伤害时，获得的受击战意减至原值的 80%，向下取整。",
+          "description": "敌人受到斩业火或一念成佛的伤害时，获得的受击战意减至原值的80%，向下取整。",
           "passives": [
             "wuxiang.passive.compassion.rage"
           ]
@@ -375,7 +375,7 @@
           "name": "气定",
           "layer": 3,
           "slot": 3,
-          "description": "一念成佛每消耗 1 枚寂念，额外忽视每个目标 3% 法防",
+          "description": "一念成佛每消耗1枚寂念，额外忽视每个目标3%法防。",
           "passives": [
             "wuxiang.passive.compassion.piercing"
           ]
@@ -385,7 +385,7 @@
           "name": "持戒",
           "layer": 4,
           "slot": 1,
-          "description": "佛心度厄每枚寂念提供 6% 物理减伤，上限 18%。",
+          "description": "佛心度厄每枚寂念提供6%物理减伤，上限18%。",
           "passives": [
             "wuxiang.passive.compassion.guard"
           ]
@@ -395,7 +395,7 @@
           "name": "戒印",
           "layer": 4,
           "slot": 2,
-          "description": "斩业火、一念成佛击败后加一层。每回合至多 1 层，每层为自身主动直接法术额外忽视 2% 法防，最多 5 层，倒地清除。新层从下一次动作生效",
+          "description": "斩业火、一念成佛击败后加1层。每回合至多1层，每层为自身主动直接法术额外忽视2%法防，最多5层，倒地清除。新层从下次动作生效。",
           "passives": [
             "wuxiang.passive.compassion.brand"
           ]
@@ -405,7 +405,7 @@
           "name": "归念",
           "layer": 4,
           "slot": 3,
-          "description": "斩业火直接击败敌人时，有 50% 概率补回 1 枚寂念。每回合最多判一次，心念有空位时生效",
+          "description": "斩业火直接击败敌人时，有50%概率补回1枚寂念。每回合最多判定1次，心念有空位时生效。",
           "passives": [
             "wuxiang.passive.compassion.refund"
           ]
@@ -415,7 +415,7 @@
           "name": "照业",
           "layer": 5,
           "slot": 1,
-          "description": "佛心度厄给施法时气血低于 40% 的其他人物加盾时，盾量再提高 10%，最后取整",
+          "description": "佛心度厄给施法时气血低于40%的其他人物加盾时，盾量再提高10%，最后取整。",
           "passives": [
             "wuxiang.passive.compassion.rescue"
           ]
@@ -425,7 +425,7 @@
           "name": "宝相",
           "layer": 5,
           "slot": 2,
-          "description": "一念成佛同时锁定至少 5 个可攻击目标时，额外忽视这些目标 6% 法防",
+          "description": "一念成佛同时锁定至少5个可攻击目标时，额外忽视这些目标6%法防。",
           "passives": [
             "wuxiang.passive.compassion.wide"
           ]
@@ -435,7 +435,7 @@
           "name": "明镜",
           "layer": 5,
           "slot": 3,
-          "description": "魔临无间逐枚抽到寂念的概率设为 60%",
+          "description": "魔临无间逐枚抽到寂念的概率设为60%。",
           "passives": [
             "wuxiang.passive.compassion.ultimate"
           ]
@@ -445,7 +445,7 @@
           "name": "无相护世",
           "layer": 6,
           "slot": 1,
-          "description": "有效佛心度厄在身时，承受的直接固定伤害结果 -5%，先减伤后扣盾",
+          "description": "有效佛心度厄在身时，承受的直接固定伤害结果-5%，先减伤后扣盾。",
           "passives": [
             "wuxiang.passive.compassion.fixed"
           ]
@@ -455,7 +455,7 @@
           "name": "续藏",
           "layer": 6,
           "slot": 2,
-          "description": "开藏期间，斩业火或一念成佛直接击败敌人时，有 15% 概率延长开藏 1 回合。每回合最多判一次，剩余最多 7 回合",
+          "description": "无相开藏期间，斩业火或一念成佛直接击败敌人时，有15%概率延长无相开藏1回合。每回合最多判定1次，剩余最多7回合。",
           "passives": [
             "wuxiang.passive.compassion.extend"
           ]
@@ -465,7 +465,7 @@
           "name": "双照",
           "layer": 6,
           "slot": 3,
-          "description": "施放佛心度厄时同时持有寂念和烈念，物理与法术减伤各加 2%，受各自上限限制。",
+          "description": "施放佛心度厄时同时持有寂念和烈念，物理与法术减伤各加2%，受各自上限限制。",
           "passives": [
             "wuxiang.passive.compassion.dual"
           ]
@@ -475,7 +475,7 @@
           "name": "圆满",
           "layer": 7,
           "slot": 1,
-          "description": "法攻 +30",
+          "description": "法攻+30。",
           "automatic": true,
           "panel": [
             {
@@ -490,7 +490,7 @@
           "name": "业焰焚心",
           "layer": 7,
           "slot": 2,
-          "description": "斩业火有 30% 概率多蓄 1 枚寂念。一念成佛有 50% 概率给首目标留下 4 回合火纹",
+          "description": "斩业火有30%概率多蓄1枚寂念。一念成佛有50%概率给首目标留下4回合火纹。",
           "passives": [
             "wuxiang.passive.compassion.terminal"
           ]
@@ -500,7 +500,7 @@
           "name": "贯通",
           "layer": 7,
           "slot": 3,
-          "description": "封抗 +10",
+          "description": "抗封+10。",
           "automatic": true,
           "panel": [
             {
@@ -515,7 +515,7 @@
     {
       "id": "wuxiang.path.wrath",
       "name": "魔心修罗",
-      "description": "以迷心障积烈念，借一劫为魔多段打击同一敌人。冰封可让对手错过出手，也能被伤害或治疗解除。修至暗影迷心，自己结下的冰被打碎时，还有机会追上两道寒锋。",
+      "description": "以迷心障积烈念，借一劫为魔多段打击同一敌人。冰封可让对手错过出手，也能被伤害或治疗解除。修至暗影迷心，自己结下的冰被打碎时，还有机会追上2道寒锋。",
       "requiresConnectedNodes": true,
       "foundationPassives": [],
       "grantSkills": [],
@@ -529,7 +529,7 @@
           "name": "魔影",
           "layer": 1,
           "slot": 1,
-          "description": "速度 +3%",
+          "description": "速度+3%。",
           "panel": [
             {
               "attr": "speed",
@@ -543,7 +543,7 @@
           "name": "神闲",
           "layer": 1,
           "slot": 2,
-          "description": "法攻 +3%",
+          "description": "法攻+3%。",
           "panel": [
             {
               "attr": "magicAtk",
@@ -557,7 +557,7 @@
           "name": "无极",
           "layer": 1,
           "slot": 3,
-          "description": "开战获得 1 枚烈念。",
+          "description": "开战获得1枚烈念。",
           "passives": [
             "wuxiang.passive.wrath.entry"
           ]
@@ -567,7 +567,7 @@
           "name": "摄寒",
           "layer": 2,
           "slot": 1,
-          "description": "迷心障和一劫为魔的冰封基础概率加 2%，受基础概率上限限制。",
+          "description": "迷心障和一劫为魔的冰封基础概率提高2%，受基础概率上限限制。",
           "passives": [
             "wuxiang.passive.wrath.chill"
           ]
@@ -577,7 +577,7 @@
           "name": "恣意",
           "layer": 2,
           "slot": 2,
-          "description": "每持有 1 枚心念，法攻提高角色等级的 20%。",
+          "description": "每持有1枚心念，法攻提高境界等级的20%。",
           "passives": [
             "wuxiang.passive.wrath.poise"
           ]
@@ -587,7 +587,7 @@
           "name": "魔性",
           "layer": 2,
           "slot": 3,
-          "description": "出手前有寂念，迷心障和一劫为魔额外忽视 5% 法防",
+          "description": "出手前有寂念，迷心障和一劫为魔额外忽视5%法防。",
           "passives": [
             "wuxiang.passive.wrath.mix"
           ]
@@ -597,7 +597,7 @@
           "name": "无计",
           "layer": 3,
           "slot": 1,
-          "description": "冻结速度高于自己的目标时，初始冰层提高 40%，向下取整",
+          "description": "冻结速度高于自己的目标时，初始冰层提高40%，向下取整。",
           "passives": [
             "wuxiang.passive.wrath.thick"
           ]
@@ -607,7 +607,7 @@
           "name": "欺天",
           "layer": 3,
           "slot": 2,
-          "description": "迷心障和一劫为魔攻击速度高于自己的首目标时，对其造成的伤害提高 10%",
+          "description": "迷心障和一劫为魔攻击速度高于自己的首目标时，对其造成的伤害提高10%。",
           "passives": [
             "wuxiang.passive.wrath.fast"
           ]
@@ -617,7 +617,7 @@
           "name": "金刚",
           "layer": 3,
           "slot": 3,
-          "description": "物防 +5%",
+          "description": "物防+5%。",
           "panel": [
             {
               "attr": "physicalDef",
@@ -631,7 +631,7 @@
           "name": "强能",
           "layer": 4,
           "slot": 1,
-          "description": "一劫为魔消耗烈念后获得 1 层强能，下一次行动起生效。每层使冰封基础概率加 2%，受概率上限限制。每回合最多获得 1 层，上限 5 层，倒地清空。",
+          "description": "一劫为魔消耗烈念后获得1层强能，下次行动起生效。每层使冰封基础概率提高2%，受概率上限限制。每回合最多获得1层，上限5层，倒地清空。",
           "passives": [
             "wuxiang.passive.wrath.focus"
           ]
@@ -641,7 +641,7 @@
           "name": "逐影",
           "layer": 4,
           "slot": 2,
-          "description": "一劫为魔直接击败原主目标后，50% 概率填回 1 烈念，每回合至多判一次",
+          "description": "一劫为魔直接击败首目标后，有50%概率补回1枚烈念，每回合至多判定1次。",
           "passives": [
             "wuxiang.passive.wrath.refund"
           ]
@@ -651,7 +651,7 @@
           "name": "守藏",
           "layer": 4,
           "slot": 3,
-          "description": "佛心度厄每枚烈念提供 6% 法术减伤，上限 18%。",
+          "description": "佛心度厄每枚烈念提供6%法术减伤，上限18%。",
           "passives": [
             "wuxiang.passive.wrath.guard"
           ]
@@ -661,7 +661,7 @@
           "name": "魔障",
           "layer": 5,
           "slot": 1,
-          "description": "本人一劫为魔施加的冰被直接攻击打破，且本人存活、池有空位时，40% 概率填 1 烈念，每回合至多判一次",
+          "description": "一劫为魔施加的冰层被直接攻击打碎时，若自身存活且心念有空位，有40%概率获得1枚烈念，每回合至多判定1次。",
           "passives": [
             "wuxiang.passive.wrath.fracture"
           ]
@@ -671,7 +671,7 @@
           "name": "神劲",
           "layer": 5,
           "slot": 2,
-          "description": "一劫为魔每消耗 1 枚烈念，每段有效命中额外造成角色等级 15% 的法术伤害，向下取整。",
+          "description": "一劫为魔每消耗1枚烈念，每段有效命中额外造成境界等级15%的法术伤害，向下取整。",
           "passives": [
             "wuxiang.passive.wrath.force"
           ]
@@ -681,7 +681,7 @@
           "name": "叩深",
           "layer": 5,
           "slot": 3,
-          "description": "魔临无间逐枚抽到烈念的概率设为 60%",
+          "description": "魔临无间逐枚抽到烈念的概率设为60%。",
           "passives": [
             "wuxiang.passive.wrath.ultimate"
           ]
@@ -691,7 +691,7 @@
           "name": "坚冰",
           "layer": 6,
           "slot": 1,
-          "description": "迷心障或一劫为魔有至少 4 段有效命中并成功冰封时，初始冰层额外增加角色等级的 150%，向下取整。",
+          "description": "迷心障或一劫为魔有至少4段有效命中并成功冰封时，初始冰层额外增加境界等级的150%，向下取整。",
           "passives": [
             "wuxiang.passive.wrath.hard"
           ]
@@ -701,7 +701,7 @@
           "name": "连势",
           "layer": 6,
           "slot": 2,
-          "description": "开藏期间一劫为魔直接击败原主目标时延续开藏 1 回合，每回合一次，按当前回合计剩余最多 7",
+          "description": "无相开藏期间，一劫为魔直接击败首目标时使无相开藏延长1回合。每回合最多1次，含当前回合最多剩余7回合。",
           "passives": [
             "wuxiang.passive.wrath.extend"
           ]
@@ -711,7 +711,7 @@
           "name": "逆念",
           "layer": 6,
           "slot": 3,
-          "description": "开藏期间，心念有空位时，迷心障额外蓄念的概率加 5%。",
+          "description": "无相开藏期间，心念有空位时，迷心障额外蓄念的概率提高5%。",
           "passives": [
             "wuxiang.passive.wrath.extra"
           ]
@@ -721,7 +721,7 @@
           "name": "圆满",
           "layer": 7,
           "slot": 1,
-          "description": "法攻 +30",
+          "description": "法攻+30。",
           "automatic": true,
           "panel": [
             {
@@ -736,7 +736,7 @@
           "name": "暗影迷心",
           "layer": 7,
           "slot": 2,
-          "description": "迷心障有 30% 概率多蓄 1 枚烈念。自己施加的冰层被直接攻击打碎且目标仍存活时，有 20% 概率对其追击一次迷心障",
+          "description": "迷心障有30%概率多蓄1枚烈念。自己施加的冰层被直接攻击打碎且目标仍存活时，有20%概率对其追击1次迷心障。",
           "passives": [
             "wuxiang.passive.wrath.terminal"
           ]
@@ -746,7 +746,7 @@
           "name": "贯通",
           "layer": 7,
           "slot": 3,
-          "description": "封抗 +10",
+          "description": "抗封+10。",
           "automatic": true,
           "panel": [
             {

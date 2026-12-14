@@ -42,7 +42,7 @@ describe('compiled combat read model', () => {
       expect(skillReadModel(observedOverride)).toBe(skillReadModel(liveOverride));
       const options = battle.queryCommands('owner');
       const view = withCombatV6SkillPreviews(battle.state, [skill], [], options);
-      expect(view.skillPreviews?.[skill.id]?.effects[0]).toContain(`最多 ${skillLevel * 2}`);
+      expect(view.skillPreviews?.[skill.id]?.effects[0]).toContain(`最多${skillLevel * 2}`);
       const candidate = rankAutoActions(observation, 'owner', [skill], [], options)
         .find(entry => entry.command.type === 'skill' && entry.command.skillId === skill.id);
       expect(candidate?.intents).toContainEqual(expect.objectContaining({ targetId: 'target', damage: skillLevel * 2 }));

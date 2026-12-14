@@ -284,7 +284,7 @@
         "slot": 2,
         "name": "《乾坤敕令》",
         "isPrimary": false,
-        "description": "以敕令凝合雷纹，向一名敌人降下五雷天罚。"
+        "description": "以敕令凝合雷纹，向1名敌人降下五雷天罚。"
       },
       {
         "id": "jiujie.method.thunder",
@@ -474,7 +474,7 @@
         "id": "wanqiao.method.breath",
         "slot": 6,
         "name": "《一息绵长》",
-        "description": "一呼一吸，细匀绵长。修者涵养胸中灵息，使一段声音止后，仍有余力续起下一段，与身旁的众声相和。",
+        "description": "一呼一吸，细匀绵长。修者涵养胸中灵息，使余音未散时，仍有余力续奏，与身旁的众声相和。",
         "isPrimary": false,
         "panel": {
           "attr": "maxMp",

@@ -6,12 +6,12 @@
     {
       "id": "guanghan.passive.mark",
       "name": "夜明",
-      "description": "月刃标记最多三层，自身对标记目标的增伤依次为 10%、15%、20%。"
+      "description": "月刃标记最多3层，自身对标记目标的增伤依次为10%、15%、20%。"
     },
     {
       "id": "guanghan.passive.taying",
       "name": "踏影",
-      "description": "月刃对出战灵兽的伤害结果提高 10%。",
+      "description": "月刃对出战灵兽的伤害结果提高10%。",
       "resultModifiers": [
         {
           "phase": "strike",
@@ -29,7 +29,7 @@
     {
       "id": "guanghan.passive.taying2",
       "name": "踏影",
-      "description": "月影摇光对有月刃标记者的伤害结果提高 10%。",
+      "description": "月影摇光对有月刃标记者的伤害结果提高10%。",
       "resultModifiers": [
         {
           "phase": "strike",
@@ -52,7 +52,7 @@
     {
       "id": "guanghan.passive.yuekui",
       "name": "月魁",
-      "description": "己方只有一名广寒宫弟子时，月影摇光伤害结果提高 5%。",
+      "description": "己方只有1名广寒宫弟子时，月影摇光伤害结果提高5%。",
       "resultModifiers": [
         {
           "phase": "strike",
@@ -70,17 +70,17 @@
     {
       "id": "guanghan.passive.expose",
       "name": "夜明",
-      "description": "自己标记的目标受到的物理和法术伤害结果提高 3%，同名效果不叠加。"
+      "description": "自己标记的目标受到的物理和法术伤害结果提高3%，同名效果不叠加。"
     },
     {
       "id": "guanghan.passive.condense",
       "name": "凝光",
-      "description": "月影摇光对首目标的单次伤害超过其最大气血 40% 时，有 10% 概率对其施展月凝。"
+      "description": "月影摇光对首目标的单次伤害超过其最大气血40%时，有10%概率对其施展月凝。"
     },
     {
       "id": "guanghan.passive.yingque",
       "name": "盈缺",
-      "description": "物理伤害结果提高 6%，受到的物理伤害结果提高 3%。",
+      "description": "物理伤害结果提高6%，受到的物理伤害结果提高3%。",
       "resultModifiers": [
         {
           "phase": "strike",
@@ -103,7 +103,7 @@
     {
       "id": "guanghan.passive.yingque2",
       "name": "盈缺",
-      "description": "新月时月刃伤害结果提高 5%，其余月相月影摇光伤害结果提高 5%。",
+      "description": "新月时月刃伤害结果提高5%，其余月相月影摇光伤害结果提高5%。",
       "resultModifiers": [
         {
           "phase": "strike",
@@ -132,7 +132,7 @@
     {
       "id": "guanghan.passive.bright",
       "name": "望舒",
-      "description": "满月时物理伤害结果提高 8%，月凝命中率降低 8 个百分点。",
+      "description": "满月时物理伤害结果提高8%，月凝命中率降低8%。",
       "resultModifiers": [
         {
           "phase": "strike",
@@ -148,7 +148,7 @@
     {
       "id": "guanghan.passive.tianshu",
       "name": "天枢",
-      "description": "物理神通击倒目标时增加人物等级 30% 的物攻。每回合最多叠一层，最多五层，倒地清空。",
+      "description": "物理神通击倒目标时增加境界等级30%的物攻。每回合最多叠1层，最多5层，倒地清空。",
       "hooks": [
         {
           "on": "onDirectPhysicalKill",
@@ -175,7 +175,7 @@
     {
       "id": "guanghan.passive.xingyi",
       "name": "星移",
-      "description": "桂花醉期间物理伤害结果提高 5%。",
+      "description": "桂花醉期间物理伤害结果提高5%。",
       "resultModifiers": [
         {
           "phase": "strike",
@@ -191,7 +191,7 @@
     {
       "id": "guanghan.passive.xingyi2",
       "name": "星移",
-      "description": "月刃击倒目标时有 20% 概率获得桂花醉。",
+      "description": "月刃击倒目标时有20%概率获得桂花醉。",
       "hooks": [
         {
           "on": "onDirectPhysicalKill",
@@ -222,7 +222,7 @@
     {
       "id": "guanghan.passive.yueying2",
       "name": "月盈",
-      "description": "满月时倒地，复起时有 40% 概率获得桂花醉。",
+      "description": "满月时倒地，复起时有40%概率获得桂花醉。",
       "hooks": [
         {
           "on": "afterRevive",
@@ -251,7 +251,7 @@
     {
       "id": "guanghan.passive.waves",
       "name": "凌波曲",
-      "description": "物理伤害结果提高 5%。每自然轮转一周，再提高 1 个百分点并增加 10% 法力消耗，最多五层。",
+      "description": "物理伤害结果提高5%。月相每自然轮转1周，再提高1%并增加10%法力消耗，最多5层。",
       "resultModifiers": [
         {
           "phase": "strike",
@@ -266,22 +266,22 @@
     {
       "id": "guanghan.passive.extend",
       "name": "月盈",
-      "description": "获得桂花醉时有 30% 概率额外持续一回合。"
+      "description": "获得桂花醉时有30%概率额外持续1回合。"
     },
     {
       "id": "guanghan.passive.sea",
       "name": "沧海明月",
-      "description": "月影摇光有 30% 概率额外攻击一人，满月时提高至 90%。与桂花醉独立判定。"
+      "description": "月影摇光有30%概率额外攻击1名敌人，满月时提高至90%。与桂花醉独立判定。"
     },
     {
       "id": "guanghan.passive.empty",
       "name": "月铭",
-      "description": "场上没有冰冻目标时，月凝命中率提高 3 个百分点。"
+      "description": "场上没有冰冻目标时，月凝命中率提高3%。"
     },
     {
       "id": "guanghan.passive.yuekui2",
       "name": "月魁",
-      "description": "己方仅一名广寒宫弟子时，抵抗封印提高 50 点。",
+      "description": "己方仅1名广寒宫弟子时，抵抗封印提高50点。",
       "hooks": [
         {
           "on": "onRoundStart",
@@ -307,7 +307,7 @@
     {
       "id": "guanghan.passive.xuanhui",
       "name": "玄晖",
-      "description": "月凝成功后命中率提高 1 个百分点，每回合最多叠一层，最多五层，倒地清空。",
+      "description": "月凝成功后命中率提高1%，每回合最多叠1层，最多5层，倒地清空。",
       "hooks": [
         {
           "on": "onStatusResolved",
@@ -339,12 +339,12 @@
     {
       "id": "guanghan.passive.armor",
       "name": "玉衡",
-      "description": "新月步额外增加降速量 50% 的物防。"
+      "description": "新月步额外增加降速量50%的物防。"
     },
     {
       "id": "guanghan.passive.cold",
       "name": "望舒",
-      "description": "新月时月凝命中率提高 8 个百分点，物理伤害结果降低 8%。",
+      "description": "新月时月凝命中率提高8%，物理伤害结果降低8%。",
       "resultModifiers": [
         {
           "phase": "strike",
@@ -360,7 +360,7 @@
     {
       "id": "guanghan.passive.yueming2",
       "name": "月铭",
-      "description": "回合开始时，自己冰冻的每个目标各有 40% 概率获得一层月刃标记。",
+      "description": "回合开始时，自己冰冻的每个目标各有40%概率获得1层月刃标记。",
       "hooks": [
         {
           "on": "onRoundStart",
@@ -405,7 +405,7 @@
     {
       "id": "guanghan.passive.haoguang2",
       "name": "皓光",
-      "description": "新月步期间受伤有 10% 概率冰冻攻击者。同一动作只判定一次。",
+      "description": "新月步期间受伤有10%概率冰冻攻击者。同一动作只判定1次。",
       "hooks": [
         {
           "on": "afterDamage",
@@ -470,7 +470,7 @@
     {
       "id": "guanghan.passive.haoguang",
       "name": "皓光",
-      "description": "自己冰冻的目标在回合末失去 8 点战意。",
+      "description": "自己冰冻的目标在回合末失去8点战意。",
       "hooks": [
         {
           "on": "onRoundEnd",
@@ -501,7 +501,7 @@
     {
       "id": "guanghan.passive.yuemei",
       "name": "月眉",
-      "description": "新月步期间受到的伤害结果降低 5%。",
+      "description": "新月步期间受到的伤害结果降低5%。",
       "modifiers": [
         {
           "when": {
@@ -516,12 +516,12 @@
     {
       "id": "guanghan.passive.thick",
       "name": "霜华",
-      "description": "冰块额外封入自身当前速度 15% 的气血。"
+      "description": "冰块额外封入自身当前速度15%的气血。"
     },
     {
       "id": "guanghan.passive.shuanghua2",
       "name": "霜华",
-      "description": "月凝命中后三回合内，每段物理伤害结算倍率后，额外附加人物等级点伤害。",
+      "description": "月凝命中后3回合内，每段物理伤害结算倍率后，额外附加境界等级100%的物理伤害。",
       "hooks": [
         {
           "on": "onStatusResolved",
@@ -568,7 +568,7 @@
     {
       "id": "guanghan.passive.yuemei2",
       "name": "月眉",
-      "description": "复起时有 20% 概率回到新月并获得新月步。",
+      "description": "复起时有20%概率回到新月并获得新月步。",
       "hooks": [
         {
           "on": "afterRevive",
@@ -595,7 +595,7 @@
     {
       "id": "guanghan.passive.clear",
       "name": "敛月清辉",
-      "description": "己方门派冰冻命中率提高 4 个百分点。己方攻击破冰后，自己的下一次月凝命中率再提高 6 个百分点。",
+      "description": "己方门派冰冻命中率提高4%。己方攻击破冰后，自己的下次月凝命中率再提高6%。",
       "hooks": [
         {
           "on": "onControlBarrierBroken",
@@ -635,7 +635,7 @@
           "layer": 1,
           "slot": 1,
           "name": "凝光",
-          "description": "增加人物等级 15% 的力量点数。",
+          "description": "力量提高境界等级的15%。",
           "attributeBonus": {
             "attr": "strength",
             "perCharacterLevel": 0.15
@@ -646,7 +646,7 @@
           "layer": 1,
           "slot": 2,
           "name": "夜明",
-          "description": "月刃标记最多三层，自身对标记目标的增伤依次为 10%、15%、20%。",
+          "description": "月刃标记最多3层，自身对标记目标的增伤依次为10%、15%、20%。",
           "passives": [
             "guanghan.passive.mark"
           ]
@@ -656,7 +656,7 @@
           "layer": 1,
           "slot": 3,
           "name": "裁云",
-          "description": "增加人物等级 15% 的速度点数。",
+          "description": "速度提高境界等级的15%。",
           "attributeBonus": {
             "attr": "speed",
             "perCharacterLevel": 0.15
@@ -667,7 +667,7 @@
           "layer": 2,
           "slot": 1,
           "name": "踏影",
-          "description": "月刃对出战灵兽的伤害结果提高 10%。",
+          "description": "月刃对出战灵兽的伤害结果提高10%。",
           "passives": [
             "guanghan.passive.taying"
           ]
@@ -677,7 +677,7 @@
           "layer": 2,
           "slot": 2,
           "name": "踏影",
-          "description": "月影摇光对有月刃标记者的伤害结果提高 10%。",
+          "description": "月影摇光对有月刃标记者的伤害结果提高10%。",
           "passives": [
             "guanghan.passive.taying2"
           ]
@@ -697,7 +697,7 @@
           "layer": 3,
           "slot": 1,
           "name": "月魁",
-          "description": "己方只有一名广寒宫弟子时，月影摇光伤害结果提高 5%。",
+          "description": "己方只有1名广寒宫弟子时，月影摇光伤害结果提高5%。",
           "passives": [
             "guanghan.passive.yuekui"
           ]
@@ -707,7 +707,7 @@
           "layer": 3,
           "slot": 2,
           "name": "夜明",
-          "description": "自己标记的目标受到的物理和法术伤害结果提高 3%，同名效果不叠加。",
+          "description": "自己标记的目标受到的物理和法术伤害结果提高3%，同名效果不叠加。",
           "passives": [
             "guanghan.passive.expose"
           ]
@@ -717,7 +717,7 @@
           "layer": 3,
           "slot": 3,
           "name": "凝光",
-          "description": "月影摇光对首目标的单次伤害超过其最大气血 40% 时，有 10% 概率对其施展月凝。",
+          "description": "月影摇光对首目标的单次伤害超过其最大气血40%时，有10%概率对其施展月凝。",
           "passives": [
             "guanghan.passive.condense"
           ]
@@ -727,7 +727,7 @@
           "layer": 4,
           "slot": 1,
           "name": "盈缺",
-          "description": "物理伤害结果提高 6%，受到的物理伤害结果提高 3%。",
+          "description": "物理伤害结果提高6%，受到的物理伤害结果提高3%。",
           "passives": [
             "guanghan.passive.yingque"
           ]
@@ -737,7 +737,7 @@
           "layer": 4,
           "slot": 2,
           "name": "盈缺",
-          "description": "新月时月刃伤害结果提高 5%，其余月相月影摇光伤害结果提高 5%。",
+          "description": "新月时月刃伤害结果提高5%，其余月相月影摇光伤害结果提高5%。",
           "passives": [
             "guanghan.passive.yingque2"
           ]
@@ -747,7 +747,7 @@
           "layer": 4,
           "slot": 3,
           "name": "望舒",
-          "description": "满月时物理伤害结果提高 8%，月凝命中率降低 8 个百分点。",
+          "description": "满月时物理伤害结果提高8%，月凝命中率降低8%。",
           "passives": [
             "guanghan.passive.bright"
           ]
@@ -757,7 +757,7 @@
           "layer": 5,
           "slot": 1,
           "name": "天枢",
-          "description": "物理神通击倒目标时增加人物等级 30% 的物攻。每回合最多叠一层，最多五层，倒地清空。",
+          "description": "物理神通击倒目标时增加境界等级30%的物攻。每回合最多叠1层，最多5层，倒地清空。",
           "passives": [
             "guanghan.passive.tianshu"
           ]
@@ -767,7 +767,7 @@
           "layer": 5,
           "slot": 2,
           "name": "星移",
-          "description": "桂花醉期间物理伤害结果提高 5%。",
+          "description": "桂花醉期间物理伤害结果提高5%。",
           "passives": [
             "guanghan.passive.xingyi"
           ]
@@ -777,7 +777,7 @@
           "layer": 5,
           "slot": 3,
           "name": "星移",
-          "description": "月刃击倒目标时有 20% 概率获得桂花醉。",
+          "description": "月刃击倒目标时有20%概率获得桂花醉。",
           "passives": [
             "guanghan.passive.xingyi2"
           ]
@@ -787,7 +787,7 @@
           "layer": 6,
           "slot": 1,
           "name": "月盈",
-          "description": "满月时倒地，复起时有 40% 概率获得桂花醉。",
+          "description": "满月时倒地，复起时有40%概率获得桂花醉。",
           "passives": [
             "guanghan.passive.yueying2"
           ]
@@ -797,7 +797,7 @@
           "layer": 6,
           "slot": 2,
           "name": "凌波曲",
-          "description": "物理伤害结果提高 5%。每自然轮转一周，再提高 1 个百分点并增加 10% 法力消耗，最多五层。",
+          "description": "物理伤害结果提高5%。月相每自然轮转1周，再提高1%并增加10%法力消耗，最多5层。",
           "passives": [
             "guanghan.passive.waves"
           ]
@@ -807,7 +807,7 @@
           "layer": 6,
           "slot": 3,
           "name": "月盈",
-          "description": "获得桂花醉时有 30% 概率额外持续一回合。",
+          "description": "获得桂花醉时有30%概率额外持续1回合。",
           "passives": [
             "guanghan.passive.extend"
           ]
@@ -817,7 +817,7 @@
           "layer": 7,
           "slot": 1,
           "name": "天璇",
-          "description": "增加人物等级 40% 的法防。",
+          "description": "法防提高境界等级的40%。",
           "panel": [
             {
               "attr": "magicDef",
@@ -833,7 +833,7 @@
           "layer": 7,
           "slot": 2,
           "name": "沧海明月",
-          "description": "月影摇光有 30% 概率额外攻击一人，满月时提高至 90%。与桂花醉独立判定。",
+          "description": "月影摇光有30%概率额外攻击1名敌人，满月时提高至90%。与桂花醉独立判定。",
           "passives": [
             "guanghan.passive.sea"
           ]
@@ -843,7 +843,7 @@
           "layer": 7,
           "slot": 3,
           "name": "玉衡",
-          "description": "增加人物等级 40% 的物防。",
+          "description": "物防提高境界等级的40%。",
           "panel": [
             {
               "attr": "physicalDef",
@@ -868,7 +868,7 @@
           "layer": 1,
           "slot": 1,
           "name": "裁云",
-          "description": "增加人物等级 15% 的速度点数。",
+          "description": "速度提高境界等级的15%。",
           "attributeBonus": {
             "attr": "speed",
             "perCharacterLevel": 0.15
@@ -879,7 +879,7 @@
           "layer": 1,
           "slot": 2,
           "name": "月铭",
-          "description": "场上没有冰冻目标时，月凝命中率提高 3 个百分点。",
+          "description": "场上没有冰冻目标时，月凝命中率提高3%。",
           "passives": [
             "guanghan.passive.empty"
           ]
@@ -889,7 +889,7 @@
           "layer": 1,
           "slot": 3,
           "name": "夜明",
-          "description": "月刃标记最多三层，自身对标记目标的增伤依次为 10%、15%、20%。",
+          "description": "月刃标记最多3层，自身对标记目标的增伤依次为10%、15%、20%。",
           "passives": [
             "guanghan.passive.mark"
           ]
@@ -899,7 +899,7 @@
           "layer": 2,
           "slot": 1,
           "name": "月魁",
-          "description": "己方仅一名广寒宫弟子时，抵抗封印提高 50 点。",
+          "description": "己方仅1名广寒宫弟子时，抵抗封印提高50点。",
           "passives": [
             "guanghan.passive.yuekui2"
           ]
@@ -909,7 +909,7 @@
           "layer": 2,
           "slot": 2,
           "name": "玄晖",
-          "description": "月凝成功后命中率提高 1 个百分点，每回合最多叠一层，最多五层，倒地清空。",
+          "description": "月凝成功后命中率提高1%，每回合最多叠1层，最多5层，倒地清空。",
           "passives": [
             "guanghan.passive.xuanhui"
           ]
@@ -919,7 +919,7 @@
           "layer": 2,
           "slot": 3,
           "name": "夜明",
-          "description": "自己标记的目标受到的物理和法术伤害结果提高 3%，同名效果不叠加。",
+          "description": "自己标记的目标受到的物理和法术伤害结果提高3%，同名效果不叠加。",
           "passives": [
             "guanghan.passive.expose"
           ]
@@ -929,7 +929,7 @@
           "layer": 3,
           "slot": 1,
           "name": "玉衡",
-          "description": "新月步额外增加降速量 50% 的物防。",
+          "description": "新月步额外增加降速量50%的物防。",
           "passives": [
             "guanghan.passive.armor"
           ]
@@ -939,7 +939,7 @@
           "layer": 3,
           "slot": 2,
           "name": "望舒",
-          "description": "新月时月凝命中率提高 8 个百分点，物理伤害结果降低 8%。",
+          "description": "新月时月凝命中率提高8%，物理伤害结果降低8%。",
           "passives": [
             "guanghan.passive.cold"
           ]
@@ -949,7 +949,7 @@
           "layer": 3,
           "slot": 3,
           "name": "月铭",
-          "description": "回合开始时，自己冰冻的每个目标各有 40% 概率获得一层月刃标记。",
+          "description": "回合开始时，自己冰冻的每个目标各有40%概率获得1层月刃标记。",
           "passives": [
             "guanghan.passive.yueming2"
           ]
@@ -959,7 +959,7 @@
           "layer": 4,
           "slot": 1,
           "name": "皓光",
-          "description": "新月步期间受伤有 10% 概率冰冻攻击者。同一动作只判定一次。",
+          "description": "新月步期间受伤有10%概率冰冻攻击者。同一动作只判定1次。",
           "passives": [
             "guanghan.passive.haoguang2"
           ]
@@ -969,7 +969,7 @@
           "layer": 4,
           "slot": 2,
           "name": "皓光",
-          "description": "自己冰冻的目标在回合末失去 8 点战意。",
+          "description": "自己冰冻的目标在回合末失去8点战意。",
           "passives": [
             "guanghan.passive.haoguang"
           ]
@@ -989,7 +989,7 @@
           "layer": 5,
           "slot": 1,
           "name": "月眉",
-          "description": "新月步期间受到的伤害结果降低 5%。",
+          "description": "新月步期间受到的伤害结果降低5%。",
           "passives": [
             "guanghan.passive.yuemei"
           ]
@@ -999,7 +999,7 @@
           "layer": 5,
           "slot": 2,
           "name": "霜华",
-          "description": "冰块额外封入自身当前速度 15% 的气血。",
+          "description": "冰块额外封入自身当前速度15%的气血。",
           "passives": [
             "guanghan.passive.thick"
           ]
@@ -1009,7 +1009,7 @@
           "layer": 5,
           "slot": 3,
           "name": "霜华",
-          "description": "月凝命中后三回合内，每段物理伤害结算倍率后，额外附加人物等级点伤害。",
+          "description": "月凝命中后3回合内，每段物理伤害结算倍率后，额外附加境界等级100%的物理伤害。",
           "passives": [
             "guanghan.passive.shuanghua2"
           ]
@@ -1019,7 +1019,7 @@
           "layer": 6,
           "slot": 1,
           "name": "月眉",
-          "description": "复起时有 20% 概率回到新月并获得新月步。",
+          "description": "复起时有20%概率回到新月并获得新月步。",
           "passives": [
             "guanghan.passive.yuemei2"
           ]
@@ -1029,7 +1029,7 @@
           "layer": 6,
           "slot": 2,
           "name": "月魁",
-          "description": "己方只有一名广寒宫弟子时，月影摇光伤害结果提高 5%。",
+          "description": "己方只有1名广寒宫弟子时，月影摇光伤害结果提高5%。",
           "passives": [
             "guanghan.passive.yuekui"
           ]
@@ -1039,7 +1039,7 @@
           "layer": 6,
           "slot": 3,
           "name": "望舒",
-          "description": "满月时物理伤害结果提高 8%，月凝命中率降低 8 个百分点。",
+          "description": "满月时物理伤害结果提高8%，月凝命中率降低8%。",
           "passives": [
             "guanghan.passive.bright"
           ]
@@ -1049,7 +1049,7 @@
           "layer": 7,
           "slot": 1,
           "name": "天璇",
-          "description": "增加人物等级 40% 的法防。",
+          "description": "法防提高境界等级的40%。",
           "panel": [
             {
               "attr": "magicDef",
@@ -1065,7 +1065,7 @@
           "layer": 7,
           "slot": 2,
           "name": "敛月清辉",
-          "description": "己方门派冰冻命中率提高 4 个百分点。己方攻击破冰后，自己的下一次月凝命中率再提高 6 个百分点。",
+          "description": "己方门派冰冻命中率提高4%。己方攻击破冰后，自己的下次月凝命中率再提高6%。",
           "passives": [
             "guanghan.passive.clear"
           ]
@@ -1075,7 +1075,7 @@
           "layer": 7,
           "slot": 3,
           "name": "玉衡",
-          "description": "增加人物等级 40% 的物防。",
+          "description": "物防提高境界等级的40%。",
           "panel": [
             {
               "attr": "physicalDef",

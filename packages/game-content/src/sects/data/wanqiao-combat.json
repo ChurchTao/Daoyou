@@ -19,7 +19,7 @@
       "id": "wanqiao.skill.chorus",
       "name": "万壑生潮",
       "school": "wanqiao",
-      "description": "法术攻击至多 4 名敌人，窍息越多伤害越高。施放后获得 1 点窍息。",
+      "description": "对至多4名敌人造成法术伤害，窍息越多伤害越高。施放后获得1点窍息。",
       "tags": ["spell"],
       "targeting": {
         "side": "enemy",
@@ -83,7 +83,7 @@
       "id": "wanqiao.skill.pierce",
       "name": "裂云",
       "school": "wanqiao",
-      "description": "法术攻击一名敌人，窍息越多，法术暴击率越高。施放后获得 1 点窍息。",
+      "description": "对1名敌人造成法术伤害，窍息越多，法术暴击率越高。施放后获得1点窍息。",
       "tags": ["spell"],
       "targeting": {"side": "enemy", "mode": "fill", "count": 1,"maxSelected": 1},
       "effects": [
@@ -139,7 +139,7 @@
       "id": "wanqiao.skill.harmony",
       "name": "共潮生",
       "school": "wanqiao",
-      "description": "提高自身法攻，持续 7 回合。期间施放其他可积攒窍息的宗门神通时，多获得 1 点窍息。《一息绵长》达到 70 级后，施放共潮生也获得 1 点窍息。",
+      "description": "提高自身法攻，持续7回合。期间施放其他可积攒窍息的宗门神通时，多获得1点窍息。《一息绵长》达到70级后，施放共潮生也获得1点窍息。",
       "tags": ["spell", "support"],
       "targeting": {"side": "self"},
       "effects": [
@@ -167,7 +167,7 @@
       "id": "wanqiao.skill.blood_refill",
       "name": "以血催潮",
       "school": "wanqiao",
-      "description": "消耗气血将窍息补至 7 点。缺少的窍息越多，消耗的气血越多，支付后须至少剩余 1 点气血。",
+      "description": "消耗气血将窍息补至7点。缺少的窍息越多，消耗的气血越多，支付后须至少剩余1点气血。",
       "tags": ["spell", "support"],
       "targeting": {"side": "self"},
       "effects": [
@@ -194,7 +194,7 @@
       "id": "wanqiao.skill.clear_chime",
       "name": "飞流吟",
       "school": "wanqiao",
-      "description": "提高另一名友方的速度及自身法攻，持续 5 回合。双方的加成分别取决于你的法攻和对方的速度。《虚舟》达到 70 级后，施放获得 1 点窍息。",
+      "description": "提高另外1名友方的速度及自身法攻，持续5回合。双方的加成分别取决于你的法攻和对方的速度。《虚舟》达到70级后，施放获得1点窍息。",
       "tags": ["spell", "support"],
       "targeting": {"side": "ally", "mode": "explicit", "count": 1,"maxSelected": 1,"excludeSelf": true},
       "effects": [
@@ -231,7 +231,7 @@
       "id": "wanqiao.skill.pine_chord",
       "name": "朔风斩",
       "school": "wanqiao",
-      "description": "提高另一名友方的物攻及自身法攻，持续 5 回合。双方的加成分别取决于你的法攻和对方的物攻。《月满空山》达到 70 级后，施放获得 1 点窍息。",
+      "description": "提高另外1名友方的物攻及自身法攻，持续5回合。双方的加成分别取决于你的法攻和对方的物攻。《月满空山》达到70级后，施放获得1点窍息。",
       "tags": ["spell", "support"],
       "targeting": {"side": "ally", "mode": "explicit", "count": 1,"maxSelected": 1,"excludeSelf": true},
       "effects": [
@@ -267,7 +267,7 @@
       "id": "wanqiao.skill.resonate",
       "name": "鲲翻沧海",
       "school": "wanqiao",
-      "description": "消耗蓄满的窍息，法术重击一名敌人。直接击倒目标时，超出其剩余气血的伤害溢向速度最高的至多 4 名其他敌人。施放后调息 1 回合。",
+      "description": "消耗蓄满的窍息，对1名敌人造成法术伤害。直接击倒目标时，超出其剩余气血的部分以法术伤害溅射至速度最高的至多4名其他敌人。施放后调息1回合。",
       "tags": ["spell"],
       "targeting": {"side": "enemy", "mode": "fill", "count": 1,"maxSelected": 1},
       "effects": [
@@ -324,7 +324,7 @@
       "id": "wanqiao.skill.rage_finisher",
       "name": "鹏啸九霄",
       "school": "wanqiao",
-      "description": "消耗蓄满的窍息和战意，法术重击一名敌人。直接击倒目标时，超出其剩余气血的伤害按 125% 溢向其余可选敌人。施放后调息 1 回合。",
+      "description": "消耗蓄满的窍息和战意，对1名敌人造成法术伤害。直接击倒目标时，超出其剩余气血的部分按125%以法术伤害溅射至其余可选敌人。施放后调息1回合。",
       "tags": ["spell"],
       "targeting": {"side": "enemy", "mode": "fill", "count": 1,"maxSelected": 1},
       "effects": [
@@ -380,7 +380,7 @@
       "id": "wanqiao.passive.gathering",
       "name": "聚声",
       "school": "wanqiao",
-      "description": "本场战斗积攒窍息。窍息满 7 点进入聚声，每次进入叠加一层山谷回响，最多三层。",
+      "description": "本场战斗积攒窍息。窍息满7点进入聚声，每次进入叠加1层山谷回响，最多3层。",
       "tags": ["passive"],
       "targeting": {"side": "self"},
       "effects": [],
@@ -527,7 +527,7 @@
       "id": "wanqiao.status.echo_power",
       "kind": "wanqiao.status.echo_power",
       "name": "山谷回响",
-      "description": "每层提高主动宗门法术的伤害结果，最多叠加三层。",
+      "description": "每层提高主动宗门法术的伤害结果，最多叠加3层。",
       "category": "buff",
       "dispellable": false,
       "extendable": false,
@@ -539,7 +539,7 @@
       "id": "wanqiao.status.hundred_echoes",
       "kind": "wanqiao.status.hundred_echoes",
       "name": "百响",
-      "description": "每层提高法攻，最多五层，倒地清空。",
+      "description": "每层提高法攻，最多5层，倒地清空。",
       "category": "buff",
       "dispellable": false,
       "extendable": false,
@@ -551,7 +551,7 @@
       "id": "wanqiao.status.many_voices",
       "kind": "wanqiao.status.many_voices",
       "name": "众声",
-      "description": "每层提高法术伤害结果，最多五层，倒地清空。",
+      "description": "每层提高法术伤害结果，最多5层，倒地清空。",
       "category": "buff",
       "dispellable": false,
       "extendable": false,
@@ -562,7 +562,7 @@
       "id": "wanqiao.status.stacking_echo",
       "kind": "wanqiao.status.stacking_echo",
       "name": "积响",
-      "description": "每层提高主动宗门法术的暴击概率，最多五层，倒地清空。",
+      "description": "每层提高主动宗门法术的暴击概率，最多5层，倒地清空。",
       "category": "buff",
       "dispellable": false,
       "extendable": false,
@@ -573,7 +573,7 @@
       "id": "wanqiao.status.recovery",
       "kind": "wanqiao.status.recovery",
       "name": "调息",
-      "description": "跳过下一次主行动。",
+      "description": "跳过下次主行动。",
       "category": "control",
       "dispellable": false,
       "extendable": false,
@@ -584,7 +584,7 @@
       "id": "wanqiao.status.clear_tone",
       "kind": "wanqiao.status.clear_tone",
       "name": "正音",
-      "description": "己方只有一名在场且存活的万窍山修士时，提高封抗。",
+      "description": "己方只有1名在场且存活的万窍山修士时，提高抗封。",
       "category": "buff",
       "dispellable": false,
       "untilBattleEnd": true,
@@ -857,7 +857,7 @@
                               "omitTarget": true,
                               "successEffects": [
                                 {"type": "modifyStatusDuration", "kinds": ["wanqiao.status.wind_self"],"amount": 1,"self": true},
-                                {"type": "emitMechanic", "mechanicId": "wanqiao.wind_extend", "name": "朔风斩延长一回合", "omitTarget": true}
+                                {"type": "emitMechanic", "mechanicId": "wanqiao.wind_extend", "name": "朔风斩延长1回合", "omitTarget": true}
                               ],
                               "failureEffects": []
                             }

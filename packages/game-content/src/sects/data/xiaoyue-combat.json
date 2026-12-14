@@ -29,7 +29,7 @@
       "id": "xiaoyue.skill.transform",
       "name": "兽形",
       "school": "xiaoyue",
-      "description": "开战自动化形。主动补足六回合，期间忽视 5% 物防，物理暴击率加 5%。兽形中倒地保留 30% 战意。",
+      "description": "开战自动化形。主动施放时将兽形补足至6回合，期间忽视5%物防，物理暴击率提高5%。兽形中倒地保留30%战意。化形本身不造成伤害。激活「回狮」后，狮搏命中且目标存活时有40%概率追击，造成物理伤害。",
       "tags": [
         "support"
       ],
@@ -525,7 +525,7 @@
       "id": "xiaoyue.skill.lion_strike",
       "name": "狮搏",
       "school": "xiaoyue",
-      "description": "兽形中扑击一名敌人，物理暴击率加 20%。无兽形时，本回合改施放兽形。",
+      "description": "兽形下对1名敌人造成物理伤害，物理暴击率提高20%。无兽形时，本回合改施放兽形。",
       "tags": [
         "physical"
       ],
@@ -589,7 +589,7 @@
       "id": "xiaoyue.skill.eagle_strike",
       "name": "鹏击",
       "school": "xiaoyue",
-      "description": "兽形中攻击 4～6 名敌人，伤害依次衰减，下回合休息。心法 90 级起额外忽视首目标 10% 物防。无兽形时，本回合改施放兽形。",
+      "description": "兽形下对4～6名敌人造成物理伤害，伤害依次衰减，下回合休息。心法90级起额外忽视首目标10%物防。无兽形时，本回合改施放兽形。",
       "tags": [
         "physical"
       ],
@@ -644,7 +644,7 @@
       "id": "xiaoyue.skill.chain_strike",
       "name": "连环击",
       "school": "xiaoyue",
-      "description": "兽形中对一名敌人连攻 5 次，心法达到 60 级改为 6 次，逐段衰减。出手后结束兽形并休息一回合。",
+      "description": "兽形下对1名敌人造成5段物理伤害，心法达到60级时增至6段，逐段衰减。出手后结束兽形并休息1回合。",
       "tags": [
         "physical"
       ],
@@ -681,7 +681,7 @@
       "id": "xiaoyue.skill.elephant_seal",
       "name": "镇形",
       "school": "xiaoyue",
-      "description": "兽形中攻击一名敌人并封印其行动，持续至下回合末。自身休息 1 回合，速度降低 50%，持续 3 回合。",
+      "description": "兽形下对1名敌人造成物理伤害并封印其行动，持续至下回合末。自身休息1回合，速度降低50%，持续3回合。",
       "tags": [
         "physical"
       ],
@@ -761,7 +761,7 @@
       "id": "xiaoyue.skill.mana_breath",
       "name": "养息",
       "school": "xiaoyue",
-      "description": "消耗自身最大气血的 5%，令一名己方单位连续四回合恢复法力。人物每次另回 5 战意，施放当回合自身兽形不扣时。",
+      "description": "消耗自身最大气血的5%，使1名友方连续4回合恢复法力。若目标为修士，每次额外恢复5点战意。施放当回合自身兽形的剩余回合数不减少。",
       "tags": [
         "support"
       ],
@@ -829,7 +829,7 @@
       "id": "xiaoyue.skill.demon_unbound",
       "name": "裂甲狂身",
       "school": "xiaoyue",
-      "description": "增加 4 回合兽形，最多 10 回合。物理暴击率加 10%、物防降低 10%，直到下次主动直接物理暴击的动作结束或兽形解除。",
+      "description": "增加4回合兽形，最多10回合。物理暴击率提高10%、物防降低10%，直到下次主动直接物理暴击的动作结束或兽形解除。",
       "tags": [
         "support"
       ],
@@ -885,7 +885,7 @@
       "id": "xiaoyue.skill.rage_eagle",
       "name": "振翼破阵",
       "school": "xiaoyue",
-      "description": "直接施展鹏击，按心法等级增加 0～2 名目标，施放后休息。",
+      "description": "直接施展鹏击，造成物理伤害。按心法等级增加0～2个目标，施放后休息。",
       "tags": [
         "physical"
       ],
@@ -940,7 +940,7 @@
       "id": "xiaoyue.skill.beast_union",
       "name": "合息",
       "school": "xiaoyue",
-      "description": "消耗一次行动，从自有出战灵兽借用最多五种普通被动，并借取其物攻的 5%。持续九回合。",
+      "description": "消耗1次行动，从自己的出战灵兽借用最多5种普通被动，并借取其物攻的5%。持续9回合。",
       "tags": [
         "support"
       ],
@@ -1020,7 +1020,7 @@
       "name": "兽形",
       "school": "xiaoyue",
       "category": "buff",
-      "description": "忽视 5% 物防，物理暴击率加 5%。",
+      "description": "忽视5%物防，物理暴击率提高5%。",
       "extendable": false,
       "dispellable": false,
       "expireSameRound": true,
@@ -1061,7 +1061,7 @@
       "name": "镇形迟滞",
       "school": "xiaoyue",
       "category": "debuff",
-      "description": "镇形出手后自身速度降低 50%。",
+      "description": "镇形出手后自身速度降低50%。",
       "extendable": false,
       "expireSameRound": true,
       "attrMods": {
@@ -1102,7 +1102,7 @@
       "name": "裂甲狂身",
       "school": "xiaoyue",
       "category": "buff",
-      "description": "物防降低、物暴提升，物理暴击后结束。",
+      "description": "物防降低、物理暴击率提升，物理暴击后结束。",
       "extendable": false,
       "untilBattleEnd": true,
       "attrMods": {
@@ -1123,7 +1123,7 @@
       "name": "合息",
       "school": "xiaoyue",
       "category": "buff",
-      "description": "借用己方出战灵兽的部分物攻和最多五个被动。",
+      "description": "借用己方出战灵兽的部分物攻和最多5个被动。",
       "extendable": false,
       "persistWhenDowned": true,
       "expireSameRound": true,
@@ -1137,7 +1137,7 @@
       "name": "蓄羽",
       "school": "xiaoyue",
       "category": "buff",
-      "description": "狮搏和连环击积势，下一次鹏击释放全部层数。",
+      "description": "狮搏和连环击积势，下次鹏击释放全部层数。",
       "extendable": false,
       "maxStacks": 5,
       "expireSameRound": true,
@@ -1166,7 +1166,7 @@
       "name": "猎禽",
       "school": "xiaoyue",
       "category": "buff",
-      "description": "主动直接物理击倒积层，每层提高 2%物暴。",
+      "description": "主动直接物理击倒积层，每层提高2%物理暴击率。",
       "extendable": false,
       "maxStacks": 5,
       "untilBattleEnd": true,
@@ -1185,7 +1185,7 @@
       "name": "狂袭",
       "school": "xiaoyue",
       "category": "buff",
-      "description": "主动直接物理击倒积层，每层忽视 1% 物防。",
+      "description": "主动直接物理击倒积层，每层忽视1%物防。",
       "extendable": false,
       "maxStacks": 5,
       "persistWhenDowned": true,
@@ -1205,7 +1205,7 @@
       "name": "莽兽",
       "school": "xiaoyue",
       "category": "buff",
-      "description": "灵兽倒地积层，每层提高物攻，最多五层。",
+      "description": "灵兽倒地积层，每层提高物攻，最多5层。",
       "extendable": false,
       "maxStacks": 5,
       "untilBattleEnd": true,
@@ -1221,7 +1221,7 @@
       "name": "怒翼",
       "school": "xiaoyue",
       "category": "buff",
-      "description": "本回合下一次鹏击追加目标。",
+      "description": "本回合下次鹏击追加目标。",
       "extendable": false,
       "expireSameRound": true
     }

@@ -16,7 +16,7 @@
       "id": "bailu.skill.shihun",
       "name": "失魂！",
       "school": "bailu",
-      "description": "封印首目标的技能，基础持续 4 回合。命中时降低物防，降幅随心法等级提高。消耗 80 点法力。",
+      "description": "封印首目标的技能，基础持续4回合。命中时降低物防，降幅随心法等级提高。激活「风翼」后，主动施放并命中时追加法术伤害。消耗80点法力。",
       "tags": ["spell", "seal"],
       "targeting": {"side": "enemy", "mode": "fill", "count": 1,"maxSelected": 1},
       "effects": [
@@ -103,7 +103,7 @@
       "id": "bailu.skill.dingshen",
       "name": "定身！",
       "school": "bailu",
-      "description": "封印首目标的普攻和技能，基础持续 3 回合。施放者下回合封印命中率降低，基础降幅为 20%。消耗 80 点法力。",
+      "description": "封印首目标的普攻和技能，基础持续3回合。施放者下回合封印命中率降低，基础降幅为20%。消耗80点法力。",
       "tags": ["spell", "seal"],
       "targeting": {"side": "enemy", "mode": "fill", "count": 1,"maxSelected": 1},
       "effects": [
@@ -156,7 +156,7 @@
       "id": "bailu.skill.luanshen",
       "name": "乱神！",
       "school": "bailu",
-      "description": "使首目标随机普攻，敌我双方均可成为目标，持续 2 回合。重复对已命中的目标施放时，封印命中率降低。消耗 80 点法力。",
+      "description": "使首目标随机普攻，敌我双方均可成为目标，持续2回合。重复对已命中的目标施放时，封印命中率降低。消耗80点法力。",
       "tags": ["spell", "seal"],
       "targeting": {"side": "enemy", "mode": "fill", "count": 1,"maxSelected": 1},
       "effects": [
@@ -212,7 +212,7 @@
       "id": "bailu.skill.shiyi",
       "name": "失念！",
       "school": "bailu",
-      "description": "使首目标主动技能与器诀的选靶变为随机，持续 3 回合。自身封印命中率加 10%，持续 5 回合。消耗 80 点法力。",
+      "description": "使首目标主动技能与器诀的选靶变为随机，持续3回合。自身封印命中率提高10%，持续5回合。消耗80点法力。",
       "tags": ["spell", "seal"],
       "targeting": {"side": "enemy", "mode": "fill", "count": 1,"maxSelected": 1},
       "effects": [
@@ -272,7 +272,7 @@
       "id": "bailu.skill.zhuxie",
       "name": "诛邪！",
       "school": "bailu",
-      "description": "法术攻击至多 3 名敌人，心法 60／70／90 级起分别增加至 4／5／6 名。修士施放时，首目标有 10% 概率被附加失魂。每名目标消耗 30 点法力。",
+      "description": "对至多3名敌人造成法术伤害，心法60／70／90级起分别增加至4／5／6名。修士施放时，首目标有10%概率被附加失魂。每个目标消耗30点法力。",
       "tags": ["spell"],
       "targeting": {
         "side": "enemy",
@@ -466,7 +466,7 @@
       "id": "bailu.skill.hushen",
       "name": "护身！",
       "school": "bailu",
-      "description": "获得5回合虚幻。每回合躲避首次直接物理攻击、法术攻击或封印。消耗60法力。",
+      "description": "获得5回合虚幻护身。每回合躲避首次直接物理攻击、法术攻击或封印。消耗60点法力。",
       "tags": ["spell"],
       "targeting": {"side": "self"},
       "effects": [{"type": "applyStatus", "statusId": "bailu.status.guard", "duration": 5}],
@@ -477,7 +477,7 @@
       "id": "bailu.skill.jinsheng",
       "name": "噤声！",
       "school": "bailu",
-      "description": "为至多 5 名敌人分别施加一种随机符咒，首目标必中。施放后休息 1 回合。基础消耗 130 点战意。",
+      "description": "为至多5名敌人分别施加1种随机符咒，首目标必中。施放后休息1回合。基础消耗130点战意。",
       "tags": ["spell", "seal"],
       "targeting": {"side": "enemy", "mode": "fill", "count": 5,"maxSelected": 1,"fillPriority": "speed"},
       "effects": [
@@ -544,7 +544,7 @@
       "id": "bailu.skill.qingxin",
       "name": "清心！",
       "school": "bailu",
-      "description": "解除自身可驱散的异常，获得 4 回合抗封和 5 回合护盾。护盾每级增加 15 点。冷却 8 回合，基础消耗 60 点战意。",
+      "description": "解除自身可驱散的异常，获得4回合抗封和5回合护盾。基础护盾值为境界等级的1500%。冷却8回合，基础消耗60点战意。",
       "tags": ["spell"],
       "targeting": {"side": "self"},
       "effects": [
@@ -624,7 +624,7 @@
     {
       "id": "bailu.status.focus",
       "name": "凝意",
-      "description": "封印命中率加 10%。",
+      "description": "封印命中率提高10%。",
       "school": "bailu",
       "kind": "bailu.focus",
       "category": "buff",
@@ -633,7 +633,7 @@
     {
       "id": "bailu.status.guard",
       "name": "虚幻护身",
-      "description": "每轮躲避首次直接物理攻击、法术攻击或封印。",
+      "description": "每回合躲避首次直接物理攻击、法术攻击或封印。",
       "school": "bailu",
       "kind": "bailu.guard",
       "category": "buff",
@@ -643,7 +643,7 @@
     {
       "id": "bailu.status.clarity",
       "name": "清心抗封",
-      "description": "被封概率减 35%。",
+      "description": "被封概率降低35%。",
       "school": "bailu",
       "kind": "bailu.clarity",
       "category": "buff",
@@ -674,7 +674,7 @@
     {
       "id": "bailu.status.trail",
       "name": "雷行",
-      "description": "每层提高角色等级20%的法术攻击，最多5层。",
+      "description": "每层提高境界等级20%的法术攻击，最多5层。",
       "school": "bailu",
       "kind": "bailu.trail",
       "category": "buff",

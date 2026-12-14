@@ -17,7 +17,7 @@
       "id": "wuxiang.skill.mind",
       "name": "一念生相",
       "school": "wuxiang",
-      "description": "寂念和烈念共用两个位置。新念挤出旧念时，寂念追击一名尚未命中的敌人，烈念追击首目标。倒地时有 50% 概率失去最早的一枚心念。",
+      "description": "寂念和烈念共用2个位置。新念挤出旧念时，寂念追击1名尚未命中的敌人，烈念追击首目标。追击造成法术伤害。倒地时有50%概率失去最早的1枚心念。",
       "tags": [
         "passive"
       ],
@@ -248,7 +248,7 @@
       "id": "wuxiang.skill.pierce",
       "name": "斩业火",
       "school": "wuxiang",
-      "description": "对至多两名敌人造成等比例的法术伤害，施放后获得 1 枚寂念。",
+      "description": "对至多2名敌人造成等比例的法术伤害，施放后获得1枚寂念。",
       "tags": [
         "spell"
       ],
@@ -346,7 +346,7 @@
       "id": "wuxiang.skill.strike",
       "name": "迷心障",
       "school": "wuxiang",
-      "description": "对一名敌人造成两段法术伤害。有效伤害段数越多，冰封概率越高。施放后获得 1 枚烈念。",
+      "description": "对1名敌人造成2段法术伤害。有效伤害段数越多，冰封概率越高。施放后获得1枚烈念。",
       "tags": [
         "spell"
       ],
@@ -419,7 +419,7 @@
       "id": "wuxiang.skill.stars",
       "name": "一念成佛",
       "school": "wuxiang",
-      "description": "以三名敌人为基础目标数，消耗全部寂念。每枚寂念增加一名目标和法术伤害，各目标使用相同伤害比例。达到对应心法等级后额外忽视目标法防。",
+      "description": "基础对3名敌人造成法术伤害，消耗全部寂念。每枚寂念增加1个目标和法术伤害，各目标使用相同伤害比例。达到对应心法等级后额外忽视目标法防。",
       "tags": [
         "spell"
       ],
@@ -511,7 +511,7 @@
       "id": "wuxiang.skill.burn",
       "name": "一劫为魔",
       "school": "wuxiang",
-      "description": "消耗全部烈念，对一名敌人造成至少三段法术伤害。每枚烈念增加一段并提高每段伤害。全部段数结算后，按有效段数判定冰封。",
+      "description": "消耗全部烈念，对1名敌人造成至少3段法术伤害。每枚烈念增加1段并提高每段伤害。全部段数结算后，按有效段数判定冰封。",
       "tags": [
         "spell"
       ],
@@ -621,7 +621,7 @@
       "id": "wuxiang.skill.ward",
       "name": "佛心度厄",
       "school": "wuxiang",
-      "description": "为一名友方施加 3 回合护盾。按施放时持有的心念提供减伤，寂念提高物理减伤，烈念提高法术减伤。施放后保留心念。",
+      "description": "为1名友方施加3回合护盾。按施放时持有的心念提供减伤，寂念提高物理减伤，烈念提高法术减伤。施放后保留心念。",
       "tags": [
         "spell",
         "support"
@@ -658,7 +658,7 @@
       "id": "wuxiang.skill.open_vessel",
       "name": "无相开藏",
       "school": "wuxiang",
-      "description": "持续 7 回合，心念上限增至 3 枚，主动法术忽视 12% 法防。斩业火和迷心障有概率多获得 1 枚对应的心念。",
+      "description": "持续7回合，心念上限增至3枚，主动法术忽视12%法防。斩业火和迷心障有概率多获得1枚对应的心念。",
       "tags": [
         "spell",
         "support"
@@ -679,7 +679,7 @@
       "id": "wuxiang.skill.overload",
       "name": "魔临无间",
       "school": "wuxiang",
-      "description": "随机生成 8／9／10 枚临时心念。每枚寂念攻击一名敌人，每枚烈念攻击首目标。",
+      "description": "随机生成8／9／10枚临时心念。每枚寂念攻击1名敌人，每枚烈念攻击首目标。每次攻击造成法术伤害。",
       "tags": [
         "spell"
       ],
@@ -764,7 +764,7 @@
       "name": "无相开藏",
       "kind": "wuxiang.open_vessel",
       "category": "buff",
-      "description": "心念上限为三枚，主动法术忽视 12% 法防，斩业火和迷心障有概率多蓄一念。",
+      "description": "心念上限为3枚，主动法术忽视12%法防，斩业火和迷心障有概率多获得1枚心念。",
       "expireSameRound": true,
       "extendable": false
     },
@@ -773,7 +773,7 @@
       "name": "冰封",
       "kind": "wuxiang.ice",
       "category": "control",
-      "description": "失去下一次主行动。伤害打碎冰层，治疗也能化开冰层。",
+      "description": "失去下次主行动。伤害打碎冰层，治疗也能化开冰层。",
       "isSeal": true,
       "sealScope": "all",
       "consumeOnSkippedAction": true,
@@ -784,7 +784,7 @@
       "name": "冰封",
       "kind": "wuxiang.ice",
       "category": "control",
-      "description": "失去下一次主行动。伤害打碎冰层，治疗也能化开冰层。",
+      "description": "失去下次主行动。伤害打碎冰层，治疗也能化开冰层。",
       "isSeal": true,
       "sealScope": "all",
       "consumeOnSkippedAction": true,
@@ -795,7 +795,7 @@
       "name": "冰封",
       "kind": "wuxiang.ice",
       "category": "control",
-      "description": "失去下一次主行动。伤害打碎冰层，治疗也能化开冰层。",
+      "description": "失去下次主行动。伤害打碎冰层，治疗也能化开冰层。",
       "isSeal": true,
       "sealScope": "all",
       "consumeOnSkippedAction": true,
@@ -806,7 +806,7 @@
       "name": "火纹",
       "kind": "wuxiang.fire_mark",
       "category": "dot",
-      "description": "回合末受到施法者常驻法攻 10% 的伤害。施法者的斩业火、一念成佛和魔临无间寂念部分对你造成的伤害提高 10%。",
+      "description": "回合末受到施法者常驻法攻10%的固定伤害。施法者的斩业火、一念成佛和魔临无间寂念部分对你造成的伤害提高10%。",
       "ticks": "roundEnd",
       "onTick": {
         "type": "dot",
@@ -819,7 +819,7 @@
       "name": "戒印",
       "kind": "wuxiang.brand",
       "category": "buff",
-      "description": "每层使主动直接法术额外忽视 2% 法防。",
+      "description": "每层使主动直接法术额外忽视2%法防。",
       "maxStacks": 5,
       "untilBattleEnd": true,
       "dispellable": false
@@ -829,7 +829,7 @@
       "name": "强能",
       "kind": "wuxiang.focus",
       "category": "buff",
-      "description": "每层提高冰封基础命中率 2%。",
+      "description": "每层提高冰封基础命中率2%。",
       "maxStacks": 5,
       "untilBattleEnd": true,
       "dispellable": false

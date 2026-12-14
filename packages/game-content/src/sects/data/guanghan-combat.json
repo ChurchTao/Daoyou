@@ -218,7 +218,7 @@
       "id": "guanghan.skill.blade",
       "name": "月刃",
       "school": "guanghan",
-      "description": "对一敌连斩两次，命中后留三回合月刃标记。自己再攻击该目标时伤害提高 10%。",
+      "description": "对1名敌人造成2段物理伤害。命中后施加月刃标记，持续3回合。自身对标记目标的伤害提高10%。",
       "tags": [
         "physical"
       ],
@@ -254,7 +254,7 @@
       "id": "guanghan.skill.radiance",
       "name": "月影摇光",
       "school": "guanghan",
-      "description": "物理攻击三敌，优先补选有月刃标记的目标。满月伤害最高，桂花醉和沧海明月各有机会多攻击一人。",
+      "description": "对3名敌人造成物理伤害，优先补选有月刃标记的目标。满月伤害最高，桂花醉和沧海明月各有机会多攻击1名敌人。",
       "tags": [
         "physical"
       ],
@@ -304,7 +304,7 @@
       "id": "guanghan.skill.freeze",
       "name": "月凝",
       "school": "guanghan",
-      "description": "尝试冰冻一敌三回合，将部分气血封入冰块。冰冻时无法行动。伤害击碎冰块，治疗使冰量转回气血。新月最准。",
+      "description": "尝试冰冻1名敌人，持续3回合，将部分气血封入冰块。冰冻时无法行动。伤害击碎冰块，治疗使冰量转回气血。新月时冰冻命中率最高。",
       "tags": [
         "seal"
       ],
@@ -323,7 +323,7 @@
       "id": "guanghan.skill.step",
       "name": "新月步",
       "school": "guanghan",
-      "description": "立刻回到新月。五回合内降低自身速度 20%，增加降速量两倍的物防，基础增量上限为人物等级的八倍。",
+      "description": "立刻回到新月。5回合内降低自身速度20%，物防提高降速量的200%，基础增量上限为境界等级的800%。",
       "tags": [
         "support"
       ],
@@ -351,7 +351,7 @@
       "id": "guanghan.skill.osmanthus",
       "name": "桂花醉",
       "school": "guanghan",
-      "description": "持续四回合，每次施展月影摇光有 50% 概率多攻击一人。",
+      "description": "持续4回合，每次施展月影摇光有50%概率多攻击1名敌人。",
       "tags": [
         "support"
       ],
@@ -378,7 +378,7 @@
       "id": "guanghan.skill.shatter",
       "name": "碎玉击",
       "school": "guanghan",
-      "description": "物理攻击一敌。攻击冰冻目标时额外提高心法等级两倍的物攻，击碎冰块且目标存活时再尝试一次月凝。",
+      "description": "对1名敌人造成物理伤害。攻击冰冻目标时物攻额外提高心法等级的200%，击碎冰块且目标存活时再尝试1次月凝。",
       "tags": [
         "physical"
       ],
@@ -420,7 +420,7 @@
       "id": "guanghan.skill.glory",
       "name": "广寒清辉",
       "school": "guanghan",
-      "description": "消耗 130 战意。新月打五敌，弦月六敌，满月七敌，优先补选有标记者。命中后各有机会施展月凝，下回合调息。",
+      "description": "消耗130点战意。对多个目标造成物理伤害，优先补选带有月刃标记的敌人。新月、弦月、满月时分别攻击5、6、7个目标。命中后各有机会施展月凝，下回合调息。",
       "tags": [
         "physical"
       ],
@@ -479,7 +479,7 @@
       "id": "guanghan.status.new",
       "kind": "guanghan.status.phase",
       "name": "新月",
-      "description": "下一个月相为上弦月。冰冻命中最高。",
+      "description": "随后转为上弦月。冰冻命中最高。",
       "category": "buff",
       "persistWhenDowned": true,
       "damageTakenPhysical": 1,
@@ -491,7 +491,7 @@
       "id": "guanghan.status.waxing",
       "kind": "guanghan.status.phase",
       "name": "上弦月",
-      "description": "下一个月相为满月。物法受伤提高 3%。",
+      "description": "随后转为满月。受到的物理伤害和法术伤害提高3%。",
       "category": "buff",
       "persistWhenDowned": true,
       "damageTakenPhysical": 1.03,
@@ -503,7 +503,7 @@
       "id": "guanghan.status.full",
       "kind": "guanghan.status.phase",
       "name": "满月",
-      "description": "下一个月相为下弦月。攻击最强，物法受伤提高 6%。",
+      "description": "随后转为下弦月。攻击最强，受到的物理伤害和法术伤害提高6%。",
       "category": "buff",
       "persistWhenDowned": true,
       "damageTakenPhysical": 1.06,
@@ -515,7 +515,7 @@
       "id": "guanghan.status.waning",
       "kind": "guanghan.status.phase",
       "name": "下弦月",
-      "description": "下一个月相为新月。物法受伤提高 3%。",
+      "description": "随后转为新月。受到的物理伤害和法术伤害提高3%。",
       "category": "buff",
       "persistWhenDowned": true,
       "damageTakenPhysical": 1.03,
@@ -527,7 +527,7 @@
       "id": "guanghan.status.mark",
       "kind": "guanghan.status.mark",
       "name": "月刃标记",
-      "description": "施术者对自己的伤害提高，月影摇光和广寒清辉优先补选。",
+      "description": "施加者对标记目标造成的伤害提高，月影摇光和广寒清辉优先补选。",
       "category": "debuff",
       "sourceBound": true,
       "maxStacks": 3,
@@ -576,7 +576,7 @@
       "id": "guanghan.status.wine",
       "kind": "guanghan.status.wine",
       "name": "桂花醉",
-      "description": "月影摇光有一半机会额外攻击一人。",
+      "description": "月影摇光有50%概率额外攻击1名敌人。",
       "category": "buff",
       "expireSameRound": true
     },
@@ -584,7 +584,7 @@
       "id": "guanghan.status.waves",
       "kind": "guanghan.status.waves",
       "name": "凌波曲",
-      "description": "每层提高 1% 物理伤害结果，法力消耗提高 10%。",
+      "description": "每层提高1%物理伤害结果，法力消耗提高10%。",
       "category": "buff",
       "maxStacks": 5,
       "untilBattleEnd": true,
@@ -594,7 +594,7 @@
       "id": "guanghan.status.focus",
       "kind": "guanghan.status.focus",
       "name": "玄晖",
-      "description": "每层提高月凝封印命中率 1 个百分点。",
+      "description": "每层提高月凝封印命中率1%。",
       "category": "buff",
       "maxStacks": 5,
       "untilBattleEnd": true,
@@ -604,7 +604,7 @@
       "id": "guanghan.status.power",
       "kind": "guanghan.status.power",
       "name": "天枢",
-      "description": "每层提高人物等级 30% 的物攻。",
+      "description": "每层提高境界等级30%的物攻。",
       "category": "buff",
       "maxStacks": 5,
       "attrModsPerStack": {
@@ -617,7 +617,7 @@
       "id": "guanghan.status.frost",
       "kind": "guanghan.status.frost",
       "name": "霜华",
-      "description": "每段物理伤害结算倍率后，额外附加人物等级点伤害。",
+      "description": "每段物理伤害结算倍率后，额外附加境界等级100%的物理伤害。",
       "category": "buff",
       "expireSameRound": true
     },
@@ -625,7 +625,7 @@
       "id": "guanghan.status.next",
       "kind": "guanghan.status.next",
       "name": "敛月清辉",
-      "description": "下一次月凝命中率额外提高 6 个百分点。",
+      "description": "下次月凝命中率额外提高6%。",
       "category": "buff",
       "untilBattleEnd": true,
       "dispellable": false
@@ -644,7 +644,7 @@
       "id": "guanghan.status.lone",
       "kind": "guanghan.status.lone",
       "name": "月魁",
-      "description": "己方仅有一名广寒宫弟子，抵抗封印提高 50。",
+      "description": "己方仅有1名广寒宫弟子，抵抗封印提高50。",
       "category": "buff",
       "attrMods": {
         "sealResist": 50

@@ -38,7 +38,7 @@ const effectLabels: Record<SkillEffect['type'], string> = {
   revive: '复活目标',
   applyStatus: '施加状态',
   emitMechanic: '触发附加效果',
-  skipNextAction: '下一次行动休息',
+  skipNextAction: '下次行动休息',
   damageMp: '削减法力',
   wound: '造成伤势',
   removeWound: '恢复伤势',
@@ -76,7 +76,7 @@ export function combatV6SkillDetails(
     if (status.interceptHostileAction)
       traits.push(status.interceptDamageAndSealsOnly
         ? '每回合躲避首次直接物理攻击、法术攻击或封印'
-        : '每回合抵挡敌方第一次攻击的第一下');
+        : '每回合抵挡敌方首次攻击的第1段');
     if (status.breakOnDamage)
       traits.push(
         status.breakOnDamageAbove === undefined
@@ -97,7 +97,7 @@ export function combatV6SkillDetails(
     } else if (effect.type === EffectType.ApplyStatus) {
       text = `${effect.self ? '自身' : ''}施加「${names.get(effect.statusId) ?? '状态'}」`;
       if (typeof effect.duration === 'number')
-        text += `，持续 ${effect.duration} 回合`;
+        text += `，持续${effect.duration}回合`;
       const traits = statusTraits(
         statuses.find((status) => status.id === effect.statusId),
       );

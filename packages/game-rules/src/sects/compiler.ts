@@ -59,7 +59,7 @@ function validateDefinition(
     ![1, 2, 3, 4, 5, 6].every((slot) => slots.includes(slot as 1)) ||
     definition.methods.filter((method) => method.isPrimary).length !== 1
   ) {
-    diagnostics.push(diagnostic("error", "INVALID_METHOD_SET", "宗门必须包含槽位1～6且恰好一本主心法", "definition.methods"))
+    diagnostics.push(diagnostic("error", "INVALID_METHOD_SET", "宗门必须包含槽位1～6且恰好1本主心法", "definition.methods"))
   }
   if (definition.paths.length !== 2) {
     diagnostics.push(diagnostic("error", "INVALID_ACTIVE_PATH", "宗门必须恰好定义两条流派", "definition.paths"))
@@ -68,13 +68,13 @@ function validateDefinition(
     for (const node of path.nodes) {
       if (node.pathId !== path.id) diagnostics.push(diagnostic("error", "SECT_DEFINITION_MISMATCH", `节点 ${node.id} 的流派归属不一致`, `definition.paths.${path.id}.nodes.${node.id}`))
       if (Boolean(node.automatic) !== (node.layer === 7 && node.slot !== 2)) {
-        diagnostics.push(diagnostic("error", "INVALID_MERIDIAN_LOADOUT", "所有流派统一：第七层中间为可选节点，两侧为自动奖励，前六层均为可选节点", `definition.paths.${path.id}.nodes.${node.id}`))
+        diagnostics.push(diagnostic("error", "INVALID_MERIDIAN_LOADOUT", "所有流派统一：第7层中间为可选节点，两侧为自动奖励，前6层均为可选节点", `definition.paths.${path.id}.nodes.${node.id}`))
       }
     }
     for (let layer = 1; layer <= 7; layer++) {
       const nodes = path.nodes.filter((node) => node.layer === layer)
       if (nodes.length !== 3 || new Set(nodes.map((node) => node.slot)).size !== 3) {
-        diagnostics.push(diagnostic("error", "INVALID_MERIDIAN_LOADOUT", `${path.name}第${layer}层必须恰好包含三个不同槽位`, `definition.paths.${path.id}`))
+        diagnostics.push(diagnostic("error", "INVALID_MERIDIAN_LOADOUT", `${path.name}第${layer}层必须恰好包含3个不同槽位`, `definition.paths.${path.id}`))
       }
     }
   }
@@ -106,7 +106,7 @@ function validateProgress(
   const methodIds = definition.methods.map((method) => method.id)
   const progressMethodIds = Object.keys(progress.methods)
   if (progressMethodIds.length !== 6 || methodIds.some((id) => !progressMethodIds.includes(id))) {
-    diagnostics.push(diagnostic("error", "INVALID_METHOD_SET", "战斗进度必须完整提供六本心法等级", "progress.methods"))
+    diagnostics.push(diagnostic("error", "INVALID_METHOD_SET", "战斗进度必须完整提供6本心法等级", "progress.methods"))
   }
   const cap = methodLevelCap(Math.max(0, Math.floor(input.characterLevel)))
   for (const method of definition.methods) {
@@ -114,7 +114,7 @@ function validateProgress(
     if (!Number.isFinite(level) || level < 0) {
       diagnostics.push(diagnostic("error", "INVALID_METHOD_LEVEL", `${method.name}等级必须是非负有限数`, `progress.methods.${method.id}`))
     } else if (level > cap) {
-      diagnostics.push(diagnostic("error", "METHOD_LEVEL_CAP_EXCEEDED", `${method.name}等级超过人物上限${cap}`, `progress.methods.${method.id}`))
+      diagnostics.push(diagnostic("error", "METHOD_LEVEL_CAP_EXCEEDED", `${method.name}等级超过境界允许的上限${cap}`, `progress.methods.${method.id}`))
     }
   }
   const primary = definition.methods.find((method) => method.isPrimary)
@@ -169,7 +169,7 @@ function validateProgress(
       continue
     }
     if (selectedLayers.has(node.layer)) {
-      diagnostics.push(diagnostic("error", "MERIDIAN_LAYER_CONFLICT", `第${node.layer}层只能选择一个节点`, `progress.meridianLoadouts.${path.id}`))
+      diagnostics.push(diagnostic("error", "MERIDIAN_LAYER_CONFLICT", `第${node.layer}层只能选择1个节点`, `progress.meridianLoadouts.${path.id}`))
       continue
     }
     selectedLayers.add(node.layer)

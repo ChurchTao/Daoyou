@@ -114,7 +114,7 @@ export function MethodsWorkbench({ view, pending, act }: SectWorkspaceProps) {
         </div>
         {method.description ? (
           <p className="text-ink-secondary mt-3 text-sm leading-7">
-            {method.description}
+            <SkillDescription text={method.description} />
           </p>
         ) : null}
         <p className="text-ink-secondary mt-2 text-sm leading-7">

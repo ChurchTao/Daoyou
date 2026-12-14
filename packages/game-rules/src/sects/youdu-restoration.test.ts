@@ -203,43 +203,43 @@ describe('幽都手游神通', () => {
           "refresh",
           "067773526a59b68037f921d6da183abf1b05d1b38a84c141b9785ce16a905880",
           "01bdefd3022d3e37bfb615fc5ad36f6e1c70545632ee0e1a97fb85c910d496d5",
-          "149c8a988126be7ffa220778d07d6121add2687b18f631d481994a8625c4b730",
+          "a3b79a808f4451a5c9f9c9d2744fca9904d2c00c219daf1286e71bd797d6284d",
         ],
         [
           "foreignStrong",
           "58ea99883bce8eaa2407ef8178eb3f6bcfe62cda0f620790fbddacf58d543bca",
           "2e81313e356fe6c044c17dc1aa7c7ccada6fab67a8f9cbe308338f9b6bf25354",
-          "ab5c7624acee92fa77756c0c4adc80f1663cc410c18363e890f18cdee0fd5bee",
+          "01fd3995ab769a43d6322235c2e0ad147ba9a4e69dd1522fd7f4e02985f15491",
         ],
         [
           "foreignEqual",
           "1e4e6abfd0fbba18af99c931788ca99ba53fdef0561b95cb6969d7703655637a",
           "3cdc3ffa96d7b8d2e65200767c96cfa9ce933d0d2a3b9da8849fe2ac73f50fe6",
-          "3565124994b278a26c67814e85ef46383ef1442c27bc17062581da45259ae779",
+          "4271f0dad6ad9c6626bd618bced509c82b84438ce02b4750f2734c4305984e72",
         ],
         [
           "foreignWeak",
           "e1325d200ea5067c49ff057ce58008c6f17426428ee02c87a552f755cc03e7ea",
           "e06854c3666698fe4aa5250bc230e619cf8ff12e21c10e79e90f0831ae328637",
-          "6282e7538fdb606961e16cc68886f5f07c49e7340c68456375749d74721d99e7",
+          "08de09da96cf56b3e3f062cf276605065103513dedc5c992851fba188c021332",
         ],
         [
           "guard",
           "bd36c19b749dea1a09a17872160954e03e2f595debf7d39eb85a48ecc0ba710b",
           "e7202eb654bd657ac13fcab8fd5861c3fc24164a62e145ad987baf97f1c25d15",
-          "22349adff5e8e8ea277c844541a94a8ff626311083e83f6c087fa155f499247a",
+          "58aef973aaf2f1e9415ef7e462da3b5b247ab06a00a59160382927175817dfed",
         ],
         [
           "lethalTick",
           "bb31c2f9dc7f871e203f9d8afbaa7cc79eaff5175042e9bbe678500c4dd8e2d9",
           "dd29d49a52b28f94766588d8a70b7e23de59b0588f53d4cb0da79c324f935502",
-          "5140212a89205b65f1cc2b158ce3aa51b75843e234f0680a60b7d50e5f0bf3be",
+          "c85429b803c108ee5d0574a5ce61b9a0ff7fceb7358c9435dac43625f0b63080",
         ],
         [
           "lethalHit",
           "9ffe0d75f7447d8758a012d43097f7af96f9b25deb89a37a3e5c0532c0f3f6ff",
           "48f7aa371fd4a56738f3ddf20a2682f868d2779ba35d1c321502aa3ce802e880",
-          "5f735dbac420c02232c9ff1dabce1478a1fa58f8b7c65335a27d84228ab1ea29",
+          "69f8b1244ce029d3a51dca977c4d7fa0e5fbcab4b3f96774d05c80f96d311a2c",
         ],
       ]
     `);
@@ -285,25 +285,25 @@ describe('幽都手游神通', () => {
           "strike",
           "e76e30744960dd99d30891f03ff7ed187d188c504271619dac4612ffd91895d7",
           "72684aa8c4bd574d999d075064a298fc557198688917a66829eef5412fd04ed9",
-          "8d81a1786c0caedb2a6a303ac96c9f0ecb06fe7cfe6524752599254988153d89",
+          "ef210f238d46ec6de14d8adc7a4c9d7bf9d2fb67ce3d4ea61b666f4e4aaaf36b",
         ],
         [
           "normal",
           "b82eda6a3e52b4636edf021a64e7dfb93c05f1a9f88a6d1b0d09f151ab4d15ca",
           "a13b6441c4a844efa5be5ecbda2d2abfed73c3264c2de72db4d35fb84377c71d",
-          "b5452191ac592d353084c248002ab6b2933d6cead77be2bea0b641a18baf8422",
+          "15488b72cae9adef63e76c968c41810458ef1202a71e17eaba5f12b78a30b722",
         ],
         [
           "finisher",
           "180f11b6dc905202aba3fd97baf4308acc40387f92a0dc384a7b14b1f03d8e2d",
           "5707f76adb42e5f968ee126620e93aaf68f7f4bfe8cb2f5bd84330ec98721455",
-          "1b88ad532b9df1f178ad6a4a881e6a1a943f65b19b3a1dbe69a059c5bc5d2f0b",
+          "2f4ac467f44785bb555e0aa01a4e31fee9477c063f8e7c2c0738eaeee7a6c041",
         ],
         [
           "normalFinisher",
           "b95499dd50dd4479f939385b99300e02003cc62efbe1876280fb2b5f1da31848",
           "1bb9e9cb46d441252c79e9e8948670fef296fba44ce84504234bbe18315a79f8",
-          "f47cc2683f59505fc1b7e1c03f92ce2db0885a85d388b0b1aa36c74d59cedc42",
+          "1a13545cfb334a39b01546ed9202d74e36d757360b1c53ff39e82a9aed255428",
         ],
       ]
     `);
@@ -357,31 +357,31 @@ describe('幽都手游神通', () => {
           "physical",
           "bc53bc2218ef1c158f864a7da145fbffef71de953fe7c6d568b3350c0bab4ff4",
           "ec4934c22e7ed6d2f1665c4610621d26a80b565ae3070eea0936dcdd90307991",
-          "12f434d9987ad0b9fa31f472653d6159b1e1ebb12153be031f3d8bb17f54e7df",
+          "2154cef391a5d73486873c329993ae50c38cf153937a51287f7fc0b619427f99",
         ],
         [
           "applierDown",
           "38ee59f364c1c848838d09f6cd2f019e82b8f562727f91f023f043eadba5eb2c",
           "d93b58236ac93fd75efcfadfcad6b238a786f650c21273b91c827d42c34e65ec",
-          "450d71bc8d1726751c4793c86098242dd754dd12afce72a6b9809d4766135c33",
+          "bc1b9d426117a472b603d18a445e5cd99ef3a1018bb47f67bc3cae82e5b34296",
         ],
         [
           "fixed",
           "e0f5dad28e8cb84ecd88e612d96db764f2cfb93af1752cd05834dbe5f3e8fdb8",
           "fa302f7357671c7fb17113e6857d78ba933ec38bd36df9b52aa1445ebdc98767",
-          "61f9806b0f16235a239cef8d86b7b2360c07d6c8a319af2ee28730a1c38db213",
+          "801aeb6a99c0460dc8d03bd649d680c72b0523861cca6162a7af0796657f9c41",
         ],
         [
           "heal",
           "58e740e6c9a624badbc4584470db1f99d5fb2c90ece7360abc9fff47338fe097",
           "d5f8076a9fdd4521737d6cfc1be64226cd67636856080626ca6902c7b1efb08f",
-          "8f7d1ee46ce98171ace7ecd01d6d7c6f102e950755968258be455cb6624005de",
+          "a955a7f5001d7eb939256ea9c42970fce88b8be16d85ff568e0dfc5be9e15306",
         ],
         [
           "fixedHeal",
           "48003f935c16045d3a56c85db9e08254f3dbd24867035d4ab77ded443806c1a4",
           "1a65cf1cca10f33edac1bb4602d917e9a56c77a740955b92621200a88a846aa3",
-          "833251525aad861c4b60890d76e56fc5b3d11e8287c620f1f157df9aee3aaf46",
+          "e962dd83e09384185609ec7d9a560feb0e65d7880e289e9efbce60483df08fb5",
         ],
       ]
     `);
@@ -411,7 +411,7 @@ describe('幽都手游神通', () => {
     expect([hash(battle.log()), hash(timeline), battle.snapshot().rngState]).toMatchInlineSnapshot(`
       [
         "33fe73420a545d13cb93283108ea511a2cf20d0242cab0259158276265e35239",
-        "e64d4da655424d881deca72c749459b3dec448136f1a1382b07d981752e9f4d6",
+        "1a38ce54b62d24454a085a788064d9f5ef1f7a70720bf4484282c4acce3daa12",
         1831565832,
       ]
     `);
@@ -482,37 +482,37 @@ describe('幽都手游神通', () => {
           "transmit",
           "6d3a4a2d8e15656b9ccb52f0df541003d9f7a7c12e6493f90adcbbc9d4f4fb3d",
           "e831332f51f62590f3e1e10732bbc4e7546417aa70d68dc051690856cc77dfea",
-          "03c8dd00f282337c99fc0c4cf377f5afa794c0a1cce50120436e0d36df8abd0d",
+          "bdc85ff74ccbb2fadb556856ac1779eea18907a99223b3cacd7ace9bc9e6fb0e",
         ],
         [
           "refund",
           "c1b64ecc43ba2a1880f3646670a24cb6b0dca1d6aa700b0fd1d8c59f50dbfded",
           "f555e40c8c5f846a2aedc6d4b0a602d1d40f93f8e6cc3e49d6fbeac59920dd4e",
-          "e113a1acc714470107db777059499c991462d1d914c7ad65de1caf42341e47a7",
+          "d1c0a0d79b38ffe75ae11436c33e764f8d5e8b5399da35076cc69359573dddbb",
         ],
         [
           "longerLock",
           "9db8498908cc3c9ace30ecd240249e53cbd5323cc0377bf7e74af20bdd1ab65d",
           "e0650708e83cc64a65179f96a1e154c48c7e2d7d20ba82f223d634bfa9b89bb5",
-          "027081b2d5beb88893a8fdb668e68655a09128c564b8abdbd241fd84e838451c",
+          "3ce20f86d68ef69bd51ec79c7c3b9449984194367ab1aa01c5f00055da6c385f",
         ],
         [
           "intercepted",
           "9367cc9d3929fe135e4f788e60697fe1c58f5036fb422980b1de78b0a4bf53c2",
           "c32f313bf94d2865b7298e7a1a197f985d9a5a644c024290fa602510ced91197",
-          "eb3246d0f7fd036d6ba5080784505142fbd58ce7208d01121f2c8243fe53fccc",
+          "df93157304a5eeae9ae436990fdb45acd93140d972f25686065f2d48c69167a4",
         ],
         [
           "pve",
           "2db8189d8e57cc13272b868f10b8ddc5b7e37289cc8adbf847ed4c5083d86829",
           "ac35ea2959a9b44770015753fe86a931eb60c36d13f2f49b84a887d9c3e04399",
-          "f6609bd1e1bf57ae66c186c3f96cf3e8d188a6916de68f2f1488627d64ae48e0",
+          "d4f54c7d48dfcac72d11ab4b36140235973694fd056231ebde7ac010889d0a5e",
         ],
         [
           "unpoisoned",
           "7091bff188d4a643656cdb16844cadf1faf70574075afc1d5c7d98399548e567",
           "840b65e9136c627153cf6eb473ef3219794bdd4b5d43d6d918b6f1dca57ad256",
-          "9f76fc6911a55a93454ebb8448881aab4083c44e5e0122fb76d05b96c141c4d6",
+          "0abc763802abe89e7af8735fdb75c6f4c170afce1a56ff3b808154c8433d46b3",
         ],
       ]
     `);

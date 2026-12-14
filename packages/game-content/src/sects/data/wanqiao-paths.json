@@ -15,55 +15,55 @@
       "id": "wanqiao.passive.resonance.entry",
       "school": "wanqiao",
       "name": "初鸣",
-      "description": "入战自带 3 点窍息"
+      "description": "入战自带3点窍息。"
     },
     {
       "id": "wanqiao.passive.resonance.solo",
       "school": "wanqiao",
       "name": "谷潮",
-      "description": "己方只有自己一名在场且存活的万窍山修士时，万壑生潮伤害提高 3%。"
+      "description": "己方只有自己1名在场且存活的万窍山修士时，万壑生潮伤害提高3%。"
     },
     {
       "id": "wanqiao.passive.resonance.opening",
       "school": "wanqiao",
       "name": "开声",
-      "description": "万壑生潮主目标伤害结果 +6%"
+      "description": "万壑生潮首目标伤害结果+6%。"
     },
     {
       "id": "wanqiao.passive.resonance.answer",
       "school": "wanqiao",
       "name": "相答",
-      "description": "施放鲲翻沧海或鹏啸九霄后，下次万壑生潮伤害结果提高 15%。最多保留一次，倒地清除"
+      "description": "施放鲲翻沧海或鹏啸九霄后，下次万壑生潮伤害结果提高15%。最多保留1次，倒地清除。"
     },
     {
       "id": "wanqiao.passive.resonance.crossing",
       "school": "wanqiao",
       "name": "越涧",
-      "description": "飞流吟额外提高目标速度，数值为飞流吟等级的 30%，向下取整。若目标常驻速度低于你，你在本次飞流吟增益期间造成的宗门主动法术伤害提高 5%。"
+      "description": "飞流吟额外提高目标速度，数值为飞流吟等级的30%，向下取整。若目标常驻速度低于你，你在本次飞流吟增益期间造成的宗门主动法术伤害提高5%。"
     },
     {
       "id": "wanqiao.passive.resonance.wind_boost",
       "school": "wanqiao",
       "name": "和风",
-      "description": "朔风斩给双方的属性加成提高 10%。自身增益期间以宗门主动法术直接击倒敌人，有 30% 概率延长自身增益 1 回合。每回合判定一次，剩余时间最多 6 回合。"
+      "description": "朔风斩给双方的属性加成提高10%。自身增益期间以宗门主动法术直接击倒敌人，有30%概率延长自身增益1回合。每回合判定1次，剩余时间最多6回合。"
     },
     {
       "id": "wanqiao.passive.resonance.hundred",
       "school": "wanqiao",
       "name": "百响",
-      "description": "万壑生潮直接击倒敌人后获得 1 层百响，每层提高角色等级 20% 的法攻，向下取整。每回合最多获得 1 层，上限 5 层，倒地清空。"
+      "description": "万壑生潮直接击倒敌人后获得1层百响，每层提高境界等级20%的法攻，向下取整。每回合最多获得1层，上限5层，倒地清空。"
     },
     {
       "id": "wanqiao.passive.resonance.voices",
       "school": "wanqiao",
       "name": "众声",
-      "description": "持有共潮生或飞流吟、朔风斩的自身增益时，宗门主动法术直接击倒敌人可获得 1 层众声。每层为后续宗门主动法术附加角色等级 30% 的伤害，向下取整。每回合最多获得 1 层，上限 5 层，倒地清空。"
+      "description": "持有共潮生或飞流吟、朔风斩的自身增益时，宗门主动法术直接击倒敌人可获得1层众声。每层为后续宗门主动法术附加境界等级30%的法术伤害，向下取整。每回合最多获得1层，上限5层，倒地清空。"
     },
     {
       "id": "wanqiao.passive.resonance.eye",
       "school": "wanqiao",
       "name": "山眼",
-      "description": "承受敌方灵兽的直接物理伤害结果 −4%",
+      "description": "承受敌方灵兽的直接物理伤害结果−4%。",
       "modifiers": [
         {
           "when": {
@@ -81,79 +81,79 @@
       "id": "wanqiao.passive.resonance.long_song",
       "school": "wanqiao",
       "name": "续和",
-      "description": "共潮生期间，鲲翻沧海和鹏啸九霄的法术暴击率加 10%。共潮生期间且窍息未满时，宗门主动法术直接击倒敌人有 80% 概率额外获得 1 点窍息，每回合判定一次。"
+      "description": "共潮生期间，鲲翻沧海和鹏啸九霄的法术暴击率提高10%。共潮生期间且窍息未满时，宗门主动法术直接击倒敌人有80%概率额外获得1点窍息，每回合判定1次。"
     },
     {
       "id": "wanqiao.passive.resonance.tide",
       "school": "wanqiao",
       "name": "潮势",
-      "description": "施放万壑生潮时，每点窍息使本次伤害提高 2%。回合末仍站立且窍息未满时获得 5 点战意。"
+      "description": "施放万壑生潮时，每点窍息使本次伤害提高2%。回合末仍站立且窍息未满时获得5点战意。"
     },
     {
       "id": "wanqiao.passive.resonance.deep_song",
       "school": "wanqiao",
       "name": "空谷蓄力",
-      "description": "共潮生提供相当于《一息绵长》等级 138% 的法攻，向下取整。"
+      "description": "共潮生提供相当于《一息绵长》等级138%的法攻，向下取整。"
     },
     {
       "id": "wanqiao.passive.resonance.hold",
       "school": "wanqiao",
       "name": "潮止六声",
-      "description": "以 6 点窍息施放万壑生潮或裂云并直接击倒敌人时，本回合末窍息保留为 6 点。窍息未满时，宗门主动法术伤害提高 4%。"
+      "description": "以6点窍息施放万壑生潮或裂云并直接击倒敌人时，本回合末窍息保留为6点。窍息未满时，宗门主动法术伤害提高4%。"
     },
     {
       "id": "wanqiao.passive.resonance.encore",
       "school": "wanqiao",
       "name": "高声相应",
-      "description": "习得共潮生后，鲲翻沧海或鹏啸九霄直接击倒首目标时，有 30% 概率获得 7 回合共潮生。"
+      "description": "习得共潮生后，鲲翻沧海或鹏啸九霄直接击倒首目标时，有30%概率获得7回合共潮生。"
     },
     {
       "id": "wanqiao.passive.resonance.overflow",
       "school": "wanqiao",
       "name": "余音护身",
-      "description": "每溢出 1 点窍息，回复角色等级 250% 的气血，向下取整。每回合最多计算 2 点溢出。"
+      "description": "每溢出1点窍息，回复境界等级250%的气血，向下取整。每回合最多计算2点溢出。"
     },
     {
       "id": "wanqiao.passive.resonance.far_chime",
       "school": "wanqiao",
       "name": "清音远度",
-      "description": "万壑生潮有 50% 概率增加第 5 名目标，窍息超过 3 点时概率为 75%。需要有可选的第 5 名敌人，并备足其法力费用。"
+      "description": "万壑生潮有50%概率增加第5个目标，窍息超过3点时概率为75%。需要有可选的第5名敌人，并备足其法力消耗。"
     },
     {
       "id": "wanqiao.passive.subtlety.entry",
       "school": "wanqiao",
       "name": "初鸣",
-      "description": "入战自带 3 点窍息"
+      "description": "入战自带3点窍息。"
     },
     {
       "id": "wanqiao.passive.subtlety.listen",
       "school": "wanqiao",
       "name": "听潮",
-      "description": "施放宗门主动法术时，每点窍息临时提高角色等级 10% 的法攻，总量向下取整。鲲翻沧海和鹏啸九霄按消耗前的全部窍息计算。"
+      "description": "施放宗门主动法术时，每点窍息临时提高境界等级10%的法攻，总量向下取整。鲲翻沧海和鹏啸九霄按消耗前的全部窍息计算。"
     },
     {
       "id": "wanqiao.passive.subtlety.hunter",
       "school": "wanqiao",
       "name": "断弦",
-      "description": "裂云对敌方非人物单位的伤害提高 8%。裂云直接击倒敌人时，有 12% 概率额外获得 1 点窍息，每回合判定一次。"
+      "description": "裂云对敌方非人物单位的伤害提高8%。裂云直接击倒敌人时，有12%概率额外获得1点窍息，每回合判定1次。"
     },
     {
       "id": "wanqiao.passive.subtlety.keen",
       "school": "wanqiao",
       "name": "细听",
-      "description": "裂云对敌方非人物单位的法术暴击率加 7%。"
+      "description": "裂云对敌方非人物单位的法术暴击率提高7%。"
     },
     {
       "id": "wanqiao.passive.subtlety.return_line",
       "school": "wanqiao",
       "name": "涧回",
-      "description": "万壑生潮直接击败敌方时，有 10% 概率获得 3 回合共潮生。每次施放判定一次，需习得共潮生"
+      "description": "万壑生潮直接击败敌方时，有10%概率获得3回合共潮生。每次施放判定1次，需习得共潮生。"
     },
     {
       "id": "wanqiao.passive.subtlety.wave_guard",
       "school": "wanqiao",
       "name": "波息",
-      "description": "承受敌方灵兽的直接法术伤害结果 −4%",
+      "description": "承受敌方灵兽的直接法术伤害结果−4%。",
       "modifiers": [
         {
           "when": {
@@ -171,7 +171,7 @@
       "id": "wanqiao.passive.subtlety.seal_resist",
       "school": "wanqiao",
       "name": "正音",
-      "description": "己方只有自己一名在场且存活的万窍山修士时，封抗提高角色等级的 35%，向下取整。",
+      "description": "己方只有自己1名在场且存活的万窍山修士时，抗封提高境界等级的35%，向下取整。",
       "hooks": [
         {
           "on": "onRoundStart",
@@ -296,61 +296,61 @@
       "id": "wanqiao.passive.subtlety.wave_shock",
       "school": "wanqiao",
       "name": "浪震",
-      "description": "鲲翻沧海和鹏啸九霄的法术暴击率加 5%。溢伤打到其他敌人时，有 15% 概率使本次全部溢伤提高 30%，每次施放判定一次。"
+      "description": "鲲翻沧海和鹏啸九霄的法术暴击率提高5%。溢伤打到其他敌人时，有15%概率使本次全部溢伤提高30%，每次施放判定1次。"
     },
     {
       "id": "wanqiao.passive.subtlety.shake",
       "school": "wanqiao",
       "name": "撼声",
-      "description": "鲲翻沧海和鹏啸九霄的法术暴击率加 10%。"
+      "description": "鲲翻沧海和鹏啸九霄的法术暴击率提高10%。"
     },
     {
       "id": "wanqiao.passive.subtlety.long_song",
       "school": "wanqiao",
       "name": "和合",
-      "description": "共潮生期间，鲲翻沧海和鹏啸九霄的法术暴击率加 10%。共潮生期间且窍息未满时，宗门主动法术直接击倒敌人有 80% 概率额外获得 1 点窍息，每回合判定一次。"
+      "description": "共潮生期间，鲲翻沧海和鹏啸九霄的法术暴击率提高10%。共潮生期间且窍息未满时，宗门主动法术直接击倒敌人有80%概率额外获得1点窍息，每回合判定1次。"
     },
     {
       "id": "wanqiao.passive.subtlety.follow_up",
       "school": "wanqiao",
       "name": "裂云余响",
-      "description": "裂云直接击倒敌人后，追击当前气血最低的可选敌人，伤害为原段的 40%。若追击也击倒目标，再追击一次，伤害为原段的 20%。"
+      "description": "裂云直接击倒敌人后，追击当前气血最低的可选敌人，法术伤害为原段的40%。若追击也击倒目标，再追击1次，法术伤害为原段的20%。"
     },
     {
       "id": "wanqiao.passive.subtlety.blood_saver",
       "school": "wanqiao",
       "name": "舍血",
-      "description": "以血催潮最多消耗 50% 最大气血。进入聚声后的首次满窍息宗门主动法术，临时法攻提高实际耗血的 2.5%，向下取整。加成在使用或倒地后清除。"
+      "description": "以血催潮最多消耗50%最大气血。进入聚声后的首次满窍息宗门主动法术，临时法攻提高实际耗血的2.5%，向下取整。加成在使用或倒地后清除。"
     },
     {
       "id": "wanqiao.passive.subtlety.overflow",
       "school": "wanqiao",
       "name": "息波",
-      "description": "每溢出 1 点窍息，回复角色等级 250% 的气血，向下取整。每回合最多计算 2 点溢出。"
+      "description": "每溢出1点窍息，回复境界等级250%的气血，向下取整。每回合最多计算2点溢出。"
     },
     {
       "id": "wanqiao.passive.subtlety.returning_tide",
       "school": "wanqiao",
       "name": "积响",
-      "description": "裂云直接击倒敌人后获得 1 层积响，每层使宗门主动法术暴击率加 3%。每回合最多获得 1 层，上限 5 层，倒地清空。"
+      "description": "裂云直接击倒敌人后获得1层积响，每层使宗门主动法术暴击率提高3%。每回合最多获得1层，上限5层，倒地清空。"
     },
     {
       "id": "wanqiao.passive.subtlety.refill",
       "school": "wanqiao",
       "name": "回潮",
-      "description": "施放鲲翻沧海或鹏啸九霄后获得 1 点窍息。习得共潮生后，直接击倒首目标时还有 30% 概率获得 7 回合共潮生。"
+      "description": "施放鲲翻沧海或鹏啸九霄后获得1点窍息。习得共潮生后，直接击倒首目标时还有30%概率获得7回合共潮生。"
     },
     {
       "id": "wanqiao.passive.subtlety.star_voice",
       "school": "wanqiao",
       "name": "星声",
-      "description": "山谷回响每层附加角色等级 45% 的法术伤害，向下取整，最多 3 层。"
+      "description": "山谷回响每层附加境界等级45%的法术伤害，向下取整，最多3层。"
     },
     {
       "id": "wanqiao.passive.subtlety.cloud_break",
       "school": "wanqiao",
       "name": "一啸穿云",
-      "description": "鲲翻沧海和鹏啸九霄的溢伤提高 20%，施放后各有 20% 概率免调息。"
+      "description": "鲲翻沧海和鹏啸九霄的溢伤提高20%，施放后各有20%概率免调息。"
     }
   ],
   "paths": [
@@ -369,7 +369,7 @@
         {
           "id": "wanqiao.meridian.resonance.entry",
           "name": "初鸣",
-          "description": "入战自带 3 点窍息",
+          "description": "入战自带3点窍息。",
           "layer": 1,
           "slot": 1,
           "passives": [
@@ -379,7 +379,7 @@
         {
           "id": "wanqiao.meridian.resonance.solo",
           "name": "谷潮",
-          "description": "己方只有自己一名在场且存活的万窍山修士时，万壑生潮伤害提高 3%。",
+          "description": "己方只有自己1名在场且存活的万窍山修士时，万壑生潮伤害提高3%。",
           "layer": 1,
           "slot": 2,
           "passives": [
@@ -389,7 +389,7 @@
         {
           "id": "wanqiao.meridian.resonance.cliff",
           "name": "山壁",
-          "description": "物防提高角色等级的 40%，向下取整。",
+          "description": "物防提高境界等级的40%，向下取整。",
           "layer": 1,
           "slot": 3,
           "panel": [
@@ -404,7 +404,7 @@
         {
           "id": "wanqiao.meridian.resonance.opening",
           "name": "开声",
-          "description": "万壑生潮主目标伤害结果 +6%",
+          "description": "万壑生潮首目标伤害结果+6%。",
           "layer": 2,
           "slot": 1,
           "passives": [
@@ -414,7 +414,7 @@
         {
           "id": "wanqiao.meridian.resonance.answer",
           "name": "相答",
-          "description": "施放鲲翻沧海或鹏啸九霄后，下次万壑生潮伤害结果提高 15%。最多保留一次，倒地清除",
+          "description": "施放鲲翻沧海或鹏啸九霄后，下次万壑生潮伤害结果提高15%。最多保留1次，倒地清除。",
           "layer": 2,
           "slot": 2,
           "passives": [
@@ -424,7 +424,7 @@
         {
           "id": "wanqiao.meridian.resonance.ward",
           "name": "清守",
-          "description": "法防提高角色等级的 40%，向下取整。",
+          "description": "法防提高境界等级的40%，向下取整。",
           "layer": 2,
           "slot": 3,
           "panel": [
@@ -439,7 +439,7 @@
         {
           "id": "wanqiao.meridian.resonance.wind_speed",
           "name": "随风",
-          "description": "速度提高角色等级的 30%，向下取整。",
+          "description": "速度提高境界等级的30%，向下取整。",
           "layer": 3,
           "slot": 1,
           "panel": [
@@ -454,7 +454,7 @@
         {
           "id": "wanqiao.meridian.resonance.crossing",
           "name": "越涧",
-          "description": "飞流吟额外提高目标速度，数值为飞流吟等级的 30%，向下取整。若目标常驻速度低于你，你在本次飞流吟增益期间造成的宗门主动法术伤害提高 5%。",
+          "description": "飞流吟额外提高目标速度，数值为飞流吟等级的30%，向下取整。若目标常驻速度低于你，你在本次飞流吟增益期间造成的宗门主动法术伤害提高5%。",
           "layer": 3,
           "slot": 2,
           "passives": [
@@ -464,7 +464,7 @@
         {
           "id": "wanqiao.meridian.resonance.wind_boost",
           "name": "和风",
-          "description": "朔风斩给双方的属性加成提高 10%。自身增益期间以宗门主动法术直接击倒敌人，有 30% 概率延长自身增益 1 回合。每回合判定一次，剩余时间最多 6 回合。",
+          "description": "朔风斩给双方的属性加成提高10%。自身增益期间以宗门主动法术直接击倒敌人，有30%概率延长自身增益1回合。每回合判定1次，剩余时间最多6回合。",
           "layer": 3,
           "slot": 3,
           "passives": [
@@ -474,7 +474,7 @@
         {
           "id": "wanqiao.meridian.resonance.hundred",
           "name": "百响",
-          "description": "万壑生潮直接击倒敌人后获得 1 层百响，每层提高角色等级 20% 的法攻，向下取整。每回合最多获得 1 层，上限 5 层，倒地清空。",
+          "description": "万壑生潮直接击倒敌人后获得1层百响，每层提高境界等级20%的法攻，向下取整。每回合最多获得1层，上限5层，倒地清空。",
           "layer": 4,
           "slot": 1,
           "passives": [
@@ -484,7 +484,7 @@
         {
           "id": "wanqiao.meridian.resonance.voices",
           "name": "众声",
-          "description": "持有共潮生或飞流吟、朔风斩的自身增益时，宗门主动法术直接击倒敌人可获得 1 层众声。每层为后续宗门主动法术附加角色等级 30% 的伤害，向下取整。每回合最多获得 1 层，上限 5 层，倒地清空。",
+          "description": "持有共潮生或飞流吟、朔风斩的自身增益时，宗门主动法术直接击倒敌人可获得1层众声。每层为后续宗门主动法术附加境界等级30%的法术伤害，向下取整。每回合最多获得1层，上限5层，倒地清空。",
           "layer": 4,
           "slot": 2,
           "passives": [
@@ -494,7 +494,7 @@
         {
           "id": "wanqiao.meridian.resonance.eye",
           "name": "山眼",
-          "description": "承受敌方灵兽的直接物理伤害结果 −4%",
+          "description": "承受敌方灵兽的直接物理伤害结果−4%。",
           "layer": 4,
           "slot": 3,
           "passives": [
@@ -504,7 +504,7 @@
         {
           "id": "wanqiao.meridian.resonance.long_song",
           "name": "续和",
-          "description": "共潮生期间，鲲翻沧海和鹏啸九霄的法术暴击率加 10%。共潮生期间且窍息未满时，宗门主动法术直接击倒敌人有 80% 概率额外获得 1 点窍息，每回合判定一次。",
+          "description": "共潮生期间，鲲翻沧海和鹏啸九霄的法术暴击率提高10%。共潮生期间且窍息未满时，宗门主动法术直接击倒敌人有80%概率额外获得1点窍息，每回合判定1次。",
           "layer": 5,
           "slot": 1,
           "passives": [
@@ -514,7 +514,7 @@
         {
           "id": "wanqiao.meridian.resonance.tide",
           "name": "潮势",
-          "description": "施放万壑生潮时，每点窍息使本次伤害提高 2%。回合末仍站立且窍息未满时获得 5 点战意。",
+          "description": "施放万壑生潮时，每点窍息使本次伤害提高2%。回合末仍站立且窍息未满时获得5点战意。",
           "layer": 5,
           "slot": 2,
           "passives": [
@@ -524,7 +524,7 @@
         {
           "id": "wanqiao.meridian.resonance.deep_song",
           "name": "空谷蓄力",
-          "description": "共潮生提供相当于《一息绵长》等级 138% 的法攻，向下取整。",
+          "description": "共潮生提供相当于《一息绵长》等级138%的法攻，向下取整。",
           "layer": 5,
           "slot": 3,
           "passives": [
@@ -534,7 +534,7 @@
         {
           "id": "wanqiao.meridian.resonance.hold",
           "name": "潮止六声",
-          "description": "以 6 点窍息施放万壑生潮或裂云并直接击倒敌人时，本回合末窍息保留为 6 点。窍息未满时，宗门主动法术伤害提高 4%。",
+          "description": "以6点窍息施放万壑生潮或裂云并直接击倒敌人时，本回合末窍息保留为6点。窍息未满时，宗门主动法术伤害提高4%。",
           "layer": 6,
           "slot": 1,
           "passives": [
@@ -544,7 +544,7 @@
         {
           "id": "wanqiao.meridian.resonance.encore",
           "name": "高声相应",
-          "description": "习得共潮生后，鲲翻沧海或鹏啸九霄直接击倒首目标时，有 30% 概率获得 7 回合共潮生。",
+          "description": "习得共潮生后，鲲翻沧海或鹏啸九霄直接击倒首目标时，有30%概率获得7回合共潮生。",
           "layer": 6,
           "slot": 2,
           "passives": [
@@ -554,7 +554,7 @@
         {
           "id": "wanqiao.meridian.resonance.overflow",
           "name": "余音护身",
-          "description": "每溢出 1 点窍息，回复角色等级 250% 的气血，向下取整。每回合最多计算 2 点溢出。",
+          "description": "每溢出1点窍息，回复境界等级250%的气血，向下取整。每回合最多计算2点溢出。",
           "layer": 6,
           "slot": 3,
           "passives": [
@@ -564,7 +564,7 @@
         {
           "id": "wanqiao.meridian.resonance.reward_left",
           "name": "籁成",
-          "description": "法攻提高 40 点。",
+          "description": "法攻提高40点。",
           "layer": 7,
           "slot": 1,
           "automatic": true,
@@ -579,7 +579,7 @@
         {
           "id": "wanqiao.meridian.resonance.far_chime",
           "name": "清音远度",
-          "description": "万壑生潮有 50% 概率增加第 5 名目标，窍息超过 3 点时概率为 75%。需要有可选的第 5 名敌人，并备足其法力费用。",
+          "description": "万壑生潮有50%概率增加第5个目标，窍息超过3点时概率为75%。需要有可选的第5名敌人，并备足其法力消耗。",
           "layer": 7,
           "slot": 2,
           "passives": [
@@ -589,7 +589,7 @@
         {
           "id": "wanqiao.meridian.resonance.reward_right",
           "name": "天籁通明",
-          "description": "法攻提高 40 点。",
+          "description": "法攻提高40点。",
           "layer": 7,
           "slot": 3,
           "automatic": true,
@@ -606,7 +606,7 @@
     {
       "id": "wanqiao.path.subtlety",
       "name": "入微",
-      "description": "单法点杀与聚声爆发。追击残敌，择机将首击余势扩散至敌阵。",
+      "description": "用单体法术击倒敌人，蓄满窍息后进入聚声。追击残敌，择机将首击余势扩散至敌阵。",
       "requiresConnectedNodes": true,
       "foundationPassives": [],
       "grantSkills": [],
@@ -618,7 +618,7 @@
         {
           "id": "wanqiao.meridian.subtlety.entry",
           "name": "初鸣",
-          "description": "入战自带 3 点窍息",
+          "description": "入战自带3点窍息。",
           "layer": 1,
           "slot": 1,
           "passives": [
@@ -628,7 +628,7 @@
         {
           "id": "wanqiao.meridian.subtlety.quiet_sea",
           "name": "静海",
-          "description": "法防提高角色等级的 40%，向下取整。",
+          "description": "法防提高境界等级的40%，向下取整。",
           "layer": 1,
           "slot": 2,
           "panel": [
@@ -643,7 +643,7 @@
         {
           "id": "wanqiao.meridian.subtlety.listen",
           "name": "听潮",
-          "description": "施放宗门主动法术时，每点窍息临时提高角色等级 10% 的法攻，总量向下取整。鲲翻沧海和鹏啸九霄按消耗前的全部窍息计算。",
+          "description": "施放宗门主动法术时，每点窍息临时提高境界等级10%的法攻，总量向下取整。鲲翻沧海和鹏啸九霄按消耗前的全部窍息计算。",
           "layer": 1,
           "slot": 3,
           "passives": [
@@ -653,7 +653,7 @@
         {
           "id": "wanqiao.meridian.subtlety.hunter",
           "name": "断弦",
-          "description": "裂云对敌方非人物单位的伤害提高 8%。裂云直接击倒敌人时，有 12% 概率额外获得 1 点窍息，每回合判定一次。",
+          "description": "裂云对敌方非人物单位的伤害提高8%。裂云直接击倒敌人时，有12%概率额外获得1点窍息，每回合判定1次。",
           "layer": 2,
           "slot": 1,
           "passives": [
@@ -663,7 +663,7 @@
         {
           "id": "wanqiao.meridian.subtlety.keen",
           "name": "细听",
-          "description": "裂云对敌方非人物单位的法术暴击率加 7%。",
+          "description": "裂云对敌方非人物单位的法术暴击率提高7%。",
           "layer": 2,
           "slot": 2,
           "passives": [
@@ -673,7 +673,7 @@
         {
           "id": "wanqiao.meridian.subtlety.return_line",
           "name": "涧回",
-          "description": "万壑生潮直接击败敌方时，有 10% 概率获得 3 回合共潮生。每次施放判定一次，需习得共潮生",
+          "description": "万壑生潮直接击败敌方时，有10%概率获得3回合共潮生。每次施放判定1次，需习得共潮生。",
           "layer": 2,
           "slot": 3,
           "passives": [
@@ -683,7 +683,7 @@
         {
           "id": "wanqiao.meridian.subtlety.rock",
           "name": "拍石",
-          "description": "法攻提高角色等级的 40%，向下取整。",
+          "description": "法攻提高境界等级的40%，向下取整。",
           "layer": 3,
           "slot": 1,
           "panel": [
@@ -698,7 +698,7 @@
         {
           "id": "wanqiao.meridian.subtlety.wave_guard",
           "name": "波息",
-          "description": "承受敌方灵兽的直接法术伤害结果 −4%",
+          "description": "承受敌方灵兽的直接法术伤害结果−4%。",
           "layer": 3,
           "slot": 2,
           "passives": [
@@ -708,7 +708,7 @@
         {
           "id": "wanqiao.meridian.subtlety.seal_resist",
           "name": "正音",
-          "description": "己方只有自己一名在场且存活的万窍山修士时，封抗提高角色等级的 35%，向下取整。",
+          "description": "己方只有自己1名在场且存活的万窍山修士时，抗封提高境界等级的35%，向下取整。",
           "layer": 3,
           "slot": 3,
           "passives": [
@@ -718,7 +718,7 @@
         {
           "id": "wanqiao.meridian.subtlety.wave_shock",
           "name": "浪震",
-          "description": "鲲翻沧海和鹏啸九霄的法术暴击率加 5%。溢伤打到其他敌人时，有 15% 概率使本次全部溢伤提高 30%，每次施放判定一次。",
+          "description": "鲲翻沧海和鹏啸九霄的法术暴击率提高5%。溢伤打到其他敌人时，有15%概率使本次全部溢伤提高30%，每次施放判定1次。",
           "layer": 4,
           "slot": 1,
           "passives": [
@@ -728,7 +728,7 @@
         {
           "id": "wanqiao.meridian.subtlety.shake",
           "name": "撼声",
-          "description": "鲲翻沧海和鹏啸九霄的法术暴击率加 10%。",
+          "description": "鲲翻沧海和鹏啸九霄的法术暴击率提高10%。",
           "layer": 4,
           "slot": 2,
           "passives": [
@@ -738,7 +738,7 @@
         {
           "id": "wanqiao.meridian.subtlety.long_song",
           "name": "和合",
-          "description": "共潮生期间，鲲翻沧海和鹏啸九霄的法术暴击率加 10%。共潮生期间且窍息未满时，宗门主动法术直接击倒敌人有 80% 概率额外获得 1 点窍息，每回合判定一次。",
+          "description": "共潮生期间，鲲翻沧海和鹏啸九霄的法术暴击率提高10%。共潮生期间且窍息未满时，宗门主动法术直接击倒敌人有80%概率额外获得1点窍息，每回合判定1次。",
           "layer": 4,
           "slot": 3,
           "passives": [
@@ -748,7 +748,7 @@
         {
           "id": "wanqiao.meridian.subtlety.follow_up",
           "name": "裂云余响",
-          "description": "裂云直接击倒敌人后，追击当前气血最低的可选敌人，伤害为原段的 40%。若追击也击倒目标，再追击一次，伤害为原段的 20%。",
+          "description": "裂云直接击倒敌人后，追击当前气血最低的可选敌人，法术伤害为原段的40%。若追击也击倒目标，再追击1次，法术伤害为原段的20%。",
           "layer": 5,
           "slot": 1,
           "passives": [
@@ -758,7 +758,7 @@
         {
           "id": "wanqiao.meridian.subtlety.blood_saver",
           "name": "舍血",
-          "description": "以血催潮最多消耗 50% 最大气血。进入聚声后的首次满窍息宗门主动法术，临时法攻提高实际耗血的 2.5%，向下取整。加成在使用或倒地后清除。",
+          "description": "以血催潮最多消耗50%最大气血。进入聚声后的首次满窍息宗门主动法术，临时法攻提高实际耗血的2.5%，向下取整。加成在使用或倒地后清除。",
           "layer": 5,
           "slot": 2,
           "passives": [
@@ -768,7 +768,7 @@
         {
           "id": "wanqiao.meridian.subtlety.overflow",
           "name": "息波",
-          "description": "每溢出 1 点窍息，回复角色等级 250% 的气血，向下取整。每回合最多计算 2 点溢出。",
+          "description": "每溢出1点窍息，回复境界等级250%的气血，向下取整。每回合最多计算2点溢出。",
           "layer": 5,
           "slot": 3,
           "passives": [
@@ -778,7 +778,7 @@
         {
           "id": "wanqiao.meridian.subtlety.returning_tide",
           "name": "积响",
-          "description": "裂云直接击倒敌人后获得 1 层积响，每层使宗门主动法术暴击率加 3%。每回合最多获得 1 层，上限 5 层，倒地清空。",
+          "description": "裂云直接击倒敌人后获得1层积响，每层使宗门主动法术暴击率提高3%。每回合最多获得1层，上限5层，倒地清空。",
           "layer": 6,
           "slot": 1,
           "passives": [
@@ -788,7 +788,7 @@
         {
           "id": "wanqiao.meridian.subtlety.refill",
           "name": "回潮",
-          "description": "施放鲲翻沧海或鹏啸九霄后获得 1 点窍息。习得共潮生后，直接击倒首目标时还有 30% 概率获得 7 回合共潮生。",
+          "description": "施放鲲翻沧海或鹏啸九霄后获得1点窍息。习得共潮生后，直接击倒首目标时还有30%概率获得7回合共潮生。",
           "layer": 6,
           "slot": 2,
           "passives": [
@@ -798,7 +798,7 @@
         {
           "id": "wanqiao.meridian.subtlety.star_voice",
           "name": "星声",
-          "description": "山谷回响每层附加角色等级 45% 的法术伤害，向下取整，最多 3 层。",
+          "description": "山谷回响每层附加境界等级45%的法术伤害，向下取整，最多3层。",
           "layer": 6,
           "slot": 3,
           "passives": [
@@ -808,7 +808,7 @@
         {
           "id": "wanqiao.meridian.subtlety.reward_left",
           "name": "声入",
-          "description": "最大气血提高 280 点。",
+          "description": "最大气血提高280点。",
           "layer": 7,
           "slot": 1,
           "automatic": true,
@@ -823,7 +823,7 @@
         {
           "id": "wanqiao.meridian.subtlety.cloud_break",
           "name": "一啸穿云",
-          "description": "鲲翻沧海和鹏啸九霄的溢伤提高 20%，施放后各有 20% 概率免调息。",
+          "description": "鲲翻沧海和鹏啸九霄的溢伤提高20%，施放后各有20%概率免调息。",
           "layer": 7,
           "slot": 2,
           "passives": [
@@ -833,7 +833,7 @@
         {
           "id": "wanqiao.meridian.subtlety.reward_right",
           "name": "入微无间",
-          "description": "最大气血提高 280 点。",
+          "description": "最大气血提高280点。",
           "layer": 7,
           "slot": 3,
           "automatic": true,

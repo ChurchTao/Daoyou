@@ -137,7 +137,7 @@ describe('白鹿手游神通', () => {
         {
           "events": "2ef5334366df828de515f910af6a43f8cb2a0a7f4cdf18515417a3acd90329ef",
           "name": "未命中后的补封与失念快照",
-          "replay": "8f23fa2da731dcb5eaf33b55c695d7767228e273adba4dafee1d6669fc73be96",
+          "replay": "e1bda94c5af4818b39a3ed944d429650776ce4217a5537a92c1f3e748d64c1c9",
           "state": "f2cdd48e7dc7d10226590522342efb9ad4f3e06243d483bef727cca4b473a4ea",
         },
         {
@@ -324,7 +324,7 @@ describe('白鹿手游神通', () => {
     expect([hash(battle.log()), hash(timeline), snapshot.rngState]).toMatchInlineSnapshot(`
       [
         "be6facb01cfaa5a9551097050e3476b17141d34b3267106d6597ed9665af96f7",
-        "dd9df3ad06ddc3ffd08d8d23a78221ccd8c427c6818f43f7a3390959efc05cfc",
+        "97421f7fb248ebb08d068af81ee0a7f7a05719a99aeac1ea11aa4270148d6d28",
         21,
       ]
     `);
@@ -409,7 +409,7 @@ describe('白鹿手游经脉联动', () => {
         {
           "events": "bdc316d5a1b6c061c67a674b805a1a5865d1aa390d8382d5104c47695a632329",
           "mode": "phantom",
-          "replay": "64320e4bfae4b45fc933d8a0c9fc9b102e6d86ebda7ab181a1b2bf3ecefae9e5",
+          "replay": "4358168f41e659233baff226f08910bdf3b75016ab2100850403578fbeda8d88",
           "state": "e6353d8df137e5c86da30394cf69c2432f524e8e33ca8e3ae90aff33b0a4ea24",
         },
         {
@@ -474,7 +474,7 @@ describe('白鹿手游经脉联动', () => {
         {
           "events": "d14e8e989a617dec200796c9f719b5b275322cb89813cd21382b883c3f361d14",
           "repeated": false,
-          "replay": "a92684bb0c14ca60b97e47c0635e7427ed0e7624c929fff46585e1f8d476dbed",
+          "replay": "47c2b37507b2c8ba13e71b3d1533b193d10193eeb88b831bfe358ab8339f7c14",
           "seed": 95,
           "state": "a9f68ed2990bca5ac65481a31fbae2a235620cf4b106fc3ca6524e33fbae9124",
         },
@@ -548,7 +548,7 @@ describe('白鹿手游经脉联动', () => {
       const battle = createBattle(input);
       const preview = withCombatV6SkillPreviews(battle.snapshot(), input.skills!, input.statusDefs!,
         battle.queryCommands('s'));
-      expect(preview.skillPreviews?.[skill.Zhuxie]?.effects[1]).toContain('失魂概率为 13%');
+      expect(preview.skillPreviews?.[skill.Zhuxie]?.effects[1]).toContain('失魂概率为13%');
       round(battle, { s: cast(skill.Zhuxie, 't0') });
       const [primary, secondary] = battle.log().filter(event => event.type === 'damage' && event.sourceId === 's');
       const proc = battle.log().find(event => event.type === 'chanceResolved' && event.branchId === 'bailu.group_seal');

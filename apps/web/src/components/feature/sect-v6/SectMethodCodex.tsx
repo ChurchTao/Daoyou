@@ -310,7 +310,7 @@ function SkillSheet({
         </span>
       </header>
       {flavor ? (
-        <p className="text-ink-secondary mt-3 leading-7">{flavor}</p>
+        <p className="text-ink-secondary mt-3 leading-7"><SkillDescription text={flavor} /></p>
       ) : null}
       <div className="border-ink/10 mt-4 border-t pt-4">
         <p className="text-ink-secondary text-xs">功效</p>

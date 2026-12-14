@@ -191,7 +191,7 @@ export function CombatV6SkillChoice({
               ) : null}
               {pool.length ? (
                 <p className="cv6-choice-current-mark">
-                  <strong>心念</strong> · {pool.join('／')}
+                  <strong>心念</strong> · <SkillDescription text={pool.join('／')} />
                   {pool[0] !== '空' ? <small>（左侧最早）</small> : null}
                 </p>
               ) : null}
@@ -202,8 +202,8 @@ export function CombatV6SkillChoice({
                 >
                   {preview.currentMark || preview.nextMark || preview.reactionName ? (
                     <p className="cv6-choice-current-mark">
-                      <strong>当前{preview.currentMark ?? '无印'}</strong>
-                      {preview.reactionName ? ` · ${preview.reactionName}` : null}
+                      <strong>当前<SkillDescription text={preview.currentMark ?? '无印'} /></strong>
+                      {preview.reactionName ? <SkillDescription text={` · ${preview.reactionName}`} /> : null}
                     </p>
                   ) : null}
                   {preview.effects.length ? (
@@ -213,7 +213,7 @@ export function CombatV6SkillChoice({
                   ) : null}
                   {preview.nextMark ? (
                     <p className="cv6-choice-next-mark">
-                      施放成功后留下{preview.nextMark}
+                      施放成功后留下<SkillDescription text={preview.nextMark} />
                     </p>
                   ) : null}
                 </section>

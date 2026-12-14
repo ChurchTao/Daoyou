@@ -16,7 +16,7 @@
       "id": "youdu.skill.edict",
       "name": "裂魂咒",
       "school": "youdu",
-      "description": "法术攻击3名敌人，心法60、70、90级时增至4、5、6名。人物施法命中首目标后，额外降低其物防4回合。每个目标消耗35法力。",
+      "description": "对3名敌人造成法术伤害，心法60、70、90级时增至4、5、6名。人物施法命中首目标后，额外降低其物防4回合。每个目标消耗35点法力。",
       "tags": [
         "spell"
       ],
@@ -77,7 +77,7 @@
       "id": "youdu.skill.wither",
       "name": "销魂蚀骨",
       "school": "youdu",
-      "description": "对一名敌人造成固定伤害并施加5回合魂毒，每回合末扣除气血和法力。施放时回复包括自己在内的存活友方人物；敌方目标当前气血越高，回复越多。",
+      "description": "对1名敌人造成固定伤害并施加5回合魂毒，每回合末造成固定伤害并扣除法力。施放时回复包括自己在内的存活友方人物；敌方目标当前气血越高，回复越多。",
       "tags": [
         "spell",
         "support"
@@ -219,7 +219,7 @@
       "id": "youdu.skill.insight",
       "name": "洞幽法眼",
       "school": "youdu",
-      "description": "提高友方抗封并使其看破隐身，首目标获得额外抗封。基础作用4人4回合，60级持续5回合，70级作用5人，90级作用6人且持续6回合。",
+      "description": "提高友方抗封并使其看破隐身，首目标获得额外抗封。基础作用于4个目标，持续4回合。心法60级时延长至5回合，70级时增至5个目标，90级时增至6个目标并持续6回合。",
       "tags": [
         "spell"
       ],
@@ -255,7 +255,7 @@
       "id": "youdu.skill.stealth",
       "name": "幽影遁",
       "school": "youdu",
-      "description": "使一名友方隐身3回合，物防降低10%，物攻提高。施展法术、器诀会显形。同一目标4回合内只能被施加一次。",
+      "description": "使1名友方隐身3回合，物防降低10%，物攻提高。施展法术或器诀会解除隐身。同一目标4回合内只能被施加1次。",
       "tags": [
         "spell"
       ],
@@ -302,7 +302,7 @@
       "id": "youdu.skill.dispel",
       "name": "涤魂诀",
       "school": "youdu",
-      "description": "逐条判定驱散两名敌人的增益。普通增益基础概率65%，器诀增益20%，副目标优先选速度较高者。",
+      "description": "对2名敌人的每项增益分别判定驱散。激活「执念」后，成功驱散时追加固定伤害。普通增益基础概率65%，器诀增益20%，副目标优先选速度较高者。",
       "tags": [
         "spell"
       ],
@@ -397,7 +397,7 @@
       "id": "youdu.skill.soul_seal",
       "name": "拘灵术",
       "school": "youdu",
-      "description": "造成法术伤害并施加5回合死亡禁锢，施放后休息一回合。二级对中魂毒的目标延长至6回合，三级有概率传给另一名中魂毒的敌人。",
+      "description": "造成法术伤害并施加5回合死亡禁锢，施放后休息1回合。2级对中魂毒的目标延长至6回合，3级有概率传给另外1名中魂毒的敌人。",
       "tags": [
         "spell"
       ],
@@ -484,7 +484,7 @@
       "id": "youdu.skill.soul_chase",
       "name": "魂契共鸣",
       "school": "youdu",
-      "description": "保护另一名存活友方人物至本回合末。目标倒地时尝试复活一次，回复其最大气血的 50%，回复上限按目标每级 40 点计算，并提高其物攻 8 回合。",
+      "description": "保护另外1名存活友方人物至本回合末。目标倒地时尝试复活1次，回复其最大气血的50%，回复上限为目标境界等级的4000%，并提高其物攻8回合。",
       "tags": [
         "spell",
         "support"
@@ -509,7 +509,7 @@
       "id": "youdu.skill.sacrifice",
       "name": "舍命渡魂",
       "school": "youdu",
-      "description": "消耗自身最大气血的 40%，使另一名存活友方人物的主动直接物理伤害提高 30%。施法者同时受到死亡禁锢，两种效果均持续 4 回合。",
+      "description": "消耗自身最大气血的40%，使另外1名存活友方人物的主动直接物理伤害提高30%。施法者同时受到死亡禁锢，2种效果均持续4回合。",
       "tags": [
         "spell"
       ],
@@ -561,7 +561,7 @@
       "kind": "youdu.poison",
       "name": "魂毒",
       "category": "dot",
-      "description": "回合末损失气血和法力。",
+      "description": "回合末受到施放时技能等级300%的固定伤害，并损失法力。",
       "resultModifiers": [
         { "phase": "heal", "holder": "target", "factor": 0.90, "applierPassive": "youdu.passive.poison_master.poison_wound" }
       ],
@@ -580,7 +580,7 @@
       "kind": "youdu.poison",
       "name": "魂毒·蚀灵",
       "category": "dot",
-      "description": "回合末损失气血及更多法力。",
+      "description": "回合末受到施放时技能等级300%的固定伤害，并额外损失法力。",
       "resultModifiers": [
         { "phase": "heal", "holder": "target", "factor": 0.90, "applierPassive": "youdu.passive.poison_master.poison_wound" }
       ],
@@ -634,7 +634,7 @@
       "kind": "youdu.stealth",
       "name": "幽影遁",
       "category": "buff",
-      "description": "隐身，降低物防并提高物攻。施展法术或器诀会显形。",
+      "description": "隐身，降低物防并提高物攻。施展法术或器诀会解除隐身。",
       "expireSameRound": true,
       "untargetable": true,
       "attrMods": {
@@ -687,7 +687,7 @@
       "kind": "youdu.rest",
       "name": "拘灵调息",
       "category": "buff",
-      "description": "下一回合休息。",
+      "description": "下回合休息。",
       "dispellable": false,
       "selfRestriction": "rest",
       "consumeOnSkippedAction": true
@@ -708,7 +708,7 @@
       "kind": "youdu.soul_chase",
       "name": "魂契共鸣",
       "category": "buff",
-      "description": "本回合真实倒地时尝试复活一次。",
+      "description": "本回合真实倒地时尝试复活1次。",
       "persistWhenDowned": true,
       "expireSameRound": true,
       "extendable": false,
