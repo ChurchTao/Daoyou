@@ -1,7 +1,7 @@
+import { Button } from '@app/components/design-system/button';
 import { MailAttachmentSlot } from '@app/components/mail/MailAttachmentSlot';
 import type { Mail } from '@app/components/mail/types';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkButton } from '@app/components/ui/InkButton';
 
 export function SystemMailLetter({
   mail,
@@ -45,22 +45,22 @@ export function SystemMailLetter({
           <div className="mt-3 flex min-h-11 items-center">
             {mail.isClaimed ? (
               <span role="status" aria-label="附件已领取">
-                <InkButton disabled className="min-h-11">
+                <Button disabled className="min-h-11">
                   <GameIcon value="✓" className="mr-1" />
                   已领取
-                </InkButton>
+                </Button>
               </span>
             ) : (
-              <InkButton
+              <Button
                 variant="primary"
                 className="min-h-11"
-                pending={pending}
-                pendingLabel="领取中……"
+                loading={pending}
+                loadingLabel="领取中……"
                 disabled={claimDisabled}
                 onClick={onClaim}
               >
                 领取附件
-              </InkButton>
+              </Button>
             )}
           </div>
         </section>

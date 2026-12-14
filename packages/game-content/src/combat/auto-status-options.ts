@@ -1,3 +1,6 @@
+import { WANQIAO_STATUS_ID as WANQIAO } from '../sects/wanqiao.js';
+import { JIUJIE_STATUS_ID as JIUJIE } from '../sects/jiujie.js';
+
 type StatusChoice = { kind: string; statusId?: string; label: string };
 type TargetStatusChoice = StatusChoice & {
   side: 'ally' | 'enemy';
@@ -11,33 +14,68 @@ type StatusChoices = {
 
 /** Only combat states with a useful player-facing tactical meaning are editable. */
 const choices: Record<string, StatusChoices> = {
+  guanghan: {
+    self: [
+      { kind: 'guanghan.status.phase', statusId: 'guanghan.status.new', label: '新月' },
+      { kind: 'guanghan.status.phase', statusId: 'guanghan.status.waxing', label: '上弦月' },
+      { kind: 'guanghan.status.phase', statusId: 'guanghan.status.full', label: '满月' },
+      { kind: 'guanghan.status.phase', statusId: 'guanghan.status.waning', label: '下弦月' },
+      { kind: 'guanghan.status.step', label: '新月步' },
+      { kind: 'guanghan.status.wine', label: '桂花醉' },
+      { kind: 'guanghan.status.next', label: '敛月清辉' },
+    ],
+    target: [
+      { kind: 'guanghan.status.mark', label: '自己的月刃标记', side: 'enemy', ownedBySelf: true },
+      { kind: 'guanghan.status.ice', label: '冰冻（月凝、冰封）', side: 'enemy', ownedBySelf: false },
+    ],
+  },
+  daleiyin: {
+    self: [
+      { kind: 'daleiyin.status.guard', label: '如来印' },
+      { kind: 'daleiyin.status.speed', label: '驭风' },
+      { kind: 'daleiyin.status.relight', label: '借命' },
+      { kind: 'daleiyin.status.ward', label: '顿心护念' },
+    ],
+    target: [
+      { kind: 'daleiyin.status.guard', label: '如来印', side: 'ally', ownedBySelf: false },
+      { kind: 'daleiyin.status.speed', label: '驭风', side: 'ally', ownedBySelf: false },
+      { kind: 'daleiyin.status.relight', label: '借命', side: 'ally', ownedBySelf: false },
+      { kind: 'daleiyin.status.bell', label: '春雷余响', side: 'enemy', ownedBySelf: false },
+    ],
+  },
   xiaoyue: {
     self: [
       { kind: 'xiaoyue.status.transform', statusId: 'xiaoyue.status.transform', label: '兽形' },
+      { kind: 'xiaoyue.status.gather', statusId: 'xiaoyue.status.gather', label: '蓄羽' },
+      { kind: 'xiaoyue.status.breath', statusId: 'xiaoyue.status.breath', label: '养息' },
+      { kind: 'xiaoyue.status.union', statusId: 'xiaoyue.status.union', label: '合息' },
     ],
     target: [],
   },
   wanqiao: {
     self: [
-      { kind: 'wanqiao.hollow', statusId: 'wanqiao.status.hollow', label: '含虚' },
-      { kind: 'wanqiao.harmony', statusId: 'wanqiao.status.harmony', label: '和鸣' },
-      { kind: 'wanqiao.distill', statusId: 'wanqiao.status.distill', label: '叠韵' },
+      { kind: WANQIAO.Harmony, statusId: WANQIAO.Harmony, label: '共潮生' },
+      { kind: WANQIAO.Gathered, statusId: WANQIAO.Gathered, label: '聚声' },
+      { kind: WANQIAO.FlowSelf, statusId: WANQIAO.FlowSelf, label: '飞流吟 · 自身' },
+      { kind: WANQIAO.WindSelf, statusId: WANQIAO.WindSelf, label: '朔风斩 · 自身' },
     ],
     target: [
-      { kind: 'wanqiao.mist', statusId: 'wanqiao.status.echo', label: '自己留下的留音', side: 'enemy', ownedBySelf: true },
-      { kind: 'wanqiao.vulnerable', statusId: 'wanqiao.status.vulnerable', label: '无声之章', side: 'enemy', ownedBySelf: true },
+      { kind: WANQIAO.FlowAlly, statusId: WANQIAO.FlowAlly, label: '自己施加的飞流吟', side: 'ally', ownedBySelf: true },
+      { kind: WANQIAO.WindAlly, statusId: WANQIAO.WindAlly, label: '自己施加的朔风斩', side: 'ally', ownedBySelf: true },
     ],
   },
   bailu: {
     self: [
-      { kind: 'bailu.guard', statusId: 'bailu.status.guard', label: '贤影护身' },
-      { kind: 'bailu.focus', statusId: 'bailu.status.focus', label: '明志' },
+      { kind: 'bailu.guard', statusId: 'bailu.status.guard', label: '虚幻护身' },
+      { kind: 'bailu.focus', statusId: 'bailu.status.focus', label: '凝意' },
+      { kind: 'bailu.clarity', statusId: 'bailu.status.clarity', label: '清心抗封' },
     ],
     target: [
       { kind: 'bailu.seal', label: '书院言令', side: 'enemy', ownedBySelf: false },
-      { kind: 'bailu.seal', statusId: 'bailu.status.sleep', label: '入梦', side: 'enemy', ownedBySelf: false },
-      { kind: 'bailu.seal', statusId: 'bailu.status.sleep_deep', label: '入梦（余音）', side: 'enemy', ownedBySelf: false },
-      { kind: 'bailu.mark', statusId: 'bailu.status.mark', label: '自己点定的朱批', side: 'enemy', ownedBySelf: true },
+      { kind: 'bailu.seal', statusId: 'bailu.status.soul', label: '失魂', side: 'enemy', ownedBySelf: false },
+      { kind: 'bailu.seal', statusId: 'bailu.status.still', label: '定身', side: 'enemy', ownedBySelf: false },
+      { kind: 'bailu.seal', statusId: 'bailu.status.confusion', label: '乱神', side: 'enemy', ownedBySelf: false },
+      { kind: 'bailu.memory', statusId: 'bailu.status.memory', label: '失念', side: 'enemy', ownedBySelf: false },
     ],
   },
   lingxiao: {
@@ -53,52 +91,32 @@ const choices: Record<string, StatusChoices> = {
     ],
   },
   youdu: {
-    self: [{ kind: 'youdu.insight', label: '洞幽法眼' }],
+    self: [
+      { kind: 'youdu.insight', label: '洞幽法眼' },
+      { kind: 'youdu.stealth', label: '幽影遁' },
+      { kind: 'youdu.emptiness', label: '皆空' },
+      { kind: 'youdu.sacrifice_lock', label: '舍命·死亡禁锢' },
+    ],
     target: [
-      {
-        kind: 'youdu.poison',
-        label: '魂毒',
-        side: 'enemy',
-        ownedBySelf: false,
-      },
-      {
-        kind: 'youdu.siphon',
-        label: '摄魂',
-        side: 'enemy',
-        ownedBySelf: false,
-      },
-      { kind: 'youdu.slow', label: '滞魂', side: 'enemy', ownedBySelf: false },
-      {
-        kind: 'youdu.soul_seal',
-        label: '拘灵',
-        side: 'enemy',
-        ownedBySelf: false,
-      },
+      { kind: 'youdu.poison', label: '魂毒', side: 'enemy', ownedBySelf: false },
+      { kind: 'youdu.poison', label: '自己施加的魂毒', side: 'enemy', ownedBySelf: true },
+      { kind: 'youdu.siphon', label: '摄魂', side: 'enemy', ownedBySelf: false },
+      { kind: 'youdu.soul_seal', label: '死亡禁锢', side: 'enemy', ownedBySelf: false },
+      { kind: 'youdu.insight', label: '洞幽法眼', side: 'ally', ownedBySelf: false },
+      { kind: 'youdu.stealth', label: '幽影遁', side: 'ally', ownedBySelf: false },
+      { kind: 'youdu.soul_chase', label: '魂契共鸣', side: 'ally', ownedBySelf: false },
+      { kind: 'youdu.sacrifice', label: '舍命渡魂', side: 'ally', ownedBySelf: false },
     ],
   },
   wuxiang: {
     self: [
-      { kind: 'wuxiang.form', label: '佛相或魔相' },
-      {
-        kind: 'wuxiang.form',
-        statusId: 'wuxiang.status.buddha',
-        label: '佛相',
-      },
-      { kind: 'wuxiang.form', statusId: 'wuxiang.status.demon', label: '魔相' },
+      { kind: 'wuxiang.open_vessel', label: '无相开藏' },
+      { kind: 'wuxiang.ward', label: '佛心度厄护盾' },
     ],
     target: [
-      {
-        kind: 'wuxiang.breach',
-        label: '自己施加的破绽',
-        side: 'enemy',
-        ownedBySelf: true,
-      },
-      {
-        kind: 'wuxiang.vow',
-        label: '自己结下的本愿印',
-        side: 'ally',
-        ownedBySelf: true,
-      },
+      { kind: 'wuxiang.ward', label: '佛心度厄护盾', side: 'ally', ownedBySelf: false },
+      { kind: 'wuxiang.ice', label: '自己施加的冰封', side: 'enemy', ownedBySelf: true },
+      { kind: 'wuxiang.fire_mark', label: '自己留下的火纹', side: 'enemy', ownedBySelf: true },
     ],
   },
   tianyan: {
@@ -133,69 +151,20 @@ const choices: Record<string, StatusChoices> = {
     target: [],
   },
   jiujie: {
-    self: [{ kind: 'jiujie.status.guardian', label: '天罡护体' }],
+    self: [
+      { kind: JIUJIE.Lightning, label: '引雷入体' },
+      { kind: JIUJIE.Clarity, label: '澄心' },
+    ],
     target: [
-      {
-        kind: 'jiujie.status.electric',
-        label: '自己留下的雷印',
-        side: 'enemy',
-        ownedBySelf: true,
-      },
-      {
-        kind: 'jiujie.status.red',
-        label: '自己留下的赤雷印',
-        side: 'enemy',
-        ownedBySelf: true,
-      },
-      {
-        kind: 'jiujie.status.confuse',
-        label: '乱神雷咒',
-        side: 'enemy',
-        ownedBySelf: false,
-      },
-      {
-        kind: 'jiujie.status.suppress',
-        label: '禁诀敕令',
-        side: 'enemy',
-        ownedBySelf: false,
-      },
+      { kind: JIUJIE.TribulationMark, label: '劫痕', side: 'enemy', ownedBySelf: false },
+      { kind: JIUJIE.SeveredMeridians, label: '断脉', side: 'enemy', ownedBySelf: false },
     ],
   },
 };
 
 export function autoStatusChoices(pathId: string): StatusChoices {
-  const sectChoices = choices[pathId.split('.path.')[0]] ?? {
+  return choices[pathId.split('.path.')[0]] ?? {
     self: [],
     target: [],
   };
-  if (pathId === 'wanqiao.path.resonance')
-    return {
-      ...sectChoices,
-      self: sectChoices.self.filter((choice) => choice.kind !== 'wanqiao.distill'),
-      target: sectChoices.target.filter((choice) => choice.kind !== 'wanqiao.vulnerable'),
-    };
-  if (pathId === 'wuxiang.path.compassion')
-    return {
-      ...sectChoices,
-      target: sectChoices.target.filter(
-        (choice) => choice.kind !== 'wuxiang.breach',
-      ),
-    };
-  if (pathId === 'wuxiang.path.wrath')
-    return {
-      ...sectChoices,
-      target: sectChoices.target.filter(
-        (choice) => choice.kind !== 'wuxiang.vow',
-      ),
-    };
-  if (pathId === 'jiujie.path.law')
-    return {
-      ...sectChoices,
-      target: sectChoices.target.filter(
-        (choice) =>
-          choice.kind !== 'jiujie.status.electric' &&
-          choice.kind !== 'jiujie.status.red',
-      ),
-    };
-  return sectChoices;
 }

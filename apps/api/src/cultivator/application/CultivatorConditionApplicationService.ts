@@ -135,7 +135,7 @@ export function consumeCultivatorConsumable(args: BagUse) {
 }
 
 /** Caller owns the player mutation lock and transaction. */
-async function consumeBagItemInTransaction(
+export async function consumeBagItemInTransaction(
   args: BagUse,
   tx: DbTransaction,
   lease: RedisLeaseContext,

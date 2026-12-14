@@ -26,9 +26,11 @@ export {
   towerContentNote,
 } from '../tower/catalog.js';
 export type { TowerModifier } from '../tower/catalog.js';
+export { TOWER_NORMAL_SKILLS } from '../tower/data/skills.js';
 export {
   TOWER_BLESSINGS_PACK,
   TowerBlessingsPackShape,
+  compileTowerBlessingStrike,
   loadTowerBlessingsPack,
   towerBlessingRule,
 } from '../tower/blessing-pack.js';

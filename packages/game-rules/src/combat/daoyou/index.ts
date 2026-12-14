@@ -1,5 +1,6 @@
 import { CommandType, HpZeroOutcome, UnitKind } from '@daoyou/combat-core/enums';
 import { type FormulaSet, type Ruleset } from '@daoyou/combat-core/types';
+import { reselectSectDefaultCommand } from '../auto.js';
 import { DaoyouRule } from "@daoyou/game-content/combat/tuning"
 import { pvpRecoveryMultiplier } from '../pvp.js';
 import {
@@ -71,4 +72,5 @@ export const daoyouRulesetV6: Ruleset = {
   name: 'daoyou-rules-v6',
   deferredPlayerCommands: true,
   hpRecoveryMultiplier: pvpRecoveryMultiplier,
+  reselectCommand: reselectSectDefaultCommand,
 }

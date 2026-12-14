@@ -1,3 +1,4 @@
+import { statusesOf } from '@daoyou/combat-core/units';
 import {
   loadEnemyCatalog,
   STANDARD_ENEMY_DEFINITIONS,
@@ -351,7 +352,7 @@ describe('通用战斗单位生成', () => {
     battle.submit('ally', { type: 'defend' });
     battle.submit(foe.unit.id, { type: 'defend' });
     battle.lockAndResolve();
-    expect(battle.unit('ally').statuses).toEqual(
+    expect(statusesOf(battle.unit('ally'))).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           id: 'enemy.damage-share',

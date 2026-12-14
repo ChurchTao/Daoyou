@@ -1,4 +1,5 @@
-import { InkTooltip } from '@app/components/ui/InkTooltip';
+import { Button } from '@app/components/design-system/button';
+import { InfoPopover } from '@app/components/design-system/popover';
 import type { CombatV6VersionStamp } from '@daoyou/combat-core/types';
 import {
   pvpFatigueNotice,
@@ -17,20 +18,24 @@ export function CombatV6Fatigue({
   const percent = Math.round(pvpRecoveryMultiplier({ round, versions }) * 100);
   const active = percent < 100;
   return (
-    <InkTooltip
+    <InfoPopover
       label={active ? `久战衰减说明：气血恢复保留${percent}%` : '久战衰减说明'}
-      triggerClassName={`cv6-info-tooltip ${active ? 'is-active' : ''}`}
-      triggerContent={
-        active ? (
-          <span role="status">
-            气血恢复 <span className="font-mono">{percent}%</span>
-          </span>
-        ) : (
-          '久战衰减'
-        )
+      trigger={
+        <Button
+          variant="icon"
+          className={`cv6-info-tooltip ${active ? 'is-active' : ''}`}
+        >
+          {active ? (
+            <span role="status">
+              气血恢复 <span className="font-mono">{percent}%</span>
+            </span>
+          ) : (
+            '久战衰减'
+          )}
+        </Button>
       }
     >
       <p>{notice}</p>
-    </InkTooltip>
+    </InfoPopover>
   );
 }

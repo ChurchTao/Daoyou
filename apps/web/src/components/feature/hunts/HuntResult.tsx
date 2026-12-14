@@ -1,5 +1,5 @@
+import { Dialog } from '@app/components/design-system/dialog';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
-import { InkModal } from '@app/components/layout/InkModal';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { SYSTEM_MAIL_HREF } from '@app/lib/social/mailNavigation';
 import { usePolledJson } from '@app/lib/hooks/usePolledJson';
@@ -41,50 +41,53 @@ export function HuntResult({
                 : '此次所得已收妥'}
       </p>
       {data?.status === 'rewarded' && data.reward ? (
-        <InkModal
-          isOpen={showRewards}
-          title="讨伐所得"
-          onClose={() => setShowRewards(false)}
+        <Dialog.Root
+          open={showRewards}
+          onOpenChange={(open) => {
+            if (!open) (() => setShowRewards(false))();
+          }}
         >
-          <div className="space-y-4">
-            <p className="flex flex-wrap justify-center gap-3">
-              <span>
-                修为{' '}
-                <span className="font-mono">+{data.reward.experience}</span>
-              </span>
-              <span>
-                +<SpiritStones amount={data.reward.spiritStones} />
-              </span>
-              <span>
-                感悟 <span className="font-mono">+{data.reward.insight}</span>
-              </span>
-            </p>
-            {data.reward.items.length ? (
-              <>
-                <div className="flex flex-wrap justify-center gap-2">
-                  {data.reward.items.map((item, index) => (
-                    <ItemSlot
-                      key={index}
-                      className="w-20"
-                      quantityLabel="奖励"
-                      item={{
-                        ...item,
-                        instanceData: item.instanceData ?? null,
-                        name: dungeonRewardItemName(item),
-                      }}
-                    />
-                  ))}
-                </div>
-                <p className="text-ink-secondary">
-                  寻得的物品已随信送来。
-                  <Link to={SYSTEM_MAIL_HREF} className="text-teal underline">
-                    查看邮件
-                  </Link>
-                </p>
-              </>
-            ) : null}
-          </div>
-        </InkModal>
+          <Dialog.Surface title="讨伐所得">
+            <div className="space-y-4">
+              <p className="flex flex-wrap justify-center gap-3">
+                <span>
+                  修为{' '}
+                  <span className="font-mono">+{data.reward.experience}</span>
+                </span>
+                <span>
+                  +<SpiritStones amount={data.reward.spiritStones} />
+                </span>
+                <span>
+                  感悟 <span className="font-mono">+{data.reward.insight}</span>
+                </span>
+              </p>
+              {data.reward.items.length ? (
+                <>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    {data.reward.items.map((item, index) => (
+                      <ItemSlot
+                        key={index}
+                        className="w-20"
+                        quantityLabel="奖励"
+                        item={{
+                          ...item,
+                          instanceData: item.instanceData ?? null,
+                          name: dungeonRewardItemName(item),
+                        }}
+                      />
+                    ))}
+                  </div>
+                  <p className="text-ink-secondary">
+                    寻得的物品已随信送来。
+                    <Link to={SYSTEM_MAIL_HREF} className="text-teal underline">
+                      查看邮件
+                    </Link>
+                  </p>
+                </>
+              ) : null}
+            </div>
+          </Dialog.Surface>
+        </Dialog.Root>
       ) : null}
       <div className="flex flex-wrap justify-center gap-3">
         {data?.status === 'rewarded' ? (

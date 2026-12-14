@@ -16,8 +16,8 @@ import {
 
 @Injectable()
 export class WandererService {
-  state() {
-    return readWandererState().then((data) => ({
+  state(actor: ActiveCultivatorRef) {
+    return readWandererState(actor.cultivatorId).then((data) => ({
       success: true as const,
       data,
     }));

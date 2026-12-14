@@ -1,4 +1,5 @@
-import { InkButton } from '@app/components/ui/InkButton';
+import { Pagination } from '@app/components/design-system/pagination';
+
 import { BEAST_PICKER_PAGE_SIZE } from '@daoyou/contracts/beasts';
 
 export function BeastPickerPager({
@@ -15,24 +16,18 @@ export function BeastPickerPager({
   if (total <= BEAST_PICKER_PAGE_SIZE) return null;
   const pages = Math.max(1, Math.ceil(total / BEAST_PICKER_PAGE_SIZE));
   return (
-    <div className="flex flex-nowrap items-center justify-between gap-1 pt-2">
-      <InkButton
-        className="shrink-0 px-0 tracking-normal"
+    <Pagination.Root className="flex-nowrap pt-2">
+      <Pagination.Previous
         disabled={loading || page <= 1}
         onClick={() => onPage(page - 1)}
-      >
-        上一页
-      </InkButton>
-      <span className="text-ink-secondary shrink-0 font-mono text-sm whitespace-nowrap">
+      />
+      <Pagination.Count>
         {page} / {pages}
-      </span>
-      <InkButton
-        className="shrink-0 px-0 tracking-normal"
+      </Pagination.Count>
+      <Pagination.Next
         disabled={loading || page >= pages}
         onClick={() => onPage(page + 1)}
-      >
-        下一页
-      </InkButton>
-    </div>
+      />
+    </Pagination.Root>
   );
 }

@@ -1,14 +1,17 @@
-import { apiFetch } from '@app/lib/api/fetch';
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { InputField } from '@app/components/design-system/input';
+import { Notice } from '@app/components/design-system/notice';
+import { Toast } from '@app/components/design-system/toast';
 import {
   GameLoadingState,
   GameSceneAsideSection,
   GameSceneFrame,
 } from '@app/components/game-shell';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui/InkButton';
+import { apiFetch } from '@app/lib/api/fetch';
+
 import { InkIdentifyCelebration } from '@app/components/ui/InkIdentifyCelebration';
-import { InkInput } from '@app/components/ui/InkInput';
-import { InkNotice } from '@app/components/ui/InkNotice';
+
 import { useResourceMutation } from '@app/lib/resources/mutations';
 import { useCultivatorIdentity } from '@app/lib/resources/player';
 import {
@@ -18,7 +21,7 @@ import {
 import { useState } from 'react';
 
 export default function RedeemCodePage() {
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const { mutate } = useResourceMutation();
   const profile = useCultivatorIdentity();
   const identity = profile.data?.cultivator;
@@ -32,12 +35,12 @@ export default function RedeemCodePage() {
 
   const submit = async () => {
     if (!canRedeem) {
-      pushToast({ message: LATE_QI_REDEEM_DENIED, tone: 'warning' });
+      addToast({ title: LATE_QI_REDEEM_DENIED, type: 'warning' });
       return;
     }
     const normalizedCode = code.trim().toUpperCase();
     if (!normalizedCode) {
-      pushToast({ message: '请输入兑换码', tone: 'warning' });
+      addToast({ title: '请输入兑换码', type: 'warning' });
       return;
     }
 
@@ -54,9 +57,9 @@ export default function RedeemCodePage() {
       setCelebrationTick((prev) => prev + 1);
       setCode('');
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '兑换失败',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '兑换失败',
+        type: 'danger',
       });
     } finally {
       setLoading(false);
@@ -88,29 +91,29 @@ export default function RedeemCodePage() {
         profile.loading ? (
           <GameLoadingState message="正在确认境界……" variant="inline" />
         ) : (
-          <InkNotice tone="warning">
+          <ContentState kind="error">
             {profile.error || '角色信息读取失败'}
-          </InkNotice>
+          </ContentState>
         )
       ) : canRedeem ? (
         <div className="space-y-4">
-          <InkInput
+          <InputField
             label="兑换码"
             value={code}
-            onChange={(value) => setCode(value.toUpperCase())}
+            onValueChange={(value) => setCode(value.toUpperCase())}
             placeholder="请输入兑换码"
             disabled={loading}
           />
 
           <div className="flex flex-wrap gap-3">
-            <InkButton
+            <Button
               variant="primary"
               onClick={submit}
-              pending={loading}
-              pendingLabel="兑换中……"
+              loading={loading}
+              loadingLabel="兑换中……"
             >
               立即兑换
-            </InkButton>
+            </Button>
           </div>
 
           {success && (
@@ -120,7 +123,7 @@ export default function RedeemCodePage() {
           )}
         </div>
       ) : (
-        <InkNotice>{LATE_QI_REDEEM_DENIED}</InkNotice>
+        <Notice>{LATE_QI_REDEEM_DENIED}</Notice>
       )}
 
       {celebrationTick > 0 && (

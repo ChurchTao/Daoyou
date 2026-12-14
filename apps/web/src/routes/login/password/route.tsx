@@ -1,3 +1,5 @@
+import { Button, ButtonLink } from '@app/components/design-system/button';
+import { InputField } from '@app/components/design-system/input';
 import {
   AuthPageShell,
   AuthCaptchaField,
@@ -8,8 +10,7 @@ import {
   validateEmailField,
   validateRequiredField,
 } from '@app/components/auth';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkInput } from '@app/components/ui/InkInput';
+
 import { useAuth, type AuthActionError } from '@app/lib/auth/authContext';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
@@ -19,7 +20,7 @@ export default function LoginPasswordRoute() {
   const navigate = useNavigate();
   const verificationSent = searchParams.get('verification') === 'sent';
   const { signInWithPassword } = useAuth();
-  const { showErrorDialog } = useAuthFeedback();
+  const { dialogOutlet, showErrorDialog } = useAuthFeedback();
   const {
     captchaRef,
     captchaError,
@@ -77,89 +78,92 @@ export default function LoginPasswordRoute() {
   };
 
   return (
-    <AuthPageShell
-      title="【密码登录】"
-      lead={
-        verificationSent
-          ? `验证邮件已发送至 ${email.trim()}，请点击邮件中的链接完成验证。`
-          : '使用邮箱和密码登录。'
-      }
-      backHref="/login"
-      footer={
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          <InkButton
-            href={buildEmailOtpTarget('/forgot-password', { email })}
-            variant="ghost"
-          >
-            忘记密码
-          </InkButton>
-          <InkButton
-            href={buildEmailOtpTarget('/login/email', { email })}
-            variant="secondary"
-          >
-            改用邮箱验证码
-          </InkButton>
-        </div>
-      }
-    >
-      <form
-        className="space-y-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void handleSubmit();
-        }}
+    <>
+      <AuthPageShell
+        title="【密码登录】"
+        lead={
+          verificationSent
+            ? `验证邮件已发送至 ${email.trim()}，请点击邮件中的链接完成验证。`
+            : '使用邮箱和密码登录。'
+        }
+        backHref="/login"
+        footer={
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <ButtonLink
+              href={buildEmailOtpTarget('/forgot-password', { email })}
+              variant="ghost"
+            >
+              忘记密码
+            </ButtonLink>
+            <ButtonLink
+              href={buildEmailOtpTarget('/login/email', { email })}
+              variant="secondary"
+            >
+              改用邮箱验证码
+            </ButtonLink>
+          </div>
+        }
       >
-        {verificationSent ? (
-          <p
-            role="status"
-            className="border-crimson/25 bg-crimson/5 text-ink-secondary border border-dashed px-3 py-2 text-sm leading-6"
-          >
-            完成验证后会自动登录并进入游戏。若未收到邮件，请检查垃圾邮件；
-            也可在此使用刚设置的密码登录，系统会重新发送验证邮件。
-          </p>
-        ) : null}
-        <InkInput
-          label="邮箱"
-          type="email"
-          autoComplete="email"
-          value={email}
-          onChange={(value) => {
-            setEmail(value);
-            setErrors((current) => ({ ...current, email: undefined }));
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleSubmit();
           }}
-          placeholder="例：player@example.com"
-          error={errors.email}
-          disabled={loading}
-        />
-        <InkInput
-          label="密码"
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(value) => {
-            setPassword(value);
-            setErrors((current) => ({ ...current, password: undefined }));
-          }}
-          placeholder="请输入密码"
-          error={errors.password}
-          disabled={loading}
-        />
-        <AuthCaptchaField
-          action="sign-in"
-          error={captchaError}
-          captchaRef={captchaRef}
-          onPayloadChange={setCaptchaPayload}
-        />
-        <InkButton
-          type="submit"
-          variant="primary"
-          pending={loading}
-          pendingLabel="登录中……"
-          className="w-full text-center"
         >
-          立即登录
-        </InkButton>
-      </form>
-    </AuthPageShell>
+          {verificationSent ? (
+            <p
+              role="status"
+              className="border-crimson/25 bg-crimson/5 text-ink-secondary border border-dashed px-3 py-2 text-sm leading-6"
+            >
+              完成验证后会自动登录并进入游戏。若未收到邮件，请检查垃圾邮件；
+              也可在此使用刚设置的密码登录，系统会重新发送验证邮件。
+            </p>
+          ) : null}
+          <InputField
+            label="邮箱"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onValueChange={(value) => {
+              setEmail(value);
+              setErrors((current) => ({ ...current, email: undefined }));
+            }}
+            placeholder="例：player@example.com"
+            error={errors.email}
+            disabled={loading}
+          />
+          <InputField
+            label="密码"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onValueChange={(value) => {
+              setPassword(value);
+              setErrors((current) => ({ ...current, password: undefined }));
+            }}
+            placeholder="请输入密码"
+            error={errors.password}
+            disabled={loading}
+          />
+          <AuthCaptchaField
+            action="sign-in"
+            error={captchaError}
+            captchaRef={captchaRef}
+            onPayloadChange={setCaptchaPayload}
+          />
+          <Button
+            type="submit"
+            variant="primary"
+            loading={loading}
+            loadingLabel="登录中……"
+            className="w-full text-center"
+          >
+            立即登录
+          </Button>
+        </form>
+      </AuthPageShell>
+      {dialogOutlet}
+    </>
   );
 }

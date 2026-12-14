@@ -22,7 +22,6 @@ function beast(skills: string[]) {
 const ruleset = createDaoyouRuleset({
   formulas: {
     physicalHitChance: () => 1,
-    spellHitChance: () => 1,
     fluctuationMin: 1,
     fluctuationMax: 1,
     physicalFluctuationMin: 1,

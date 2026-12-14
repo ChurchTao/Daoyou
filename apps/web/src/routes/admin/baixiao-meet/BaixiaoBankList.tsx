@@ -1,8 +1,22 @@
+import { Badge, StatusLabel } from '@app/components/design-system/badge';
+import { Button } from '@app/components/design-system/button';
+import { Checkbox } from '@app/components/design-system/choices';
+import { ContentState } from '@app/components/design-system/content-state';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+import { InputField } from '@app/components/design-system/input';
+import { Pagination } from '@app/components/design-system/pagination';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
 import {
   categoryLabels,
   difficultyLabels,
 } from '@app/components/feature/baixiao/questionLabels';
-import { InkButton, InkInput, InkSelect } from '@app/components/ui';
+
 import { requestBaixiao } from '@app/lib/api/baixiao';
 import {
   BAIXIAO_ADMIN_PAGE_SIZE,
@@ -21,32 +35,25 @@ const initialFilters = { query: '', category: '', difficulty: '', status: '' };
 
 function QuestionDetails({ item }: { item: BankQuestion }) {
   return (
-    <details className="group min-w-0 flex-1">
-      <summary className="flex min-h-11 cursor-pointer list-none items-start justify-between gap-2 py-1.5 [&::-webkit-details-marker]:hidden">
+    <Disclosure className="min-w-0 flex-1">
+      <DisclosureSummary>
         <span className="min-w-0">
           <span className="block font-medium [overflow-wrap:anywhere]">
             {item.prompt}
           </span>
           <span className="text-ink-secondary mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-sm">
-            <span>{categoryLabels[item.category]}</span>
-            <span>{difficultyLabels[item.difficulty]}</span>
-            <span>{item.kind === 'choice' ? '单选' : '是非'}</span>
-            <span
-              className={item.status === 'published' ? 'text-teal' : undefined}
+            <Badge>{categoryLabels[item.category]}</Badge>
+            <Badge>{difficultyLabels[item.difficulty]}</Badge>
+            <Badge>{item.kind === 'choice' ? '单选' : '是非'}</Badge>
+            <StatusLabel
+              tone={item.status === 'published' ? 'good' : 'neutral'}
             >
               {statusLabels[item.status]}
-            </span>
+            </StatusLabel>
           </span>
         </span>
-        <span
-          className="text-ink-secondary shrink-0 text-sm"
-          aria-hidden="true"
-        >
-          <span className="group-open:hidden">展开</span>
-          <span className="hidden group-open:inline">收起</span>
-        </span>
-      </summary>
-      <div className="border-ink/10 space-y-3 border-t pt-3 pb-2 text-sm">
+      </DisclosureSummary>
+      <div className="space-y-3 pt-3 pb-2 text-sm">
         <ol className="list-decimal space-y-1 pl-5">
           {item.options.map((option, index) => (
             <li
@@ -69,7 +76,7 @@ function QuestionDetails({ item }: { item: BankQuestion }) {
           <dd className="font-mono">{item.knowledgeKey}</dd>
         </dl>
       </div>
-    </details>
+    </Disclosure>
   );
 }
 
@@ -164,64 +171,63 @@ export function BaixiaoBankList({
         题目列表
       </h3>
       <div className="border-ink/15 bg-paper-2 grid grid-cols-2 items-end gap-3 border-y p-3 sm:grid-cols-[minmax(10rem,2fr)_minmax(7.5rem,1fr)_minmax(5rem,0.7fr)_minmax(5rem,0.7fr)]">
-        <InkInput
+        <InputField
           label="搜索题干"
           type="search"
           maxLength={180}
           placeholder="输入题干关键词"
           containerClassName="col-span-2 min-w-0 sm:col-span-1"
           value={filters.query}
-          onChange={(query) => updateFilters({ ...filters, query })}
+          onValueChange={(query) => updateFilters({ ...filters, query })}
         />
-        <InkSelect
+        <SelectField
           label="分类"
           value={filters.category}
-          onChange={(category) => updateFilters({ ...filters, category })}
+          onValueChange={(category) => updateFilters({ ...filters, category })}
         >
-          <option value="">全部分类</option>
+          <SelectOption value="">全部分类</SelectOption>
           {categories.map((category) => (
-            <option key={category} value={category}>
+            <SelectOption key={category} value={category}>
               {categoryLabels[category]}
-            </option>
+            </SelectOption>
           ))}
-        </InkSelect>
-        <InkSelect
+        </SelectField>
+        <SelectField
           label="难度"
           value={filters.difficulty}
-          onChange={(difficulty) => updateFilters({ ...filters, difficulty })}
+          onValueChange={(difficulty) =>
+            updateFilters({ ...filters, difficulty })
+          }
         >
-          <option value="">全部难度</option>
+          <SelectOption value="">全部难度</SelectOption>
           {difficulties.map((difficulty) => (
-            <option key={difficulty} value={difficulty}>
+            <SelectOption key={difficulty} value={difficulty}>
               {difficultyLabels[difficulty]}
-            </option>
+            </SelectOption>
           ))}
-        </InkSelect>
-        <InkSelect
+        </SelectField>
+        <SelectField
           label="状态"
           value={filters.status}
-          onChange={(status) => updateFilters({ ...filters, status })}
+          onValueChange={(status) => updateFilters({ ...filters, status })}
         >
-          <option value="">全部状态</option>
+          <SelectOption value="">全部状态</SelectOption>
           {Object.entries(statusLabels).map(([status, label]) => (
-            <option key={status} value={status}>
+            <SelectOption key={status} value={status}>
               {label}
-            </option>
+            </SelectOption>
           ))}
-        </InkSelect>
+        </SelectField>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm">
         <div className="flex flex-wrap items-center gap-x-3">
           {visible.length > 0 && (
             <label className="inline-flex min-h-11 cursor-pointer items-center gap-2">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={allSelected}
                 disabled={pending}
-                onChange={(event) =>
-                  setChecked(
-                    event.target.checked ? visible.map(({ id }) => id) : [],
-                  )
+                onCheckedChange={(checked) =>
+                  setChecked(checked ? visible.map(({ id }) => id) : [])
                 }
               />
               选中本页
@@ -235,13 +241,13 @@ export function BaixiaoBankList({
             </p>
           )}
           {filtered && (
-            <InkButton
+            <Button
               variant="secondary"
               className="min-h-11"
               onClick={() => updateFilters(initialFilters)}
             >
               清除筛选
-            </InkButton>
+            </Button>
           )}
         </div>
         {selected.length > 0 && (
@@ -249,7 +255,7 @@ export function BaixiaoBankList({
             <span className="text-ink-secondary">
               已选 <b className="font-mono">{selected.length}</b> 题
             </span>
-            <InkButton
+            <Button
               disabled={
                 pending || !selected.some(({ status }) => status === 'retired')
               }
@@ -257,8 +263,8 @@ export function BaixiaoBankList({
               onClick={() => void applyStatus('published')}
             >
               恢复所选
-            </InkButton>
-            <InkButton
+            </Button>
+            <Button
               disabled={
                 pending ||
                 !selected.some(({ status }) => status === 'published')
@@ -267,7 +273,7 @@ export function BaixiaoBankList({
               onClick={() => void applyStatus('retired')}
             >
               停用所选
-            </InkButton>
+            </Button>
           </div>
         )}
       </div>
@@ -276,14 +282,13 @@ export function BaixiaoBankList({
           {visible.map((item) => (
             <li className="flex items-start gap-2 py-1 sm:gap-3" key={item.id}>
               <label className="flex h-11 w-9 shrink-0 cursor-pointer items-center justify-center sm:w-11">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={checked.includes(item.id)}
                   disabled={pending}
                   aria-label={`选中 ${item.prompt}`}
-                  onChange={(event) =>
+                  onCheckedChange={(selected) =>
                     setChecked(
-                      event.target.checked
+                      selected
                         ? [...checked, item.id]
                         : checked.filter((id) => id !== item.id),
                     )
@@ -294,40 +299,34 @@ export function BaixiaoBankList({
             </li>
           ))}
         </ul>
-      ) : (
+      ) : !loaded ? (
         <p
-          role={loaded?.error ? 'alert' : 'status'}
+          role="status"
           className="border-ink/15 text-ink-secondary border-y py-5 text-center text-sm"
         >
-          {loaded
-            ? (loaded.error ??
-              (filtered ? '没有符合当前筛选的题目。' : '题库暂无题目。'))
-            : '正在读取题目…'}
+          正在读取题目…
         </p>
+      ) : loaded.error ? (
+        <ContentState kind="error">{loaded.error}</ContentState>
+      ) : (
+        <ContentState kind={filtered ? 'no-results' : 'empty'}>
+          {filtered ? '没有符合当前筛选的题目。' : '题库暂无题目。'}
+        </ContentState>
       )}
       {pageCount > 1 && (
-        <nav
-          aria-label="题库分页"
-          className="flex items-center justify-end gap-3"
-        >
-          <InkButton
-            className="min-h-11"
+        <Pagination.Root aria-label="题库分页" className="justify-end">
+          <Pagination.Previous
             disabled={current === 0}
             onClick={() => movePage(current - 1)}
-          >
-            上一页
-          </InkButton>
-          <span className="font-mono text-sm">
+          />
+          <Pagination.Count>
             {current + 1} / {pageCount}
-          </span>
-          <InkButton
-            className="min-h-11"
+          </Pagination.Count>
+          <Pagination.Next
             disabled={current + 1 === pageCount}
             onClick={() => movePage(current + 1)}
-          >
-            下一页
-          </InkButton>
-        </nav>
+          />
+        </Pagination.Root>
       )}
     </section>
   );

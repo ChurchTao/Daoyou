@@ -1,5 +1,5 @@
+import { tierColorMap } from '@app/components/design-system/badge-colors';
 import { formatFullGameNumber } from '@daoyou/game-rules/presentation/numbers';
-import { tierColorMap } from './inkBadgeTiers';
 
 export function formatCompactSpiritStones(amount: number): string {
   if (amount < 10_000) return formatFullGameNumber(amount);

@@ -1,4 +1,6 @@
-import { InkButton, InkDetailDrawer, InkSwitch } from '@app/components/ui';
+import { Button } from '@app/components/design-system/button';
+import { Switch } from '@app/components/design-system/choices';
+import { Drawer } from '@app/components/design-system/drawer';
 import type { AlchemyMode } from '@daoyou/game-domain/consumables';
 import { useRef, useState } from 'react';
 import { AlchemyBag } from '../AlchemyBag';
@@ -36,22 +38,22 @@ export function FurnaceWorkspace({
         <h3 className="font-medium">
           {session.sectContext?.facilityLabel ?? '玄火丹炉'}
         </h3>
-        <InkButton
+        <Button
           disabled={session.phase === 'firing'}
           onClick={session.phase === 'result' ? onReturn : onBack}
         >
           返回炼丹房
-        </InkButton>
+        </Button>
       </header>
       <div className="grid gap-6 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <section className="min-w-0 space-y-4">
           <div className="text-right md:hidden">
-            <InkButton
+            <Button
               disabled={session.phase === 'firing'}
               onClick={() => setBagOpen(true)}
             >
               选择炼丹材料
-            </InkButton>
+            </Button>
           </div>
           <div className="flex items-center justify-center gap-3 text-xs">
             <span
@@ -63,7 +65,7 @@ export function FurnaceWorkspace({
             >
               随心炼制
             </span>
-            <InkSwitch
+            <Switch
               checked={session.mode === 'formula'}
               disabled={locked}
               aria-label="丹方炼制"
@@ -103,14 +105,16 @@ export function FurnaceWorkspace({
           {bag}
         </aside>
       </div>
-      <InkDetailDrawer
-        isOpen={bagOpen}
-        title="炼丹材料"
-        size="md"
-        onClose={() => setBagOpen(false)}
+      <Drawer.Root
+        open={bagOpen}
+        onOpenChange={(open) => {
+          if (!open) (() => setBagOpen(false))();
+        }}
       >
-        {bag}
-      </InkDetailDrawer>
+        <Drawer.Surface layout="workspace" title="炼丹材料" size="md">
+          {bag}
+        </Drawer.Surface>
+      </Drawer.Root>
       <FormulaPickerModal
         isOpen={formulaOpen}
         selectedId={session.formula?.id}

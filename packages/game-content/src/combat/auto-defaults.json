@@ -244,376 +244,336 @@
     "youdu.path.soul_judge": {
       "version": 1,
       "rules": [
-        {
-          "conditions": [
-            { "type": "selfHpBelow", "percent": 20 },
-            {
-              "type": "targetStatus",
-              "kind": "youdu.siphon",
-              "present": false,
-              "ownedBySelf": false
-            }
-          ],
-          "action": { "type": "skill", "skillId": "youdu.skill.siphon" },
-          "target": "best"
-        },
-        {
-          "conditions": [{ "type": "enemyHpBelow", "percent": 20 }],
-          "action": { "type": "attack" },
-          "target": "lowestHpEnemy"
-        }
-      ]
+        { "conditions": [{ "type": "allyHpBelow", "percent": 45 }], "action": { "type": "skill", "skillId": "youdu.skill.wither" }, "target": "best" },
+        { "conditions": [
+          { "type": "targetHpBelow", "percent": 40 },
+          { "type": "targetStatus", "kind": "youdu.poison", "present": true, "ownedBySelf": false },
+          { "type": "targetStatus", "kind": "youdu.soul_seal", "present": false, "ownedBySelf": false }
+        ], "action": { "type": "skill", "skillId": "youdu.skill.soul_seal" }, "target": "lowestHpEnemy" },
+        { "conditions": [], "action": { "type": "skill", "skillId": "youdu.skill.dispel" }, "target": "best" },
+        { "conditions": [], "action": { "type": "skill", "skillId": "youdu.skill.edict" }, "target": "lowestHpEnemy" },
+        { "conditions": [], "action": { "type": "attack" }, "target": "lowestHpEnemy" }
+      ],
+      "fallback": "defend"
     },
     "youdu.path.poison_master": {
       "version": 1,
       "rules": [
-        {
-          "conditions": [{ "type": "enemyCountAtLeast", "count": 3 }],
-          "action": { "type": "skill", "skillId": "youdu.skill.ghost_swarm" },
-          "target": "best"
-        },
-        {
-          "conditions": [{ "type": "enemyHpBelow", "percent": 10 }],
-          "action": { "type": "skill", "skillId": "youdu.skill.blood_shadow" },
-          "target": "lowestHpEnemy"
-        },
-        {
-          "conditions": [{ "type": "selfHpBelow", "percent": 35 }],
-          "action": { "type": "attack" },
-          "target": "lowestHpEnemy"
-        }
-      ]
+        { "conditions": [{ "type": "allyHpBelow", "percent": 45 }], "action": { "type": "skill", "skillId": "youdu.skill.wither" }, "target": "best" },
+        { "conditions": [
+          { "type": "enemyCountAtLeast", "count": 2 },
+          { "type": "targetStatus", "kind": "youdu.siphon", "present": false, "ownedBySelf": false }
+        ], "action": { "type": "skill", "skillId": "youdu.skill.siphon" }, "target": "best" },
+        { "conditions": [
+          { "type": "allyHpBelow", "percent": 70 },
+          { "type": "targetStatus", "kind": "youdu.poison", "present": false, "ownedBySelf": false }
+        ], "action": { "type": "skill", "skillId": "youdu.skill.wither" }, "target": "best" },
+        { "conditions": [], "action": { "type": "skill", "skillId": "youdu.skill.edict" }, "target": "lowestHpEnemy" },
+        { "conditions": [], "action": { "type": "attack" }, "target": "lowestHpEnemy" }
+      ],
+      "fallback": "defend"
     },
     "wuxiang.path.compassion": {
       "version": 1,
       "rules": [
         {
-          "conditions": [{ "type": "allyHpBelow", "percent": 50 }],
-          "action": { "type": "skill", "skillId": "wuxiang.skill.nectar" },
-          "target": "lowestHpAlly"
+          "conditions": [
+            {
+              "type": "targetHpBelow",
+              "percent": 30,
+              "comparison": "lt"
+            },
+            {
+              "type": "targetStatus",
+              "kind": "wuxiang.ward",
+              "present": false,
+              "ownedBySelf": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.ward"
+          },
+          "target": "lowestHpAlly",
+          "onlyWhenMatched": true
         },
         {
-          "conditions": [{ "type": "enemyHpBelow", "percent": 45 }],
-          "action": { "type": "skill", "skillId": "wuxiang.skill.pierce" },
-          "target": "lowestHpEnemy"
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "wuxiang.open_vessel",
+              "present": false
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3
+            },
+            {
+              "type": "selfResourceAtLeast",
+              "resourceId": "wuxiang.resource.still",
+              "amount": 1
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.open_vessel"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
         },
         {
-          "conditions": [{ "type": "enemyCountAtLeast", "count": 2 }],
-          "action": { "type": "skill", "skillId": "wuxiang.skill.pierce" },
+          "conditions": [
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.overload"
+          },
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfResourceAtLeast",
+              "resourceId": "wuxiang.resource.still",
+              "amount": 1
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.stars"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "enemyCountAtLeast",
+              "count": 2
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.pierce"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfResourceAtLeast",
+              "resourceId": "wuxiang.resource.fierce",
+              "amount": 1
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.burn"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.strike"
+          },
+          "target": "best"
+        },
+        {
+          "conditions": [],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.pierce"
+          },
           "target": "best"
         }
-      ]
+      ],
+      "fallback": "attack"
     },
     "wuxiang.path.wrath": {
       "version": 1,
       "rules": [
         {
-          "conditions": [{ "type": "enemyCountAtLeast", "count": 2 }],
-          "action": { "type": "skill", "skillId": "wuxiang.skill.pierce" },
+          "conditions": [
+            {
+              "type": "targetHpBelow",
+              "percent": 30,
+              "comparison": "lt"
+            },
+            {
+              "type": "targetStatus",
+              "kind": "wuxiang.ward",
+              "present": false,
+              "ownedBySelf": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.ward"
+          },
+          "target": "lowestHpAlly",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "wuxiang.open_vessel",
+              "present": false
+            },
+            {
+              "type": "selfResourceAtLeast",
+              "resourceId": "wuxiang.resource.fierce",
+              "amount": 1
+            },
+            {
+              "type": "roundNumber",
+              "comparison": "gte",
+              "round": 2
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.open_vessel"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "targetHpBelow",
+              "percent": 45,
+              "comparison": "lt"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.overload"
+          },
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfResourceAtLeast",
+              "resourceId": "wuxiang.resource.fierce",
+              "amount": 1
+            },
+            {
+              "type": "targetHpBelow",
+              "percent": 45,
+              "comparison": "lt"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.burn"
+          },
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfResourceAtLeast",
+              "resourceId": "wuxiang.resource.fierce",
+              "amount": 2
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.burn"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "enemyCountAtLeast",
+              "count": 1,
+              "comparison": "eq"
+            },
+            {
+              "type": "selfResourceAtLeast",
+              "resourceId": "wuxiang.resource.fierce",
+              "amount": 1
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.burn"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.strike"
+          },
           "target": "best"
         },
         {
-          "conditions": [{ "type": "enemyHpBelow", "percent": 45 }],
-          "action": { "type": "skill", "skillId": "wuxiang.skill.pierce" },
-          "target": "lowestHpEnemy"
+          "conditions": [
+            {
+              "type": "enemyCountAtLeast",
+              "count": 2
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.pierce"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
         }
-      ]
+      ],
+      "fallback": "attack"
     },
     "tianyan.path.hetu": {
       "version": 1,
       "rules": [
         {
           "conditions": [
-            { "type": "selfHpBelow", "percent": 40 },
             {
-              "type": "selfStatus",
-              "kind": "tianyan.status.mark",
-              "statusId": "tianyan.status.mark.metal",
-              "present": true
+              "type": "enemyCountAtLeast",
+              "count": 4
+            },
+            {
+              "type": "allyHpBelow",
+              "percent": 50
             }
           ],
-          "action": { "type": "skill", "skillId": "tianyan.skill.water" },
-          "target": "best"
+          "action": {
+            "type": "skill",
+            "skillId": "tianyan.skill.five_qi"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
         },
         {
           "conditions": [
-            { "type": "selfHpBelow", "percent": 40, "comparison": "gte" },
-            { "type": "allyHpBelow", "percent": 40, "recoverySkillId": "tianyan.skill.water" },
-            {
-              "type": "selfStatus",
-              "kind": "tianyan.status.mark",
-              "statusId": "tianyan.status.mark.metal",
-              "present": true
-            }
-          ],
-          "action": { "type": "skill", "skillId": "tianyan.skill.water" },
-          "target": "best"
-        },
-        {
-          "conditions": [
-            { "type": "selfHpBelow", "percent": 40, "comparison": "gte" },
-            { "type": "allyHpBelow", "percent": 40, "recoverySkillId": "tianyan.skill.water" },
-            {
-              "type": "selfStatus",
-              "kind": "tianyan.status.mark",
-              "statusId": "tianyan.status.mark.metal",
-              "present": false
-            }
-          ],
-          "action": { "type": "skill", "skillId": "tianyan.skill.metal" },
-          "target": "best"
-        },
-        {
-          "conditions": [
-            { "type": "selfHpBelow", "percent": 40, "comparison": "gte" },
-            {
-              "type": "selfStatus",
-              "kind": "tianyan.status.mark",
-              "statusId": "tianyan.status.mark.fire",
-              "present": true
-            }
-          ],
-          "action": { "type": "skill", "skillId": "tianyan.skill.water" },
-          "target": "best"
-        },
-        {
-          "conditions": [
-            { "type": "selfHpBelow", "percent": 40, "comparison": "gte" },
-            {
-              "type": "selfStatus",
-              "kind": "tianyan.status.mark",
-              "statusId": "tianyan.status.mark.water",
-              "present": true
-            }
-          ],
-          "action": { "type": "skill", "skillId": "tianyan.skill.wood" },
-          "target": "best"
-        },
-        {
-          "conditions": [
-            { "type": "selfHpBelow", "percent": 40, "comparison": "gte" },
             {
               "type": "selfStatus",
               "kind": "tianyan.status.mark",
               "statusId": "tianyan.status.mark.wood",
               "present": true
-            },
-            { "type": "enemyCountAtLeast", "count": 2 }
-          ],
-          "action": { "type": "skill", "skillId": "tianyan.skill.fire" },
-          "target": "best"
-        },
-        {
-          "conditions": [
-            { "type": "selfHpBelow", "percent": 40, "comparison": "gte" },
-            {
-              "type": "selfStatus",
-              "kind": "tianyan.status.mark",
-              "present": false
-            },
-            { "type": "enemyCountAtLeast", "count": 2 }
-          ],
-          "action": { "type": "skill", "skillId": "tianyan.skill.fire" },
-          "target": "best"
-        },
-        {
-          "conditions": [
-            { "type": "selfHpBelow", "percent": 40, "comparison": "gte" },
-            { "type": "enemyHpBelow", "percent": 45 }
-          ],
-          "action": { "type": "skill", "skillId": "tianyan.skill.metal" },
-          "target": "lowestHpEnemy"
-        }
-      ]
-    },
-    "tianyan.path.luoshu": {
-      "version": 1,
-      "rules": [
-        {
-          "conditions": [
-            { "type": "selfHpBelow", "percent": 40 },
-            {
-              "type": "selfStatus",
-              "kind": "tianyan.status.mark",
-              "statusId": "tianyan.status.mark.water",
-              "present": true
-            }
-          ],
-          "action": { "type": "skill", "skillId": "tianyan.skill.wood" },
-          "target": "best"
-        },
-        {
-          "conditions": [
-            { "type": "selfHpBelow", "percent": 40, "comparison": "gte" },
-            { "type": "allyHpBelow", "percent": 40, "recoverySkillId": "tianyan.skill.water" },
-            {
-              "type": "selfStatus",
-              "kind": "tianyan.status.mark",
-              "statusId": "tianyan.status.mark.metal",
-              "present": false
-            }
-          ],
-          "action": { "type": "skill", "skillId": "tianyan.skill.metal" },
-          "target": "best"
-        },
-        {
-          "conditions": [
-            { "type": "selfHpBelow", "percent": 40, "comparison": "gte" },
-            {
-              "type": "selfStatus",
-              "kind": "tianyan.status.mark",
-              "statusId": "tianyan.status.mark.metal",
-              "present": true
-            }
-          ],
-          "action": { "type": "skill", "skillId": "tianyan.skill.water" },
-          "target": "best"
-        },
-        {
-          "conditions": [
-            { "type": "selfHpBelow", "percent": 40, "comparison": "gte" },
-            {
-              "type": "selfStatus",
-              "kind": "tianyan.status.mark",
-              "statusId": "tianyan.status.mark.water",
-              "present": true
-            }
-          ],
-          "action": { "type": "skill", "skillId": "tianyan.skill.earth" },
-          "target": "best"
-        },
-        {
-          "conditions": [
-            { "type": "selfHpBelow", "percent": 40, "comparison": "gte" },
-            {
-              "type": "selfStatus",
-              "kind": "tianyan.status.mark",
-              "statusId": "tianyan.status.mark.earth",
-              "present": true
-            }
-          ],
-          "action": { "type": "skill", "skillId": "tianyan.skill.wood" },
-          "target": "best"
-        },
-        {
-          "conditions": [
-            { "type": "selfHpBelow", "percent": 40, "comparison": "gte" },
-            {
-              "type": "selfStatus",
-              "kind": "tianyan.status.mark",
-              "present": false
-            }
-          ],
-          "action": { "type": "skill", "skillId": "tianyan.skill.metal" },
-          "target": "best"
-        },
-        {
-          "conditions": [
-            { "type": "selfHpBelow", "percent": 40, "comparison": "gte" },
-            { "type": "enemyHpBelow", "percent": 45 }
-          ],
-          "action": { "type": "skill", "skillId": "tianyan.skill.metal" },
-          "target": "lowestHpEnemy"
-        }
-      ]
-    },
-    "jiujie.path.law": {
-      "version": 1,
-      "rules": [
-        {
-          "conditions": [{ "type": "enemyCountAtLeast", "count": 3 }],
-          "action": {
-            "type": "skill",
-            "skillId": "jiujie.skill.thunder_slash"
-          },
-          "target": "best"
-        },
-        {
-          "conditions": [{ "type": "enemyHpBelow", "percent": 5 }],
-          "action": { "type": "attack" },
-          "target": "lowestHpEnemy"
-        }
-      ]
-    },
-    "bailu.path.edict": {
-      "version": 1,
-      "rules": [
-        {
-          "conditions": [{ "type": "selfHpBelow", "percent": 30 }],
-          "action": { "type": "skill", "skillId": "bailu.skill.fuyuan" },
-          "target": "best"
-        },
-        {
-          "conditions": [
-            { "type": "targetHpBelow", "percent": 15 },
-            { "type": "targetStatus", "kind": "bailu.seal", "present": false, "ownedBySelf": false }
-          ],
-          "action": { "type": "skill", "skillId": "bailu.skill.poxie" },
-          "target": "lowestHpEnemy"
-        }
-      ]
-    },
-    "bailu.path.song": {
-      "version": 1,
-      "rules": [
-        {
-          "conditions": [{ "type": "selfHpBelow", "percent": 20 }],
-          "action": { "type": "skill", "skillId": "bailu.skill.fuyuan" },
-          "target": "best"
-        },
-        {
-          "conditions": [
-            { "type": "targetHpBelow", "percent": 20 },
-            { "type": "targetStatus", "kind": "bailu.seal", "present": false, "ownedBySelf": false }
-          ],
-          "action": { "type": "skill", "skillId": "bailu.skill.poxie" },
-          "target": "lowestHpEnemy"
-        }
-      ]
-    },
-    "jiujie.path.thunder": {
-      "version": 1,
-      "rules": [
-        {
-          "conditions": [{ "type": "enemyHpBelow", "percent": 10 }],
-          "action": {
-            "type": "skill",
-            "skillId": "jiujie.skill.thunder_slash"
-          },
-          "target": "lowestHpEnemy"
-        },
-        {
-          "conditions": [{ "type": "enemyCountAtLeast", "count": 3 }],
-          "action": {
-            "type": "skill",
-            "skillId": "jiujie.skill.thunder_slash"
-          },
-          "target": "best"
-        }
-      ]
-    },
-    "wanqiao.path.resonance": {
-      "version": 1,
-      "rules": [
-        {
-          "conditions": [
-            {
-              "type": "selfHpBelow",
-              "percent": 35
-            }
-          ],
-          "action": {
-            "type": "skill",
-            "skillId": "wanqiao.skill.rest"
-          },
-          "target": "best"
-        },
-        {
-          "conditions": [
-            {
-              "type": "selfResourceAtLeast",
-              "resourceId": "wanqiao.resource.breath",
-              "amount": 3
             },
             {
               "type": "enemyCountAtLeast",
@@ -622,9 +582,692 @@
           ],
           "action": {
             "type": "skill",
-            "skillId": "wanqiao.skill.resonate"
+            "skillId": "tianyan.skill.fire"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "tianyan.status.mark",
+              "statusId": "tianyan.status.mark.metal",
+              "present": true
+            },
+            {
+              "type": "allyHpBelow",
+              "percent": 50
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "tianyan.skill.water"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "tianyan.status.mark",
+              "statusId": "tianyan.status.mark.water",
+              "present": true
+            },
+            {
+              "type": "allyHpBelow",
+              "percent": 50
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "tianyan.skill.wood"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "tianyan.status.mark",
+              "statusId": "tianyan.status.mark.fire",
+              "present": true
+            },
+            {
+              "type": "allyHpBelow",
+              "percent": 50
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "tianyan.skill.earth"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "tianyan.status.mark",
+              "statusId": "tianyan.status.mark.earth",
+              "present": true
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "tianyan.skill.metal"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "enemyCountAtLeast",
+              "count": 2
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "tianyan.skill.fire"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [],
+          "action": {
+            "type": "skill",
+            "skillId": "tianyan.skill.metal"
+          },
+          "target": "best",
+          "onlyWhenMatched": false
+        }
+      ]
+    },
+    "tianyan.path.luoshu": {
+      "version": 1,
+      "rules": [
+        {
+          "conditions": [
+            {
+              "type": "enemyHpBelow",
+              "percent": 30
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "tianyan.skill.five_qi"
+          },
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "tianyan.status.mark",
+              "statusId": "tianyan.status.mark.fire",
+              "present": true
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "tianyan.skill.water"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "tianyan.status.mark",
+              "statusId": "tianyan.status.mark.wood",
+              "present": true
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "tianyan.skill.metal"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "tianyan.status.mark",
+              "statusId": "tianyan.status.mark.water",
+              "present": true
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "tianyan.skill.earth"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "tianyan.status.mark",
+              "statusId": "tianyan.status.mark.earth",
+              "present": true
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "tianyan.skill.wood"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "tianyan.status.mark",
+              "statusId": "tianyan.status.mark.metal",
+              "present": true
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "tianyan.skill.fire"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "enemyCountAtLeast",
+              "count": 2
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "tianyan.skill.fire"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [],
+          "action": {
+            "type": "skill",
+            "skillId": "tianyan.skill.metal"
+          },
+          "target": "best",
+          "onlyWhenMatched": false
+        }
+      ]
+    },
+    "jiujie.path.law": {
+      "version": 1,
+      "rules": [
+        {
+          "conditions": [
+            {
+              "type": "allyStatus",
+              "kind": "seal",
+              "present": true,
+              "ownedBySelf": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "jiujie.skill.clarity_rite"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3
+            },
+            {
+              "type": "roundNumber",
+              "round": 3,
+              "comparison": "lte"
+            },
+            {
+              "type": "selfStatus",
+              "kind": "jiujie.status.lightning",
+              "present": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "jiujie.skill.draw_lightning"
+          },
+          "target": "best",
+          "targetScope": "self",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "enemyCountAtLeast",
+              "count": 2
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "jiujie.skill.thunder_prison"
           },
           "target": "best"
+        },
+        {
+          "conditions": [],
+          "action": {
+            "type": "skill",
+            "skillId": "jiujie.skill.fivefold_judgment"
+          },
+          "target": "best"
+        },
+        {
+          "conditions": [],
+          "action": {
+            "type": "skill",
+            "skillId": "jiujie.skill.thunder_prison"
+          },
+          "target": "best"
+        },
+        {
+          "conditions": [],
+          "action": {
+            "type": "skill",
+            "skillId": "jiujie.skill.sky_rumble"
+          },
+          "target": "best"
+        }
+      ],
+      "fallback": "attack"
+    },
+    "bailu.path.edict": {
+      "version": 1,
+      "rules": [
+        {
+          "conditions": [
+            {
+              "type": "selfHpBelow",
+              "percent": 35
+            },
+            {
+              "type": "selfStatus",
+              "kind": "bailu.clarity",
+              "statusId": "bailu.status.clarity",
+              "present": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "bailu.skill.qingxin"
+          },
+          "onlyWhenMatched": true,
+          "target": "best"
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfHpBelow",
+              "percent": 45
+            },
+            {
+              "type": "selfStatus",
+              "kind": "bailu.guard",
+              "statusId": "bailu.status.guard",
+              "present": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "bailu.skill.hushen"
+          },
+          "onlyWhenMatched": true,
+          "target": "best"
+        },
+        {
+          "conditions": [
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3
+            },
+            {
+              "type": "targetStatus",
+              "kind": "bailu.seal",
+              "present": false,
+              "ownedBySelf": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "bailu.skill.jinsheng"
+          },
+          "onlyWhenMatched": true,
+          "target": "best"
+        },
+        {
+          "conditions": [
+            {
+              "type": "targetStatus",
+              "kind": "bailu.seal",
+              "present": false,
+              "ownedBySelf": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "bailu.skill.shihun"
+          },
+          "onlyWhenMatched": true,
+          "target": "best"
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "bailu.focus",
+              "statusId": "bailu.status.focus",
+              "present": false
+            },
+            {
+              "type": "targetStatus",
+              "kind": "bailu.memory",
+              "statusId": "bailu.status.memory",
+              "present": false,
+              "ownedBySelf": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "bailu.skill.shiyi"
+          },
+          "onlyWhenMatched": true,
+          "target": "best"
+        },
+        {
+          "conditions": [],
+          "action": {
+            "type": "skill",
+            "skillId": "bailu.skill.zhuxie"
+          },
+          "target": "lowestHpEnemy"
+        }
+      ],
+      "fallback": "attack"
+    },
+    "bailu.path.song": {
+      "version": 1,
+      "rules": [
+        {
+          "conditions": [
+            {
+              "type": "selfHpBelow",
+              "percent": 35
+            },
+            {
+              "type": "selfStatus",
+              "kind": "bailu.guard",
+              "statusId": "bailu.status.guard",
+              "present": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "bailu.skill.hushen"
+          },
+          "onlyWhenMatched": true,
+          "target": "best"
+        },
+        {
+          "conditions": [
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3
+            },
+            {
+              "type": "targetHpBelow",
+              "percent": 50,
+              "comparison": "gt"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "bailu.skill.zhuxie"
+          },
+          "onlyWhenMatched": true,
+          "target": "best"
+        },
+        {
+          "conditions": [
+            {
+              "type": "targetHpBelow",
+              "percent": 50,
+              "comparison": "lt"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "bailu.skill.zhuxie"
+          },
+          "onlyWhenMatched": true,
+          "target": "lowestHpEnemy"
+        },
+        {
+          "conditions": [
+            {
+              "type": "enemyCountAtLeast",
+              "count": 2
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "bailu.skill.zhuxie"
+          },
+          "onlyWhenMatched": true,
+          "target": "best"
+        },
+        {
+          "conditions": [
+            {
+              "type": "targetStatus",
+              "kind": "bailu.seal",
+              "present": false,
+              "ownedBySelf": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "bailu.skill.shihun"
+          },
+          "onlyWhenMatched": true,
+          "target": "best"
+        },
+        {
+          "conditions": [],
+          "action": {
+            "type": "skill",
+            "skillId": "bailu.skill.zhuxie"
+          },
+          "target": "lowestHpEnemy"
+        }
+      ],
+      "fallback": "attack"
+    },
+    "jiujie.path.thunder": {
+      "version": 1,
+      "rules": [
+        {
+          "conditions": [
+            {
+              "type": "allyStatus",
+              "kind": "seal",
+              "present": true,
+              "ownedBySelf": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "jiujie.skill.clarity_rite"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "enemyCountAtLeast",
+              "count": 2
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "jiujie.skill.sky_rumble"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "enemyCountAtLeast",
+              "count": 2
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "jiujie.skill.thunder_prison"
+          },
+          "target": "best"
+        },
+        {
+          "conditions": [],
+          "action": {
+            "type": "skill",
+            "skillId": "jiujie.skill.fivefold_judgment"
+          },
+          "target": "best"
+        },
+        {
+          "conditions": [],
+          "action": {
+            "type": "skill",
+            "skillId": "jiujie.skill.thunder_prison"
+          },
+          "target": "best"
+        },
+        {
+          "conditions": [],
+          "action": {
+            "type": "skill",
+            "skillId": "jiujie.skill.sky_rumble"
+          },
+          "target": "best"
+        }
+      ],
+      "fallback": "attack"
+    },
+    "wanqiao.path.resonance": {
+      "version": 1,
+      "rules": [
+        {
+          "conditions": [
+            {
+              "type": "selfResourceAtLeast",
+              "resourceId": "wanqiao.resource.chime",
+              "amount": 7,
+              "comparison": "gte"
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3
+            },
+            {
+              "type": "targetHpBelow",
+              "percent": 40,
+              "comparison": "lte"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wanqiao.skill.rage_finisher"
+          },
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfResourceAtLeast",
+              "resourceId": "wanqiao.resource.chime",
+              "amount": 7,
+              "comparison": "gte"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wanqiao.skill.resonate"
+          },
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfResourceAtLeast",
+              "resourceId": "wanqiao.resource.chime",
+              "amount": 7,
+              "comparison": "gte"
+            },
+            {
+              "type": "targetHpBelow",
+              "percent": 35,
+              "comparison": "lte"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wanqiao.skill.rage_finisher"
+          },
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfResourceAtLeast",
+              "resourceId": "wanqiao.resource.chime",
+              "amount": 3,
+              "comparison": "lte"
+            },
+            {
+              "type": "selfStatus",
+              "kind": "wanqiao.status.gathering_song",
+              "statusId": "wanqiao.status.gathering_song",
+              "present": false
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wanqiao.skill.harmony"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
         },
         {
           "conditions": [
@@ -647,7 +1290,8 @@
           },
           "target": "lowestHpEnemy"
         }
-      ]
+      ],
+      "fallback": "attack"
     },
     "wanqiao.path.subtlety": {
       "version": 1,
@@ -655,79 +1299,116 @@
         {
           "conditions": [
             {
-              "type": "selfHpBelow",
-              "percent": 35
+              "type": "selfResourceAtLeast",
+              "resourceId": "wanqiao.resource.chime",
+              "amount": 7,
+              "comparison": "gte"
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 2
+            },
+            {
+              "type": "targetHpBelow",
+              "percent": 35,
+              "comparison": "lte"
             }
           ],
           "action": {
             "type": "skill",
-            "skillId": "wanqiao.skill.rest"
+            "skillId": "wanqiao.skill.rage_finisher"
           },
-          "target": "best"
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
         },
         {
           "conditions": [
             {
               "type": "selfResourceAtLeast",
-              "resourceId": "wanqiao.resource.breath",
-              "amount": 3
-            },
-            {
-              "type": "targetStatus",
-              "kind": "wanqiao.mist",
-              "statusId": "wanqiao.status.echo",
-              "present": false,
-              "ownedBySelf": true
+              "resourceId": "wanqiao.resource.chime",
+              "amount": 7,
+              "comparison": "gte"
             }
           ],
           "action": {
             "type": "skill",
-            "skillId": "wanqiao.skill.coda"
+            "skillId": "wanqiao.skill.resonate"
           },
-          "target": "best"
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
         },
         {
           "conditions": [
             {
-              "type": "targetStatus",
-              "kind": "wanqiao.mist",
-              "statusId": "wanqiao.status.echo",
-              "present": true,
-              "ownedBySelf": true
+              "type": "selfResourceAtLeast",
+              "resourceId": "wanqiao.resource.chime",
+              "amount": 7,
+              "comparison": "gte"
+            },
+            {
+              "type": "targetHpBelow",
+              "percent": 35,
+              "comparison": "lte"
             }
           ],
           "action": {
             "type": "skill",
-            "skillId": "wanqiao.skill.catalyze"
+            "skillId": "wanqiao.skill.rage_finisher"
           },
-          "target": "best"
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfResourceAtLeast",
+              "resourceId": "wanqiao.resource.chime",
+              "amount": 3,
+              "comparison": "lte"
+            },
+            {
+              "type": "selfStatus",
+              "kind": "wanqiao.status.gathering_song",
+              "statusId": "wanqiao.status.gathering_song",
+              "present": false
+            },
+            {
+              "type": "selfHpBelow",
+              "percent": 55,
+              "comparison": "gte"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wanqiao.skill.harmony"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "targetHpBelow",
+              "percent": 45,
+              "comparison": "lte"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wanqiao.skill.pierce"
+          },
+          "target": "lowestHpEnemy"
         },
         {
           "conditions": [
             {
               "type": "enemyCountAtLeast",
-              "count": 2
+              "count": 4
             }
           ],
           "action": {
             "type": "skill",
-            "skillId": "wanqiao.skill.undertone"
-          },
-          "target": "best"
-        },
-        {
-          "conditions": [
-            {
-              "type": "targetStatus",
-              "kind": "wanqiao.mist",
-              "statusId": "wanqiao.status.echo",
-              "present": false,
-              "ownedBySelf": true
-            }
-          ],
-          "action": {
-            "type": "skill",
-            "skillId": "wanqiao.skill.echo"
+            "skillId": "wanqiao.skill.chorus"
           },
           "target": "best"
         },
@@ -739,101 +1420,683 @@
           },
           "target": "lowestHpEnemy"
         }
-      ]
+      ],
+      "fallback": "attack"
     },
     "xiaoyue.path.blood": {
       "version": 1,
       "rules": [
         {
           "conditions": [
-            { "type": "selfStatus", "kind": "xiaoyue.status.transform", "statusId": "xiaoyue.status.transform", "present": false }
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3,
+              "comparison": "gte"
+            }
           ],
-          "action": { "type": "skill", "skillId": "xiaoyue.skill.lion_strike" },
-          "target": "lowestHpEnemy"
+          "action": {
+            "type": "skill",
+            "skillId": "xiaoyue.skill.rage_eagle"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
         },
         {
           "conditions": [
-            { "type": "selfStatus", "kind": "xiaoyue.status.transform", "statusId": "xiaoyue.status.transform", "present": false }
+            {
+              "type": "selfStatus",
+              "kind": "xiaoyue.status.transform",
+              "statusId": "xiaoyue.status.transform",
+              "present": false
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 1,
+              "comparison": "gte"
+            }
           ],
-          "action": { "type": "skill", "skillId": "xiaoyue.skill.transform" },
-          "target": "best"
+          "action": {
+            "type": "skill",
+            "skillId": "xiaoyue.skill.transform"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
         },
         {
           "conditions": [
-            { "type": "selfStatus", "kind": "xiaoyue.status.transform", "statusId": "xiaoyue.status.transform", "present": true },
-            { "type": "targetHpBelow", "percent": 30 }
+            {
+              "type": "selfStatus",
+              "kind": "xiaoyue.status.transform",
+              "statusId": "xiaoyue.status.transform",
+              "present": true
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3,
+              "comparison": "gte"
+            }
           ],
-          "action": { "type": "skill", "skillId": "xiaoyue.skill.chain_strike" },
-          "target": "lowestHpEnemy"
+          "action": {
+            "type": "skill",
+            "skillId": "xiaoyue.skill.eagle_strike"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
         },
         {
           "conditions": [
-            { "type": "selfStatus", "kind": "xiaoyue.status.transform", "statusId": "xiaoyue.status.transform", "present": true },
-            { "type": "enemyCountAtLeast", "count": 3 }
+            {
+              "type": "selfStatus",
+              "kind": "xiaoyue.status.transform",
+              "statusId": "xiaoyue.status.transform",
+              "present": true
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 1,
+              "comparison": "eq"
+            },
+            {
+              "type": "targetHpBelow",
+              "percent": 30,
+              "comparison": "lte"
+            }
           ],
-          "action": { "type": "skill", "skillId": "xiaoyue.skill.eagle_strike" },
-          "target": "best"
+          "action": {
+            "type": "skill",
+            "skillId": "xiaoyue.skill.chain_strike"
+          },
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
         },
         {
           "conditions": [
-            { "type": "selfStatus", "kind": "xiaoyue.status.transform", "statusId": "xiaoyue.status.transform", "present": true }
+            {
+              "type": "selfStatus",
+              "kind": "xiaoyue.status.transform",
+              "statusId": "xiaoyue.status.transform",
+              "present": true
+            }
           ],
-          "action": { "type": "skill", "skillId": "xiaoyue.skill.lion_strike" },
-          "target": "lowestHpEnemy"
-        },
-        {
-          "conditions": [],
-          "action": { "type": "skill", "skillId": "xiaoyue.skill.tiger_pounce" },
-          "target": "lowestHpEnemy"
+          "action": {
+            "type": "skill",
+            "skillId": "xiaoyue.skill.lion_strike"
+          },
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
         }
-      ]
+      ],
+      "fallback": "attack"
     },
     "xiaoyue.path.bond": {
       "version": 1,
       "rules": [
         {
           "conditions": [
-            { "type": "selfStatus", "kind": "xiaoyue.status.transform", "statusId": "xiaoyue.status.transform", "present": false }
+            {
+              "type": "selfStatus",
+              "kind": "xiaoyue.status.transform",
+              "statusId": "xiaoyue.status.transform",
+              "present": true
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3,
+              "comparison": "gte"
+            },
+            {
+              "type": "selfStatus",
+              "kind": "xiaoyue.status.gather",
+              "statusId": "xiaoyue.status.gather",
+              "present": true,
+              "stacks": {
+                "comparison": "gte",
+                "amount": 3
+              }
+            }
           ],
-          "action": { "type": "skill", "skillId": "xiaoyue.skill.lion_strike" },
+          "action": {
+            "type": "skill",
+            "skillId": "xiaoyue.skill.eagle_strike"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "xiaoyue.status.transform",
+              "statusId": "xiaoyue.status.transform",
+              "present": false
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3,
+              "comparison": "gte"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "xiaoyue.skill.rage_eagle"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "xiaoyue.status.transform",
+              "statusId": "xiaoyue.status.transform",
+              "present": false
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 1,
+              "comparison": "gte"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "xiaoyue.skill.transform"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "xiaoyue.status.transform",
+              "statusId": "xiaoyue.status.transform",
+              "present": true
+            },
+            {
+              "type": "targetHpBelow",
+              "percent": 35,
+              "comparison": "lte"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "xiaoyue.skill.chain_strike"
+          },
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "xiaoyue.status.transform",
+              "statusId": "xiaoyue.status.transform",
+              "present": true
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3,
+              "comparison": "gte"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "xiaoyue.skill.eagle_strike"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "xiaoyue.status.transform",
+              "statusId": "xiaoyue.status.transform",
+              "present": true
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "xiaoyue.skill.lion_strike"
+          },
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
+        }
+      ],
+      "fallback": "attack"
+    },
+    "daleiyin.path.mercy": {
+      "version": 1,
+      "rules": [
+        {
+          "conditions": [
+            {
+              "type": "allyDowned"
+            },
+            {
+              "type": "allyHpBelow",
+              "percent": 40,
+              "comparison": "lte"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.last_lamp"
+          },
+          "target": "lowestHpAlly",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "allyDowned"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.relight"
+          },
+          "target": "lowestHpAlly",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [],
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.wake"
+          },
+          "target": "lowestHpAlly",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "allyHpBelow",
+              "percent": 50,
+              "comparison": "lte"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.dharma_rain"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "allyHpBelow",
+              "percent": 70,
+              "comparison": "lte"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.rain_heal"
+          },
+          "target": "lowestHpAlly",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "targetHpBelow",
+              "percent": 80,
+              "comparison": "lte"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.golden_guard"
+          },
+          "target": "lowestHpAlly",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [],
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.bell_strike"
+          },
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
+        }
+      ]
+    },
+    "daleiyin.path.vigil": {
+      "version": 1,
+      "rules": [
+        {
+          "conditions": [
+            {
+              "type": "allyDowned"
+            },
+            {
+              "type": "allyHpBelow",
+              "percent": 40,
+              "comparison": "lte"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.last_lamp"
+          },
+          "target": "lowestHpAlly",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "allyDowned"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.relight"
+          },
+          "target": "lowestHpAlly",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfHpBelow",
+              "percent": 45,
+              "comparison": "gt"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.take_burdens"
+          },
+          "target": "lowestHpAlly",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [],
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.wake"
+          },
+          "target": "lowestHpAlly",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "targetHpBelow",
+              "percent": 70,
+              "comparison": "lte"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.golden_guard"
+          },
+          "target": "lowestHpAlly",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "allyHpBelow",
+              "percent": 65,
+              "comparison": "lte"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.rain_heal"
+          },
+          "target": "lowestHpAlly",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "targetStatus",
+              "kind": "daleiyin.status.speed",
+              "present": false,
+              "ownedBySelf": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.cloud_step"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [],
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.bell_strike"
+          },
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
+        }
+      ]
+    },
+    "guanghan.path.haoyue": {
+      "version": 1,
+      "rules": [
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "guanghan.status.phase",
+              "present": true,
+              "statusId": "guanghan.status.full"
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 5
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "guanghan.skill.glory"
+          },
+          "onlyWhenMatched": true,
           "target": "lowestHpEnemy"
         },
         {
           "conditions": [
-            { "type": "selfStatus", "kind": "xiaoyue.status.transform", "statusId": "xiaoyue.status.transform", "present": false }
+            {
+              "type": "selfStatus",
+              "kind": "guanghan.status.phase",
+              "present": true,
+              "statusId": "guanghan.status.full"
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3
+            }
           ],
-          "action": { "type": "skill", "skillId": "xiaoyue.skill.transform" },
-          "target": "best"
-        },
-        {
-          "conditions": [
-            { "type": "selfStatus", "kind": "xiaoyue.status.transform", "statusId": "xiaoyue.status.transform", "present": true },
-            { "type": "targetHpBelow", "percent": 30 }
-          ],
-          "action": { "type": "skill", "skillId": "xiaoyue.skill.lion_strike" },
+          "action": {
+            "type": "skill",
+            "skillId": "guanghan.skill.radiance"
+          },
+          "onlyWhenMatched": true,
           "target": "lowestHpEnemy"
         },
         {
           "conditions": [
-            { "type": "selfStatus", "kind": "xiaoyue.status.transform", "statusId": "xiaoyue.status.transform", "present": true },
-            { "type": "enemyCountAtLeast", "count": 3 }
+            {
+              "type": "selfStatus",
+              "kind": "guanghan.status.phase",
+              "present": true,
+              "statusId": "guanghan.status.waxing"
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 4
+            },
+            {
+              "type": "selfStatus",
+              "kind": "guanghan.status.wine",
+              "present": false
+            }
           ],
-          "action": { "type": "skill", "skillId": "xiaoyue.skill.eagle_strike" },
+          "action": {
+            "type": "skill",
+            "skillId": "guanghan.skill.osmanthus"
+          },
+          "onlyWhenMatched": true,
           "target": "best"
         },
         {
           "conditions": [
-            { "type": "selfStatus", "kind": "xiaoyue.status.transform", "statusId": "xiaoyue.status.transform", "present": true }
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3
+            },
+            {
+              "type": "targetStatus",
+              "kind": "guanghan.status.mark",
+              "present": true,
+              "ownedBySelf": true
+            }
           ],
-          "action": { "type": "skill", "skillId": "xiaoyue.skill.lion_strike" },
+          "action": {
+            "type": "skill",
+            "skillId": "guanghan.skill.radiance"
+          },
+          "onlyWhenMatched": true,
           "target": "lowestHpEnemy"
         },
         {
           "conditions": [],
-          "action": { "type": "skill", "skillId": "xiaoyue.skill.tiger_pounce" },
+          "action": {
+            "type": "skill",
+            "skillId": "guanghan.skill.blade"
+          },
+          "onlyWhenMatched": true,
           "target": "lowestHpEnemy"
         }
-      ]
+      ],
+      "fallback": "attack"
+    },
+    "guanghan.path.yanshuang": {
+      "version": 1,
+      "rules": [
+        {
+          "conditions": [
+            {
+              "type": "selfHpBelow",
+              "percent": 40
+            },
+            {
+              "type": "selfStatus",
+              "kind": "guanghan.status.step",
+              "present": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "guanghan.skill.step"
+          },
+          "onlyWhenMatched": true,
+          "target": "best"
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "guanghan.status.phase",
+              "present": true,
+              "statusId": "guanghan.status.new"
+            },
+            {
+              "type": "targetStatus",
+              "kind": "guanghan.status.ice",
+              "present": false,
+              "ownedBySelf": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "guanghan.skill.freeze"
+          },
+          "onlyWhenMatched": true,
+          "target": "best"
+        },
+        {
+          "conditions": [
+            {
+              "type": "targetStatus",
+              "kind": "guanghan.status.ice",
+              "present": true,
+              "ownedBySelf": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "guanghan.skill.shatter"
+          },
+          "onlyWhenMatched": true,
+          "target": "lowestHpEnemy"
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "guanghan.status.phase",
+              "present": true,
+              "statusId": "guanghan.status.full"
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 5
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "guanghan.skill.glory"
+          },
+          "onlyWhenMatched": true,
+          "target": "lowestHpEnemy"
+        },
+        {
+          "conditions": [
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3
+            },
+            {
+              "type": "targetStatus",
+              "kind": "guanghan.status.ice",
+              "present": false,
+              "ownedBySelf": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "guanghan.skill.radiance"
+          },
+          "onlyWhenMatched": true,
+          "target": "lowestHpEnemy"
+        },
+        {
+          "conditions": [
+            {
+              "type": "targetStatus",
+              "kind": "guanghan.status.ice",
+              "present": false,
+              "ownedBySelf": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "guanghan.skill.blade"
+          },
+          "onlyWhenMatched": true,
+          "target": "lowestHpEnemy"
+        }
+      ],
+      "fallback": "attack"
     }
   }
 }

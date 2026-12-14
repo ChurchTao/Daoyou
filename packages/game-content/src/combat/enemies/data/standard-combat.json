@@ -1,0 +1,351 @@
+{
+  "$schema": "../../data/combat-definitions.schema.json",
+  "formatVersion": 1,
+  "effectImports": ["common"],
+  "skills": [
+    {
+      "id": "enemy.cleave",
+      "name": "横扫",
+      "tags": [
+        "physical"
+      ],
+      "targeting": {
+        "side": "enemy",
+        "count": 2
+      },
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "physical",
+          "coeff": 0.65
+        }
+      ]
+    },
+    {
+      "id": "enemy.volley",
+      "name": "群焰",
+      "tags": [
+        "spell"
+      ],
+      "targeting": {
+        "side": "enemy",
+        "count": 3
+      },
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "coeff": 0.63
+        }
+      ]
+    },
+    {
+      "id": "enemy.seal",
+      "name": "禁术咒",
+      "tags": [
+        "spell",
+        "seal"
+      ],
+      "targeting": {
+        "side": "enemy",
+        "count": 1
+      },
+      "sealBase": 95,
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "enemy.seal",
+          "duration": 1,
+          "hit": "seal"
+        }
+      ]
+    },
+    {
+      "id": "enemy.triple-seal",
+      "name": "三才缄灵咒",
+      "tags": [
+        "spell",
+        "seal"
+      ],
+      "cooldownRounds": 3,
+      "targeting": {
+        "side": "enemy",
+        "count": 3
+      },
+      "sealBase": 95,
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "enemy.seal",
+          "duration": 1,
+          "hit": "seal"
+        }
+      ]
+    },
+    {
+      "id": "enemy.restoration",
+      "name": "回元",
+      "tags": [
+        "support"
+      ],
+      "targeting": {
+        "side": "ally"
+      },
+      "effects": [
+        {
+          "type": "heal",
+          "power": "target.maxHp * 0.09",
+          "fixedBase": true
+        }
+      ]
+    },
+    {
+      "id": "enemy.armor-break",
+      "name": "裂甲",
+      "tags": [
+        "physical"
+      ],
+      "targeting": {
+        "side": "enemy"
+      },
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "physical",
+          "coeff": 0.8,
+          "defenseIgnore": 0.25
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "enemy.armor-break",
+          "duration": 2
+        }
+      ]
+    },
+    {
+      "id": "enemy.slow-strike",
+      "name": "缚足",
+      "tags": [
+        "spell"
+      ],
+      "targeting": {
+        "side": "enemy"
+      },
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "coeff": 0.7
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "enemy.slow-strike",
+          "duration": 2
+        }
+      ]
+    },
+    {
+      "id": "enemy.damage-share",
+      "name": "借甲",
+      "tags": [
+        "support"
+      ],
+      "targeting": {
+        "side": "ally"
+      },
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "enemy.damage-share",
+          "duration": 2
+        }
+      ]
+    },
+    {
+      "id": "enemy.damage-boost",
+      "name": "助焰",
+      "tags": [
+        "support"
+      ],
+      "targeting": {
+        "side": "ally"
+      },
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "enemy.damage-boost",
+          "duration": 2
+        }
+      ]
+    },
+    {
+      "id": "enemy.charged-spell.ready",
+      "name": "裂阵蓄势",
+      "tags": [
+        "support"
+      ],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "enemy.charged-spell.ready",
+          "duration": 2,
+          "self": true
+        }
+      ]
+    },
+    {
+      "id": "enemy.charged-spell",
+      "name": "裂阵冲击",
+      "tags": [
+        "spell"
+      ],
+      "targeting": {
+        "side": "enemy",
+        "mode": "all",
+        "count": 8
+      },
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "coeff": 1.4,
+          "power": "level * 1.4"
+        },
+        { "use": "common.consumeSelfStatus", "args": { "statusId": "enemy.charged-spell.ready" } },
+        {
+          "type": "applyStatus",
+          "statusId": "enemy.charged-spell.spent",
+          "duration": 999,
+          "self": true
+        }
+      ]
+    },
+    {
+      "id": "enemy.charged-sweep.ready",
+      "name": "震阵蓄势",
+      "tags": [
+        "support"
+      ],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "enemy.charged-sweep.ready",
+          "duration": 2,
+          "self": true
+        }
+      ]
+    },
+    {
+      "id": "enemy.charged-sweep",
+      "name": "震阵横扫",
+      "tags": [
+        "physical"
+      ],
+      "targeting": {
+        "side": "enemy",
+        "mode": "all",
+        "count": 8
+      },
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "physical",
+          "coeff": 0.9
+        },
+        { "use": "common.consumeSelfStatus", "args": { "statusId": "enemy.charged-sweep.ready" } },
+        {
+          "type": "applyStatus",
+          "statusId": "enemy.charged-sweep.spent",
+          "duration": 999,
+          "self": true
+        }
+      ]
+    }
+  ],
+  "statuses": [
+    {
+      "id": "enemy.seal",
+      "kind": "enemy.seal",
+      "name": "禁术",
+      "description": "无法施展神通。",
+      "category": "control",
+      "isSeal": true,
+      "sealScope": "skills"
+    },
+    {
+      "id": "enemy.armor-break",
+      "kind": "enemy.armor-break",
+      "name": "裂甲",
+      "category": "debuff",
+      "description": "受到的物理伤害提高 13%。",
+      "damageTakenPhysical": 1.13
+    },
+    {
+      "id": "enemy.slow-strike",
+      "kind": "enemy.slow-strike",
+      "name": "缚足",
+      "category": "debuff",
+      "description": "速度降低基础速度的 15%，向下取整。",
+      "speedMod": "-floor(target.speed * 0.15)"
+    },
+    {
+      "id": "enemy.damage-share",
+      "kind": "enemy.damage-share",
+      "name": "借甲",
+      "category": "buff",
+      "description": "受到伤害时，自身承受 75%；施术护法在场时，另承受 25%。",
+      "sourceBound": true,
+      "redirectTaken": {
+        "keep": 0.75,
+        "toCaster": 0.25
+      }
+    },
+    {
+      "id": "enemy.damage-boost",
+      "kind": "enemy.damage-boost",
+      "name": "助焰",
+      "category": "buff",
+      "description": "造成的物理与法术伤害提高 20%。",
+      "damageDealtPhysical": 1.2,
+      "damageDealtSpell": 1.2
+    },
+    {
+      "id": "enemy.charged-spell.ready",
+      "kind": "enemy.charged-spell.ready",
+      "name": "裂阵蓄势",
+      "category": "buff",
+      "description": "下一回合施展裂阵冲击，攻击所有敌人。不可驱散。",
+      "dispellable": false
+    },
+    {
+      "id": "enemy.charged-spell.spent",
+      "kind": "enemy.charged-spell.spent",
+      "name": "裂阵冲击已发",
+      "description": "裂阵冲击已施放，本场战斗不再蓄势施放。",
+      "category": "buff",
+      "dispellable": false
+    },
+    {
+      "id": "enemy.charged-sweep.ready",
+      "kind": "enemy.charged-sweep.ready",
+      "name": "震阵蓄势",
+      "category": "buff",
+      "description": "下一回合施展震阵横扫，攻击所有敌人。不可驱散。",
+      "dispellable": false
+    },
+    {
+      "id": "enemy.charged-sweep.spent",
+      "kind": "enemy.charged-sweep.spent",
+      "name": "震阵横扫已发",
+      "description": "震阵横扫已施放，本场战斗不再蓄势施放。",
+      "category": "buff",
+      "dispellable": false
+    }
+  ]
+}

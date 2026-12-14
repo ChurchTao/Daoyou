@@ -1,3 +1,4 @@
+import { barriersOf, placeBarrierInstance, statusesOf } from '@daoyou/combat-core/units';
 import { describe, expect, it } from 'vitest';
 import { CommandPolicy, CommandType, DamageKind, EffectType, EventType, SkillTag, StatusCategory, TargetSide } from '@daoyou/combat-core/enums';
 import { createBattle, restoreBattle } from '@daoyou/combat-core/session';
@@ -10,7 +11,7 @@ import { CHARACTER_MANUALS_V1 } from '@daoyou/game-content/manuals';
 import { COMBAT_V6_SECT_DEFINITIONS } from '@daoyou/game-content/sects';
 import { createDaoyouRuleset } from '../combat/daoyou/index.js';
 import { compileCharacterManualsV1 } from './compiler.js';
-import { classifyManualStatuses } from './later-mechanisms.js';
+import { classifyManualStatuses } from './status-classification.js';
 
 const sects = Object.values(COMBAT_V6_SECT_DEFINITIONS);
 const sectSkills = sects.flatMap(sect => [
@@ -52,7 +53,7 @@ function projection(names: string[], level = 9, guaranteedChance = false) {
 }
 
 const strikeId = 'lingxiao.skill.triple';
-function controlledStrike(effects: SkillDef['effects'] = [{ type: EffectType.PhysicalHit }]): SkillDef {
+function controlledStrike(effects: SkillDef['effects'] = [{ type: EffectType.Strike, kind: 'physical' }]): SkillDef {
   const skill = realSkill(strikeId);
   return {
     ...skill, tags: [SkillTag.Physical], targeting: { side: TargetSide.Enemy, count: 1 },
@@ -82,7 +83,7 @@ function setup(options: {
       ...createDaoyouRuleset({ formulas: {
         baseDamage: ({ source, target, coeff, power, kind, fury, furyMultiplier }) => kind === DamageKind.Fixed ? power :
           Math.max(1, ((kind === DamageKind.Spell ? source.attrs.magicAtk - target.attrs.magicDef : source.attrs.physicalAtk * (fury ? furyMultiplier ?? 1 : 1) - target.attrs.physicalDef) * coeff) + power),
-        physicalHitChance: () => 1, spellHitChance: () => 1,
+        physicalHitChance: () => 1,
         sealHitChance: () => 1, sealChanceCeil: 1,
         fluctuationMin: 1, fluctuationMax: 1, defendPhysicalFactor: 1,
       } }),
@@ -107,10 +108,10 @@ function cast(battle: BattleSession, skillId = strikeId, sourceId = 'a', targetI
   battle.lockAndResolve();
 }
 function shield(battle: BattleSession, unitId: string, current: number) {
-  battle.unit(unitId).barriers.push({ id: 'fixture', kind: 'fixture', name: 'fixture', current, sourceId: unitId, appliedRound: battle.state.round, remainingRounds: 5 });
+  placeBarrierInstance(battle.unit(unitId), { id: 'fixture', kind: 'fixture', name: 'fixture', current, sourceId: unitId, appliedRound: battle.state.round, remainingRounds: 5 });
 }
 function barrierTotal(battle: BattleSession, unitId: string) {
-  return battle.unit(unitId).barriers.reduce((sum, barrier) => sum + barrier.current, 0);
+  return barriersOf(battle.unit(unitId)).reduce((sum, barrier) => sum + barrier.current, 0);
 }
 
 describe('later realm manual battle contracts', () => {
@@ -121,7 +122,7 @@ describe('later realm manual battle contracts', () => {
         power: 100,
         targeting: { side: TargetSide.Self },
       },
-      { type: EffectType.PhysicalHit, healInstead: true },
+      { type: EffectType.Strike, kind: 'physical', healInstead: true },
       { type: EffectType.Revive, hpRatio: 0.5 },
     ] satisfies SkillDef['effects']) {
       const skill = controlledStrike([effect]);
@@ -173,7 +174,7 @@ describe('later realm manual battle contracts', () => {
     normal.submit('a', { type: CommandType.Defend });
     normal.lockAndResolve();
     expect(barrierTotal(normal, 'a')).toBe(700);
-    expect(normal.unit('a').barriers).toHaveLength(1);
+    expect(barriersOf(normal.unit('a'))).toHaveLength(1);
     const controlled = setup({ names: ['百脉炼宝决'] }).battle;
     controlled.applyStatus('a', 'lingxiao.status.recovery', 2, 'a');
     controlled.submit('a', { type: CommandType.Defend });
@@ -188,7 +189,7 @@ describe('later realm manual battle contracts', () => {
 
   it('杀戮 and 梵圣 include spell copies in one shared action budget, without treating each copy or segment as a new action', () => {
     const spell = realSkill('tianyan.skill.fire');
-    spell.effects = [{ type: EffectType.SpellHit, hits: 3 }];
+    spell.effects = [{ type: EffectType.Strike, kind: 'spell', hits: 3 }];
     spell.costMp = undefined;
     const repeat: SkillDef = { id: 'fixture.repeat', name: 'repeat', tags: [SkillTag.Passive],
       targeting: { side: TargetSide.Self }, effects: [], innate: { spellRepeat: { chance: 1, factor: 1 } } };
@@ -204,30 +205,30 @@ describe('later realm manual battle contracts', () => {
   });
 
   it('古神 reduces only the excess of large physical or spell hits, before shields, and leaves ordinary fixed damage unchanged', () => {
-    for (const effect of [EffectType.PhysicalHit, EffectType.SpellHit] as const) {
-      const small = setup({ targetNames: ['古神诀'], skills: [controlledStrike([{ type: effect }])] }).battle;
+    for (const kind of ['physical', 'spell'] as const) {
+      const small = setup({ targetNames: ['古神诀'], skills: [controlledStrike([{ type: EffectType.Strike, kind }])] }).battle;
       cast(small);
       expect(small.unit('b').attrs.hp).toBe(9000);
-      const large = setup({ targetNames: ['古神诀'], skills: [controlledStrike([{ type: effect, coeff: 3 }])] }).battle;
+      const large = setup({ targetNames: ['古神诀'], skills: [controlledStrike([{ type: EffectType.Strike, kind, coeff: 3 }])] }).battle;
       shield(large, 'b', 500);
       cast(large);
       expect(large.unit('b').attrs.hp).toBe(8025);
     }
-    const fixed = setup({ targetNames: ['古神诀'], skills: [controlledStrike([{ type: EffectType.FixedHit, power: 3000 }])] }).battle;
+    const fixed = setup({ targetNames: ['古神诀'], skills: [controlledStrike([{ type: EffectType.Strike, kind: 'fixed', power: 3000 }])] }).battle;
     cast(fixed);
     expect(fixed.unit('b').attrs.hp).toBe(7000);
   });
 
   it('金刚 prepares on defend, weakens the next enemy whole attack after a next-round hit, and consumes the effect only once', () => {
-    const twice = controlledStrike([{ type: EffectType.PhysicalHit, hits: 2 }]);
+    const twice = controlledStrike([{ type: EffectType.Strike, kind: 'physical', hits: 2 }]);
     const { battle } = setup({ names: ['金刚仙天功'], skills: [twice] });
     battle.submit('a', { type: CommandType.Defend });
     battle.lockAndResolve();
-    expect(battle.unit('a').statuses.some(status => status.id === 'character_manual.jingang_xian.ready')).toBe(true);
+    expect(statusesOf(battle.unit('a')).some(status => status.id === 'character_manual.jingang_xian.ready')).toBe(true);
     battle.submit('a', { type: CommandType.Skill, skillId: strikeId, targets: ['b'] });
     cast(battle, strikeId, 'b', ['a']);
     expect(battle.unit('a').attrs.hp).toBe(8700);
-    expect(battle.unit('b').statuses.some(status => status.kind === 'character_manual.jingang_xian.weaken')).toBe(false);
+    expect(statusesOf(battle.unit('b')).some(status => status.kind === 'character_manual.jingang_xian.weaken')).toBe(false);
     cast(battle, strikeId, 'b', ['a']);
     expect(battle.unit('a').attrs.hp).toBe(6700);
     const blocked = setup({ names: ['金刚仙天功'] }).battle;
@@ -235,7 +236,7 @@ describe('later realm manual battle contracts', () => {
     blocked.lockAndResolve();
     shield(blocked, 'b', 5000);
     cast(blocked);
-    expect(blocked.unit('b').statuses.some(status => status.kind === 'character_manual.jingang_xian.weaken')).toBe(false);
+    expect(statusesOf(blocked.unit('b')).some(status => status.kind === 'character_manual.jingang_xian.weaken')).toBe(false);
   });
 
   it('九天保护后续伤害段并在下一回合重置', () => {
@@ -244,7 +245,7 @@ describe('later realm manual battle contracts', () => {
       [9, 7360],
     ] as const) {
       const triple = controlledStrike([
-        { type: EffectType.PhysicalHit, hits: 3 },
+        { type: EffectType.Strike, kind: 'physical', hits: 3 },
       ]);
       const { battle } = setup({
         targetNames: ['九天十地经'],
@@ -260,20 +261,20 @@ describe('later realm manual battle contracts', () => {
 
   it('不灭天功 cleans enemy ordinary numeric debuffs and HP DOT at round start while leaving seals and self-applied negatives intact', () => {
     const { battle } = setup({ names: ['不灭天功'], guaranteedChance: true });
-    battle.applyStatus('a', 'youdu.status.slow', 5, 'b');
+    battle.applyStatus('a', 'youdu.status.siphon', 5, 'b');
     battle.applyStatus('a', 'youdu.status.poison', 5, 'b');
     battle.applyStatus('a', 'tianyan.status.seal', 5, 'b');
     battle.lockAndResolve();
-    expect(battle.unit('a').statuses.some(status => status.id === 'youdu.status.slow')).toBe(false);
-    expect(battle.unit('a').statuses.some(status => status.id === 'youdu.status.poison')).toBe(true);
-    expect(battle.unit('a').statuses.some(status => status.id === 'tianyan.status.seal')).toBe(true);
+    expect(statusesOf(battle.unit('a')).some(status => status.id === 'youdu.status.siphon')).toBe(false);
+    expect(statusesOf(battle.unit('a')).some(status => status.id === 'youdu.status.poison')).toBe(true);
+    expect(statusesOf(battle.unit('a')).some(status => status.id === 'tianyan.status.seal')).toBe(true);
     battle.lockAndResolve();
-    expect(battle.unit('a').statuses.some(status => status.id === 'youdu.status.poison')).toBe(false);
-    expect(battle.unit('a').statuses.some(status => status.id === 'tianyan.status.seal')).toBe(true);
-    battle.applyStatus('a', 'youdu.status.slow', 5, 'a');
+    expect(statusesOf(battle.unit('a')).some(status => status.id === 'youdu.status.poison')).toBe(false);
+    expect(statusesOf(battle.unit('a')).some(status => status.id === 'tianyan.status.seal')).toBe(true);
+    battle.applyStatus('a', 'youdu.status.siphon', 5, 'a');
     battle.applyStatus('a', 'youdu.status.poison', 5, 'a');
     battle.lockAndResolve();
-    expect(battle.unit('a').statuses.filter(status => ['youdu.status.slow', 'youdu.status.poison'].includes(status.id))).toHaveLength(2);
+    expect(statusesOf(battle.unit('a')).filter(status => ['youdu.status.siphon', 'youdu.status.poison'].includes(status.id))).toHaveLength(2);
   });
 
   it('不灭经 recovers missing HP on unhurt rounds at most three times, including rounds fully protected by shields', () => {
@@ -303,30 +304,28 @@ describe('later realm manual battle contracts', () => {
   });
 
   it('炼神 recognizes friendly removal of ordinary seals, without rewarding hostile dispels or unremovable forced rest', () => {
-    const cleanse = realSkill('wuxiang.skill.cleanse');
-    cleanse.effects = [{ type: EffectType.Dispel, categories: [StatusCategory.Control], maxCount: 1 }];
-    cleanse.targeting = { side: TargetSide.Ally, count: 1 };
-    cleanse.costMp = undefined;
-    cleanse.resourceCosts = undefined;
-    cleanse.requirement = undefined;
-    cleanse.initialCooldownRounds = undefined;
-    cleanse.cooldownRounds = undefined;
+    const cleanse: SkillDef = {
+      id: 'test.cleanse', name: '解封', tags: ['support'],
+      effects: [{ type: EffectType.ChangeStatuses, selection: { match: { dispelClasses: ['seal'], dispellable: true }, order: 'category', maxCount: 1 },
+        change: { operation: 'remove', matchReplacement: true }, guard: 'group', fallbackSelf: true }],
+      targeting: { side: TargetSide.Ally, count: 1 },
+    };
     const friendly = setup({ names: ['炼神术'], skills: [cleanse], ally: true }).battle;
     friendly.unit('ally').skills = [cleanse.id];
     friendly.applyStatus('a', 'tianyan.status.seal', 3, 'b');
     cast(friendly, cleanse.id, 'ally', ['a']);
-    expect(friendly.unit('a').statuses.some(status => status.kind === 'character_manual.lianshen.respite')).toBe(true);
+    expect(statusesOf(friendly.unit('a')).some(status => status.kind === 'character_manual.lianshen.respite')).toBe(true);
     const hostileCleanse = { ...cleanse, targeting: { side: TargetSide.Enemy, count: 1 } };
     const hostile = setup({ names: ['炼神术'], skills: [hostileCleanse] }).battle;
     hostile.applyStatus('a', 'tianyan.status.seal', 3, 'b');
     cast(hostile, cleanse.id, 'b', ['a']);
-    expect(hostile.unit('a').statuses.some(status => status.id === 'tianyan.status.seal')).toBe(false);
-    expect(hostile.unit('a').statuses.some(status => status.kind === 'character_manual.lianshen.respite')).toBe(false);
+    expect(statusesOf(hostile.unit('a')).some(status => status.id === 'tianyan.status.seal')).toBe(false);
+    expect(statusesOf(hostile.unit('a')).some(status => status.kind === 'character_manual.lianshen.respite')).toBe(false);
     const rest = setup({ names: ['炼神术'] }).battle;
     rest.applyStatus('a', 'lingxiao.status.recovery', 1, 'a');
     rest.lockAndResolve();
     rest.lockAndResolve();
-    expect(rest.unit('a').statuses.some(status => status.kind === 'character_manual.lianshen.respite')).toBe(false);
+    expect(statusesOf(rest.unit('a')).some(status => status.kind === 'character_manual.lianshen.respite')).toBe(false);
     // Confusion is a removable control via commandPolicy alone.
     const confusion = { id: 'test.confusion', kind: 'test.confusion', name: '混乱',
       category: StatusCategory.Control, commandPolicy: CommandPolicy.Random };
@@ -334,16 +333,16 @@ describe('later realm manual battle contracts', () => {
     confused.applyStatus('a', confusion.id, 1, 'b');
     confused.lockAndResolve();
     confused.lockAndResolve();
-    expect(confused.unit('a').statuses.some(status => status.kind === 'character_manual.lianshen.respite')).toBe(true);
+    expect(statusesOf(confused.unit('a')).some(status => status.kind === 'character_manual.lianshen.respite')).toBe(true);
     const selfApplied = setup({ names: ['炼神术'] }).battle;
     selfApplied.applyStatus('a', 'tianyan.status.seal', 1, 'a');
     selfApplied.lockAndResolve();
     selfApplied.lockAndResolve();
-    expect(selfApplied.unit('a').statuses.some(status => status.kind === 'character_manual.lianshen.respite')).toBe(false);
+    expect(statusesOf(selfApplied.unit('a')).some(status => status.kind === 'character_manual.lianshen.respite')).toBe(false);
   });
 
   it('原始 does not recognize later segments of the first use, but resists the next whole repeated attack', () => {
-    const triple = controlledStrike([{ type: EffectType.PhysicalHit, hits: 3 }]);
+    const triple = controlledStrike([{ type: EffectType.Strike, kind: 'physical', hits: 3 }]);
     const { battle } = setup({ targetNames: ['原始真解'], skills: [triple] });
     cast(battle);
     expect(battle.unit('b').attrs.hp).toBe(7000);

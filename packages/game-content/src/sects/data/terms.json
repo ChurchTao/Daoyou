@@ -1,0 +1,101 @@
+{
+  "bailu": {
+    "nodeIds": [
+      "bailu.node.song.3.3.mobile"
+    ]
+  },
+  "guanghan": {
+    "mechanics": {
+      "月相": "新月、上弦月、满月、下弦月依次轮转，影响物理伤害和冰冻命中率。",
+      "弦月": "包括上弦月与下弦月，处于新月和满月之间。",
+      "冰块": "冰冻时封存的气血。冰量耗尽时解除冰冻。",
+      "破冰": "攻击耗尽冰量，使目标解除冰冻。"
+    },
+    "nodeIds": [
+      "guanghan.node.haoyue.canghai.active"
+    ],
+    "statusAliases": {
+      "冰冻": "guanghan.status.ice"
+    }
+  },
+  "jiujie": {
+    "mechanics": {
+      "青霆": "阴阳双霆的起手攻击。造成的伤害为偶数时追加紫霆。",
+      "紫霆": "青霆之后的追加攻击。造成的伤害为奇数时再追加青霆。"
+    },
+    "nodeIds": [
+      "jiujie.node.thunder_rework.law.3.2",
+      "jiujie.node.thunder_rework.law.3.3",
+      "jiujie.node.thunder_rework.law.7.1",
+      "jiujie.node.thunder_rework.thunder.3.2",
+      "jiujie.node.thunder_rework.thunder.4.3",
+      "jiujie.node.thunder_rework.thunder.7.1"
+    ]
+  },
+  "lingxiao": {
+    "mechanics": {
+      "重创": "受到的治疗降低30%。长驱直入施加的重创还会在回合末造成固定伤害。",
+      "流血": "回合末受到固定伤害，数值取决于施放时的心法等级。"
+    },
+    "nodeIds": [
+      "lingxiao.node.zhanchen.keen_edge",
+      "lingxiao.node.zhanchen.heavy_wound",
+      "lingxiao.node.zhanchen.break_enemy",
+      "lingxiao.node.zhanchen.invincible"
+    ]
+  },
+  "tianyan": {
+    "mechanics": {
+      "法印": "普通五行神通留下的属性印记，决定下次施放五行神通时触发的效果。",
+      "相生": "当前法印生出本次神通的属性时触发。顺序为木→火→土→金→水→木。",
+      "相克": "本次神通的属性克制当前法印时触发。木克土、土克水、水克火、火克金、金克木。",
+      "连生": "连续触发相生，可激活对应经脉的额外效果。",
+      "燎原": "持木印施放焚天流火，增加攻击目标，无法补选时提高首目标伤害。",
+      "烬垒": "持火印施放山河倾覆，有效命中后为自身和气血比例最低的1名其他友方施加物理和法术护盾。",
+      "凝露": "持金印施放沧海横流，有效命中后立即治疗气血比例最低的伤员。",
+      "淬锋": "持土印施放天锋一线，忽视目标部分法防。",
+      "断枝": "持木印施放天锋一线，命中首目标时先驱散1项普通增益，再结算伤害。",
+      "蒸腾": "持火印施放沧海横流，提高直接法术伤害。"
+    },
+    "statusAliases": {
+      "压伤": "tianyan.status.weaken",
+      "金印": "tianyan.status.mark.metal",
+      "木印": "tianyan.status.mark.wood",
+      "水印": "tianyan.status.mark.water",
+      "火印": "tianyan.status.mark.fire",
+      "土印": "tianyan.status.mark.earth"
+    }
+  },
+  "wanqiao": {
+    "mechanics": {
+      "窍息": "施放万窍山神通积攒的资源，最多7点。蓄满后进入聚声。",
+      "溢伤": "击倒目标后，超出其剩余气血的部分按神通比例溅射给其他敌人，不再独立判定暴击。"
+    },
+    "nodeIds": [
+      "wanqiao.meridian.resonance.far_chime",
+      "wanqiao.meridian.subtlety.cloud_break"
+    ]
+  },
+  "wuxiang": {
+    "mechanics": {
+      "心念": "寂念与烈念共用的位置，基础上限为2枚。位置已满时，新心念挤出最早的心念并触发追击。",
+      "寂念": "斩业火积攒的心念。一念成佛消耗寂念以增加目标和法术伤害。",
+      "烈念": "迷心障积攒的心念。一劫为魔消耗烈念以增加攻击段数和法术伤害。",
+      "冰层": "冰封时形成的屏障。受到伤害或治疗会消耗冰层，耗尽时解除冰封。"
+    },
+    "nodeIds": [
+      "wuxiang.meridian.compassion.terminal",
+      "wuxiang.meridian.wrath.terminal"
+    ]
+  },
+  "xiaoyue": {
+    "nodeIds": [
+      "xiaoyue.node.bond.lion_follow"
+    ]
+  },
+  "youdu": {
+    "nodeIds": [
+      "youdu.node.soul_judge.dispel_damage"
+    ]
+  }
+}

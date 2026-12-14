@@ -1,15 +1,25 @@
+import { Button, ButtonLink } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { InputField } from '@app/components/design-system/input';
 import { PerformancePlayer } from '@app/components/feature/performance/PerformancePlayer';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
-import { InkButton, InkInput } from '@app/components/ui';
-import { useCultivatorIdentity, usePlayerSession } from '@app/lib/resources/player';
+
+import {
+  useCultivatorIdentity,
+  usePlayerSession,
+} from '@app/lib/resources/player';
 import {
   fillStoryScript,
   storyPerformanceContext,
 } from '@app/lib/story/performanceContext';
-import { listPerformanceScripts, getPerformanceScript } from '@daoyou/game-content/performance/catalog';
+import {
+  getPerformanceScript,
+  listPerformanceScripts,
+} from '@daoyou/game-content/performance/catalog';
 import type { PerformanceContext } from '@daoyou/game-domain/performance';
+import { PRODUCTION_SECT_IDS } from '@daoyou/game-rules/sect-organization/production';
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 
 function readScript(scriptId: string, sectId?: string | null) {
   try {
@@ -33,13 +43,7 @@ function watchContext(
   return context;
 }
 
-function PreviewShelf({
-  scriptId,
-  note,
-}: {
-  scriptId: string;
-  note?: string;
-}) {
+function PreviewShelf({ scriptId, note }: { scriptId: string; note?: string }) {
   const navigate = useNavigate();
   const [draft, setDraft] = useState(scriptId);
   const scripts = listPerformanceScripts();
@@ -53,8 +57,12 @@ function PreviewShelf({
   return (
     <div className="app-safe-area-page mx-auto flex min-h-dvh w-full max-w-xl flex-col bg-paper px-6 py-8 text-ink">
       <h1 className="font-heading text-4xl">看演出</h1>
-      <p className="mt-3 text-sm leading-7 text-ink-secondary">只看这一遍，不记进度。</p>
-      {note ? <p className="mt-4 text-sm leading-7 text-crimson">{note}</p> : null}
+      <p className="text-ink-secondary mt-3 text-sm leading-7">
+        只看这一遍，不记进度。
+      </p>
+      {note ? (
+        <p className="text-crimson mt-4 text-sm leading-7">{note}</p>
+      ) : null}
       <form
         className="mt-8 flex items-end gap-4"
         onSubmit={(event) => {
@@ -63,34 +71,38 @@ function PreviewShelf({
         }}
       >
         <div className="min-w-0 flex-1">
-          <InkInput
+          <InputField
             label="演出编号"
             value={draft}
             placeholder="mountain-two-peaks"
-            onChange={setDraft}
+            onValueChange={setDraft}
           />
         </div>
-        <InkButton type="submit" variant="primary">
+        <Button type="submit" variant="primary">
           去看
-        </InkButton>
+        </Button>
       </form>
       <ul className="mt-8 space-y-4">
         {scripts.length === 0 ? (
-          <li className="text-sm leading-7 text-ink-secondary">还没有可看的演出。</li>
+          <li className="text-ink-secondary text-sm leading-7">
+            <ContentState kind="empty">还没有可看的演出。</ContentState>
+          </li>
         ) : (
           scripts.map((script) => (
             <li key={script.id}>
-              <InkButton href={`/game/story/preview/${encodeURIComponent(script.id)}`}>
+              <ButtonLink
+                href={`/game/story/preview/${encodeURIComponent(script.id)}`}
+              >
                 {script.title}
-              </InkButton>
+              </ButtonLink>
               <p className="mt-1 text-sm text-ink-secondary">{script.id}</p>
             </li>
           ))
         )}
       </ul>
-      <InkButton href="/game" className="mt-10 self-start" variant="secondary">
+      <ButtonLink href="/game" className="mt-10 self-start" variant="secondary">
         回洞府
-      </InkButton>
+      </ButtonLink>
     </div>
   );
 }
@@ -101,9 +113,14 @@ export default function StoryPreviewRoute() {
   const profile = useCultivatorIdentity();
   const player = usePlayerSession();
   const [replay, setReplay] = useState(0);
-  const script = scriptId
-    ? readScript(scriptId, player.data?.activeCultivator?.sectId)
-    : null;
+  const [params] = useSearchParams();
+  // 访宗脚本自带目的地，其余演出可在开发预览里指定宗门，无需改动角色归属。
+  const destination = /^mine-gate-study-(.+)$/.exec(scriptId)?.[1];
+  const previewSect = destination ?? params.get('sectId');
+  const sectId = previewSect && PRODUCTION_SECT_IDS.includes(previewSect)
+    ? previewSect
+    : player.data?.activeCultivator?.sectId;
+  const script = scriptId ? readScript(scriptId, sectId) : null;
 
   if (!scriptId || !script) {
     return (
@@ -120,20 +137,14 @@ export default function StoryPreviewRoute() {
 
   const cultivator = profile.data?.cultivator;
   if (profile.error || player.error || !cultivator) {
-    return (
-      <PreviewShelf scriptId={scriptId} note="演出暂时没能加载。" />
-    );
+    return <PreviewShelf scriptId={scriptId} note="演出暂时没能加载。" />;
   }
 
   let filled: ReturnType<typeof fillStoryScript>;
   let context: PerformanceContext;
   try {
-    context = watchContext(script.requires, cultivator, player.data?.activeCultivator?.sectId);
-    filled = fillStoryScript(
-      script,
-      context,
-      player.data?.activeCultivator?.sectId,
-    );
+    context = watchContext(script.requires, cultivator, sectId);
+    filled = fillStoryScript(script, context, sectId);
   } catch (reason) {
     return (
       <PreviewShelf
@@ -145,7 +156,7 @@ export default function StoryPreviewRoute() {
 
   return (
     <PerformancePlayer
-      key={`${filled.id}:${replay}`}
+      key={`${filled.id}:${sectId}:${replay}`}
       script={filled}
       context={context}
       playerPortrait={

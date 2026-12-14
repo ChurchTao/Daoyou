@@ -5,7 +5,8 @@ import { type SkillDef, type StatusDef } from '@daoyou/combat-core/types';
 import { createDaoyouRuleset } from '../combat/daoyou/index.js';
 import { COMBAT_V6_BASE_PROJECTION_VERSIONS } from '@daoyou/game-domain/combat';
 import { CHARACTER_MANUALS_V1, MANUAL_PACK } from '@daoyou/game-content/manuals';
-import { compileManualSkill } from './mechanism.js';
+import { compileManualCombat } from '@daoyou/game-content/manuals/combat';
+import { manualMechanismValue } from './mechanism-value.js';
 import { loadManualPack } from '@daoyou/game-domain/manuals/authoring';
 
 const statuses: StatusDef[] = [
@@ -38,15 +39,13 @@ const attack: SkillDef = {
   name: '打击',
   tags: [SkillTag.Physical],
   targeting: { side: TargetSide.Enemy },
-  effects: [{ type: EffectType.PhysicalHit }],
+  effects: [{ type: EffectType.Strike, kind: 'physical' }],
 };
 function setup(ids: string[], level = 9, skill = attack) {
-  const passives = ids.map((id) =>
-    compileManualSkill(
-      CHARACTER_MANUALS_V1.find((m) => m.id === `character_manual.${id}`)!,
-      level,
-    ),
-  );
+  const passives = ids.flatMap(id => {
+    const manual = CHARACTER_MANUALS_V1.find(m => m.id === `character_manual.${id}`)!;
+    return compileManualCombat(manual, manualMechanismValue(manual.mechanism, level)).skills;
+  });
   const session = createBattle({
     seed: 42,
     versions: COMBAT_V6_BASE_PROJECTION_VERSIONS,
@@ -54,7 +53,6 @@ function setup(ids: string[], level = 9, skill = attack) {
       formulas: {
         baseDamage: () => 1000,
         physicalHitChance: () => 1,
-        spellHitChance: () => 1,
         fluctuationMin: 1,
         fluctuationMax: 1,
         defendPhysicalFactor: 1,

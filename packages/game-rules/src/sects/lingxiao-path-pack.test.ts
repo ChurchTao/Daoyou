@@ -47,6 +47,6 @@ describe('红尘剑宗经脉', () => {
     expect(() => loadLingxiaoPathsPack(wrongStatus)).toThrow('技能没有待替换状态');
     const wrongEnd = structuredClone(raw);
     wrongEnd.paths[0].nodes[18].automatic = undefined;
-    expect(() => loadLingxiaoPathsPack(wrongEnd)).toThrow('第七层中央可选');
+    expect(() => loadLingxiaoPathsPack(wrongEnd)).toThrow('第七层只有中央可选');
   });
 });

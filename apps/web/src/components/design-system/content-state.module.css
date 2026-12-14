@@ -1,0 +1,52 @@
+.root {
+  --state-ink: var(--color-ink-secondary);
+  --state-mark: var(--color-ink-secondary);
+  --state-wash: color-mix(in srgb, var(--color-ink) 3%, transparent);
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.125rem 0.875rem;
+  min-inline-size: 0;
+  padding: 0.625rem 0.75rem 0.625rem 1.125rem;
+  background: var(--state-wash);
+  color: var(--state-ink);
+  text-align: start;
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.message::before {
+  position: absolute;
+  inset-block-start: 0.35em;
+  inset-inline-start: -0.5rem;
+  inline-size: 2px;
+  block-size: 0.75rem;
+  background: var(--state-mark);
+  opacity: 0.65;
+  content: '';
+}
+
+.root[data-kind='error'] {
+  --state-ink: var(--color-ink);
+  --state-mark: var(--color-crimson);
+  --state-wash: color-mix(in srgb, var(--color-crimson) 4%, transparent);
+}
+
+.message {
+  position: relative;
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  max-inline-size: 65ch;
+  overflow-wrap: anywhere;
+}
+
+.action {
+  min-inline-size: 0;
+}
+
+@media (pointer: coarse) {
+  .action :is(button, a) {
+    min-block-size: 2.75rem;
+  }
+}

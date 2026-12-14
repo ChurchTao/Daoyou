@@ -1,4 +1,5 @@
-import { InkButton } from '@app/components/ui/InkButton';
+import { Button } from '@app/components/design-system/button';
+
 import { bodyFontFamily } from '@app/lib/fonts';
 import {
   useEffect,
@@ -153,9 +154,9 @@ export function LocalMapCanvas({
             <p role="status" className="text-ink-secondary text-sm">
               {error}
             </p>
-            <InkButton onClick={retry} variant="secondary">
+            <Button onClick={retry} variant="secondary">
               重试舆图
-            </InkButton>
+            </Button>
           </div>
           {fallback}
         </LocalMapText>

@@ -23,6 +23,7 @@ export const TradeOfferSchema = z.strictObject({
 });
 export const TradeInviteSchema = z.strictObject({
   targetId: z.uuid(),
+  useTradeTalisman: z.boolean().optional(),
   requestId: z.uuid(),
 });
 export const TradeInvitesReadSchema = z.strictObject({

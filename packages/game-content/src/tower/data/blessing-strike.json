@@ -1,0 +1,21 @@
+{
+  "formatVersion": 1,
+  "skills": [
+    {
+      "id": {"param": "id"},
+      "name": {"param": "name"},
+      "tags": ["passive"],
+      "targeting": {"side": "self"},
+      "effects": [],
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "sourceIsSelf": {"param": "outgoing"},
+          "targetIsSelf": {"param": "incoming"},
+          "effects": [{"type": "modifyStrike", "factor": {"param": "factor"}}]
+        }
+      ]
+    }
+  ],
+  "statuses": []
+}

@@ -1,5 +1,15 @@
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkSelect } from '@app/components/ui/InkSelect';
+import { ContentState } from '@app/components/design-system/content-state';
+import {
+  Disclosure,
+  DisclosureButton,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+import { Pagination } from '@app/components/design-system/pagination';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
+
 import type { AdminAiUsageSnapshot } from '@daoyou/contracts/admin/ai-usage';
 import { Fragment, useState, type ReactNode } from 'react';
 
@@ -166,9 +176,7 @@ export function SceneUsageTable({
     <section className="space-y-3">
       <h3 className="font-heading text-xl">按场景汇总</h3>
       {scenes.length === 0 ? (
-        <p className="text-ink-secondary py-6 text-sm">
-          所选范围暂无场景记录。
-        </p>
+        <ContentState kind="no-results">所选范围暂无场景记录。</ContentState>
       ) : (
         <div className="border-ink/15 overflow-x-auto border">
           <table className="w-full min-w-[720px] text-sm">
@@ -191,9 +199,8 @@ export function SceneUsageTable({
                       <p className="max-w-64 font-semibold break-words">
                         {scene.sceneId}
                       </p>
-                      <button
-                        type="button"
-                        aria-expanded={open}
+                      <DisclosureButton
+                        expanded={open}
                         onClick={() =>
                           setExpanded((previous) =>
                             open
@@ -201,13 +208,12 @@ export function SceneUsageTable({
                               : [...previous, scene.sceneId],
                           )
                         }
-                        className="text-crimson mt-1 cursor-pointer text-xs underline-offset-4 hover:underline"
                       >
-                        {open ? '收起模型' : '展开模型'}{' '}
+                        模型明细{' '}
                         <span className="font-mono">
                           ({scene.models.length})
                         </span>
-                      </button>
+                      </DisclosureButton>
                     </td>
                     <td className={numberCell}>
                       {numbers.format(scene.steps)}
@@ -449,14 +455,14 @@ export function DailyUsageTrend({
           <DailyChart key={currency} daily={daily} currency={currency} />
         ))
       ) : (
-        <p className="text-ink-secondary text-sm">
+        <ContentState kind="no-results">
           所选范围暂无已计价记录，费用趋势暂不可用。
-        </p>
+        </ContentState>
       )}
-      <details className="border-ink/10 border-t pt-3">
-        <summary className="text-ink-secondary cursor-pointer text-sm">
+      <Disclosure className="border-ink/10 border-t pt-3">
+        <DisclosureSummary>
           查看每日数值
-        </summary>
+        </DisclosureSummary>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[650px] text-sm">
             <thead className="text-ink-secondary">
@@ -491,7 +497,7 @@ export function DailyUsageTrend({
             </tbody>
           </table>
         </div>
-      </details>
+      </Disclosure>
     </section>
   );
 }
@@ -571,9 +577,7 @@ export function UsageEventTable({
         </p>
       </div>
       {events.length === 0 ? (
-        <p className="text-ink-secondary py-6 text-sm">
-          所选条件暂无已完成步骤。
-        </p>
+        <ContentState kind="no-results">所选条件暂无已完成步骤。</ContentState>
       ) : (
         <div className="border-ink/15 overflow-x-auto border">
           <table className="w-full min-w-[780px] text-sm">
@@ -626,18 +630,16 @@ export function UsageEventTable({
                       )}
                     </td>
                     <td className={cell}>
-                      <button
-                        type="button"
-                        aria-expanded={expandedId === event.id}
+                      <DisclosureButton
+                        expanded={expandedId === event.id}
                         onClick={() =>
                           setExpandedId((previous) =>
                             previous === event.id ? null : event.id,
                           )
                         }
-                        className="text-crimson cursor-pointer whitespace-nowrap underline-offset-4 hover:underline"
                       >
-                        {expandedId === event.id ? '收起' : '详情'}
-                      </button>
+                        详情
+                      </DisclosureButton>
                     </td>
                   </tr>
                   {expandedId === event.id ? (
@@ -654,39 +656,35 @@ export function UsageEventTable({
         </div>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <InkSelect
+        <SelectField
           aria-label="每页条数"
           size="sm"
           value={String(pagination.pageSize)}
           disabled={disabled}
-          onChange={(value) => onPageSizeChange(Number(value))}
+          onValueChange={(value) => onPageSizeChange(Number(value))}
           containerClassName="w-32"
         >
-          <option value="25">每页 25 条</option>
-          <option value="50">每页 50 条</option>
-          <option value="100">每页 100 条</option>
-        </InkSelect>
-        <div className="flex items-center gap-3">
-          <InkButton
+          <SelectOption value="25">每页 25 条</SelectOption>
+          <SelectOption value="50">每页 50 条</SelectOption>
+          <SelectOption value="100">每页 100 条</SelectOption>
+        </SelectField>
+        <Pagination.Root>
+          <Pagination.Previous
             disabled={disabled || pagination.page <= 1}
             onClick={() => onPageChange(pagination.page - 1)}
-          >
-            上一页
-          </InkButton>
-          <span className="text-ink-secondary text-sm">
+          />
+          <Pagination.Count>
             第 <span className="font-mono">{pagination.page}</span> /{' '}
             <span className="font-mono">
               {Math.max(1, pagination.totalPages)}
             </span>{' '}
             页
-          </span>
-          <InkButton
+          </Pagination.Count>
+          <Pagination.Next
             disabled={disabled || pagination.page >= pagination.totalPages}
             onClick={() => onPageChange(pagination.page + 1)}
-          >
-            下一页
-          </InkButton>
-        </div>
+          />
+        </Pagination.Root>
       </div>
     </section>
   );

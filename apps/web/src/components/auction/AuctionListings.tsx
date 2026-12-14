@@ -1,8 +1,8 @@
+import { Dialog } from '@app/components/design-system/dialog';
 import { BeastPortrait } from '@app/components/feature/beasts/BeastPortrait';
 import { BeastTradeDetails } from '@app/components/feature/beasts/BeastTradePreview';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
-import { InkModal } from '@app/components/layout';
-import { InkButton } from '@app/components/ui';
+
 import type { AuctionListingView } from '@daoyou/contracts/auction';
 import { BEAST_SPECIES } from '@daoyou/game-content/beasts';
 import { useState, type ReactNode } from 'react';
@@ -51,21 +51,25 @@ function BeastListing({
             />
           }
           price={listing.price}
-          badge={beast.isMutant ? '变异' : undefined}
+          badge={
+            beast.isMutant ? { text: '变异', tone: 'rare' as const } : undefined
+          }
         />
       </button>
       {open && (
-        <InkModal
-          isOpen
-          title="灵兽详情"
-          onClose={close}
-          footer={<InkButton onClick={close}>关闭</InkButton>}
+        <Dialog.Root
+          open={true}
+          onOpenChange={(open) => {
+            if (!open) close();
+          }}
         >
-          <BeastTradeDetails beast={listing.beast} />
-          <div className="border-ink/15 mt-4 border-t pt-4">
-            {actions(listing, close)}
-          </div>
-        </InkModal>
+          <Dialog.Surface title="灵兽详情">
+            <BeastTradeDetails beast={listing.beast} />
+            <div className="border-ink/15 mt-4 border-t pt-4">
+              {actions(listing, close)}
+            </div>
+          </Dialog.Surface>
+        </Dialog.Root>
       )}
     </>
   );
@@ -100,9 +104,9 @@ export function AuctionListings({
                   price={listing.price}
                   badge={
                     listing.visibility === 'private'
-                      ? '专属'
+                      ? { text: '专属', tone: 'info' as const }
                       : listing.sellerId === ownerId
-                        ? '我'
+                        ? { text: '我', tone: 'info' as const }
                         : undefined
                   }
                 />

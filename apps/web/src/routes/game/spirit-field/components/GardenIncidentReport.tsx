@@ -1,5 +1,10 @@
-import { InkModal } from '@app/components/layout/InkModal';
-import { InkButton, InkNotice } from '@app/components/ui';
+import { Button } from '@app/components/design-system/button';
+import { Dialog } from '@app/components/design-system/dialog';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+import { Notice } from '@app/components/design-system/notice';
 import { GameImage } from '@app/components/ui/GameImage';
 import type { SpiritFieldSnapshot } from '@daoyou/contracts/spirit-field';
 import {
@@ -10,7 +15,7 @@ import type {
   SpiritGardenIncident,
   SpiritGardenPlantView,
 } from '@daoyou/game-domain/spirit-field';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatGardenDuration, gardenSeedName } from '../garden-presentation';
 import { GARDEN_INCIDENT_ART } from './gardenIncidentArt';
 
@@ -92,17 +97,17 @@ function IncidentStatus({ entry }: { entry: ReportEntry }) {
           </span>
           。无需照料。
         </p>
-        <details className="text-xs">
-          <summary className="focus-visible:outline-crimson min-h-11 cursor-pointer content-center focus-visible:outline-2 focus-visible:outline-offset-2">
+        <Disclosure className="text-xs">
+          <DisclosureSummary>
             恢复说明
-          </summary>
+          </DisclosureSummary>
           <p>
             不会扣除已有收成。
             {plotIndex === null || plant.storageFull
               ? '计时暂停期间不消耗寿命。'
               : '恢复期间仍消耗生产寿命。'}
           </p>
-        </details>
+        </Disclosure>
       </div>
     );
   return (
@@ -127,56 +132,6 @@ const logDate = new Intl.DateTimeFormat('zh-CN', {
 const entryKey = (entry: Pick<ReportEntry, 'plant' | 'incident'>) =>
   [entry.plant.id, entry.incident.productionDay, entry.incident.kind].join(':');
 
-/** InkModal owns the surface; this local body owns focus and its accessible name. */
-function IncidentModalBody({
-  titleId,
-  children,
-}: {
-  titleId: string;
-  children: ReactNode;
-}) {
-  const bodyRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const body = bodyRef.current;
-    const dialog = body?.closest<HTMLElement>('[role="dialog"]');
-    if (!body || !dialog) return;
-    dialog.setAttribute('aria-labelledby', titleId);
-    body.focus({ preventScroll: true });
-    const trapFocus = (event: KeyboardEvent) => {
-      if (event.key !== 'Tab') return;
-      const controls = Array.from(
-        dialog.querySelectorAll<HTMLElement>(
-          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-        ),
-      ).filter((element) => element.getClientRects().length > 0);
-      const first = controls[0];
-      const last = controls.at(-1);
-      if (!first || !last) {
-        event.preventDefault();
-        body.focus();
-        return;
-      }
-      if (
-        event.shiftKey &&
-        (document.activeElement === first || document.activeElement === body)
-      ) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    dialog.addEventListener('keydown', trapFocus);
-    return () => dialog.removeEventListener('keydown', trapFocus);
-  }, [titleId]);
-  return (
-    <div ref={bodyRef} tabIndex={-1} className="outline-none">
-      {children}
-    </div>
-  );
-}
-
 /** Logs stay visible after reading; only a deliberately opened event shows artwork. */
 export function GardenIncidentReport(props: GardenIncidentReportProps) {
   return <CultivatorIncidentReport key={props.cultivatorId} {...props} />;
@@ -192,7 +147,6 @@ function CultivatorIncidentReport({
   const storageKey = 'daoyou:spirit-garden:incidents-seen:v1:' + cultivatorId;
   const [seen, setSeen] = useState(() => readSeen(storageKey));
   const [view, setView] = useState<{ key: string } | 'all' | null>(null);
-  const titleId = useId();
   const journalRef = useRef<HTMLElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
   const allTriggerRef = useRef<HTMLDivElement>(null);
@@ -250,12 +204,6 @@ function CultivatorIncidentReport({
   }
   function close() {
     setView(null);
-    const trigger = triggerRef.current;
-    if (trigger?.isConnected) trigger.focus({ preventScroll: true });
-    else
-      journalRef.current
-        ?.querySelector<HTMLButtonElement>('button')
-        ?.focus({ preventScroll: true });
   }
   function inspectPlant(entry: ReportEntry) {
     setView(null);
@@ -324,7 +272,7 @@ function CultivatorIncidentReport({
       <ol>{entries.slice(0, 3).map((entry) => renderLog(entry, true))}</ol>
       {entries.length > 3 ? (
         <div ref={allTriggerRef} className="mt-2">
-          <InkButton
+          <Button
             variant="secondary"
             disabled={locked}
             onClick={() => {
@@ -334,105 +282,112 @@ function CultivatorIncidentReport({
             }}
           >
             查看全部近况
-          </InkButton>
+          </Button>
         </div>
       ) : null}
-      <InkModal
-        isOpen={view !== null}
-        onClose={close}
-        title={
-          <span id={titleId}>
-            {selected ? incidentTitles[selected.incident.kind] : '灵田近况'}
-          </span>
-        }
-        className="spirit-garden garden-panel"
-        footer={
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap gap-2">
-              {selected && entries.length > 1 ? (
-                <InkButton variant="secondary" onClick={() => setView('all')}>
-                  全部近况
-                </InkButton>
-              ) : null}
-              {selected ? (
-                <InkButton
-                  disabled={locked}
-                  onClick={() => inspectPlant(selected)}
-                >
-                  {selected.plotIndex === null
-                    ? '查看暂存灵植'
-                    : '查看这株灵植'}
-                </InkButton>
-              ) : null}
-            </div>
-            <InkButton variant="secondary" onClick={close}>
-              关闭
-            </InkButton>
-          </div>
-        }
+      <Dialog.Root
+        open={view !== null}
+        onOpenChange={(open) => {
+          if (!open) close();
+        }}
       >
-        {view !== null ? (
-          <IncidentModalBody
-            key={view === 'all' ? 'all' : view.key}
-            titleId={titleId}
-          >
-            {view === 'all' ? (
-              <ol className="divide-ink/10 divide-y">
-                {entries.map((entry) => renderLog(entry, false))}
-              </ol>
-            ) : selected ? (
-              <div className="space-y-4 text-sm leading-7">
-                <GameImage
-                  src={GARDEN_INCIDENT_ART[selected.incident.kind]}
-                  alt=""
-                  width={192}
-                  height={192}
-                  className="mx-auto size-40 object-contain sm:size-48"
-                />
-                <div className="space-y-1 text-center">
-                  <p>
-                    {selected.plotIndex === null ? (
-                      '暂存区'
-                    ) : (
-                      <>
-                        <span className="font-mono">
-                          {selected.plotIndex + 1}
-                        </span>
-                        号田
-                      </>
-                    )}{' '}
-                    · {selected.plant.speciesName}
-                  </p>
-                  <time
-                    dateTime={new Date(
-                      selected.incident.occurredAt,
-                    ).toISOString()}
-                    className="text-ink-secondary font-mono text-xs"
+        <Dialog.Surface
+          title={selected ? incidentTitles[selected.incident.kind] : '灵田近况'}
+          finalFocus={() =>
+            triggerRef.current?.isConnected
+              ? triggerRef.current
+              : (journalRef.current?.querySelector<HTMLButtonElement>(
+                  'button',
+                ) ?? true)
+          }
+          footer={
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-2">
+                {selected && entries.length > 1 ? (
+                  <Button variant="secondary" onClick={() => setView('all')}>
+                    全部近况
+                  </Button>
+                ) : null}
+                {selected ? (
+                  <Button
+                    disabled={locked}
+                    onClick={() => inspectPlant(selected)}
                   >
-                    {incidentDate.format(selected.incident.occurredAt)}
-                  </time>
-                </div>
-                <IncidentStatus entry={selected} />
-                {selected.incident.seedSpeciesId ? (
-                  <p className="text-teal text-xs leading-6">
-                    {seedPending ? '灵兽留下了 ' : '灵兽曾留下 '}
-                    {gardenSeedName(
-                      selected.incident.seedSpeciesId,
-                      snapshot.species,
-                    )}{' '}
-                    <span className="font-mono">1</span> 枚
-                    {seedPending ? '，尚待领取。' : '。'}
-                  </p>
+                    {selected.plotIndex === null
+                      ? '查看暂存灵植'
+                      : '查看这株灵植'}
+                  </Button>
                 ) : null}
               </div>
-            ) : (
-              <InkNotice>
-                这条近况对应的灵植已移出灵田，请关闭后重新查看。
-              </InkNotice>
-            )}
-          </IncidentModalBody>
-        ) : null}
-      </InkModal>
+              <Button variant="secondary" onClick={close}>
+                关闭
+              </Button>
+            </div>
+          }
+        >
+          {view !== null ? (
+            <div
+              className="spirit-garden"
+              key={view === 'all' ? 'all' : view.key}
+            >
+              {view === 'all' ? (
+                <ol className="divide-ink/10 divide-y">
+                  {entries.map((entry) => renderLog(entry, false))}
+                </ol>
+              ) : selected ? (
+                <div className="space-y-4 text-sm leading-7">
+                  <GameImage
+                    src={GARDEN_INCIDENT_ART[selected.incident.kind]}
+                    alt=""
+                    width={192}
+                    height={192}
+                    className="mx-auto size-40 object-contain sm:size-48"
+                  />
+                  <div className="space-y-1 text-center">
+                    <p>
+                      {selected.plotIndex === null ? (
+                        '暂存区'
+                      ) : (
+                        <>
+                          <span className="font-mono">
+                            {selected.plotIndex + 1}
+                          </span>
+                          号田
+                        </>
+                      )}{' '}
+                      · {selected.plant.speciesName}
+                    </p>
+                    <time
+                      dateTime={new Date(
+                        selected.incident.occurredAt,
+                      ).toISOString()}
+                      className="text-ink-secondary font-mono text-xs"
+                    >
+                      {incidentDate.format(selected.incident.occurredAt)}
+                    </time>
+                  </div>
+                  <IncidentStatus entry={selected} />
+                  {selected.incident.seedSpeciesId ? (
+                    <p className="text-teal text-xs leading-6">
+                      {seedPending ? '灵兽留下了 ' : '灵兽曾留下 '}
+                      {gardenSeedName(
+                        selected.incident.seedSpeciesId,
+                        snapshot.species,
+                      )}{' '}
+                      <span className="font-mono">1</span> 枚
+                      {seedPending ? '，尚待领取。' : '。'}
+                    </p>
+                  ) : null}
+                </div>
+              ) : (
+                <Notice>
+                  这条近况对应的灵植已移出灵田，请关闭后重新查看。
+                </Notice>
+              )}
+            </div>
+          ) : null}
+        </Dialog.Surface>
+      </Dialog.Root>
     </section>
   );
 }

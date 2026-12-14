@@ -1,6 +1,8 @@
+import { statusesOf } from '@daoyou/combat-core/units';
 import { describe, expect, it } from 'vitest';
 import { DAO_RAGE_RESOURCE_ID } from '@daoyou/game-content/equipment/special';
 import { COMBAT_V6_SECT_DEFINITIONS } from '@daoyou/game-content/sects';
+import { JIUJIE_PATH_ID, JIUJIE_SKILL_ID, JIUJIE_V6_DEFINITION } from '@daoyou/game-content/sects/jiujie';
 import { createBattle } from '@daoyou/combat-core/session';
 import { type SkillDef, type StatusDef } from '@daoyou/combat-core/types';
 import { projectCharacterToCombatV6 } from './projection/project-character.js';
@@ -44,7 +46,7 @@ const skills: SkillDef[] = [
     tags: ['spell'],
     costMp: 10,
     targeting: { side: 'enemy' },
-    effects: [{ type: 'spellHit', power: 100 }],
+    effects: [{ type: 'strike', kind: 'spell', power: 100 }],
   },
   {
     id: 'capture',
@@ -66,6 +68,8 @@ function fixture(
   skillIds = ['heal', 'revive', 'strike', 'capture'],
   definitions = skills,
   extraEnemy = false,
+  petOverride?: SkillDef,
+  extraStatuses: StatusDef[] = [],
 ) {
   const attrs = {
     hp: 1000,
@@ -95,6 +99,7 @@ function fixture(
         kind: 'poison-mark',
         sourceBound: true,
       },
+      ...extraStatuses,
     ],
     units: [
       {
@@ -124,6 +129,7 @@ function fixture(
         level: 60,
         slot: 4,
         attrs,
+        skillOverrides: petOverride && [petOverride],
       },
       {
         id: 'reserve',
@@ -181,32 +187,18 @@ function conditionedDefend(
     ],
   };
 }
-function lowHpTianyan(pathIndex: 0 | 1, mark?: string | null, woundedAlly = false) {
+function tianyanAutoFixture(pathIndex: 0 | 1, mark: string) {
   const player = towerReferenceBuild('tianyan', '金丹', '中期', pathIndex);
   const opponent = towerReferenceBuild('jiujie', '金丹');
   opponent.cultivator.id = '00000000-0000-4000-8000-000000000003';
   player.beasts = undefined;
   opponent.beasts = undefined;
   const input = compileRankingBattle([player, opponent], 42);
-  if (mark === null) {
-    const owner = input.units.find(unit => unit.id === player.cultivator.id)!;
-    owner.passives = owner.passives?.filter(id => id !== 'tianyan.passive.opening_mark');
-  }
-  if (woundedAlly) {
-    input.units.push({
-      ...structuredClone(input.units[0]),
-      id: 'wounded-ally',
-      slot: 1,
-      skills: [],
-      passives: [],
-      attrs: { ...input.units[0].attrs, hp: 1000, maxHp: 10000 },
-    });
-  }
   const battle = createBattle({ ...input, ruleset: daoyouRulesetV6 });
   const ownerId = player.cultivator.id;
   Object.assign(battle.unit(ownerId).attrs, { hp: 3000, maxHp: 10000, mp: 10000, maxMp: 10000 });
   Object.assign(battle.unit(opponent.cultivator.id).attrs, { hp: 100000, maxHp: 100000 });
-  if (mark) battle.applyStatus(ownerId, `tianyan.status.mark.${mark}`, 1);
+  battle.applyStatus(ownerId, `tianyan.status.mark.${mark}`, 1);
   const strategy = DEFAULT_AUTO_STRATEGIES[player.sect!.activePathId!];
   const select = (withStrategy = true) => automaticCommands(
     battle.snapshot(), ownerId, input.skills ?? [], id => battle.queryCommands(id),
@@ -221,6 +213,31 @@ function lowHpTianyan(pathIndex: 0 | 1, mark?: string | null, woundedAlly = fals
   return { battle, ownerId, select, resolve };
 }
 describe('当前场次托管', () => {
+  it('九劫两派依据可用目标净化、打蓝和群攻，法力不足回退普通攻击', () => {
+    const definitions = JIUJIE_V6_DEFINITION.skills.map(skill => skill.definition);
+    const statuses: StatusDef[] = [
+      ...JIUJIE_V6_DEFINITION.statuses,
+      { id: 'harmful', name: '伤势', kind: 'harmful', category: 'debuff', dispellable: true },
+    ];
+    const battle = fixture(definitions.map(skill => skill.id), definitions, true, undefined, statuses);
+    const source = battle.unit('player');
+    const select = (pathId: string) => {
+      source.tags = ['sect.jiujie', `sect.${pathId.replace('.path.', '.')}`];
+      return automaticCommands(battle.snapshot(), source.id, definitions, id => battle.queryCommands(id), {
+        statusDefs: statuses,
+        strategies: { [source.id]: DEFAULT_AUTO_STRATEGIES[pathId] },
+      })[0].command;
+    };
+    expect(select(JIUJIE_PATH_ID.Law)).toMatchObject({ type: 'skill', skillId: JIUJIE_SKILL_ID.ThunderPrison });
+    expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject({ type: 'skill', skillId: JIUJIE_SKILL_ID.SkyRumble });
+    battle.unit('enemy').attrs.mp = 0;
+    expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject({ type: 'skill', skillId: JIUJIE_SKILL_ID.ThunderPrison });
+    battle.applyStatus('ally', 'harmful', 3);
+    expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject({ type: 'skill', skillId: JIUJIE_SKILL_ID.ClarityRite, targets: ['ally'] });
+    source.attrs.mp = 0;
+    expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject({ type: 'attack' });
+  });
+
   it('己方状态只计自己的有效印记，队友施加的同名印记不拦截', () => {
     const battle = fixture();
     const condition = {
@@ -253,10 +270,10 @@ describe('当前场次托管', () => {
       { id: 'fire-mark', name: '火印', kind: 'element-mark' },
     ]);
     expect(
-      observed.units.find((unit) => unit.id === 'ally')?.statuses[0].sourceId,
+      statusesOf(observed.units.find((unit) => unit.id === 'ally'))[0].sourceId,
     ).toBe('pet');
     expect(
-      observed.units.find((unit) => unit.id === 'player')?.statuses[0].sourceId,
+      statusesOf(observed.units.find((unit) => unit.id === 'player'))[0].sourceId,
     ).toBe('');
   });
   it('新策略最多 10 条，旧版 11～12 条仍可读取', () => {
@@ -270,56 +287,16 @@ describe('当前场次托管', () => {
     expect(AutoStrategySchema.safeParse(strategy(12)).success).toBe(true);
     expect(AutoStrategySchema.safeParse(strategy(13)).success).toBe(false);
   });
-  it('天衍默认流派在四成气血切换恢复策略', () => {
-    for (const { pathIndex, mark } of [
-      { path: '衍法', pathIndex: 0 as const, mark: 'fire' },
-      { path: '执衡', pathIndex: 1 as const, mark: 'metal' },
-    ]) {
-      const { battle, ownerId, select } = lowHpTianyan(pathIndex, mark);
-      const actor = battle.unit(ownerId);
-      // Make the ordinary estimate distinct from the authored water rotation.
-      actor.attrs.physicalAtk = 100000;
-      actor.attrs.hp = actor.attrs.maxHp * 0.4 - 1;
-      expect(select()).toEqual(select(false));
-      expect(select()).toMatchObject({ type: 'attack' });
-      actor.attrs.hp += 1;
-      expect(select()).toMatchObject({
-        type: 'skill',
-        skillId: 'tianyan.skill.water',
-      });
-    }
-  });
-  it('天衍为受伤队友铺金并用水法凝露', () => {
-    for (const { pathIndex, kind } of [
-      { pathIndex: 0 as const, kind: 'player' as const },
-      { pathIndex: 1 as const, kind: 'npc' as const },
-    ]) {
-      const { battle, ownerId, select, resolve } = lowHpTianyan(
-        pathIndex,
-        'water',
-        true,
-      );
-      const actor = battle.unit(ownerId);
-      actor.attrs.hp = actor.attrs.maxHp;
-      const ally = battle.unit('wounded-ally');
-      ally.kind = kind;
-      const before = ally.attrs.hp;
-
-      expect(resolve()).toMatchObject({
-        type: 'skill',
-        skillId: 'tianyan.skill.metal',
-      });
-      expect(
-        actor.statuses.some(
-          (status) => status.id === 'tianyan.status.mark.metal',
-        ),
-      ).toBe(true);
-      expect(select()).toMatchObject({
-        type: 'skill',
-        skillId: 'tianyan.skill.water',
-      });
+  it('天衍默认战术按当前法印估值，执行时仍只指定一个主目标', () => {
+    for (const pathIndex of [0, 1] as const) {
+      const { battle, ownerId, select, resolve } = tianyanAutoFixture(pathIndex, 'wood');
+      const command = select();
+      expect(command).toMatchObject({ type: 'skill', reselectPolicy: pathIndex === 0 ? 'tianyan.path.hetu' : 'tianyan.path.luoshu' });
+      if (command.type !== 'skill') throw new Error('缺少天衍神通');
+      expect(command.targets).toHaveLength(1);
+      const before = battle.unit(ownerId).attrs.mp;
       resolve();
-      expect(battle.unit('wounded-ally').attrs.hp).toBeGreaterThan(before);
+      expect(battle.unit(ownerId).attrs.mp).toBeLessThan(before);
     }
   });
   it('自身状态规则可接续招式，施法失败不预先推进状态', () => {
@@ -512,26 +489,23 @@ describe('当前场次托管', () => {
             : [],
         );
         const expectedUnlearned: Record<string, string[]> = {
+          'guanghan.path.haoyue': ['guanghan.skill.glory', 'guanghan.skill.osmanthus'],
+          'guanghan.path.yanshuang': ['guanghan.skill.freeze', 'guanghan.skill.shatter', 'guanghan.skill.glory'],
+          'tianyan.path.hetu': ['tianyan.skill.five_qi'],
+          'tianyan.path.luoshu': ['tianyan.skill.five_qi'],
+          'bailu.path.edict': ['bailu.skill.qingxin', 'bailu.skill.hushen', 'bailu.skill.jinsheng', 'bailu.skill.shiyi'],
+          'bailu.path.song': ['bailu.skill.hushen'],
           'lingxiao.path.zhanchen': ['lingxiao.skill.rage_finisher', 'lingxiao.skill.long_drive', 'lingxiao.skill.shadow_strike'],
           'lingxiao.path.guiyi': ['lingxiao.skill.rage_finisher', 'lingxiao.skill.long_drive', 'lingxiao.skill.shadow_strike'],
-          'wuxiang.path.compassion': ['wuxiang.skill.nectar'],
-          'wanqiao.path.resonance': [
-            'wanqiao.skill.rest', 'wanqiao.skill.resonate',
-            'wanqiao.skill.chorus',
-          ],
-          'wanqiao.path.subtlety': [
-            'wanqiao.skill.rest', 'wanqiao.skill.coda',
-            'wanqiao.skill.catalyze', 'wanqiao.skill.undertone',
-            'wanqiao.skill.echo',
-          ],
-          'xiaoyue.path.blood': [
-            'xiaoyue.skill.lion_strike', 'xiaoyue.skill.transform', 'xiaoyue.skill.chain_strike',
-            'xiaoyue.skill.eagle_strike', 'xiaoyue.skill.lion_strike',
-          ],
-          'xiaoyue.path.bond': [
-            'xiaoyue.skill.lion_strike', 'xiaoyue.skill.transform', 'xiaoyue.skill.lion_strike',
-            'xiaoyue.skill.eagle_strike', 'xiaoyue.skill.lion_strike',
-          ],
+          'youdu.path.soul_judge': ['youdu.skill.soul_seal', 'youdu.skill.dispel'],
+          'wuxiang.path.compassion': ['wuxiang.skill.ward', 'wuxiang.skill.open_vessel', 'wuxiang.skill.overload', 'wuxiang.skill.stars', 'wuxiang.skill.burn'],
+          'wuxiang.path.wrath': ['wuxiang.skill.ward', 'wuxiang.skill.open_vessel', 'wuxiang.skill.overload', 'wuxiang.skill.burn', 'wuxiang.skill.burn', 'wuxiang.skill.burn'],
+          'wanqiao.path.resonance': ['wanqiao.skill.rage_finisher', 'wanqiao.skill.rage_finisher', 'wanqiao.skill.harmony'],
+          'wanqiao.path.subtlety': ['wanqiao.skill.rage_finisher', 'wanqiao.skill.rage_finisher', 'wanqiao.skill.harmony'],
+          'daleiyin.path.mercy': ['daleiyin.skill.last_lamp', 'daleiyin.skill.dharma_rain'],
+          'daleiyin.path.vigil': ['daleiyin.skill.last_lamp', 'daleiyin.skill.take_burdens'],
+          'xiaoyue.path.blood': ['xiaoyue.skill.rage_eagle', 'xiaoyue.skill.chain_strike'],
+          'xiaoyue.path.bond': ['xiaoyue.skill.rage_eagle', 'xiaoyue.skill.chain_strike'],
         };
         expect(unlearned).toEqual(expectedUnlearned[path.id] ?? []);
       }
@@ -543,18 +517,18 @@ describe('当前场次托管', () => {
       name: '物理技',
       tags: ['physical'],
       targeting: { side: 'enemy' },
-      effects: [{ type: 'physicalHit', coeff: 5 }],
+      effects: [{ type: 'strike', kind: 'physical', coeff: 5 }],
     };
     const battle = fixture(['strike'], [...skills, physical]);
     const pet = battle.unit('pet');
     pet.attrs.magicAtk = 300;
     pet.skills = ['strike'];
-    const petCommand = () =>
+    const petCommand = (session = battle) =>
       automaticCommands(
-        battle.snapshot(),
+        session.snapshot(),
         'player',
         [...skills, physical],
-        (id) => battle.queryCommands(id),
+        (id) => session.queryCommands(id),
       ).find((entry) => entry.unitId === 'pet')!.command;
     expect(petCommand()).toMatchObject({ type: 'skill', skillId: 'strike' });
     pet.attrs.mp = 0;
@@ -562,8 +536,10 @@ describe('当前场次托管', () => {
     pet.attrs.mp = 100;
     pet.skills = ['pet-physical'];
     expect(petCommand()).toMatchObject({ type: 'skill', skillId: 'pet-physical' });
-    pet.skillOverrides['pet-physical'] = { ...physical, effects: [{ type: 'physicalHit', coeff: 0.1 }] };
-    expect(petCommand().type).toBe('attack');
+    const weakPet = fixture(['strike'], [...skills, physical], false,
+      { ...physical, effects: [{ type: 'strike', kind: 'physical', coeff: 0.1 }] });
+    weakPet.unit('pet').skills = ['pet-physical'];
+    expect(petCommand(weakPet).type).toBe('attack');
   });
   it('只控制本人和在场灵兽，确定性且不修改 RNG、快照或战报', () => {
     const battle = fixture();

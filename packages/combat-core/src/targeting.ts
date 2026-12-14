@@ -1,26 +1,43 @@
+import { statusesOf } from './effect-instances.js';
 import { combatModifiers, modifierValue, isReviveBlocked } from './modifiers.js';
 import { DEFAULT_TARGET_COUNT } from './constants.js';
-import type { BattleContext } from './context.js';
-import { TargetMode, TargetSide } from './enums.js';
+import type { BattleContext, BattleReadContext } from './context.js';
+import { resolveChance } from './chance.js';
+import { TargetMode, TargetSide, UnitKind } from './enums.js';
 import { evalExpr, skillLevelOf } from './expr.js';
-import { alliesOf, enemiesOf, injuredAllyTargets, isUntargetableBy } from './unit-query.js';
+import { acceptsHpRecovery, alliesOf, enemiesOf, injuredAllyTargets, isUntargetableBy } from './unit-query.js';
 import { passiveSkills } from './skills.js';
-import type { SkillDef, Unit } from './types.js';
-import { effectiveSpeed, isStanding, resourceOf } from './units.js';
+import { checkSkillRequirements } from './requirements.js';
+import { allowsSelfCleanseTarget, canReserveStatusHp } from './status.js';
+import { findStatus, statusCandidates } from './status-selection.js';
+import type { Expr, ExprEnv, SkillDef, SkillPayment, Unit } from './types.js';
+import { effectiveSpeed, isStanding, recoverableHp, resourceBalance, resourceOf } from './units.js';
 
 export { injuredAllyTargets, selectableAllyTargets, isUntargetableBy, sourceRevealsStealth } from './unit-query.js';
 
+export function compareLowestHp(a: Unit, b: Unit, preferGreaterHpDeficit = false): number {
+  return a.attrs.hp / Math.max(1, a.attrs.maxHp) - b.attrs.hp / Math.max(1, b.attrs.maxHp) ||
+    (preferGreaterHpDeficit ? recoverableHp(b) - b.attrs.hp - (recoverableHp(a) - a.attrs.hp) : 0) || a.slot - b.slot;
+}
+
+export function rankTargets(targets: readonly Unit[], rankBy: Expr, env: ExprEnv): Unit[] {
+  return targets.map(target => ({ target, score: evalExpr(rankBy, { ...env, target }) }))
+    .sort((a, b) => b.score - a.score || a.target.slot - b.target.slot)
+    .map(entry => entry.target);
+}
+
 export function canSelect(
-  ctx: BattleContext,
+  ctx: BattleReadContext,
   source: Unit,
   target: Unit,
   skill: SkillDef,
 ): boolean {
   if (skill.targeting.excludeSelf && source.id === target.id) return false;
-  const stackLimit = skill.targeting.ownedStatusStackLimit;
-  if (stackLimit && target.statuses
-    .filter(status => status.kind === stackLimit.kind && status.sourceId === source.id)
-    .reduce((sum, status) => sum + status.stacks, 0) >= stackLimit.max) return false;
+  if (statusesOf(target).some(status => skill.targeting.excludeStatusKinds?.includes(status.kind))) return false;
+  if (statusesOf(target).some(status => status.sourceId === source.id && skill.targeting.excludeOwnedStatusKinds?.includes(status.kind))) return false;
+  if (skill.targeting.excludeSealed && statusesOf(target).some(status => ctx.statusDefs.get(status.id)?.isSeal)) return false;
+  if (skill.targeting.requireSealAppliedThisRound && !statusesOf(target).some(status =>
+    status.appliedRound === ctx.state.round && ctx.statusDefs.get(status.id)?.isSeal)) return false;
   if (skill.targeting.requireKind && target.kind !== skill.targeting.requireKind) return false;
   if (skill.targeting.requireKinds && !skill.targeting.requireKinds.includes(target.kind)) return false;
   if (skill.targeting.requireOwnedPet && (target.kind !== 'pet' || target.ownerId !== source.id)) return false;
@@ -39,6 +56,16 @@ export function canSelect(
   if (target.flags.escaped) return false;
   if (target.flags.dead && !skill.targeting.includeDead) return false;
   if (target.flags.downed && !skill.targeting.includeDowned) return false;
+  const recovery = skill.targeting.recoveryTarget;
+  if (recovery) {
+    if (recovery === 'healable' && !acceptsHpRecovery(target, ctx.skills)) return false;
+    const injured = () => injuredAllyTargets(source, [target], ctx.skills, ctx.statusDefs).length > 0;
+    const canReviveNow = () => target.flags.downed && target.flags.reviveAtRound === undefined &&
+      !isReviveBlocked(ctx, target) && !passiveSkills(ctx.skills, target).some(passive => passive.innate?.rejectHpRecovery);
+    if (recovery === 'injured' && !injured()) return false;
+    if (recovery === 'reviveNow' && !canReviveNow()) return false;
+    if (recovery === 'injuredOrReviveNow' && !(target.flags.downed ? canReviveNow() : injured())) return false;
+  }
   if (
     !target.flags.downed &&
     !target.flags.dead &&
@@ -51,26 +78,20 @@ export function canSelect(
   if (side === TargetSide.Self) return target.id === source.id;
   if (side === TargetSide.Enemy && target.side === source.side) return false;
   if (side === TargetSide.Ally && target.side !== source.side) return false;
-  if (isUntargetableBy(ctx, source, target)) return false;
-  if (
-    skill.targeting.requireStatusIds?.length &&
-    !skill.targeting.requireStatusIds.some((id) =>
-      target.statuses.some((status) => status.id === id),
-    )
-  )
-    return false;
-  if (
-    skill.targeting.requireStatusKinds?.length &&
-    !skill.targeting.requireStatusKinds.some((kind) =>
-      target.statuses.some((status) => status.kind === kind),
-    )
-  )
-    return false;
-  return true;
+  if (!skill.targeting.includeUntargetable && isUntargetableBy(ctx, source, target)) return false;
+  const { requireStatusIds, requireStatusKinds } = skill.targeting;
+  if (requireStatusIds?.length && !findStatus(ctx, target, { statusIds: requireStatusIds })) return false;
+  if (requireStatusKinds?.length && !findStatus(ctx, target, { kinds: requireStatusKinds })) return false;
+  // Attached statuses never disqualify the primary attack.
+  const only = skill.effects.length === 1 ? skill.effects[0] : undefined;
+  if (only?.type === 'applyStatus' && !only.self && !canReserveStatusHp(ctx, target, only)) return false;
+  if (skill.effects.some(effect => effect.type === 'changeStatuses' && effect.requireCandidates &&
+      !statusCandidates(ctx, target, effect.selection, { source, skill, transfer: effect.change?.operation === 'transfer' }).length)) return false;
+  return allowsSelfCleanseTarget(ctx, source, target, skill);
 }
 
 export function poolFor(
-  ctx: BattleContext,
+  ctx: BattleReadContext,
   source: Unit,
   skill: SkillDef,
 ): Unit[] {
@@ -102,129 +123,109 @@ export function poolFor(
   return legal;
 }
 
+/** Add pool members after the incoming seats, keeping both lists' order. */
+export function expandTargetSelection(selected: readonly Unit[], pool: readonly Unit[], count: number): Unit[] {
+  const seen = new Set(selected.map(target => target.id));
+  return [...selected, ...pool.filter(target => !seen.has(target.id))].slice(0, Math.max(0, Math.floor(count)));
+}
+
 export function targetCount(
   source: Unit,
   skill: SkillDef,
   fallbackTargets: number,
   ctx?: BattleContext,
 ): number {
-  const resourceCount = skill.targeting.countByResource
-    ?.filter(
-      (entry) =>
-        (resourceOf(source, entry.resourceId)?.current ?? 0) >= entry.min,
-    )
-    .slice(-1)[0]?.count;
-  const raw = evalExpr(
-    resourceCount ?? skill.targeting.count ?? DEFAULT_TARGET_COUNT,
-    {
-      state: ctx?.state,
-      skillLevel: skillLevelOf(source, skill.id),
-      targets: fallbackTargets,
-      source,
-    },
-  );
-  const bonus = ctx ? modifierValue(combatModifiers(ctx, source, { skill, skillId: skill.id }), 'targetCountAdd', source, undefined, skill) : 0;
+  const raw = rawTargetCount(skill.targeting, {
+    state: ctx?.state, skillLevel: skillLevelOf(source, skill.id), targets: fallbackTargets, source,
+  });
+  const bonus = ctx ? modifierValue(combatModifiers(ctx, source, { skill, skillId: skill.id }), 'targetCountAdd', source, undefined, skill, ctx) : 0;
   return Math.max(1, Math.floor(raw + bonus));
 }
 
-/** Deterministic cost preflight; never rolls a random target-count bonus. */
-export function costTargets(
-  ctx: BattleContext,
-  source: Unit,
-  skill: SkillDef,
-  pool = poolFor(ctx, source, skill),
-): Unit[] {
-  const base = targetCount(source, skill, 1, ctx);
-  const env = { state: ctx.state, skillLevel: skillLevelOf(source, skill.id), source, targets: Math.min(base, pool.length) };
-  const extra = skill.targeting.reserveExtraCost &&
-    (skill.targeting.extraChance === undefined || evalExpr(skill.targeting.extraChance, env) > 0)
-    ? Math.max(0, Math.floor(evalExpr(skill.targeting.extraCount, env)))
-    : 0;
-  const ownedKind = skill.targeting.includeOwnedStatusKind;
-  if (ownedKind) {
-    const owned = pool.filter(unit => unit.statuses.some(status => status.kind === ownedKind && status.sourceId === source.id));
-    // Selected targets may be outside the linked group. Reserve the maximum
-    // legal union, rather than underquoting the extra linked recipients.
-    return [...pool.filter(unit => !owned.includes(unit)).slice(0, base + extra), ...owned];
-  }
-  return pool.slice(0, base + extra);
+type TargetPlan = { count: number; pool: Unit[] };
+export type SkillTargets = { targets: Unit[]; ordinary: Unit[] };
+type TargetSelectionOptions = {
+  forcedPrimaryId?: string;
+  effectEnv?: ExprEnv;
+  excludeIds?: readonly string[];
+  payment?: SkillPayment;
+};
+
+/** A quote uses representative legal seats before the player selects a primary. */
+export function quoteSkillTargets(ctx: BattleContext, source: Unit, skill: SkillDef, candidates: readonly Unit[]) {
+  const count = targetCount(source, skill, 1, ctx);
+  const plan = targetPlan(ctx, source, skill, count, [...candidates]);
+  const ordinary = selectBaseTargets(ctx, source, skill, plan) ?? [];
+  const maximum = skill.targeting.extraWhenAffordable ? addExtra(ctx, source, skill, plan, ordinary) : ordinary;
+  return { count: skill.targeting.mode === TargetMode.All && skill.targeting.count === undefined
+    ? ordinary.length : count, ordinary, maximum };
 }
 
-/**
- * fill：指令目标优先，再按站位补满人数（破釜、龙卷）。
- * lowestHp：按气血比例从低到高取（推气过宫）。
- */
 export function resolveSkillTargets(
-  ctx: BattleContext,
-  source: Unit,
-  skill: SkillDef,
-  targetIds: string[],
-  forcedPrimaryId?: string,
-  normalTargetIds?: string[],
+  ctx: BattleContext, source: Unit, skill: SkillDef, targetIds: readonly string[],
+  { forcedPrimaryId, effectEnv, excludeIds, payment }: TargetSelectionOptions = {},
+): SkillTargets {
+  if (skill.targeting.side === TargetSide.Self)
+    return { targets: excludeIds?.includes(source.id) ? [] : [source], ordinary: [] };
+
+  const count = effectEnv ? effectTargetCount(skill.targeting, effectEnv) : targetCount(source, skill, targetIds.length || 1, ctx);
+  const plan = targetPlan(ctx, source, skill, count, poolFor(ctx, source, skill), effectEnv, excludeIds);
+  const ordinary = selectBaseTargets(ctx, source, skill, plan, targetIds, excludeIds, forcedPrimaryId, ctx.rng);
+  return { targets: ordinary ? addExtra(ctx, source, skill, plan, ordinary, ctx.rng, payment) : [], ordinary: ordinary ?? [] };
+}
+
+/** Select within visible facts, taking the established pool order at random choices. */
+export function quoteEffectTargets(
+  ctx: BattleReadContext, skill: SkillDef, targetIds: readonly string[], env: ExprEnv, excludeIds?: readonly string[],
 ): Unit[] {
+  if (skill.targeting.side === TargetSide.Self) return excludeIds?.includes(env.source.id) ? [] : [env.source];
+  const count = effectTargetCount(skill.targeting, env);
+  const plan = targetPlan(ctx, env.source, skill, count, poolFor(ctx, env.source, skill), env, excludeIds);
+  return selectBaseTargets(ctx, env.source, skill, plan, targetIds, excludeIds) ?? [];
+}
+
+function targetPlan(
+  ctx: BattleReadContext, source: Unit, skill: SkillDef, count: number, candidates: Unit[],
+  effectEnv?: ExprEnv, excludeIds?: readonly string[],
+): TargetPlan {
+  let pool = excludeIds?.length ? candidates.filter(unit => !excludeIds.includes(unit.id)) : candidates;
+  const fillPriority = skill.targeting.fillPriority;
+  const rankBy = skill.targeting.rankBy;
+  if (rankBy !== undefined) {
+    const env = effectEnv ?? { source, skillLevel: skillLevelOf(source, skill.id), targets: count, state: ctx.state };
+    pool = rankTargets(pool, rankBy, env);
+  } else if (skill.targeting.order === 'lineup') {
+    const eligible = new Set(pool);
+    pool = ctx.state.units.filter(unit => eligible.has(unit));
+  } else if (fillPriority === 'recoverableHp' || fillPriority === 'playerThenRecoverableHp') {
+    pool.sort((a, b) =>
+      (fillPriority === 'playerThenRecoverableHp' ? Number(b.kind === UnitKind.Player) - Number(a.kind === UnitKind.Player) : 0) ||
+      a.attrs.hp / recoverableHp(a) - b.attrs.hp / recoverableHp(b) || a.slot - b.slot);
+  } else if (fillPriority === 'speed') {
+    pool.sort((a, b) => effectiveSpeed(b) - effectiveSpeed(a) || a.slot - b.slot);
+  }
+  return { count, pool };
+}
+
+function selectBaseTargets(
+  ctx: BattleReadContext, source: Unit, skill: SkillDef, { pool, count }: TargetPlan,
+  targetIds?: readonly string[], excludeIds?: readonly string[], forcedPrimaryId?: string, rng?: BattleContext['rng'],
+): Unit[] | undefined {
   const mode = skill.targeting.mode ?? TargetMode.Explicit;
-  if (skill.targeting.side === TargetSide.Self) return [source];
-
-  const count = targetCount(source, skill, targetIds.length || 1, ctx);
-  const pool = poolFor(ctx, source, skill);
-  if (skill.targeting.fillPriority === 'delayedRevivalThenSpeed') {
-    const priority = (unit: Unit) => {
-      const groups = skill.targeting.fillPriorityPassives;
-      if (groups) {
-        const index = groups.findIndex(ids => ids.some(id => unit.passives.includes(id)));
-        return index < 0 ? groups.length : index;
-      }
-      return passiveSkills(ctx.skills, unit).some(def => def.innate?.delayedRevivalRounds) ? 0 : 1;
-    };
-    pool.sort((a, b) => priority(a) - priority(b) || effectiveSpeed(b) - effectiveSpeed(a) || a.slot - b.slot);
-  }
-
   if (mode === TargetMode.All) {
-    const picked =
-      skill.targeting.count === undefined ? pool : pool.slice(0, count);
-    return addExtra(ctx, source, skill, picked, pool, normalTargetIds);
+    return skill.targeting.count === undefined ? pool : pool.slice(0, count);
   }
-  if (mode === TargetMode.Random)
-    return addExtra(ctx, source, skill, shuffleTake(ctx, pool, count), pool, normalTargetIds);
-  if (mode === TargetMode.LowestHp) {
-    return addExtra(
-      ctx,
-      source,
-      skill,
-      pool
-        .slice()
-        .sort(
-          (a, b) =>
-            a.attrs.hp / Math.max(1, a.attrs.maxHp) -
-              b.attrs.hp / Math.max(1, b.attrs.maxHp) || a.slot - b.slot,
-        )
-        .slice(0, count),
-      pool,
-      normalTargetIds,
-    );
-  }
-  if (mode === TargetMode.LowestDef) {
-    return addExtra(
-      ctx,
-      source,
-      skill,
-      pool
-        .slice()
-        .sort(
-          (a, b) =>
-            a.attrs.physicalDef - b.attrs.physicalDef || a.slot - b.slot,
-        )
-        .slice(0, count),
-      pool,
-      normalTargetIds,
-    );
-  }
+  if (mode === TargetMode.Random || mode === TargetMode.LowestHp || mode === TargetMode.LowestDef)
+    return selectAutomaticTargets(rng, pool, mode, count, skill.targeting.preferGreaterHpDeficit);
 
-  const picked: Unit[] = [];
-  const seen = new Set<string>();
+  const maxSelected = skill.targeting.maxSelected ?? (mode === TargetMode.Fill ? 1 : count);
+  const picked = targetIds ? [] : pool.slice(0, Math.min(count, maxSelected));
+  const seen = new Set(picked.map(unit => unit.id));
+  if (skill.targeting.requireSelectedPrimary && targetIds?.[0] && !forcedPrimaryId &&
+      !pool.some(unit => unit.id === targetIds[0])) return undefined;
   if (forcedPrimaryId) {
     const forced = ctx.state.units.find((unit) => unit.id === forcedPrimaryId);
-    if (forced && forced.id !== source.id && isStanding(forced) &&
+    if (forced && forced.id !== source.id && !excludeIds?.includes(forced.id) && isStanding(forced) &&
       (!skill.targeting.requireKind || forced.kind === skill.targeting.requireKind) &&
       (!skill.targeting.requireKinds || skill.targeting.requireKinds.includes(forced.kind)) &&
       (!skill.targeting.requireOwnedPet || (forced.kind === 'pet' && forced.ownerId === source.id))) {
@@ -232,31 +233,27 @@ export function resolveSkillTargets(
       seen.add(forced.id);
     }
   }
-  for (const id of targetIds.slice(0, skill.targeting.maxSelected ?? targetIds.length)) {
+  for (const id of targetIds?.slice(0, skill.targeting.maxSelected ?? targetIds.length) ?? []) {
     if (picked.length >= count) break;
     const unit = ctx.state.units.find((u) => u.id === id);
-    if (!unit || seen.has(unit.id)) continue;
+    if (!unit || seen.has(unit.id) || excludeIds?.includes(unit.id)) continue;
     if (!canSelect(ctx, source, unit, skill) || (skill.targeting.preferInjured && !pool.includes(unit))) continue;
     picked.push(unit);
     seen.add(unit.id);
     if (picked.length >= count) break;
   }
 
-  if (mode === TargetMode.Explicit)
-    return addExtra(ctx, source, skill, picked, pool, normalTargetIds);
+  if (mode === TargetMode.Explicit) return picked;
 
-  const remaining = pool.filter(unit => !seen.has(unit.id));
-  if (skill.targeting.secondaryOwnedStatusKind && picked.length === 1 && count > 1) {
-    const index = remaining.findIndex(unit => unit.statuses.some(status =>
-      status.kind === skill.targeting.secondaryOwnedStatusKind && status.sourceId === source.id,
-    ));
-    if (index >= 0) {
-      const [secondary] = remaining.splice(index, 1);
-      picked.push(secondary);
-      seen.add(secondary.id);
-    }
+  const remaining = pool.filter(unit => !seen.has(unit.id) &&
+    !statusesOf(unit).some(status => skill.targeting.excludeFillStatusKinds?.includes(status.kind)));
+  const preferredMissingKind = skill.targeting.fillWithoutStatusKind;
+  if (preferredMissingKind) {
+    const covered = (unit: Unit) => Number(statusesOf(unit).some(status => status.kind === preferredMissingKind));
+    remaining.sort((a, b) => covered(a) - covered(b));
   }
-  const fill = skill.targeting.randomFill ? shuffleTake(ctx, remaining, Math.max(0, count - picked.length)) : remaining;
+  const fill = skill.targeting.randomFill && rng
+    ? rng.shuffle(remaining.slice()).slice(0, Math.max(0, count - picked.length)) : remaining;
   for (const unit of fill) {
     if (picked.length >= count) break;
     if (seen.has(unit.id)) continue;
@@ -264,55 +261,53 @@ export function resolveSkillTargets(
     seen.add(unit.id);
     if (picked.length >= count) break;
   }
-  return addExtra(ctx, source, skill, picked, pool, normalTargetIds);
+  return picked;
+}
+
+function rawTargetCount(targeting: SkillDef['targeting'], env: ExprEnv): number {
+  const resourceCount = targeting.countByResource?.findLast(entry =>
+    resourceBalance(resourceOf(env.source, entry.resourceId)) >= entry.min)?.count;
+  return evalExpr(resourceCount ?? targeting.count ?? DEFAULT_TARGET_COUNT, env);
+}
+
+export function effectTargetCount(targeting: SkillDef['targeting'], env: ExprEnv): number {
+  return Math.max(0, Math.floor(rawTargetCount(targeting, env)));
 }
 
 function addExtra(
-  ctx: BattleContext,
-  source: Unit,
-  skill: SkillDef,
-  picked: Unit[],
-  pool: Unit[],
-  normalTargetIds?: string[],
+  ctx: BattleContext, source: Unit, skill: SkillDef, { pool }: TargetPlan, picked: Unit[],
+  rng?: BattleContext['rng'], payment?: SkillPayment,
 ): Unit[] {
-  normalTargetIds?.push(...picked.map(u => u.id));
-  const extraCount = skill.targeting.extraCount;
-  if (picked.length && skill.targeting.includeOwnedStatusKind) {
-    picked = [...picked, ...pool.filter(u => !picked.includes(u) && u.statuses.some(s => s.kind === skill.targeting.includeOwnedStatusKind && s.sourceId === source.id))];
+  const { extraCount, extraChance, extraWhenAffordable } = skill.targeting;
+  const env = { state: ctx.state, skillLevel: skillLevelOf(source, skill.id), targets: picked.length, source };
+  if (rng && skill.targeting.extraTargetRolls && picked.length && picked.length < pool.length) {
+    if (checkSkillRequirements(ctx, source, skill, picked, payment).reasons.length) return picked;
+    let count = picked.length;
+    for (const [index, roll] of skill.targeting.extraTargetRolls.entries()) {
+      const chance = evalExpr(roll, env);
+      if (chance > 0 && resolveChance(ctx, skill.id + '.extra.' + index, source, chance)) count++;
+    }
+    return expandTargetSelection(picked, pool, count);
   }
-  const extraChance = skill.targeting.extraChance;
   if (extraCount === undefined && extraChance === undefined) return picked;
-  const env = {
-    state: ctx.state,
-    skillLevel: skillLevelOf(source, skill.id),
-    targets: picked.length,
-    source,
-  };
-  if (extraChance !== undefined && !ctx.rng.chance(evalExpr(extraChance, env)))
-    return picked;
-  const n =
-    extraCount === undefined
-      ? 0
-      : Math.max(0, Math.floor(evalExpr(extraCount, env)));
-  if (n <= 0) return picked;
-  const seen = new Set(picked.map((u) => u.id));
-  const more: Unit[] = [];
-  for (const unit of pool) {
-    if (seen.has(unit.id)) continue;
-    more.push(unit);
-    seen.add(unit.id);
-    if (more.length >= n) break;
-  }
-  return [...picked, ...more];
+  if (!extraWhenAffordable && rng && extraChance !== undefined && !rng.chance(evalExpr(extraChance, env))) return picked;
+  const limit = Math.max(0, Math.floor(evalExpr(extraCount, env)));
+  if (!limit) return picked;
+  const expanded = expandTargetSelection(picked, pool, picked.length + limit);
+  if (!extraWhenAffordable) return expanded;
+  if (!picked.length || expanded.length === picked.length) return picked;
+  const chance = Math.max(0, Math.min(1, evalExpr(extraChance ?? 1, env)));
+  if (chance <= 0) return picked;
+  if (!rng) return expanded; // Upper quote, even if the actor cannot currently pay it.
+  if (checkSkillRequirements(ctx, source, skill, expanded, payment).reasons.length) return picked;
+  return resolveChance(ctx, `${skill.id}.extra_targets`, source, chance) ? expanded : picked;
 }
 
-function shuffleTake(ctx: BattleContext, pool: Unit[], count: number): Unit[] {
-  const copy = pool.slice();
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(ctx.rng.next() * (i + 1));
-    const tmp = copy[i];
-    copy[i] = copy[j];
-    copy[j] = tmp;
-  }
-  return copy.slice(0, count);
+export function selectAutomaticTargets(rng: BattleContext['rng'] | undefined, pool: Unit[], mode: TargetMode, count: number,
+  preferGreaterHpDeficit?: boolean): Unit[] {
+  if (mode === TargetMode.LowestHp)
+    return pool.slice().sort((a, b) => compareLowestHp(a, b, preferGreaterHpDeficit)).slice(0, count);
+  if (mode === TargetMode.LowestDef)
+    return pool.slice().sort((a, b) => a.attrs.physicalDef - b.attrs.physicalDef || a.slot - b.slot).slice(0, count);
+  return (rng ? rng.shuffle(pool.slice()) : pool).slice(0, count);
 }

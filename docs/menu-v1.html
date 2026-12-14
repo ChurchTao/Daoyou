@@ -1,0 +1,1027 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>万界道友 · 菜单 | Menu V1</title>
+    <style>
+      @font-face {
+        font-family: kai;
+        src: url('../apps/web/src/assets/fonts/LXGWWenKaiLite-Regular.ttf');
+      }
+      @font-face {
+        font-family: brush;
+        src: url('../apps/web/src/assets/fonts/MaShanZheng-Regular.ttf');
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        --paper: #faf6ed;
+        --ink: #302c25;
+        --sub: #695f52;
+        --red: #a6382c;
+        --teal: #256b63;
+        --line: #50402a38;
+        --wash: #775c3210;
+        --lit: #ad40220e;
+        --fiber: url('../apps/web/public/assets/textures/xuan-shu-fibers.webp');
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          16px/1.65 kai,
+          serif;
+      }
+      body.dark {
+        --paper: #1c2625;
+        --ink: #f0e6d4;
+        --sub: #bfb7a7;
+        --red: #f19a86;
+        --teal: #93ccc0;
+        --line: #f2e0b63d;
+        --wash: #ebdcb10c;
+        --lit: #ff947b18;
+      }
+      body:before,
+      .paper:before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: var(--fiber);
+        opacity: 0.16;
+        pointer-events: none;
+        z-index: -1;
+      }
+      body:before {
+        position: fixed;
+      }
+      .paper {
+        position: relative;
+        isolation: isolate;
+        background: var(--paper);
+        border: 1px solid var(--line);
+      }
+      main {
+        width: min(1060px, 92%);
+        margin: 20px auto 64px;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        border: 0;
+        background: none;
+        cursor: pointer;
+        min-height: 44px;
+        min-width: 44px;
+        padding: 0 8px;
+      }
+      button:focus-visible,
+      summary:focus-visible {
+        outline: 2px solid var(--red);
+        outline-offset: -3px;
+      }
+      button:hover,
+      button[aria-pressed='true'],
+      button[aria-expanded='true'],
+      .risk {
+        color: var(--red);
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+        font-weight: normal;
+      }
+      header,
+      .intro,
+      nav,
+      .foot,
+      .row,
+      .actions,
+      .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      header,
+      .foot {
+        font-size: 14px;
+        color: var(--sub);
+        border-bottom: 1px solid var(--line);
+      }
+      header {
+        padding-bottom: 8px;
+      }
+      .seal {
+        display: inline-block;
+        font: 21px brush;
+        background: var(--red);
+        color: var(--paper);
+        padding: 4px;
+        transform: rotate(-5deg);
+        margin-right: 10px;
+      }
+      header small,
+      nav small {
+        font: 12px Georgia;
+        letter-spacing: 0.12em;
+      }
+      .controls {
+        gap: 0;
+      }
+      .controls button[aria-pressed='true']:before {
+        content: '◆ ';
+        font-size: 10px;
+      }
+      .intro {
+        margin: 22px 0 16px;
+        align-items: baseline;
+      }
+      h1 {
+        font: clamp(46px, 5.4vw, 66px) brush;
+        letter-spacing: 0.09em;
+      }
+      h1 small {
+        font: 14px Georgia;
+        letter-spacing: 0.16em;
+        color: var(--sub);
+      }
+      .intro p {
+        font-size: 17px;
+      }
+      nav {
+        justify-content: flex-start;
+        gap: clamp(8px, 3vw, 46px);
+      }
+      nav button {
+        border-bottom: 2px solid transparent;
+        padding: 0 6px;
+      }
+      nav button[aria-pressed='true'] {
+        border-color: var(--red);
+      }
+      nav small {
+        margin-right: 8px;
+      }
+      .stage {
+        background: var(--wash);
+        border-block: 1px solid var(--line);
+        display: grid;
+        justify-items: center;
+      }
+      #scene {
+        position: relative;
+        width: 100%;
+        height: 390px;
+        isolation: isolate;
+        overflow: hidden;
+        background: var(--paper);
+      }
+      #scene.narrow {
+        max-width: 360px;
+        height: 436px;
+      }
+      .content {
+        height: 100%;
+        position: relative;
+        z-index: 0;
+      }
+      .forest:before,
+      .chart:before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: url('../apps/web/public/assets/mystery/scenes/forest.webp')
+          right center/auto 110% no-repeat;
+        mask-image: linear-gradient(90deg, transparent 8%, black 75%);
+      }
+      .dark .forest:before,
+      .dark .chart:before {
+        filter: brightness(0.62) saturate(0.82);
+      }
+      .chart:before {
+        background: url('../apps/web/public/assets/maps/tiannan-region-v1.webp')
+          center/cover;
+        mask-image: none;
+      }
+      .prose {
+        width: min(560px, 72%);
+        padding: 34px 0 0 5%;
+      }
+      .caption {
+        font-size: 14px;
+        letter-spacing: 0.12em;
+        color: var(--sub);
+      }
+      .prose h2,
+      .profile h2,
+      .bag h2 {
+        font: 34px brush;
+        margin: 10px 0 16px;
+      }
+      .prose p {
+        font-size: 18px;
+        line-height: 2.05;
+        background: color-mix(in srgb, var(--paper) 82%, transparent);
+        width: fit-content;
+      }
+      .word {
+        display: inline;
+        min-height: 0;
+        min-width: 0;
+        padding: 0 2px;
+        text-decoration: underline dotted var(--red);
+        text-underline-offset: 6px;
+      }
+      .word[aria-expanded='true'] {
+        background: var(--lit);
+      }
+      .num {
+        font:
+          0.94em ui-monospace,
+          monospace;
+        letter-spacing: -0.03em;
+      }
+      .foot {
+        min-height: 50px;
+      }
+      .foot span {
+        flex: 1;
+        min-width: 175px;
+      }
+      .foot button,
+      .act {
+        padding: 0 4px;
+      }
+      .act:before,
+      .foot button:before {
+        content: '[ ';
+      }
+      .act:after,
+      .foot button:after {
+        content: ' ]';
+      }
+      .act[aria-pressed='true'] {
+        text-decoration: underline;
+        text-underline-offset: 5px;
+      }
+      .dock {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        padding: 2px;
+        display: flex;
+        align-items: center;
+        font-size: 14px;
+      }
+      .dock span {
+        padding: 0 12px;
+        border-right: 1px solid var(--line);
+      }
+      .dock button {
+        font-size: 22px;
+      }
+      .textmap,
+      .bag,
+      .profile {
+        max-width: 640px;
+        margin: auto;
+        padding: 36px 20px;
+      }
+      .textmap p {
+        border-bottom: 1px dashed var(--line);
+        padding: 14px 0;
+      }
+      .bag {
+        max-width: 560px;
+      }
+      .bag .row {
+        border-bottom: 1px dashed var(--line);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        margin-top: 16px;
+      }
+      .grid div {
+        text-align: center;
+        border: 1px solid var(--line);
+        background: var(--wash);
+        padding: 10px 0;
+        font-size: 14px;
+      }
+      .grid i {
+        display: block;
+        font: 28px/1.6 brush;
+        color: var(--teal);
+      }
+      .profile {
+        display: flex;
+        align-items: center;
+        gap: 8%;
+        height: 100%;
+      }
+      .portrait {
+        width: 40%;
+        height: 100%;
+        background: url('../apps/web/public/assets/inventory/cultivator-male-ink.webp')
+          center/contain no-repeat;
+      }
+      .profile p {
+        color: var(--sub);
+        margin-bottom: 12px;
+      }
+      .profile h2 {
+        margin-bottom: 8px;
+      }
+      .bottom .dock {
+        top: auto;
+        bottom: 12px;
+      }
+      .bottom .content:not(.chart, .textmap) {
+        display: flex;
+        flex-direction: column;
+        justify-content: end;
+        padding-bottom: 22px;
+      }
+      .bottom .profile {
+        flex-direction: row !important;
+        align-items: end;
+      }
+      .bottom .bag {
+        margin: 0 auto;
+        width: 100%;
+        padding-bottom: 0;
+      }
+      .bottom .bag .grid {
+        display: none;
+      }
+      #menu {
+        position: absolute;
+        z-index: 4;
+        width: max-content;
+        min-width: min(144px, calc(100% - 24px));
+        max-width: min(288px, calc(100% - 24px));
+        box-shadow: 0 4px 16px #281f1224;
+        padding: 4px 0;
+        overflow: auto;
+        overscroll-behavior: contain;
+        font:
+          14px/20px kai,
+          serif;
+        outline: none;
+      }
+      #menu button {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        gap: 16px;
+        padding: 8px 12px;
+        text-align: left;
+        outline: none;
+        overflow-wrap: anywhere;
+      }
+      #menu button span {
+        min-width: 0;
+      }
+      #menu small {
+        font-size: 13px;
+        line-height: 20px;
+        color: var(--sub);
+        text-align: right;
+        max-width: 66%;
+        text-wrap: balance;
+      }
+      #menu small.risk {
+        color: var(--red);
+      }
+      #menu button[aria-disabled='true'] {
+        cursor: default;
+        color: var(--sub);
+      }
+      #menu button[aria-disabled='true'] span {
+        opacity: 0.72;
+      }
+      #menu button[aria-checked='true'] {
+        color: var(--red);
+      }
+      #menu button[aria-checked='true']:after {
+        content: '◆';
+        font-size: 11px;
+      }
+      #menu button[aria-checked='false']:after {
+        content: '';
+        width: 11px;
+      }
+      #menu button[data-hot] {
+        background: var(--lit);
+        box-shadow: inset 2px 0 var(--red);
+        color: var(--red);
+      }
+      #menu button[data-hot][aria-disabled='true'] {
+        box-shadow: inset 2px 0 var(--sub);
+        color: var(--sub);
+        background: var(--wash);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        #menu {
+          animation: enter 0.14s ease-out;
+        }
+        #menu.leaving {
+          animation: enter 0.1s ease-in reverse forwards;
+          pointer-events: none;
+        }
+        @keyframes enter {
+          from {
+            opacity: 0;
+            translate: 0 var(--shift);
+          }
+        }
+      }
+      dialog {
+        width: min(448px, calc(100% - 32px));
+        margin: auto;
+        color: var(--ink);
+        padding: 20px;
+        box-shadow: 0 12px 40px #15110d33;
+      }
+      dialog.paper {
+        position: fixed;
+      }
+      dialog::backdrop {
+        background: #18151055;
+      }
+      dialog h2 {
+        font: 25px brush;
+        margin-bottom: 12px;
+      }
+      dialog p {
+        font-size: 15px;
+      }
+      .actions {
+        justify-content: flex-end;
+        border-top: 1px dashed var(--line);
+        margin-top: 16px;
+        padding-top: 8px;
+      }
+      dialog small {
+        color: var(--sub);
+      }
+      .notes {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 24px;
+        margin: 26px 0;
+      }
+      .notes article + article {
+        border-left: 1px solid var(--line);
+        padding-left: 22px;
+      }
+      .notes h3 {
+        font-size: 19px;
+        margin-bottom: 8px;
+      }
+      .notes h3:before {
+        content: '◆';
+        font-size: 10px;
+        color: var(--red);
+        vertical-align: middle;
+        margin-right: 10px;
+      }
+      .notes p,
+      details p {
+        font-size: 15px;
+        color: var(--sub);
+        margin: 6px 0;
+      }
+      details {
+        border-block: 1px solid var(--line);
+        padding: 10px 0;
+      }
+      summary {
+        color: var(--red);
+        cursor: pointer;
+        padding: 8px 0;
+      }
+      footer {
+        font-size: 13px;
+        color: var(--sub);
+        margin-top: 16px;
+      }
+      .narrow .prose {
+        width: 100%;
+        padding: 24px 16px;
+      }
+      .narrow .forest:before {
+        opacity: 0.5;
+        background-position: bottom center;
+        background-size: 100% auto;
+        mask-image: linear-gradient(transparent 20%, black);
+      }
+      .narrow .prose p {
+        font-size: 16px;
+      }
+      .narrow .profile {
+        gap: 4%;
+        padding-inline: 12px;
+      }
+      .narrow .portrait {
+        width: 36%;
+      }
+      .narrow .bag {
+        padding-inline: 14px;
+      }
+      .narrow .row {
+        gap: 0;
+      }
+      .narrow .grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      @media (max-width: 680px) {
+        main {
+          margin: 10px auto 40px;
+        }
+        header small,
+        nav small {
+          display: none;
+        }
+        .intro {
+          margin: 14px 0;
+        }
+        .intro p {
+          font-size: 15px;
+        }
+        nav {
+          justify-content: space-between;
+          gap: 0;
+        }
+        nav button {
+          font-size: 15px;
+          padding: 0 2px;
+        }
+        .notes {
+          grid-template-columns: 1fr;
+          gap: 12px;
+        }
+        .notes article + article {
+          border: 0;
+          border-top: 1px solid var(--line);
+          padding: 14px 0 0;
+        }
+        .foot {
+          gap: 2px;
+        }
+        .foot span {
+          flex-basis: 100%;
+          padding-top: 6px;
+        }
+        .controls button {
+          padding: 0 4px;
+        }
+        #scene {
+          height: 400px;
+        }
+        .profile h2 {
+          font-size: 29px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <span class="seal">道</span>万界道友　<small>浮层设计 / 05</small>
+        </div>
+        <div class="controls">
+          <button id="dark" aria-pressed="false">夜色</button
+          ><button id="narrow" aria-pressed="false">窄屏</button
+          ><button id="bottom" aria-pressed="false">靠底</button>
+        </div>
+      </header>
+      <div class="intro">
+        <h1>菜单 <small>MENU · V1</small></h1>
+        <p>先看清可做的事，再选下一步。</p>
+      </div>
+      <nav aria-label="切换示例">
+        <button aria-pressed="true"><small>01</small>秘境正文</button
+        ><button aria-pressed="false"><small>02</small>储物袋</button
+        ><button aria-pressed="false"><small>03</small>地图设置</button
+        ><button aria-pressed="false"><small>04</small>关系管理</button>
+      </nav>
+      <div class="stage">
+        <div id="scene">
+          <div id="demo"></div>
+          <div id="menu" class="paper" role="menu" tabindex="-1" hidden></div>
+        </div>
+      </div>
+      <div class="foot">
+        <span id="status" role="status"></span
+        ><button id="reopen">打开菜单</button><button id="reset">复位</button>
+      </div>
+      <section class="notes">
+        <article>
+          <h3>让动作紧跟入口</h3>
+          <p>
+            正文保留点线，工具栏沿用文字按钮，地图沿用「⋯」。点击或按键才打开，悬停只高亮菜单项。
+          </p>
+          <p>
+            触发处用朱色标记，菜单没有遮罩、标题、箭头和底栏。只开一张，选完收起。
+          </p>
+        </article>
+        <article>
+          <h3>选中与当前焦点分开</h3>
+          <p>
+            地图当前模式右侧留一枚朱印
+            ◆。移动鼠标或按方向键时，淡朱底和左侧细线跟随焦点，朱印仍标记生效项。
+          </p>
+          <p>
+            不可用项保留名称，旁注写明恢复条件。当前场景不适用的操作直接省去。
+          </p>
+        </article>
+        <article>
+          <h3>代价放在动作旁边</h3>
+          <p>
+            行动力、按错代价和拦路条件与动作同屏。窄屏允许换行，整行可以点击。
+          </p>
+          <p>移出好友、屏蔽道友先收起菜单，再进入确认弹窗。取消回到原入口。</p>
+        </article>
+      </section>
+      <details open>
+        <summary>尺寸、动效与键盘约定</summary>
+        <p>
+          宣纸直角，细墨线与浅影。宽度随文字从 144 到 288 px，距边界至少 12
+          px。上下各留 4 px，单项高至少 44 px，左右各 12 px。正文 14 / 20
+          px，附注 13 / 20 px。
+        </p>
+        <p>
+          默认向下、起边对齐，靠右的工具按钮按末端对齐。间隔 8
+          px，放不下先翻边再平移，长列表内部滚动。入场 140 ms、退场 100
+          ms，沿实际方向淡移 4 px。减少动态效果时直接显隐。
+        </p>
+        <p>
+          Enter、空格或上下键打开。↑ ↓ 循环，Home / End
+          到首尾。不可用项可聚焦阅读，不能执行。Esc 返回触发点，Tab
+          收起后继续浏览。触屏轻点打开，点外侧收起，没有长按和悬停前置步骤。
+        </p>
+        <p>
+          菜单用于少量就地操作。需要解释内容用浮签，需要搜索、筛选或持续管理用抽屉。表单选值沿用
+          Select。正式接入保留 Base UI Menu 的原生组合、焦点管理和业务回调。
+        </p>
+      </details>
+      <footer>
+        万界道友　·　交互评审稿　/　示例人物、场景与数值仅用于演示，不会修改游戏数据。
+      </footer>
+    </main>
+    <dialog
+      class="paper"
+      id="confirm"
+      role="alertdialog"
+      aria-labelledby="title"
+      aria-describedby="reason"
+    >
+      <h2 id="title"></h2>
+      <p id="reason"></p>
+      <small>仅演示确认流程，不会修改好友关系。</small>
+      <div class="actions">
+        <button id="cancel" class="act" autofocus>取消</button
+        ><button id="accept" class="act risk"></button>
+      </div>
+    </dialog>
+    <script>
+      const $ = (id) => document.getElementById(id),
+        scene = $('scene'),
+        demo = $('demo'),
+        menu = $('menu'),
+        box = $('confirm'),
+        tabs = Array.from(document.querySelectorAll('nav button')),
+        modes = ['山河画卷', '文字地图'];
+      demo.style.height = '100%';
+      let page = 0,
+        anchor,
+        last,
+        items = [],
+        cursor = -1,
+        mode = 0,
+        filtered = false,
+        storage = false,
+        searched = false,
+        points = 5,
+        closing,
+        operation = '',
+        sorted = false;
+      const say = (t) => ($('status').textContent = t);
+      const trigger = (label, key, cls = 'act', name = label) =>
+        `<button class="${cls}" data-key="${key}" aria-label="${name}" aria-haspopup="menu" aria-expanded="false">${label}</button>`;
+      function draw() {
+        closeMenu(false, true);
+        tabs.forEach((t, i) => (t.ariaPressed = String(page === i)));
+        if (page === 0) {
+          demo.innerHTML = `<div class="content forest"><div class="prose"><div class="caption">云游探秘　·　行动力 <span class="num">${points}</span> / <span class="num">5</span></div><h2>林间旧驿</h2><p>檐下有一只${trigger('铜匣', 'object', 'word')}，锁眼里嵌着半片松针。<br>廊边的${trigger('守驿人', 'npc', 'word')}正低头拢火，一言不发。</p></div></div>`;
+          say('点铜匣或守驿人，比较操作与行动力提示。');
+        }
+        if (page === 1) {
+          let things = [
+            '青石剑',
+            '引灵灰',
+            '月华灵果',
+            '青灵藤',
+            '凝露花',
+            '紫罗玄参',
+            '赤血獠牙',
+            '青金石',
+          ];
+          if (sorted) things.sort((a, b) => a.localeCompare(b, 'zh'));
+          if (filtered)
+            things = things.filter((t) =>
+              ['青灵藤', '凝露花', '紫罗玄参'].includes(t),
+            );
+          demo.innerHTML = `<div class="content"><div class="bag"><h2>储物袋</h2><div class="row"><button class="act" id="place">${storage ? '洞府储藏室' : '随身物品'} ⇄</button><button class="act" id="filter" aria-pressed="${filtered}">${filtered ? '清除筛选' : '筛选'}</button>${trigger('管理', 'manage')}</div><div class="grid">${things.map((t) => `<div><i>${t[0]}</i>${t}</div>`).join('')}</div></div></div>`;
+          $('filter').onclick = () => {
+            filtered = !filtered;
+            draw();
+            openMenu(last);
+          };
+          $('place').onclick = () => {
+            storage = !storage;
+            draw();
+            openMenu(last);
+          };
+          say('试试筛选或切换储藏室，观察「整理」的变化。');
+        }
+        if (page === 2) {
+          demo.innerHTML = `<div class="content ${mode ? 'textmap' : 'chart'}">${mode ? '<h2>天南</h2><p>天南 · 御灵集</p><p>天南 · 百草集</p><p>矿域河谷</p>' : ''}<div class="dock paper"><span>天南</span>${trigger('⋯', 'mode', '', '更多地图设置')}</div></div>`;
+          say('切换地图显示方式，再次打开可查看当前选择。');
+        }
+        if (page === 3) {
+          demo.innerHTML = `<div class="content profile"><div class="portrait"></div><div><div class="caption">道友名录　/　好友</div><h2>沈听松</h2><p>筑基中期 · 红尘剑宗</p>${trigger('关系管理', 'relation')}</div></div>`;
+          say('选择一项进入二次确认，取消后焦点回到关系管理。');
+        }
+        last = demo.querySelector('[data-key]');
+        for (const b of demo.querySelectorAll('[data-key]')) {
+          b.onclick = (e) =>
+            anchor === b
+              ? closeMenu(true)
+              : openMenu(b, e.detail === 0 ? 0 : -1);
+          b.onkeydown = (e) => {
+            if (['ArrowUp', 'ArrowDown'].includes(e.key)) {
+              e.preventDefault();
+              openMenu(b, e.key === 'ArrowUp' ? 'end' : 0);
+            }
+          };
+        }
+      }
+      function options(key) {
+        switch (key) {
+          case 'object':
+            return [
+              [
+                searched ? '再看一遍' : '调查',
+                searched ? '不耗行动力' : points ? '耗 1 行动力' : '行动力不足',
+                !points && !searched,
+                !searched,
+              ],
+              ['解开机关', '按错多耗 1 点', false, true],
+              [
+                '对其使用物品…',
+                points ? '耗 1 行动力' : '行动力不足',
+                !points,
+                true,
+              ],
+            ];
+          case 'npc':
+            return [
+              ['交谈', '第一问不耗行动力'],
+              ['出示线索…', '耗 1 行动力', !points, true],
+              ['对其使用物品…', '耗 1 行动力', !points, true],
+              ['查看人物资料'],
+            ];
+          case 'manage':
+            return storage
+              ? [['刷新']]
+              : [['刷新'], ['整理', filtered ? '先清除筛选' : '', filtered]];
+          case 'mode':
+            return modes.map((x) => [x]);
+          case 'relation':
+            return [['移出好友'], ['屏蔽道友']];
+        }
+      }
+      function place() {
+        if (!anchor) return;
+        let a = anchor.getBoundingClientRect(),
+          s = scene.getBoundingClientRect();
+        menu.style.maxHeight = 'none';
+        let w = menu.offsetWidth,
+          h = menu.offsetHeight,
+          below = s.bottom - a.bottom - 20,
+          above = a.top - s.top - 20,
+          up = below < h && above > below;
+        menu.style.maxHeight = Math.max(0, up ? above : below) + 'px';
+        let x = ['mode', 'manage'].includes(anchor.dataset.key)
+          ? a.right - s.left - w
+          : a.left - s.left;
+        menu.style.left = Math.max(12, Math.min(x, s.width - w - 12)) + 'px';
+        menu.style.top =
+          (up ? a.top - s.top - menu.offsetHeight - 8 : a.bottom - s.top + 8) +
+          'px';
+        menu.style.setProperty('--shift', up ? '4px' : '-4px');
+        menu.dataset.side = up ? 'top' : 'bottom';
+      }
+      function closeMenu(back = false, instant = false) {
+        clearTimeout(closing);
+        let prev = anchor;
+        if (prev) prev.ariaExpanded = 'false';
+        anchor = null;
+        if (back && prev) prev.focus({ preventScroll: true });
+        if (instant || matchMedia('(prefers-reduced-motion:reduce)').matches)
+          menu.hidden = true;
+        else if (!menu.hidden) {
+          menu.classList.add('leaving');
+          closing = setTimeout(() => (menu.hidden = true), 110);
+        }
+      }
+      function hot(i, focus = true) {
+        cursor = i;
+        Array.from(menu.children).forEach((el, n) => {
+          el.toggleAttribute('data-hot', i === n);
+          if (i === n && focus) {
+            el.focus({ preventScroll: true });
+            if (el.offsetTop < menu.scrollTop) menu.scrollTop = el.offsetTop;
+            else if (
+              el.offsetTop + el.offsetHeight >
+              menu.scrollTop + menu.clientHeight
+            )
+              menu.scrollTop =
+                el.offsetTop + el.offsetHeight - menu.clientHeight;
+          }
+        });
+      }
+      function openMenu(b, i = -1) {
+        closeMenu(false, true);
+        anchor = last = b;
+        b.ariaExpanded = 'true';
+        let key = b.dataset.key;
+        items = options(key);
+        menu.setAttribute(
+          'aria-label',
+          key === 'mode' ? '地图显示方式' : b.ariaLabel,
+        );
+        menu.classList.remove('leaving');
+        menu.innerHTML = items
+          .map(
+            ([name, note, disabled, cost], j) =>
+              `<button tabindex="-1" role="${key === 'mode' ? 'menuitemradio' : 'menuitem'}" ${key === 'mode' ? `aria-checked="${j === mode}"` : ''} aria-disabled="${!!disabled}"><span>${name}</span>${note ? `<small class="${cost && !disabled ? 'risk' : ''}">${note}</small>` : ''}</button>`,
+          )
+          .join('');
+        Array.from(menu.children).forEach((el, n) => {
+          el.onpointermove = (e) => {
+            if (e.pointerType === 'mouse') hot(n);
+          };
+          el.onclick = () => choose(n);
+        });
+        menu.hidden = false;
+        place();
+        if (i === -1) menu.focus({ preventScroll: true });
+        hot(i === 'end' ? items.length - 1 : i);
+      }
+      function choose(i) {
+        if (!anchor || i < 0 || items[i][2]) return;
+        let key = anchor.dataset.key,
+          name = items[i][0];
+        closeMenu(true);
+        if (key === 'relation') {
+          operation = name;
+          $('title').textContent = name + ' · 沈听松';
+          $('reason').textContent = i
+            ? '屏蔽对方账号后，双方将解除好友关系、停止私聊，并取消未完成的交易。在授师徒关系会结束并释放名额。历史消息与师父绑定记录保留，解除屏蔽后需重新结识。'
+            : '移出后，双方将停止私聊，未完成的交易会取消。历史消息、已有物品和在授师徒关系保留。之后可以重新申请好友。';
+          $('accept').textContent = i ? '确认屏蔽' : '确认移出';
+          box.showModal();
+          return;
+        }
+        if (key === 'mode' || key === 'manage' || name === '调查') {
+          if (key === 'mode') mode = i;
+          if (key === 'manage' && i) sorted = true;
+          if (name === '调查') {
+            points--;
+            searched = true;
+          }
+          draw();
+          last.focus({ preventScroll: true });
+        }
+        say(
+          name === '调查'
+            ? '已调查，消耗 1 行动力。再次查看不消耗。'
+            : name === '再看一遍'
+              ? '再次查看，行动力不变。'
+              : key === 'mode'
+                ? '当前显示 · ' + name
+                : key === 'manage'
+                  ? '已模拟' + name
+                  : '后续入口示意 · ' + name + '（未结算）',
+        );
+      }
+      $('cancel').onclick = () => box.close('cancel');
+      $('accept').onclick = () => box.close('yes');
+      box.oncancel = () => (box.returnValue = 'cancel');
+      box.onclose = () => {
+        last.focus({ preventScroll: true });
+        say(
+          box.returnValue === 'yes'
+            ? '已模拟' + operation + '，未修改数据。'
+            : '已取消，关系保持不变。',
+        );
+      };
+      menu.onkeydown = (e) => {
+        if (!anchor) return;
+        let k = e.key;
+        if (k === 'Tab') {
+          let target = anchor;
+          closeMenu(false, true);
+          target.focus({ preventScroll: true });
+          return;
+        }
+        if (
+          ![
+            'ArrowDown',
+            'ArrowUp',
+            'Home',
+            'End',
+            'Escape',
+            'Enter',
+            ' ',
+          ].includes(k)
+        )
+          return;
+        e.preventDefault();
+        if (k === 'Escape') closeMenu(true);
+        else if (k === 'Enter' || k === ' ') choose(cursor);
+        else
+          hot(
+            k === 'Home'
+              ? 0
+              : k === 'End'
+                ? items.length - 1
+                : k === 'ArrowDown'
+                  ? (cursor + 1) % items.length
+                  : cursor <= 0
+                    ? items.length - 1
+                    : cursor - 1,
+          );
+      };
+      document.addEventListener('pointerdown', (e) => {
+        if (anchor && !menu.contains(e.target) && !anchor.contains(e.target))
+          closeMenu();
+      });
+      function example() {
+        draw();
+        openMenu(last);
+      }
+      tabs.forEach(
+        (t, i) =>
+          (t.onclick = () => {
+            page = i;
+            example();
+          }),
+      );
+      $('reopen').onclick = () => openMenu(last, 0);
+      $('reset').onclick = () => {
+        mode = 0;
+        filtered = storage = searched = sorted = false;
+        points = 5;
+        example();
+      };
+      function size() {
+        scene.classList.toggle(
+          'narrow',
+          innerWidth <= 680 || $('narrow').ariaPressed === 'true',
+        );
+        place();
+      }
+      for (let id of ['dark', 'narrow', 'bottom'])
+        $(id).onclick = () => {
+          let on = $(id).ariaPressed !== 'true';
+          $(id).ariaPressed = String(on);
+          if (id === 'dark') document.body.classList.toggle(id, on);
+          if (id === 'bottom') scene.classList.toggle(id, on);
+          size();
+          openMenu(last);
+        };
+      window.addEventListener('resize', size);
+      new ResizeObserver(place).observe(scene);
+      size();
+      example();
+      document.fonts.ready.then(place);
+    </script>
+  </body>
+</html>

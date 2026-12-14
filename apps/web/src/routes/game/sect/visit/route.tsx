@@ -20,8 +20,9 @@ export default function SectVisitPage() {
   const navigate = useNavigate();
   const { sectId = '' } = useParams();
   const session = usePlayerSession();
-  const tasks = useSectTasksQuery();
-  const activeSectId = session.data?.activeCultivator?.sectId ?? null;
+  const activeCultivator = session.data?.activeCultivator;
+  const activeSectId = activeCultivator?.sectId ?? null;
+  const tasks = useSectTasksQuery(Boolean(activeSectId));
   const landmark = getSectLandmarkBySectId(sectId);
   const worldMapHref = resolveMapReturnHref(
     landmark
@@ -56,13 +57,25 @@ export default function SectVisitPage() {
   }
 
   const presentation = getSectPresentation(definition.id);
+  const admissionGate =
+    activeCultivator && !activeSectId
+      ? presentation.map.hotspots.find((spot) => spot.visitor?.admission)
+      : undefined;
   const visitorEntry = bounty
     ? {
         hotspotId: 'gate',
         label: '前往山门查探悬赏目标',
         route: `/game/sect/${encodeURIComponent(sectId)}/gate`,
       }
-    : undefined;
+    : admissionGate
+      ? {
+          hotspotId: admissionGate.id,
+          label: '入院问师',
+          route:
+            '/game/sect/onboarding?' +
+            new URLSearchParams({ sectId, from: 'visit' }),
+        }
+      : undefined;
   return (
     <>
       <title>

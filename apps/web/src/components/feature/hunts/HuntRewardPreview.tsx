@@ -66,7 +66,7 @@ export function HuntRewardPreview({ realm }: { realm: RealmType }) {
             className="w-full"
             emptyLabel="灵材"
             emptyIcon="💎"
-            badge={`×${materialCount}`}
+            badge={{ text: `×${materialCount}` }}
             selected={showMaterials}
             onQuickAction={() => setShowMaterials((shown) => !shown)}
           />

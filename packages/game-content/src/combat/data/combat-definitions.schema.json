@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "formatVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "skills": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatSkill"
+      }
+    },
+    "statuses": {
+      "type": "array",
+      "items": {
+        "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatStatus"
+      }
+    },
+    "effectImports": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$"
+      },
+      "uniqueItems": true
+    },
+    "effectBlocks": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]*$"
+      },
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "$ref": "../../sects/data/combat-pack.schema.json#/$defs/combatEffect"
+          },
+          {
+            "$ref": "#/$defs/effectBlockReference"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "params": {
+                "type": "object",
+                "propertyNames": {
+                  "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
+                },
+                "additionalProperties": {
+                  "enum": [
+                    "number",
+                    "string",
+                    "boolean",
+                    "expression"
+                  ]
+                }
+              },
+              "effect": {
+                "type": "object",
+                "description": "使用 { \"param\": \"参数名\" } 绑定完整值。展开后的效果在实际引用位置校验。"
+              }
+            },
+            "required": [
+              "params",
+              "effect"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "formatVersion",
+    "skills",
+    "statuses"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "effectParameter": {
+      "type": "object",
+      "properties": {
+        "param": {
+          "type": "string",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
+        }
+      },
+      "required": [
+        "param"
+      ],
+      "additionalProperties": false
+    },
+    "effectBlockReference": {
+      "type": "object",
+      "properties": {
+        "use": {
+          "type": "string",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]*$"
+        },
+        "args": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/effectParameter"
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "use"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "title": "战斗技能与状态配置"
+}

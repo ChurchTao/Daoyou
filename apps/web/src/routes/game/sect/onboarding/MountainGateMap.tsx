@@ -1,7 +1,9 @@
+import { ButtonLink } from '@app/components/design-system/button';
 import { MapLocationDrawer } from '@app/components/feature/map/MapLocationDrawer';
+import { getSectRoomPortrait } from '@app/components/feature/sect/room/sectRoomPortrait';
 import { SectMap } from '@app/components/feature/sect/SectMap';
 import { ImmersiveGameFrame } from '@app/components/game-shell/ImmersiveGameFrame';
-import { InkButton } from '@app/components/ui';
+
 import { formatDocumentTitle } from '@app/lib/router/routeTitle';
 import { getSectPresentation } from '@app/lib/sect/sectPresentation';
 import { useNavigate } from 'react-router';
@@ -21,6 +23,10 @@ export function MountainGateMap({
 }) {
   const navigate = useNavigate();
   const { map, rooms, scenes } = getSectPresentation(sectId);
+  const guide =
+    sectId === 'daleiyin' || sectId === 'guanghan'
+      ? rooms.gate?.actors.find(({ roleKey }) => roleKey === 'keeper')
+      : undefined;
   const title = sectName + ' · 山门到访';
 
   return (
@@ -50,9 +56,12 @@ export function MountainGateMap({
                 onClose={onClose}
                 actors={[
                   {
-                    id: 'gate-guide',
-                    name: '山门接引弟子',
-                    sigil: '人',
+                    id: guide?.id ?? 'gate-guide',
+                    name: guide?.name ?? '山门接引弟子',
+                    sigil: guide?.sigil ?? '人',
+                    portrait: guide
+                      ? getSectRoomPortrait('gate', guide)
+                      : undefined,
                     identity: '出示路帖，看看这家山门',
                     responsibility: '',
                   },
@@ -62,7 +71,9 @@ export function MountainGateMap({
                   return true;
                 }}
                 renderConversation={() => null}
-                footer={<InkButton href={choicesHref}>看看别家山门</InkButton>}
+                footer={
+                  <ButtonLink href={choicesHref}>看看别家山门</ButtonLink>
+                }
               />
             ) : null
           }

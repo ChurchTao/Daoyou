@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  /><title>万界道友 · 抽屉设计提案 V1</title>
+  <style>
+    @font-face {
+      font-family: kai;
+      src: url('../apps/web/src/assets/fonts/LXGWWenKaiLite-Regular.ttf');
+    }
+    @font-face {
+      font-family: brush;
+      src: url('../apps/web/src/assets/fonts/MaShanZheng-Regular.ttf');
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      --ink: #312c24;
+      --soft: #6e6658;
+      --line: #897d6955;
+      --paper: #faf6eb;
+      --red: #9c3025;
+      --jade: #26685e;
+      --fiber: url('../apps/web/public/assets/textures/xuan-shu-fibers.webp');
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font:
+        16px/1.75 kai,
+        serif;
+      --shade: rgba(0, 0, 0, 0.3);
+    }
+    body.dark {
+      --ink: #ede6d4;
+      --soft: #bbb29f;
+      --line: #cfc29a44;
+      --paper: #252522;
+      --red: #ff9281;
+      --jade: #80cbbb;
+      --shade: rgba(0, 0, 0, 0.55);
+      color-scheme: dark;
+    }
+    h1,
+    h2,
+    h3,
+    p,
+    dl,
+    dd {
+      margin: 0;
+    }
+    button,
+    input {
+      color: inherit;
+      font: inherit;
+      background: none;
+      border: 0;
+    }
+    button {
+      min-height: 44px;
+      min-width: 44px;
+      cursor: pointer;
+      padding: 0;
+      color: var(--soft);
+    }
+    button:hover,
+    button[aria-pressed='true'],
+    .primary {
+      color: var(--red);
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--jade);
+      outline-offset: -2px;
+    }
+    button:not(.plain):before {
+      content: '[';
+    }
+    button:not(.plain):after {
+      content: ']';
+    }
+    small,
+    .note {
+      font-size: 14px;
+      color: var(--soft);
+    }
+    b {
+      font:
+        600 0.93em ui-monospace,
+        monospace;
+    }
+    em {
+      color: var(--jade);
+      font-style: normal;
+    }
+    h1,
+    h2 {
+      font:
+        normal 22px/1.35 brush,
+        serif;
+    }
+    h3 {
+      font-size: 16px;
+    }
+    .bar,
+    .row,
+    header,
+    footer,
+    dl > div {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      justify-content: space-between;
+    }
+    .bar {
+      padding: 6px 24px;
+      border-bottom: 1px solid var(--line);
+    }
+    .stamp {
+      background: var(--red);
+      color: var(--paper);
+      display: inline-block;
+      font: 18px brush;
+      padding: 5px;
+      margin-right: 10px;
+      transform: rotate(-3deg);
+    }
+    .bar small {
+      letter-spacing: 0.15em;
+    }
+    .bar div {
+      display: flex;
+      gap: 20px;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      height: calc(100dvh - 57px);
+    }
+    aside {
+      padding: 24px;
+      overflow: auto;
+      border-right: 1px solid var(--line);
+    }
+    nav {
+      display: flex;
+      flex-direction: column;
+      margin: 14px 0 24px;
+    }
+    nav button {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px dashed var(--line);
+      min-height: 56px;
+      text-align: left;
+      font-size: 18px;
+    }
+    nav button[aria-pressed='true'] {
+      border-bottom: 1px solid var(--red);
+    }
+    nav small {
+      font-size: 13px;
+    }
+    aside h2 {
+      font-size: 26px;
+      margin: 6px 0 12px;
+    }
+    aside p {
+      margin: 6px 0 18px;
+      font-size: 15px;
+    }
+    aside .note {
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+    }
+    #desk {
+      background: #8a817222;
+      display: flex;
+      justify-content: center;
+      min-width: 0;
+      min-height: 0;
+      position: relative;
+    }
+    #scene {
+      position: relative;
+      background: #cec1a5
+        url('../apps/web/public/assets/maps/tiannan-region-v1.webp')
+        center/cover;
+      width: 100%;
+      overflow: hidden;
+      isolation: isolate;
+      container-type: size;
+    }
+    #scene.narrow {
+      max-width: 390px;
+      max-height: 844px;
+      align-self: center;
+      height: 100%;
+      box-shadow: 0 4px 30px #160f0422;
+    }
+    #open[inert] {
+      visibility: hidden;
+    }
+    #open {
+      position: absolute;
+      top: 22px;
+      left: 22px;
+      background: var(--paper);
+      padding: 0 16px;
+      box-shadow: 0 2px 10px #0002;
+    }
+    #veil {
+      position: absolute;
+      inset: 0;
+      background: var(--shade);
+      transition: opacity 0.2s;
+    }
+    #panel {
+      background: var(--paper) var(--fiber) repeat;
+      background-size: 460px;
+      background-blend-mode: multiply;
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      display: flex;
+      flex-direction: column;
+      max-height: 88%;
+      width: 100%;
+      border-top: 1px solid var(--line);
+      box-shadow: 0 0 26px #21170529;
+      transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+      --pad: 16px;
+      --exit: translateY(102%);
+    }
+    .dark #panel {
+      background-blend-mode: soft-light;
+    }
+    #panel.tall {
+      height: 88%;
+    }
+    .closed #panel {
+      transform: var(--exit);
+      transition: transform 0.16s ease-in;
+      pointer-events: none;
+    }
+    .closed #veil {
+      opacity: 0;
+      pointer-events: none;
+    }
+    header {
+      padding: 4px var(--pad) 6px;
+      position: relative;
+      border-bottom: 1px dashed var(--line);
+      touch-action: none;
+      cursor: grab;
+      flex: none;
+    }
+    header:before {
+      content: '';
+      width: 32px;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--line);
+      position: absolute;
+      top: 6px;
+      left: calc(50% - 16px);
+    }
+    header h2 {
+      outline: none;
+      padding: 10px 0 3px;
+      flex: 1;
+    }
+    header button {
+      margin-top: 6px;
+    }
+    #content {
+      min-height: 0;
+      overflow: auto;
+      overscroll-behavior: contain;
+      padding: 16px var(--pad) max(16px, env(safe-area-inset-bottom));
+      scrollbar-width: thin;
+    }
+    footer {
+      border-top: 1px dashed var(--line);
+      padding: 6px var(--pad) max(8px, env(safe-area-inset-bottom));
+      flex-wrap: wrap;
+      gap: 0 12px;
+      flex: none;
+    }
+    footer button {
+      margin-left: auto;
+    }
+    footer:empty {
+      display: none;
+    }
+    dl {
+      margin: 14px 0;
+    }
+    dl > div {
+      padding: 3px 0;
+    }
+    dt {
+      color: var(--soft);
+    }
+    .rule {
+      border-top: 1px dashed var(--line);
+      padding-top: 14px;
+      margin-top: 14px;
+    }
+    .meter {
+      height: 4px;
+      background: var(--line);
+      margin: 5px 0 14px;
+    }
+    .meter div {
+      height: 100%;
+      background: var(--jade);
+    }
+    .entry {
+      display: flex;
+      width: 100%;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px dashed var(--line);
+      text-align: left;
+      color: var(--ink);
+    }
+    .entry small {
+      display: block;
+    }
+    .entry span:last-child {
+      white-space: nowrap;
+      color: var(--soft);
+    }
+    .entry[aria-pressed='true'] span:last-child {
+      color: var(--red);
+    }
+    input {
+      width: 100%;
+      border-bottom: 1px solid var(--line);
+      padding: 6px 0;
+      margin-bottom: 6px;
+      min-height: 44px;
+    }
+    #hint {
+      font-size: 14px;
+      color: var(--soft);
+      padding: 8px var(--pad) 0;
+    }
+    #hint:empty {
+      display: none;
+    }
+    @container (min-width:768px) {
+      #panel,
+      #panel.tall {
+        --pad: 20px;
+        --exit: translateX(102%);
+        height: 100%;
+        max-height: 100%;
+        width: min(var(--width), 92%);
+        border-top: 0;
+        border-left: 1px solid var(--line);
+      }
+      header {
+        padding-top: 10px;
+      }
+      header:before {
+        display: none;
+      }
+    }
+    @media (max-width: 1080px) {
+      main {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto minmax(0, 1fr);
+      }
+      aside {
+        padding: 0 14px;
+        border-bottom: 1px solid var(--line);
+        border-right: 0;
+      }
+      aside > :not(nav),
+      nav small,
+      .bar small {
+        display: none;
+      }
+      nav {
+        flex-direction: row;
+        justify-content: space-around;
+        margin: 0;
+      }
+      nav button {
+        font-size: 16px;
+        min-height: 44px;
+        border: 0;
+      }
+      .bar {
+        padding: 6px 14px;
+      }
+      .bar div {
+        gap: 12px;
+      }
+      .bar h1 {
+        font-size: 20px;
+      }
+      .stamp {
+        font-size: 16px;
+        margin-right: 5px;
+      }
+    }
+    @media (max-width: 767px) {
+      #mode {
+        display: none;
+      }
+      .bar {
+        padding: 2px 12px;
+      }
+      main {
+        height: calc(100dvh - 49px);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #scene #panel,
+      #scene #veil {
+        transition: none;
+      }
+    }
+  </style>
+  <div class="bar">
+    <h1>
+      <span class="stamp">万界</span>抽屉 · 一稿　<small>DESIGN / 02</small>
+    </h1>
+    <div>
+      <button id="mode">窄屏</button><button id="theme">暗色</button
+      ><button id="rules">规范</button>
+    </div>
+  </div>
+  <main>
+    <aside>
+      <small>交互预览　/　示例数据</small>
+      <nav>
+        <button class="plain">角色状态<small>01　速览</small></button
+        ><button class="plain">选择资产<small>02　多选</small></button
+        ><button class="plain">设施名录<small>03　深入</small></button>
+      </nav>
+      <h2 id="caption"></h2>
+      <p id="explain"></p>
+      <p class="note" id="measure"></p>
+      <p class="note">
+        右侧是独立游戏视口。试试拖动标题、点击遮罩、按 Esc
+        或切换窄屏。所有操作仅用于演示。
+      </p>
+    </aside>
+    <div id="desk">
+      <div id="scene" class="closed">
+        <button id="open"></button>
+        <div id="veil"></div>
+        <section id="panel" role="dialog" aria-labelledby="title">
+          <header>
+            <h2 id="title" tabindex="-1"></h2>
+            <button id="close">收起</button>
+          </header>
+          <div id="hint"></div>
+          <div id="content"></div>
+          <footer></footer>
+        </section>
+      </div>
+    </div>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      scene = $('scene'),
+      panel = $('panel'),
+      body = $('content'),
+      foot = document.querySelector('footer'),
+      head = document.querySelector('header'),
+      tabs = [...document.querySelectorAll('nav button')];
+    const pages = [
+      [
+        '角色状态',
+        '随手查阅，不多一步',
+        '短内容按需展开。先读当前气血和法力，再查境界与其他属性。没有提交动作，就不放底栏。',
+        400,
+      ],
+      [
+        '选择交易资产',
+        '选完以后，再带回去',
+        '在一张纸上筛选、多选、核对。已选数量和下一步始终可见。收起不改报价，带回也不直接成交。',
+        672,
+      ],
+      [
+        '设施名录',
+        '从名录深入，原处返回',
+        '详情替换正文，不叠第二层抽屉。返回后恢复原来的搜索、滚动位置和焦点。再收起才离开地图。',
+        544,
+      ],
+      [
+        '抽屉规范 · V1',
+        '一套边缘面板',
+        '保留页面上下文，承载查询、选择、编辑和连续浏览。只需回答是或否时，用居中确认框。',
+        544,
+      ],
+    ];
+    const items = [
+      '赤血獠牙',
+      '青灵草',
+      '寒铁矿',
+      '凝露花',
+      '白玉髓',
+      '赤铜砂',
+      '玄冰石',
+      '紫云芝',
+      '青木枝',
+      '乌金矿',
+      '月华露',
+      '碧灵果',
+    ];
+    const sites = [
+      ['藏经阁', '查阅宗门典籍', '查看可参悟的功法，核对所需境界与贡献。'],
+      [
+        '宗门宝库',
+        '以宗门贡献支取物资',
+        '查看可支取的灵材与丹药。实际消耗以支取前的清单为准。',
+      ],
+      ['任务堂', '查看宗门委托', '查阅可接取的任务和当前进度。'],
+      ['演武场', '切磋与修习', '在此查看演武安排。'],
+      ['山门', '往来与拜访', '查阅山门来客与拜访记录。'],
+      ['炼丹房', '查看丹方与材料', '核对丹方所需材料，再决定是否开炉。'],
+      ['灵田', '照料灵植', '查看灵植长势和当下需要处理的事务。'],
+    ];
+    let index = 0,
+      detail = -1,
+      query = '',
+      pos = 0,
+      selected = new Set(),
+      saved = new Set(),
+      drag = null;
+    function measure() {
+      $('measure').textContent =
+        (scene.clientWidth >= 768
+          ? '右侧全高 · ' +
+            Math.round(panel.getBoundingClientRect().width) +
+            ' px'
+          : '底部展开 · ' + (index ? '88% 高' : '内容自适应')) +
+        '　/　' +
+        scene.clientWidth +
+        ' × ' +
+        scene.clientHeight;
+    }
+    new ResizeObserver(measure).observe(scene);
+    function render() {
+      const [name, cap, note, width] = pages[index];
+      $('caption').textContent = cap;
+      $('explain').textContent = note;
+      $('title').textContent = detail < 0 ? name : sites[detail][0];
+      $('close').textContent = detail < 0 ? '收起' : '返回';
+      panel.style.setProperty('--width', width + 'px');
+      panel.classList.toggle('tall', index !== 0);
+      tabs.forEach((b, i) => b.setAttribute('aria-pressed', i === index));
+      foot.replaceChildren();
+      $('hint').textContent = '';
+      if (index === 0)
+        body.innerHTML = `<div class="row"><h3>沈青崖</h3><em>筑基 · 中期</em></div><div class="rule"><div class="row">气血<b>3,240 / 4,000</b></div><div class="meter"><div style="width:81%;background:var(--red)"></div></div><div class="row">法力<b>1,080 / 1,200</b></div><div class="meter"><div style="width:90%"></div></div></div><dl><div><dt>天地灵气</dt><dd><b>186 / 240</b></dd></div><div><dt>当前状态</dt><dd>无异常</dd></div></dl><p class="note rule">灵气每 6 分钟自然恢复 1 点。</p>`;
+      else if (index === 3)
+        body.innerHTML = [
+          [
+            '何时使用',
+            '需要保留原场景，继续浏览、选择或编辑时用抽屉。短通知和最终确认沿用居中弹窗，不把风险提示做成另一层抽屉。',
+          ],
+          [
+            '尺寸与位置',
+            '游戏视口小于 768 px：底部全宽，速览按内容长高，最多 88%；长列表和工作区固定 88%。宽屏：右侧全高，速览 400、标准 544、多栏 672 px，最大 92%。仅确需并排比较时保留 896 px 宽档。',
+          ],
+          [
+            '同一张纸',
+            '直角宣纸，贴边处不加框。标题 22 px，正文 16 / 28 px，辅助 14 px。窄屏内边距 16 px，宽屏 20 px，保留安全区。标题与操作区用淡墨虚线分隔，触点至少 44 px。',
+          ],
+          [
+            '如何离开',
+            '顶层右上只放「收起」，子层换成「返回」。遮罩、Esc、沿边缘拖动每次只退一层。正文滚动不触发拖退。退出恢复入口焦点；返回恢复搜索、选择和滚动。',
+          ],
+          [
+            '操作与例外',
+            '底栏只放必要摘要和下一步。不重复放关闭按钮。普通临时选择可取消；未保存编辑离开前用居中确认。提交期间防重复、防误退；失败保留输入并就近提示。不可逆后果与费用在提交前可见。',
+          ],
+          [
+            '动效',
+            '沿进入边平移，入场 220 ms 减速，退出 160 ms 加速；遮罩黑色 30%，暗色 55%。拖动跟手，松手超过面板尺寸四分之一则退一层。减少动态效果时直接切换。',
+          ],
+          [
+            '实现边界',
+            '沿用 Base UI Drawer 与可视视口。软键盘弹出时压缩正文，操作区保持可达。焦点限制在最上层。地图定位、队伍透视和战斗专用交互单独验收，不强制覆盖。',
+          ],
+        ]
+          .map(
+            ([a, b], i) =>
+              `<h3 class="${i ? 'rule' : ''}">${a}</h3><p>${b}</p>`,
+          )
+          .join('');
+      else if (detail >= 0) {
+        body.innerHTML = `<em>宗门 · ${sites[detail][1]}</em><p class="rule">${sites[detail][2]}</p><p class="note rule">本稿仅演示详情与返回，不跳转玩法。</p>`;
+      } else {
+        body.innerHTML =
+          '<input type="search" id="search" aria-label="查找" placeholder="' +
+          (index === 1 ? '查找随身物品' : '查找设施') +
+          '"><div id="list"></div>';
+        $('search').value = query;
+        $('search').oninput = (e) => {
+          query = e.target.value;
+          list();
+        };
+        list();
+        if (index === 1) {
+          $('hint').textContent = '仅带回报价，不会直接成交。';
+          foot.innerHTML =
+            '<span id="count" aria-live="polite"></span><button id="apply" class="primary">带回报价</button>';
+          $('apply').onclick = () => {
+            saved = new Set(selected);
+            hide();
+          };
+          count();
+        }
+      }
+      body.scrollTop = 0;
+      $('title').focus({ preventScroll: true });
+      measure();
+    }
+    function count() {
+      $('count').innerHTML = '已选 <b>' + selected.size + '</b> 种';
+    }
+    function list() {
+      const box = $('list');
+      box.replaceChildren();
+      (index === 1 ? items : sites).forEach((v, i) => {
+        const name = index === 1 ? v : v[0];
+        if (!name.includes(query.trim())) return;
+        const b = document.createElement('button');
+        b.className = 'plain entry';
+        b.id = 'row' + i;
+        function label() {
+          if (index === 1) b.setAttribute('aria-pressed', selected.has(i));
+          b.innerHTML = `<span>${name}<small>${index === 1 ? '持有 ' + ((i % 5) + 1) + ' 件 · 选入 1 件' : v[1]}</small></span><span>${index === 1 ? (selected.has(i) ? '已选 ✓' : '[选入]') : '[查看]'}</span>`;
+        }
+        label();
+        b.onclick = () => {
+          if (index === 1) {
+            selected.has(i) ? selected.delete(i) : selected.add(i);
+            label();
+            count();
+          } else {
+            pos = body.scrollTop;
+            detail = i;
+            render();
+          }
+        };
+        box.append(b);
+      });
+      if (!box.childElementCount)
+        box.innerHTML = '<p class="note rule">没有符合的结果，请换个名称。</p>';
+    }
+    function show(i) {
+      index = i;
+      detail = -1;
+      query = '';
+      selected = new Set(saved);
+      $('open').inert = true;
+      panel.inert = false;
+      render();
+      scene.classList.remove('closed');
+    }
+    function hide() {
+      if (detail >= 0) {
+        const id = detail;
+        detail = -1;
+        render();
+        body.scrollTop = pos;
+        $('row' + id).focus({ preventScroll: true });
+        return;
+      }
+      scene.classList.add('closed');
+      panel.inert = true;
+      $('open').inert = false;
+      $('open').textContent =
+        pages[index][0] +
+        (index === 1 ? ' · 报价已选 ' + saved.size + ' 种' : '');
+      $('open').focus({ preventScroll: true });
+    }
+    tabs.forEach((b, i) => (b.onclick = () => show(i)));
+    $('open').onclick = () => show(index);
+    $('rules').onclick = () => show(3);
+    $('theme').onclick = (e) =>
+      (e.target.textContent = document.body.classList.toggle('dark')
+        ? '浅色'
+        : '暗色');
+    $('mode').onclick = (e) =>
+      (e.target.textContent = scene.classList.toggle('narrow')
+        ? '宽屏'
+        : '窄屏');
+    $('veil').onclick = $('close').onclick = hide;
+    document.onkeydown = (e) => {
+      if (e.key === 'Escape' && !panel.inert) {
+        e.preventDefault();
+        hide();
+      }
+    };
+    head.onpointerdown = (e) => {
+      if (e.target.closest('button') || e.button !== 0) return;
+      const x = scene.clientWidth >= 768;
+      drag = { id: e.pointerId, x, start: x ? e.clientX : e.clientY, d: 0 };
+      head.setPointerCapture(e.pointerId);
+      panel.style.transition = 'none';
+    };
+    head.onpointermove = (e) => {
+      if (drag?.id !== e.pointerId) return;
+      drag.d = Math.max(0, (drag.x ? e.clientX : e.clientY) - drag.start);
+      panel.style.transform = `translate${drag.x ? 'X' : 'Y'}(${drag.d}px)`;
+    };
+    head.onlostpointercapture = (e) => {
+      if (drag?.id !== e.pointerId) return;
+      const leave =
+        drag.d > (drag.x ? panel.offsetWidth : panel.offsetHeight) / 4;
+      panel.style.transition = panel.style.transform = '';
+      drag = null;
+      if (leave) hide();
+    };
+    head.onpointercancel = () => {
+      if (drag) drag.d = 0;
+    };
+    show(0);
+  </script>
+</html>

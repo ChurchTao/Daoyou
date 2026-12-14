@@ -1,4 +1,4 @@
-import { useInkUI } from '@app/components/providers/InkUIProvider';
+import { Toast } from '@app/components/design-system/toast';
 import { apiFetch } from '@app/lib/api/fetch';
 import { useAuth } from '@app/lib/auth/authContext';
 import { realtimeClient } from '@app/lib/realtime/realtimeClient';
@@ -148,7 +148,7 @@ function readPendingPackets(identity: string) {
 }
 
 export function WorldChatFeedProvider({ children }: { children: ReactNode }) {
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const { user } = useAuth();
   const location = useLocation();
   const session = usePlayerSession();
@@ -812,7 +812,7 @@ export function WorldChatFeedProvider({ children }: { children: ReactNode }) {
                 : p,
             ),
           );
-        } else pushToast({ message, tone: 'danger' });
+        } else addToast({ title: message, type: 'danger' });
         return false;
       } finally {
         if (identityEpoch.current === requestedEpoch) {
@@ -821,7 +821,7 @@ export function WorldChatFeedProvider({ children }: { children: ReactNode }) {
         }
       }
     },
-    [acceptMessage, identity, pushToast, rememberPacket, sectId, setCooldown],
+    [acceptMessage, identity, addToast, rememberPacket, sectId, setCooldown],
   );
 
   const sendTextMessage = useCallback(

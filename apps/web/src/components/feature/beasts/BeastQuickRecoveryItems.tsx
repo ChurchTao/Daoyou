@@ -1,3 +1,4 @@
+import { ContentState } from '@app/components/design-system/content-state';
 import { ConsumableUseActions } from '@app/components/feature/items/ConsumableUseActions';
 import { InventoryItems } from '@app/components/feature/items/InventoryItems';
 import type { InventoryView } from '@daoyou/contracts/inventory';
@@ -59,7 +60,9 @@ export default function BeastQuickRecoveryItems({
     return true;
   });
   if (!recoveryItems.length)
-    return <p className="text-ink-secondary text-sm">储物袋中没有恢复或延寿的药果。</p>;
+    return (
+      <ContentState kind="empty">储物袋中没有恢复或延寿的药果。</ContentState>
+    );
 
   return (
     <InventoryItems

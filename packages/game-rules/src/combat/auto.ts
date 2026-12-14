@@ -1,14 +1,18 @@
+import { statusesOf } from '@daoyou/combat-core/units';
 
 
 import type { CombatV6CommandGroup } from '@daoyou/game-domain/combat';
 
-import type { BattleState, CombatV6CommandOptions, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
-import { isActiveAttackSkill } from '@daoyou/combat-core';
+import type { BattleState, CombatV6CommandOptions, CommandPolicyView, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
+import { passiveIds, isActiveAttackSkill, isStanding, isUntargetableBy } from '@daoyou/combat-core';
+import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
+import { XIAOYUE_GATHER_PASSIVE_ID, XIAOYUE_PATH_ID } from '@daoyou/game-content/sects/xiaoyue';
 
 import { observeAutoBattle } from './auto-observation.js';
 
 import {
   AUTO_POLICY_VERSION,
+  AutoStrategySchema,
   type AutoStrategy,
 } from '@daoyou/game-domain/combat/auto';
 
@@ -22,6 +26,15 @@ import {
 } from './auto-utility.js';
 
 import { controlledUnits } from './controlled-commands.js';
+import { chooseGuanghanDefault, guanghanDefaultPolicy, isGuanghanPolicy } from './auto-guanghan.js';
+import { chooseJiujieDefault, jiujieDefaultPolicy } from './auto-jiujie.js';
+import { JIUJIE_PATH_ID } from '@daoyou/game-content/sects/jiujie';
+import { chooseYouduDefault, youduDefaultPolicy } from './auto-youdu.js';
+import { chooseDaleiyinDefault, daleiyinDefaultPolicy } from './auto-daleiyin.js';
+import { DALEIYIN_PATH_ID, DALEIYIN_SKILL_ID } from '@daoyou/game-content/sects/daleiyin';
+import { YOUDU_PATH_ID } from '@daoyou/game-content/sects/youdu';
+import { TIANYAN_PATH_ID } from '@daoyou/game-content/sects/tianyan';
+import { chooseTianyanDefault, tianyanDefaultPolicy } from './auto-tianyan.js';
 
 
 export { AUTO_POLICY_VERSION } from '@daoyou/game-domain/combat/auto';
@@ -40,6 +53,48 @@ export type AutoOptions = {
   }) => void;
 };
 
+
+function xiaoyueDefaultPolicy(unit: Unit, strategy: AutoStrategy | undefined): string | undefined {
+  if (unit.kind !== 'player' || !unit.tags.includes('sect.xiaoyue') || !strategy) return;
+  const normalized = JSON.stringify(AutoStrategySchema.parse(strategy));
+  return Object.values(XIAOYUE_PATH_ID).find(pathId =>
+    JSON.stringify(defaultAutoStrategy(pathId, passiveIds(unit).includes(XIAOYUE_GATHER_PASSIVE_ID))) === normalized);
+}
+
+function attackableEnemyCount(
+  state: BattleState,
+  source: Unit,
+  visibility: { skills: ReadonlyMap<string, SkillDef>; statusDefs: ReadonlyMap<string, StatusDef> },
+): number {
+  return state.units.filter(unit => unit.side !== source.side && isStanding(unit) &&
+    !isUntargetableBy(visibility, source, unit)).length;
+}
+
+export function reselectSectDefaultCommand(view: CommandPolicyView, policy: string) {
+  const { source, state, options, skills, statusDefs } = view;
+  if (isGuanghanPolicy(policy))
+    return chooseGuanghanDefault(state, source, policy, options, [...statusDefs.values()], view.pendingActionIds);
+  if (policy === JIUJIE_PATH_ID.Law || policy === JIUJIE_PATH_ID.Thunder)
+    return chooseJiujieDefault(state, source, policy, options, statusDefs, skills);
+  if (policy === DALEIYIN_PATH_ID.Mercy || policy === DALEIYIN_PATH_ID.Vigil)
+    return chooseDaleiyinDefault(state, source, policy, options, statusDefs, view.pendingActionIds,
+      view.statusChangeCounts.get(DALEIYIN_SKILL_ID.Transfer) ?? new Map(), view.turnOrderIds);
+  if (policy === YOUDU_PATH_ID.SoulJudge || policy === YOUDU_PATH_ID.PoisonMaster)
+    return chooseYouduDefault(state, source, policy, options, skills, statusDefs);
+  if (policy === TIANYAN_PATH_ID.Hetu || policy === TIANYAN_PATH_ID.Luoshu)
+    return chooseTianyanDefault(state, source, options, skills, statusDefs);
+  if (policy !== XIAOYUE_PATH_ID.Blood && policy !== XIAOYUE_PATH_ID.Bond) return;
+  const strategy = defaultAutoStrategy(policy, passiveIds(source).includes(XIAOYUE_GATHER_PASSIVE_ID));
+  const skillList = [...skills.values()];
+  const statuses = [...statusDefs.values()];
+  const observation = observeAutoBattle(state, source.id, statuses);
+  const candidates = rankAutoActions(observation, source.id, skillList, statuses, options, []);
+  return chooseStrategyCandidate(observation, source.id, candidates, strategy, {
+    source, allies: state.units.filter(unit => unit.side === source.side),
+    skillOptions: options.skills, skills: skillList, statusDefs: statuses,
+    attackableEnemyCount: attackableEnemyCount(state, source, view),
+  })?.command ?? { type: 'defend' as const };
+}
 
 /** Explicit AUTO only. The core's timeout/default-command semantics stay separate. */
 export function automaticCommands(
@@ -69,6 +124,39 @@ export function automaticCommands(
         command: unit.command as CombatV6CommandGroup[number]['command'],
       };
     const commandOptions = query(unit.id);
+    const strategy = strategies?.[unit.id];
+    const guanghanPolicy = guanghanDefaultPolicy(unit, strategy);
+    if (guanghanPolicy) {
+      const command = chooseGuanghanDefault(state, unit, guanghanPolicy, commandOptions, options.statusDefs ?? []);
+      return { unitId: unit.id, command: { ...command, reselectPolicy: guanghanPolicy } };
+    }
+    const jiujiePolicy = jiujieDefaultPolicy(unit, strategy);
+    if (jiujiePolicy) {
+      const command = chooseJiujieDefault(state, unit, jiujiePolicy, commandOptions,
+        new Map((options.statusDefs ?? []).map(status => [status.id, status])),
+        new Map(skills.map(skill => [skill.id, skill])));
+      return { unitId: unit.id, command: { ...command, reselectPolicy: jiujiePolicy } };
+    }
+    const daleiyinPolicy = daleiyinDefaultPolicy(unit, strategy);
+    if (daleiyinPolicy) {
+      const command = chooseDaleiyinDefault(state, unit, daleiyinPolicy, commandOptions,
+        new Map((options.statusDefs ?? []).map(status => [status.id, status])));
+      return { unitId: unit.id, command: { ...command, reselectPolicy: daleiyinPolicy } };
+    }
+    const youduPolicy = youduDefaultPolicy(unit, strategy);
+    if (youduPolicy) {
+      const command = chooseYouduDefault(state, unit, youduPolicy, commandOptions,
+        new Map(skills.map(skill => [skill.id, skill])),
+        new Map((options.statusDefs ?? []).map(status => [status.id, status])));
+      return { unitId: unit.id, command: { ...command, reselectPolicy: youduPolicy } };
+    }
+    const tianyanPolicy = tianyanDefaultPolicy(unit, strategy);
+    if (tianyanPolicy) {
+      const command = chooseTianyanDefault(state, unit, commandOptions,
+        new Map(skills.map(skill => [skill.id, skill])),
+        new Map((options.statusDefs ?? []).map(status => [status.id, status])));
+      return { unitId: unit.id, command: { ...command, reselectPolicy: tianyanPolicy } };
+    }
     const candidates = rankAutoActions(
       observation,
       unit.id,
@@ -86,11 +174,12 @@ export function automaticCommands(
       // A transfer skill removes this caster's old status before applying it
       // elsewhere. An absent-status target alone must not trigger recasting.
       const transferredKinds = skill.effects.flatMap((effect) =>
-        effect.type === 'removeStatus' &&
-        effect.ownedOnly &&
+        effect.type === 'changeStatuses' &&
+        effect.change?.operation === 'remove' && effect.change.reason === 'consumed' &&
+        effect.selection.match?.source === 'caster' &&
         effect.targeting?.side === 'ally' &&
         effect.targeting.mode === 'all'
-          ? effect.kinds ?? []
+          ? effect.selection.match.kinds ?? []
           : [],
       );
       if (!transferredKinds.length) return true;
@@ -110,13 +199,13 @@ export function automaticCommands(
         !target.flags.dead &&
         !target.flags.downed &&
         !target.flags.escaped &&
-        target.statuses.some(
+        statusesOf(target).some(
           (status) =>
             statusIds.includes(status.id) && status.sourceId === unit.id,
         ),
       );
     });
-    const strategy = strategies?.[unit.id];
+    const reselectPolicy = xiaoyueDefaultPolicy(unit, strategy);
     // Reserve eligibility is private to this owner and only used by explicit
     // summon rules. It must never alter ordinary utility or NPC decisions.
     if (unit.kind === 'player' && strategy?.rules.some(rule => rule.action.type === 'summonNext')) {
@@ -147,14 +236,14 @@ export function automaticCommands(
         skillOptions: commandOptions.skills,
         skills,
         statusDefs: options.statusDefs ?? [],
+        attackableEnemyCount: reselectPolicy ? attackableEnemyCount(state, unit, {
+          skills: new Map(skills.map(skill => [skill.id, skill])),
+          statusDefs: new Map((options.statusDefs ?? []).map(status => [status.id, status])),
+        }) : undefined,
       });
     if (selected) intents.push(...selected.intents);
-    return {
-      unitId: unit.id,
-      command: (selected?.command ?? {
-        type: 'defend',
-      }) as CombatV6CommandGroup[number]['command'],
-    };
+    const command = (selected?.command ?? { type: 'defend' }) as CombatV6CommandGroup[number]['command'];
+    return { unitId: unit.id, command: reselectPolicy ? { ...command, reselectPolicy } : command };
   });
 }
 
@@ -177,7 +266,7 @@ function chooseBeastCandidate(
     const buffs = skill.effects.flatMap(effect => effect.type === 'applyStatus'
       ? statusDefs.filter(status => status.id === effect.statusId && status.category === 'buff' && status.attrMods?.magicAtk !== undefined)
       : []);
-    if (!buffs.length || unit.statuses.some(status => buffs.some(buff => status.kind === buff.kind))) return false;
+    if (!buffs.length || statusesOf(unit).some(status => buffs.some(buff => status.kind === buff.kind))) return false;
     return options.skills.some(option => {
       const attackSkill = overrides[option.skillId] ?? skills.find(item => item.id === option.skillId);
       return option.canExecuteNow && attackSkill?.tags.includes('spell') && isActiveAttackSkill(attackSkill) &&

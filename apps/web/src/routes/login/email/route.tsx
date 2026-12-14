@@ -1,3 +1,5 @@
+import { Button, ButtonLink } from '@app/components/design-system/button';
+import { InputField } from '@app/components/design-system/input';
 import {
   AuthCaptchaField,
   AuthPageShell,
@@ -7,8 +9,7 @@ import {
   useCaptchaField,
   validateEmailField,
 } from '@app/components/auth';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkInput } from '@app/components/ui/InkInput';
+
 import { useAuth, type AuthActionError } from '@app/lib/auth/authContext';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
@@ -17,7 +18,7 @@ export default function LoginEmailRoute() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { signInWithEmailOtp } = useAuth();
-  const { showErrorDialog } = useAuthFeedback();
+  const { dialogOutlet, showErrorDialog } = useAuthFeedback();
   const source = searchParams.get('source') === 'signup' ? 'signup' : 'login';
   const {
     captchaRef,
@@ -74,69 +75,72 @@ export default function LoginEmailRoute() {
   };
 
   return (
-    <AuthPageShell
-      title="【邮箱验证码】"
-      lead="输入邮箱获取验证码。首次使用该邮箱时，验证后会自动注册账号。"
-      backHref={source === 'signup' ? '/signup' : '/login'}
-      footer={
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          <InkButton
-            href={
-              source === 'signup'
-                ? buildEmailOtpTarget('/signup/password', {
-                    email,
-                  })
-                : buildEmailOtpTarget('/login/password', { email })
-            }
-            variant="ghost"
-          >
-            {source === 'signup' ? '改为密码注册' : '改用密码登录'}
-          </InkButton>
-          <InkButton
-            href={source === 'signup' ? '/login' : '/signup'}
-            variant="secondary"
-          >
-            {source === 'signup' ? '已有账号，去登录' : '还没有账号？去注册'}
-          </InkButton>
-        </div>
-      }
-    >
-      <form
-        className="space-y-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void handleSubmit();
-        }}
+    <>
+      <AuthPageShell
+        title="【邮箱验证码】"
+        lead="输入邮箱获取验证码。首次使用该邮箱时，验证后会自动注册账号。"
+        backHref={source === 'signup' ? '/signup' : '/login'}
+        footer={
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <ButtonLink
+              href={
+                source === 'signup'
+                  ? buildEmailOtpTarget('/signup/password', {
+                      email,
+                    })
+                  : buildEmailOtpTarget('/login/password', { email })
+              }
+              variant="ghost"
+            >
+              {source === 'signup' ? '改为密码注册' : '改用密码登录'}
+            </ButtonLink>
+            <ButtonLink
+              href={source === 'signup' ? '/login' : '/signup'}
+              variant="secondary"
+            >
+              {source === 'signup' ? '已有账号，去登录' : '还没有账号？去注册'}
+            </ButtonLink>
+          </div>
+        }
       >
-        <InkInput
-          label="邮箱"
-          type="email"
-          autoComplete="email"
-          value={email}
-          onChange={(value) => {
-            setEmail(value);
-            setErrors((current) => ({ ...current, email: undefined }));
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleSubmit();
           }}
-          placeholder="例：player@example.com"
-          error={errors.email}
-          disabled={loading}
-        />
-        <AuthCaptchaField
-          action="email-otp"
-          error={captchaError}
-          captchaRef={captchaRef}
-          onPayloadChange={setCaptchaPayload}
-        />
-        <InkButton
-          type="submit"
-          variant="primary"
-          pending={loading}
-          pendingLabel="发送中……"
-          className="w-full text-center"
         >
-          发送验证码
-        </InkButton>
-      </form>
-    </AuthPageShell>
+          <InputField
+            label="邮箱"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onValueChange={(value) => {
+              setEmail(value);
+              setErrors((current) => ({ ...current, email: undefined }));
+            }}
+            placeholder="例：player@example.com"
+            error={errors.email}
+            disabled={loading}
+          />
+          <AuthCaptchaField
+            action="email-otp"
+            error={captchaError}
+            captchaRef={captchaRef}
+            onPayloadChange={setCaptchaPayload}
+          />
+          <Button
+            type="submit"
+            variant="primary"
+            loading={loading}
+            loadingLabel="发送中……"
+            className="w-full text-center"
+          >
+            发送验证码
+          </Button>
+        </form>
+      </AuthPageShell>
+      {dialogOutlet}
+    </>
   );
 }

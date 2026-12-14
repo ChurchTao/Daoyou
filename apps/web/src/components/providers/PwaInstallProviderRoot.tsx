@@ -1,11 +1,18 @@
+import { Dialog, DialogActions } from '@app/components/design-system/dialog';
+import { Button } from '@app/components/design-system/button';
 import {
   getPwaInstallSnapshot,
   requestPwaInstall,
   subscribePwaInstall,
 } from '@app/lib/pwaInstall';
-import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import {
+  useCallback,
+  useMemo,
+  useSyncExternalStore,
+  useState,
+  type ReactNode,
+} from 'react';
 import { PwaInstallContext } from './pwaInstallContext';
-import { useInkUI } from './useInkUI.js';
 
 function ManualInstallInstructions({ ios }: { ios: boolean }) {
   return ios ? (
@@ -32,20 +39,28 @@ export function PwaInstallProvider({
     getPwaInstallSnapshot,
     getPwaInstallSnapshot,
   );
-  const { openDialog } = useInkUI();
+  const [infoDialog] = useState(() => Dialog.createHandle<ReactNode>());
 
   const install = useCallback(async () => {
     const outcome = await requestPwaInstall();
     if (outcome === 'manual') {
-      openDialog({
-        title: '添加到主屏幕',
-        content: <ManualInstallInstructions ios={installSnapshot.ios} />,
-        confirmLabel: '知道了',
-        cancelLabel: null,
-      });
+      infoDialog.openWithPayload(
+        <Dialog.Surface
+          title={'添加到主屏幕'}
+          footer={
+            <DialogActions>
+              <Dialog.Close render={<Button variant="primary" />}>
+                {'知道了'}
+              </Dialog.Close>
+            </DialogActions>
+          }
+        >
+          {<ManualInstallInstructions ios={installSnapshot.ios} />}
+        </Dialog.Surface>,
+      );
     }
     return outcome;
-  }, [installSnapshot.ios, openDialog]);
+  }, [installSnapshot.ios, infoDialog]);
 
   const value = useMemo(
     () => ({
@@ -63,8 +78,11 @@ export function PwaInstallProvider({
   );
 
   return (
-    <PwaInstallContext.Provider value={value}>
-      {children}
-    </PwaInstallContext.Provider>
+    <>
+      <PwaInstallContext.Provider value={value}>
+        {children}
+      </PwaInstallContext.Provider>
+      <Dialog.Root handle={infoDialog}>{({ payload }) => payload}</Dialog.Root>
+    </>
   );
 }

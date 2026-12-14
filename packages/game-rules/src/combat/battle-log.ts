@@ -40,6 +40,9 @@ const preselectionMessages: Record<string, string> = {
   'no-target': '没有合法目标',
   'revived-this-round': '复活当回合无法施展',
   'skill-condition': '当前状态不满足施放条件',
+  'wanqiao-gathered': '聚声期间可施放鲲翻沧海或鹏啸九霄',
+  'wanqiao-not-gathered': '需要蓄满窍息',
+  'barrier-cost-lost': '下令时锁定的护体盾已失效，渡劫取消',
   'hp-requirement': '气血未达到施展要求',
   'insufficient-mp': '法力不足',
   'resource-requirement': '战斗资源不足',
@@ -131,7 +134,7 @@ export function appendBattleEntries(
       const c = e.command;
       const verb =
         c.type === 'skill'
-          ? `施展「${session.display?.skills[c.skillId] ?? combatSkillLabel(unitKinds.get(e.unitId))}」`
+          ? `施展「${e.skillName ?? session.display?.skills[c.skillId] ?? combatSkillLabel(unitKinds.get(e.unitId))}」`
           : c.type === 'attack'
             ? `攻击${name(c.target)}`
             : c.type === 'protect'
@@ -157,7 +160,10 @@ export function appendBattleEntries(
       continue;
     }
     if (e.type === 'actionSkip' || e.type === 'actionFailed') {
-      const title = `${name(e.unitId)}行动失败`;
+      const reason = preselectionMessages[e.reason.split(':')[0]];
+      const title = e.type === 'actionSkip' && e.reason === 'rest'
+        ? `${name(e.unitId)}调息，跳过行动`
+        : `${name(e.unitId)}行动失败${reason ? ` · ${reason}` : ''}`;
       if (e.type === 'actionFailed' && entry?.actorId === e.unitId) {
         add(seq, { text: title });
         continue;
@@ -226,7 +232,7 @@ export function appendBattleEntries(
         return { text: `目标转向${name(e.to)}` };
       case 'statusApplied':
         return {
-          text: `${name(e.unitId)}获得「${status(e.statusId)}」· ${e.untilBattleEnd ? '持续本场战斗' : `${e.duration}回合`}`,
+          text: `${name(e.unitId)}获得「${status(e.statusId)}」${e.stacks === undefined ? '' : `（${e.stacks} 层）`} · ${e.untilBattleEnd ? '持续本场战斗' : `${e.duration}回合`}`,
           ...(e.untilBattleEnd ? { detail: true } : {}),
         };
       case 'statusRemoved':
@@ -259,13 +265,32 @@ export function appendBattleEntries(
           tone: 'heal',
         };
       case 'barrierChanged':
+        if (e.barrierId === 'guanghan.barrier.ice') {
+          const who = name(e.unitId);
+          if (e.reason === 'applied') return { text: `${who}将 ${e.after} 点气血封入冰块` };
+          return { text: `${who}的冰量 ${e.before} → ${e.after}` };
+        }
         return {
-          text: `${name(e.unitId)}${barrierReasons[e.reason]} · 护盾 ${e.before} → ${e.after}`,
+          text: e.barrierId === 'wuxiang.barrier.ice'
+            ? `${name(e.unitId)}的冰层 ${e.before} → ${e.after}`
+            : `${name(e.unitId)}${barrierReasons[e.reason]} · 护盾 ${e.before} → ${e.after}`,
           detail: e.reason === 'expired' || e.reason === 'downed',
         };
       case 'woundChanged':
         return { text: `${name(e.targetId)}伤势 ${e.before} → ${e.after}` };
       case 'mechanicTriggered':
+        if (e.mechanicId === 'bailu.repeat')
+          return { text: `${name(e.sourceId)}触发雷厉，向${name(e.targetId ?? '')}追施诛邪` };
+        if (e.mechanicId === 'wuxiang.ice_followup')
+          return { text: `${name(e.sourceId)}趁破冰对${name(e.targetId ?? '')}追击迷心障` };
+        if (e.mechanicId === 'wuxiang.fire_tick')
+          return { text: `火纹灼伤${name(e.targetId ?? '')}` };
+        if (e.mechanicId === 'wanqiao.overflow_damage')
+          return { text: `余潮波及了${name(e.targetId ?? '')}` };
+        if (e.mechanicId === 'wanqiao.no_recovery')
+          return { text: `${name(e.sourceId)}无需调息` };
+        if (e.mechanicId === 'wanqiao.follow_up')
+          return { text: `${name(e.sourceId)}以裂云余响追击${name(e.targetId ?? '')}` };
         return { text: `${name(e.sourceId)}触发「${e.name}」` };
       case 'mpCost':
         return e.absorbedDamage !== undefined
@@ -302,7 +327,8 @@ export function appendBattleEntries(
 const damageKinds = { physical: '物理', spell: '法术', fixed: '固定' };
 const barrierReasons = {
   decayed: '护盾衰减',
-  consumed: '移除护盾',
+  consumed: '消耗护盾',
+  dispelled: '护盾被驱散',
   applied: '获得护盾',
   refreshed: '刷新护盾',
   absorbed: '护盾吸收伤害',
@@ -310,6 +336,8 @@ const barrierReasons = {
   downed: '倒地失去护盾',
 };
 const statusRemoval: Record<string, string> = {
+  'barrier-broken': '碎裂',
+  'barrier-melted': '因治疗消融',
   expired: '到期',
   replaced: '被替换',
   downed: '随倒地解除',

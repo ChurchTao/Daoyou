@@ -1,3 +1,18 @@
+import { Button, ButtonLink } from '@app/components/design-system/button';
+import { ChoiceButton } from '@app/components/design-system/choices';
+import { ContentState } from '@app/components/design-system/content-state';
+import {
+  AlertDialog,
+  DialogActions,
+  DialogDismiss,
+} from '@app/components/design-system/dialog';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+import { Drawer } from '@app/components/design-system/drawer';
+import { Notice } from '@app/components/design-system/notice';
+import { Toast } from '@app/components/design-system/toast';
 import { VaultWithdrawalList } from '@app/components/feature/forging/VaultWithdrawal';
 import { CraftInventoryPanel } from '@app/components/feature/items/CraftInventoryPanel';
 import { InventoryItems } from '@app/components/feature/items/InventoryItems';
@@ -7,9 +22,6 @@ import {
   type InventoryFilter,
 } from '@app/components/feature/items/inventoryFilterModel';
 import { GameSceneFrame, GameSceneLoading } from '@app/components/game-shell';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton, InkChoiceButton, InkNotice } from '@app/components/ui';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { useInventoryBag } from '@app/lib/resources/bag';
 import { useCraftStorage } from '@app/lib/resources/craftStorage';
@@ -44,7 +56,7 @@ import {
   isSpiritGardenSeed,
   resolveSpiritGardenSpecies,
 } from '@daoyou/game-rules/spirit-field';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BotanicalArt } from './components/BotanicalArt';
 import { GardenBranchChoice } from './components/GardenBranchChoice';
 import { GardenCanvas } from './components/GardenCanvas';
@@ -55,6 +67,7 @@ import {
   formatGardenDuration,
   gardenSeedName,
   pendingPlantQuantity,
+  stageLabel,
 } from './garden-presentation';
 import {
   useSpiritGarden,
@@ -67,20 +80,23 @@ type PlantTarget = { plotIndex: number; plantId: string };
 type BatchPlantTarget = PlantTarget & { speciesName: string };
 type ItemTarget =
   { purpose: 'sow'; plotIndex: number } | ({ purpose: 'evolve' } & PlantTarget);
-type Panel =
+type Confirmation =
+  | ({ view: 'clear' | 'uproot' } & PlantTarget)
+  | { view: 'retire'; plantId: string };
+type Panel = (
   | ({
-      view: 'plant' | 'mature' | 'branch' | 'evolve' | 'clear' | 'uproot';
+      view: 'plant' | 'mature' | 'branch' | 'evolve';
     } & PlantTarget)
   | { view: 'mature-batch' | 'branch-batch'; targets: BatchPlantTarget[] }
   | { view: 'sow'; plotIndex: number }
   | { view: 'inventory' | 'vault'; target: ItemTarget }
   | { view: 'collection' | 'codex' }
-  | { view: 'retire'; plantId: string }
   | {
       view: 'receipt';
       source: 'harvest' | 'uproot' | 'retire';
       result: GardenOutcome['result'];
-    };
+    }
+) & { parent?: Panel };
 const targetKey = (target: ItemTarget) =>
   `${target.purpose}:${target.plotIndex}:${'plantId' in target ? target.plantId : ''}`;
 const titles = {
@@ -112,10 +128,12 @@ export default function SpiritFieldPage() {
 function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
   const garden = useSpiritGarden();
   const { snapshot, locked } = garden;
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const bag = useInventoryBag();
   const currency = useCultivatorCurrency();
+  const [withdrawing, setWithdrawing] = useState(false);
   const [panel, setPanel] = useState<Panel | null>(null);
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [evolutionResult, setEvolutionResult] = useState<{
     plantId: string;
     result: GardenOutcome['result'];
@@ -131,30 +149,41 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
   const [filter, setFilter] = useState<InventoryFilter>({ kind: 'seed' });
   const storage = useCraftStorage(
     filter,
-    panel?.view === 'inventory' && source === 'storage',
+    (panel?.view === 'inventory' || panel?.view === 'vault') &&
+      source === 'storage',
   );
   const [selection, setSelection] = useState<{
     target: ItemTarget;
     item: Item;
   } | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  const panelKind = panel?.view;
-  const previousPanel = useRef<Panel['view'] | undefined>(undefined);
-  useEffect(() => {
-    const wasOpen = previousPanel.current !== undefined;
-    previousPanel.current = panelKind;
-    if (!panelKind && !wasOpen) return;
-    const timer = window.setTimeout(() => {
-      if (panelKind) contentRef.current?.focus();
-      else if (selectedIndex !== null)
-        document
-          .querySelector<HTMLButtonElement>(
-            `.garden-plot[data-plot-index="${selectedIndex}"]`,
-          )
-          ?.focus({ preventScroll: true });
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [panelKind, selectedIndex]);
+  const positions = useRef(
+    new WeakMap<Panel, { top: number; button: number }>(),
+  );
+  function openChild(child: Panel) {
+    const content = contentRef.current;
+    if (!panel || !content) return;
+    positions.current.set(panel, {
+      top: content.parentElement?.scrollTop ?? 0,
+      button: Array.from(content.querySelectorAll('button')).findIndex(
+        (button) => button === document.activeElement,
+      ),
+    });
+    setPanel({ ...child, parent: panel });
+  }
+  function goBack() {
+    setPanel(panel?.parent ?? null);
+  }
+  useLayoutEffect(() => {
+    const content = contentRef.current;
+    if (!panel || !content) return;
+    const position = positions.current.get(panel);
+    if (content.parentElement)
+      content.parentElement.scrollTop = position?.top ?? 0;
+    const button =
+      position && content.querySelectorAll('button')[position.button];
+    (button ?? content).focus({ preventScroll: true });
+  }, [panel]);
 
   const inventoryView = source === 'bag' ? bag.data : storage.view;
   const inventoryLoading =
@@ -193,13 +222,13 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
     if (!snapshot || !batchPanel || batchReady || locked) return;
     const timer = window.setTimeout(() => {
       setPanel((current) => (current === batchPanel ? null : current));
-      pushToast({
-        message: '部分灵植的状态已更新，请重新打开批量确认。',
-        tone: 'warning',
+      addToast({
+        title: '部分灵植的状态已更新，请重新打开批量确认。',
+        type: 'warning',
       });
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [snapshot, batchPanel, batchReady, locked, pushToast]);
+  }, [snapshot, batchPanel, batchReady, locked, addToast]);
   const itemTarget: ItemTarget | null =
     panel?.view === 'inventory'
       ? panel.target
@@ -260,18 +289,7 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
         : { kind: 'material', materialType: 'herb' },
     );
     storage.setPage(0);
-    setPanel({ view: 'inventory', target });
-  }
-  function returnFromInventory(target: ItemTarget) {
-    setPanel(
-      target.purpose === 'sow'
-        ? { view: 'sow', plotIndex: target.plotIndex }
-        : {
-            view: 'evolve',
-            plotIndex: target.plotIndex,
-            plantId: target.plantId,
-          },
-    );
+    openChild({ view: 'inventory', target });
   }
   function choose(item: Item) {
     if (
@@ -283,7 +301,7 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
     )
       return;
     setSelection({ target: panel.target, item });
-    returnFromInventory(panel.target);
+    goBack();
   }
 
   function afterAction(outcome: GardenOutcome | null) {
@@ -293,6 +311,7 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
       storage.reload();
       return;
     }
+    setConfirmation(null);
     const { action, result } = outcome;
     setSelection(null);
     setEvolutionResult(null);
@@ -314,12 +333,12 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
           cost: plant.evolveCost,
         });
     }
-    pushToast({
-      message:
+    addToast({
+      title:
         action.endpoint === 'evolve' && result.evolved === false
           ? '蜕变失败，本次费用已消耗。'
           : (result.message ?? '灵圃已更新'),
-      tone:
+      type:
         action.endpoint === 'evolve' && result.evolved === false
           ? 'warning'
           : 'success',
@@ -417,16 +436,18 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
     }
     setSelection(null);
     setBranch(null);
+    if (plot.unknownPlant) {
+      setConfirmation({
+        view: 'uproot',
+        plotIndex: index,
+        plantId: plot.unknownPlant.id,
+      });
+      return;
+    }
     setPanel(
-      plot.unknownPlant
-        ? { view: 'uproot', plotIndex: index, plantId: plot.unknownPlant.id }
-        : plot.plant
-          ? {
-              view: action ?? 'plant',
-              plotIndex: index,
-              plantId: plot.plant.id,
-            }
-          : { view: 'sow', plotIndex: index },
+      plot.plant
+        ? { view: action ?? 'plant', plotIndex: index, plantId: plot.plant.id }
+        : { view: 'sow', plotIndex: index },
     );
   }
 
@@ -435,8 +456,8 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
   if (!snapshot)
     return (
       <GameSceneFrame>
-        <InkNotice tone="warning">{garden.readError}</InkNotice>
-        <InkButton onClick={() => void garden.refresh()}>重新查看</InkButton>
+        <ContentState kind="error">{garden.readError}</ContentState>
+        <Button onClick={() => void garden.refresh()}>重新查看</Button>
       </GameSceneFrame>
     );
 
@@ -446,24 +467,16 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
       className="border-crimson bg-crimson/5 space-y-2 border-l-2 p-3 text-sm leading-6"
     >
       <p>上次操作的结果尚未确认，请先重试确认。重试不会重复消耗或发放产物。</p>
-      <InkButton
-        pending={garden.busy}
+      <Button
+        loading={garden.busy}
         onClick={() => void garden.retry().then(afterAction)}
       >
         确认上次操作
-      </InkButton>
+      </Button>
     </div>
   ) : garden.mutationError ? (
-    <InkNotice tone="warning">{garden.mutationError}</InkNotice>
+    <Notice tone="warning">{garden.mutationError}</Notice>
   ) : null;
-  const backToPlant = () => {
-    if (validPanelPlant && panel && 'plotIndex' in panel)
-      setPanel({
-        view: 'plant',
-        plotIndex: panel.plotIndex,
-        plantId: validPanelPlant.id,
-      });
-  };
   const species = validPanelPlant
     ? snapshot.species.find((entry) => entry.id === validPanelPlant.speciesId)
     : null;
@@ -505,16 +518,22 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
       })
     : null;
   const retired =
-    panel?.view === 'retire'
-      ? snapshot.collection.find((entry) => entry.id === panel.plantId)
+    confirmation?.view === 'retire'
+      ? snapshot.collection.find((entry) => entry.id === confirmation.plantId)
       : null;
   const unknownPlant =
-    panel?.view === 'uproot'
-      ? snapshot.plots[panel.plotIndex]?.unknownPlant
+    confirmation?.view === 'uproot'
+      ? snapshot.plots[confirmation.plotIndex]?.unknownPlant
       : null;
   const validUnknownPlant =
-    panel?.view === 'uproot' && unknownPlant?.id === panel.plantId
+    confirmation?.view === 'uproot' && unknownPlant?.id === confirmation.plantId
       ? unknownPlant
+      : null;
+  const clearing =
+    confirmation?.view === 'clear' &&
+    confirmation.plotIndex === plantTarget?.plotIndex &&
+    confirmation.plantId === plantTarget.plantId
+      ? validPanelPlant
       : null;
   const inventoryTarget =
     panel?.view === 'inventory' || panel?.view === 'vault'
@@ -551,13 +570,6 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
               ? `为${panel.target.plotIndex + 1}号田选择灵种`
               : '选择本次蜕变要投入的药材'}
           </p>
-          <InkButton
-            variant="secondary"
-            disabled={locked}
-            onClick={() => returnFromInventory(panel.target)}
-          >
-            返回{panel.target.purpose === 'sow' ? '栽种' : '蜕变'}
-          </InkButton>
         </div>
         {panel.target.purpose === 'sow' &&
         inventoryView &&
@@ -568,9 +580,9 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
             matchesInventoryFilters(item, filter) &&
             canChoose(panel.target, item),
         ) ? (
-          <InkNotice>
+          <ContentState kind="no-results">
             当前列表没有符合要求的灵种。可调整筛选或查看储藏室，也可在出售灵种的坊市补充。
-          </InkNotice>
+          </ContentState>
         ) : null}
         {panel.target.purpose === 'evolve' && inventoryPlant ? (
           <p className="text-ink-secondary mb-4 text-sm leading-6">
@@ -634,7 +646,7 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
                 disabled:
                   !item || locked || inventoryLoading || !!inventoryError,
                 quickOnTouch: true,
-                badge: available ? '可选' : undefined,
+                badge: available ? { text: '可选' } : undefined,
                 onQuickAction:
                   available && item ? () => choose(item) : undefined,
                 children: item
@@ -646,14 +658,14 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
                           </p>
                         ) : null}
                         {legacySeed ? (
-                          <InkButton
+                          <ButtonLink
                             href="/game/seed-migration"
                             variant="secondary"
                           >
                             旧灵种转化
-                          </InkButton>
+                          </ButtonLink>
                         ) : null}
-                        <InkButton
+                        <Button
                           variant="primary"
                           disabled={
                             locked ||
@@ -667,7 +679,7 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
                           }}
                         >
                           选用
-                        </InkButton>
+                        </Button>
                       </>
                     )
                   : undefined,
@@ -675,20 +687,20 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
             }}
           />
           {panel.target.purpose === 'sow' ? (
-            <InkButton
+            <ButtonLink
               href="/game/seed-migration"
               variant="secondary"
               disabled={locked}
             >
               旧灵种转化
-            </InkButton>
+            </ButtonLink>
           ) : (
-            <InkButton
+            <Button
               disabled={locked}
-              onClick={() => setPanel({ view: 'vault', target: panel.target })}
+              onClick={() => openChild({ view: 'vault', target: panel.target })}
             >
               从洞府宝库取出药材
-            </InkButton>
+            </Button>
           )}
         </CraftInventoryPanel>
       </>
@@ -700,12 +712,16 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
       description="种下草木，收取药材与灵果，逐步培育出自己的灵圃。"
     >
       {garden.readError ? (
-        <InkNotice tone="warning">
-          {garden.readError}{' '}
-          <InkButton onClick={() => void garden.refresh()}>重新读取</InkButton>
-        </InkNotice>
+        <ContentState
+          kind="error"
+          action={
+            <Button onClick={() => void garden.refresh()}>重新读取</Button>
+          }
+        >
+          {garden.readError}
+        </ContentState>
       ) : null}
-      {!panel ? notice : null}
+      {!panel && !confirmation ? notice : null}
       <GardenCanvas
         snapshot={snapshot}
         cultivatorId={cultivatorId}
@@ -723,394 +739,144 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
         onBranchBatch={() => openBatch('branch-batch')}
         onCancelRestore={() => setRestorePlant(null)}
       />
-      <InkDetailDrawer
-        isOpen={panel !== null}
-        onClose={() => {
-          if (!garden.busy) setPanel(null);
+      <Drawer.Root
+        open={panel !== null}
+        busy={garden.busy || withdrawing}
+        onOpenChange={(open, event) => {
+          if (open) return;
+          if (panel?.parent || confirmation) event.cancel();
+          if (!confirmation) goBack();
         }}
-        title={
-          panel?.view === 'receipt' && panel.source === 'uproot'
-            ? '已换得新灵种'
-            : panel
-              ? titles[panel.view]
-              : ''
-        }
-        size={
-          panel?.view === 'inventory' || panel?.view === 'codex' ? 'lg' : 'md'
-        }
-        closeOnEscape={!garden.busy}
-        closeOnOverlayClick={!garden.busy}
-        className="spirit-garden garden-panel bg-paper"
-        footer={
-          panel?.view === 'evolve' &&
-          validPanelPlant &&
-          plantTarget &&
-          itemTarget ? (
-            <div className="space-y-2 text-xs">
-              <p className="text-crimson text-xs leading-6">
-                失败也会扣除全部费用与一次机会。
-                {validPanelPlant.evolutionAttemptsRemaining === 1
-                  ? '这是最后一次尝试。'
-                  : null}
-              </p>
-              <InkButton
-                variant="primary"
-                className="w-full justify-center"
-                pending={garden.busy}
-                disabled={
-                  locked ||
-                  !chosen ||
-                  !validPanelPlant.canEvolve ||
-                  !canChoose(itemTarget, chosen) ||
-                  currency.loading ||
-                  Boolean(currency.error) ||
-                  !currency.data ||
-                  currency.data.qi < validPanelPlant.evolveCost.qi ||
-                  snapshot.player.spiritStones <
-                    validPanelPlant.evolveCost.spiritStones
-                }
-                onClick={() => {
-                  if (chosen)
-                    void act({
-                      endpoint: 'evolve',
-                      input: {
-                        ...plantTarget,
-                        resourceId: chosen.id,
-                        resourceRevision: chosen.revision,
-                      },
-                    });
-                }}
-              >
-                投入并尝试蜕变
-              </InkButton>
-              {snapshot.player.spiritStones <
-              validPanelPlant.evolveCost.spiritStones ? (
-                <p className="text-crimson">当前灵石不足。</p>
-              ) : null}
-              {currency.data &&
-              currency.data.qi < validPanelPlant.evolveCost.qi ? (
-                <p className="text-crimson">当前天地灵气不足。</p>
-              ) : null}
-            </div>
-          ) : undefined
-        }
       >
-        <div ref={contentRef} tabIndex={-1} className="outline-none">
-          {notice}
-          {panel?.view === 'vault' && !missingInventoryPlant ? (
-            <div className="space-y-4">
-              <InkButton
-                variant="secondary"
-                onClick={() =>
-                  setPanel({ view: 'inventory', target: panel.target })
+        <Drawer.Surface
+          header={
+            panel?.view === 'plant' && validPanelPlant && species
+              ? {
+                  kind: 'identity',
+                  name: validPanelPlant.speciesName,
+                  image: (
+                    <BotanicalArt
+                      speciesId={validPanelPlant.speciesId}
+                      stage={validPanelPlant.stage}
+                      className="w-14"
+                    />
+                  ),
+                  detail: (
+                    <>
+                      {validPanelPlant.quality}原种 · {species.element}行 ·{' '}
+                      {stageLabel(validPanelPlant)}
+                    </>
+                  ),
                 }
-              >
-                返回选择药材
-              </InkButton>
-              <VaultWithdrawalList
-                onChanged={() => {
-                  bag.invalidate();
-                  storage.reload();
-                  void garden.refresh();
-                }}
-              />
-            </div>
-          ) : null}
-          {batchPanel ? (
-            <div className="space-y-6 text-sm leading-7">
-              <InkButton
-                variant="secondary"
-                disabled={locked}
-                onClick={() => setPanel(null)}
-              >
-                返回灵田
-              </InkButton>
-              <p className="text-ink-secondary">
-                {batchPanel.view === 'mature-batch'
-                  ? '为下列幼苗一并投入灵气，使其成株。每株立即获得首批收成，并开始计算生产寿命。'
-                  : '为下列灵植选择同一培养方向。'}
-              </p>
-              {batchPanel.view === 'branch-batch' ? (
-                <div
-                  className="flex flex-wrap gap-3"
-                  role="group"
-                  aria-label="本批培养方向"
-                >
-                  <InkChoiceButton
-                    selected={branch === 'abundance'}
-                    disabled={locked}
-                    onClick={() => setBranch('abundance')}
+              : undefined
+          }
+          title={
+            panel?.view === 'receipt' && panel.source === 'uproot'
+              ? '已换得新灵种'
+              : panel
+                ? titles[panel.view]
+                : ''
+          }
+          size={
+            panel?.view === 'inventory' || panel?.view === 'codex' ? 'lg' : 'md'
+          }
+          closeLabel={panel?.parent ? '返回' : '收起'}
+          layout={
+            panel && panel.view !== 'receipt' && panel.view !== 'plant'
+              ? 'workspace'
+              : 'preview'
+          }
+          footer={
+            panel?.view === 'branch' &&
+            validPanelPlant &&
+            plantTarget &&
+            species ? (
+              <div className="text-sm">
+                <p className="text-crimson">每株只选一次，确定后无法更改。</p>
+                <div className="flex flex-wrap items-center gap-x-2">
+                  <span>
+                    消耗{' '}
+                    <span className="font-mono">
+                      {validPanelPlant.branchQiCost}
+                    </span>{' '}
+                    灵气
+                  </span>
+                  <Button
+                    className="ml-auto"
+                    variant="primary"
+                    loading={garden.busy}
+                    disabled={
+                      locked ||
+                      !validPanelPlant.canBranch ||
+                      !branch ||
+                      currency.loading ||
+                      Boolean(currency.error) ||
+                      currency.data?.qi === undefined ||
+                      currency.data.qi < validPanelPlant.branchQiCost
+                    }
+                    onClick={() => {
+                      if (branch)
+                        void act({
+                          endpoint: 'branch',
+                          input: { ...plantTarget, branch },
+                        });
+                    }}
                   >
-                    全部药材增产{branch === 'abundance' ? ' · 已选' : ''}
-                  </InkChoiceButton>
-                  <InkChoiceButton
-                    selected={branch === 'essence'}
-                    disabled={locked}
-                    onClick={() => setBranch('essence')}
-                  >
-                    全部改产灵果或天材地宝
-                    {branch === 'essence' ? ' · 已选' : ''}
-                  </InkChoiceButton>
+                    {branch
+                      ? `确认选择「${species.branches[branch].name}」`
+                      : '先选择培养方向'}
+                  </Button>
                 </div>
-              ) : null}
-              <ul className="divide-ink/10 divide-y">
-                {batchEntries.map(({ target, plant }) => {
-                  const species = snapshot.species.find(
-                    (entry) => entry.id === plant?.speciesId,
-                  );
-                  const output =
-                    plant && (batchPanel.view === 'mature-batch' || branch)
-                      ? getSpiritGardenOutput(
-                          batchPanel.view === 'branch-batch' && branch
-                            ? { ...plant, branch }
-                            : plant,
-                        )
-                      : null;
-                  return (
-                    <li
-                      key={`${target.plotIndex}:${target.plantId}`}
-                      className="space-y-1 py-3 first:pt-0"
-                    >
-                      <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <p>
-                          <span className="text-ink-secondary">
-                            <span className="font-mono">
-                              {target.plotIndex + 1}
-                            </span>
-                            号田 ·{' '}
-                          </span>
-                          {target.speciesName}
-                        </p>
-                        {plant ? (
-                          <span className="text-ink-secondary text-xs">
-                            <span className="font-mono">
-                              {batchPanel.view === 'mature-batch'
-                                ? plant.matureQiCost
-                                : plant.branchQiCost}
-                            </span>{' '}
-                            天地灵气
-                          </span>
-                        ) : null}
-                      </div>
-                      <p className="text-ink-secondary text-xs">
-                        {output ? (
-                          <>
-                            {batchPanel.view === 'branch-batch' &&
-                            branch &&
-                            species
-                              ? `${species.branches[branch].name} · `
-                              : '成株后 · '}
-                            {output.name}
-                            {' · '}
-                            <span className="font-mono">
-                              {formatGardenDuration(output.cycleMs)}
-                            </span>{' '}
-                            /{' '}
-                            <span className="font-mono">{output.quantity}</span>{' '}
-                            份
-                          </>
-                        ) : (
-                          '选定方向后查看产物'
-                        )}
-                      </p>
-                    </li>
-                  );
-                })}
-              </ul>
-              <div className="border-ink/10 space-y-2 border-y py-4">
+              </div>
+            ) : batchPanel ? (
+              <div className="space-y-1 text-sm">
                 <p>
                   合计消耗 <span className="font-mono">{batchQi ?? '—'}</span>{' '}
                   天地灵气
                 </p>
-                <p className="text-ink-secondary text-xs">
-                  当前天地灵气{' '}
-                  <span className="font-mono">{currency.data?.qi ?? '—'}</span>
-                </p>
-                {currency.error ? (
-                  <p className="text-crimson text-xs">{currency.error}</p>
+                {batchPanel.view === 'branch-batch' ? (
+                  <p className="text-crimson text-xs">
+                    每株只选一次，确定后无法更改。
+                  </p>
                 ) : null}
+                <Button
+                  variant="primary"
+                  className="w-full justify-center"
+                  loading={garden.busy}
+                  disabled={
+                    locked ||
+                    !batchReady ||
+                    batchQi === null ||
+                    currency.loading ||
+                    Boolean(currency.error) ||
+                    !currency.data ||
+                    currency.data.qi < batchQi ||
+                    (batchPanel.view === 'branch-batch' && !branch)
+                  }
+                  onClick={() => {
+                    if (!batchReady) return;
+                    const targets = batchPanel.targets.map(
+                      ({ plotIndex, plantId }) => ({ plotIndex, plantId }),
+                    );
+                    if (batchPanel.view === 'mature-batch')
+                      void act({
+                        endpoint: 'mature-batch',
+                        input: { targets },
+                      });
+                    else if (branch)
+                      void act({
+                        endpoint: 'branch-batch',
+                        input: { targets, branch },
+                      });
+                  }}
+                >
+                  {batchPanel.view === 'mature-batch'
+                    ? '确认批量培育成株'
+                    : '确认批量选择培养方向'}
+                </Button>
               </div>
-              {!batchReady ? (
-                <InkNotice tone="warning">
-                  部分灵植的状态已更新，请返回灵田重新选择。
-                </InkNotice>
-              ) : null}
-              {batchQi !== null &&
-              currency.data &&
-              currency.data.qi < batchQi ? (
-                <p className="text-crimson">
-                  当前天地灵气不足，需备足本批全部消耗后再试。
-                </p>
-              ) : null}
-              {batchPanel.view === 'branch-batch' ? (
-                <p className="text-crimson text-xs">
-                  每株只选一次，确定后无法更改。
-                </p>
-              ) : null}
-              <InkButton
-                variant="primary"
-                className="w-full justify-center"
-                pending={garden.busy}
-                disabled={
-                  locked ||
-                  !batchReady ||
-                  batchQi === null ||
-                  currency.loading ||
-                  Boolean(currency.error) ||
-                  !currency.data ||
-                  currency.data.qi < batchQi ||
-                  (batchPanel.view === 'branch-batch' && !branch)
-                }
-                onClick={() => {
-                  if (!batchReady) return;
-                  const targets = batchPanel.targets.map(
-                    ({ plotIndex, plantId }) => ({ plotIndex, plantId }),
-                  );
-                  if (batchPanel.view === 'mature-batch')
-                    void act({ endpoint: 'mature-batch', input: { targets } });
-                  else if (branch)
-                    void act({
-                      endpoint: 'branch-batch',
-                      input: { targets, branch },
-                    });
-                }}
-              >
-                {batchPanel.view === 'mature-batch'
-                  ? '确认批量培育成株'
-                  : '确认批量选择培养方向'}
-              </InkButton>
-            </div>
-          ) : null}
-          {panel?.view === 'plant' &&
-          validPanelPlant &&
-          evolutionResult?.plantId === validPanelPlant.id ? (
-            <div
-              className={`mb-6 space-y-2 border-l-2 pl-3 text-sm leading-7 ${evolutionResult.result.evolved ? 'border-teal text-teal' : 'border-crimson text-ink'}`}
-              role="status"
-            >
-              <p className="font-semibold">
-                {evolutionResult.result.evolved ? '蜕变成功' : '蜕变失败'}
-              </p>
-              <p className="text-ink-secondary text-xs">
-                本次已消耗{' '}
-                <span className="font-mono">{evolutionResult.cost.qi}</span>{' '}
-                天地灵气、{' '}
-                <SpiritStones amount={evolutionResult.cost.spiritStones} /> 与{' '}
-                <span className="font-mono">
-                  {evolutionResult.cost.quantity}
-                </span>{' '}
-                份{evolutionResult.cost.materialQuality}及以上药材。
-              </p>
-              {evolutionResult.result.evolved === false ? (
-                <p className="text-ink-secondary text-xs">
-                  保留当前形态，仍按原培养方向产出。剩余尝试{' '}
-                  <span className="font-mono">
-                    {validPanelPlant.evolutionAttemptsRemaining}
-                  </span>{' '}
-                  次。
-                  {validPanelPlant.evolutionAttemptsRemaining === 0
-                    ? '本株蜕变次数已用完，无法再次尝试。'
-                    : null}
-                  {validPanelPlant.evolutionAttemptsRemaining > 0 &&
-                  validPanelPlant.evolveCooldownRemainingMs > 0 ? (
-                    <>
-                      再在田中生长约{' '}
-                      <span className="font-mono">
-                        {formatGardenDuration(
-                          validPanelPlant.evolveCooldownRemainingMs,
-                        )}
-                      </span>{' '}
-                      后可重试。
-                    </>
-                  ) : null}
-                </p>
-              ) : null}
-            </div>
-          ) : null}
-          {panel?.view === 'inventory' && !missingInventoryPlant
-            ? inventory
-            : null}
-          {panel?.view === 'plant' &&
-          validPanelPlant &&
-          species &&
-          plantTarget ? (
-            <GardenPlantDetail
-              plant={validPanelPlant}
-              species={species}
-              allSpecies={snapshot.species}
-              elapsedMs={elapsedMs}
-              locked={locked}
-              onMature={() => setPanel({ view: 'mature', ...plantTarget })}
-              onBranch={() => {
-                setBranch(null);
-                setPanel({ view: 'branch', ...plantTarget });
-              }}
-              onEvolve={() => setPanel({ view: 'evolve', ...plantTarget })}
-              onHarvest={() => void act({ endpoint: 'harvest', input: {} })}
-              onClear={() => setPanel({ view: 'clear', ...plantTarget })}
-              onArchive={() => {
-                if (
-                  snapshot.collection.length >= snapshot.profile.collectionLimit
-                ) {
-                  pushToast({
-                    message:
-                      '暂存区已满。请先移回灵植，或领取收成后永久移除多余灵植，腾出空位。',
-                    tone: 'danger',
-                  });
-                  setPanel({ view: 'collection' });
-                  return;
-                }
-                void act({ endpoint: 'archive', input: plantTarget });
-              }}
-            />
-          ) : null}
-          {panel?.view === 'mature' && validPanelPlant && plantTarget ? (
-            <div className="space-y-6 text-sm leading-7">
-              <InkButton
-                variant="secondary"
-                onClick={backToPlant}
-                disabled={locked}
-              >
-                返回灵植详情
-              </InkButton>
-              <div className="flex items-center gap-5">
-                <BotanicalArt
-                  speciesId={validPanelPlant.speciesId}
-                  stage={validPanelPlant.stage}
-                  className="w-24 shrink-0"
-                />
-                <div className="min-w-0">
-                  <h3 className="text-xl font-semibold">
-                    {validPanelPlant.speciesName}
-                  </h3>
-                  <p className="text-ink-secondary mt-1 text-xs">幼苗已长足</p>
-                </div>
-              </div>
-              <div className="space-y-2">
-                <p className="text-ink-secondary text-xs">成株后可收获</p>
-                <p className="text-teal text-lg">
-                  {validPanelPlant.output.name}{' '}
-                  <span className="font-mono">×1</span>
-                </p>
-                <p className="text-ink-secondary text-xs">
-                  之后每{' '}
-                  <span className="font-mono">
-                    {formatGardenDuration(validPanelPlant.output.cycleMs)}
-                  </span>{' '}
-                  产出{' '}
-                  <span className="font-mono">
-                    {validPanelPlant.output.quantity}
-                  </span>{' '}
-                  份，生产寿命{' '}
-                  <span className="font-mono">
-                    {formatGardenDuration(
-                      validPanelPlant.remainingProductionMs,
-                    )}
-                  </span>
-                  。
-                </p>
-              </div>
-              <div className="border-ink/10 space-y-2 border-y py-4">
+            ) : panel?.view === 'mature' && validPanelPlant && plantTarget ? (
+              <div className="text-sm">
                 <p>
                   本次消耗{' '}
                   <span className="font-mono">
@@ -1118,329 +884,803 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
                   </span>{' '}
                   天地灵气
                 </p>
-                <p className="text-ink-secondary text-xs">
-                  当前天地灵气{' '}
-                  <span className="font-mono">{currency.data?.qi ?? '—'}</span>
-                </p>
-                {currency.error ? (
-                  <p className="text-crimson text-xs">{currency.error}</p>
-                ) : null}
-              </div>
-              {!validPanelPlant.canMature ? (
-                <InkNotice>
-                  幼苗尚未达到成株条件，或已经完成成株，请返回查看最新长势。
-                </InkNotice>
-              ) : null}
-              {currency.data &&
-              currency.data.qi < validPanelPlant.matureQiCost ? (
-                <p className="text-crimson">当前天地灵气不足。</p>
-              ) : null}
-              <InkButton
-                variant="primary"
-                className="w-full justify-center"
-                pending={garden.busy}
-                disabled={
-                  locked ||
-                  !validPanelPlant.canMature ||
-                  currency.loading ||
-                  Boolean(currency.error) ||
-                  !currency.data ||
-                  currency.data.qi < validPanelPlant.matureQiCost
-                }
-                onClick={() =>
-                  void act({ endpoint: 'mature', input: plantTarget })
-                }
-              >
-                培育成株
-              </InkButton>
-            </div>
-          ) : null}
-          {panel?.view === 'branch' &&
-          validPanelPlant &&
-          species &&
-          plantTarget ? (
-            <GardenBranchChoice
-              plant={validPanelPlant}
-              species={species}
-              realm={snapshot.player.realm}
-              selectedBranch={branch}
-              qi={currency.data?.qi}
-              currencyUnavailable={currency.loading || Boolean(currency.error)}
-              locked={locked}
-              onSelect={setBranch}
-              onConfirm={() => {
-                if (branch)
-                  void act({
-                    endpoint: 'branch',
-                    input: { ...plantTarget, branch },
-                  });
-              }}
-              onBack={backToPlant}
-            />
-          ) : null}
-          {panel?.view === 'evolve' &&
-          validPanelPlant &&
-          plantTarget &&
-          itemTarget ? (
-            <div className="space-y-4 text-sm leading-7">
-              <InkButton
-                variant="secondary"
-                onClick={backToPlant}
-                disabled={locked}
-              >
-                返回灵植详情
-              </InkButton>
-              <div className="flex items-center gap-5">
-                <BotanicalArt
-                  speciesId={validPanelPlant.speciesId}
-                  stage={validPanelPlant.stage}
-                  className="w-16 shrink-0 sm:w-24"
-                />
-                <div>
-                  <h3 className="text-xl font-semibold">
-                    {validPanelPlant.speciesName}
-                  </h3>
-                  <p className="text-teal mt-1">
-                    产物品质 · {validPanelPlant.outputQuality} →{' '}
-                    {evolvedPreview?.outputQuality ?? '提升一档'}
-                  </p>
-                </div>
-              </div>
-              <dl className="grid grid-cols-2 gap-4 text-xs">
-                <div>
-                  <dt className="text-ink-secondary">成功率</dt>
-                  <dd className="text-ink mt-1 font-mono text-xl">
-                    {Math.round(validPanelPlant.evolveSuccessChance * 100)}%
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-ink-secondary">剩余机会</dt>
-                  <dd className="text-ink mt-1">
-                    <span className="font-mono text-xl">
-                      {validPanelPlant.evolutionAttemptsRemaining}
-                    </span>{' '}
-                    /{' '}
-                    <span className="font-mono">
-                      {SPIRIT_GARDEN_EVOLUTION_ATTEMPT_LIMIT}
-                    </span>{' '}
-                    次
-                  </dd>
-                </div>
-              </dl>
-              <div className="border-ink/10 border-y py-4">
-                {evolvedPreview ? (
-                  <div className="mb-4 space-y-1">
-                    <p>
-                      {evolvedPreview.mutated
-                        ? '升品后基础周期每 '
-                        : '升品后每 '}
-                      <span className="font-mono">
-                        {formatGardenDuration(evolvedPreview.output.cycleMs)}
-                      </span>{' '}
-                      产{' '}
-                      <span className="font-mono">
-                        {evolvedPreview.output.quantity}
-                      </span>{' '}
-                      份{evolvedPreview.output.name}，预计还能收{' '}
-                      <span className="font-mono">
-                        {evolvedPreview.remainingHarvestCycles}
-                      </span>{' '}
-                      轮。
-                    </p>
-                    {evolvedPreview.remainingHarvestCycles === 0 ? (
-                      <p className="text-ink-secondary text-xs">
-                        剩余生产时间不足一轮。
-                      </p>
-                    ) : null}
-                  </div>
-                ) : null}
-                <p className="text-ink-secondary text-xs">本次投入</p>
-                <p className="mt-2">
-                  <span className="font-mono">
-                    {validPanelPlant.evolveCost.qi}
-                  </span>{' '}
-                  天地灵气、{' '}
-                  <SpiritStones
-                    amount={validPanelPlant.evolveCost.spiritStones}
-                  />{' '}
-                  与{' '}
-                  <span className="font-mono">
-                    {validPanelPlant.evolveCost.quantity}
-                  </span>{' '}
-                  份{validPanelPlant.evolveCost.materialQuality}及以上药材
-                </p>
-                <p className="text-ink-secondary mt-2 text-xs">
-                  当前天地灵气{' '}
-                  <span className="font-mono">{currency.data?.qi ?? '—'}</span>
-                </p>
-                {currency.error ? (
-                  <p className="text-crimson mt-2 text-xs">{currency.error}</p>
-                ) : null}
-              </div>
-              <div className="flex items-center gap-4">
-                <div className="w-20">
-                  <ItemSlot
-                    item={chosen}
-                    emptyLabel="选择药材"
-                    onQuickAction={() => openInventory(itemTarget)}
-                    quickOnTouch
-                  />
-                </div>
-                <InkButton
-                  disabled={locked}
-                  onClick={() => openInventory(itemTarget)}
-                >
-                  {chosen ? '更换药材' : '选择药材'}
-                </InkButton>
-              </div>
-              {!validPanelPlant.canEvolve ? (
-                <InkNotice>{validPanelPlant.evolveReason}</InkNotice>
-              ) : null}
-              <details className="text-ink-secondary text-xs leading-6">
-                <summary className="min-h-11 cursor-pointer py-3">
-                  蜕变与冷却规则
-                </summary>
-                <p>
-                  只提升之后产物的品质，原种品质、已有收成、生产进度与剩余寿命保留。失败后仍按原培养方向生产，再在田生长{' '}
-                  <span className="font-mono">
-                    {formatGardenDuration(SPIRIT_GARDEN_EVOLUTION_COOLDOWN_MS)}
-                  </span>{' '}
-                  后可重试；收成已满或处于暂存区时暂停冷却。
-                </p>
-              </details>
-            </div>
-          ) : null}
-          {panel?.view === 'sow' && itemTarget ? (
-            <div className="space-y-6 text-sm leading-7">
-              <p className="text-ink-secondary">
-                <span className="font-mono">{panel.plotIndex + 1}</span>号田
-              </p>
-              {seedSpecies ? (
-                <div className="flex items-center gap-5">
-                  <BotanicalArt
-                    speciesId={seedSpecies.id}
-                    className="w-28 shrink-0"
-                  />
-                  <div>
-                    <h3 className="text-xl font-semibold">
-                      {seedSpecies.name}
-                    </h3>
-                    {seed?.success ? (
-                      <p className="text-ink-secondary mt-1 text-xs">
-                        {seed.data.seedSpec.plant.quality}灵种 · 本次消耗{' '}
-                        <span className="font-mono">1</span> 枚
-                      </p>
-                    ) : null}
-                  </div>
-                </div>
-              ) : (
-                <div className="garden-planting-note">
-                  <p className="text-lg">选择一枚灵种，种下新的草木。</p>
-                  <p className="text-ink-secondary mt-2">
-                    幼苗长足后，投入天地灵气使其成株，即可开始收取产物。
-                  </p>
-                </div>
-              )}
-              <div className="flex items-center gap-4">
-                <div className="w-20">
-                  <ItemSlot
-                    item={chosen}
-                    emptyLabel="选择灵种"
-                    onQuickAction={() => openInventory(itemTarget)}
-                    quickOnTouch
-                  />
-                </div>
-                <InkButton
-                  disabled={locked}
-                  onClick={() => openInventory(itemTarget)}
-                >
-                  {chosen ? '更换灵种' : '从物品栏选择灵种'}
-                </InkButton>
-              </div>
-              {seedSpecies && seedOutput ? (
-                <div className="border-ink/10 space-y-2 border-y py-4">
-                  <dl className="grid grid-cols-2 gap-3 text-xs leading-6">
-                    <div>
-                      <dt className="text-ink-secondary">幼苗生长</dt>
-                      <dd className="font-mono">
-                        {formatGardenDuration(seedSpecies.matureMs)}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-ink-secondary">成株投入</dt>
-                      <dd>
-                        <span className="font-mono">
-                          {SPIRIT_GARDEN_MATURE_QI_COSTS[seedSpecies.quality]}
-                        </span>{' '}
-                        天地灵气
-                      </dd>
-                    </div>
-                  </dl>
-                  <p className="pt-2">成株产物 · {seedOutput.name}</p>
-                  <p className="text-ink-secondary text-xs">
-                    成株时获得首批收成，之后每{' '}
-                    <span className="font-mono">
-                      {formatGardenDuration(seedOutput.cycleMs)}
-                    </span>{' '}
-                    产出{' '}
-                    <span className="font-mono">{seedOutput.quantity}</span>{' '}
-                    份。
-                  </p>
-                </div>
-              ) : null}
-              {chosen ? (
-                <InkButton
+                <Button
                   variant="primary"
                   className="w-full justify-center"
-                  pending={garden.busy}
-                  disabled={locked || !chosen || !canChoose(itemTarget, chosen)}
+                  loading={garden.busy}
+                  disabled={
+                    locked ||
+                    !validPanelPlant.canMature ||
+                    currency.loading ||
+                    Boolean(currency.error) ||
+                    !currency.data ||
+                    currency.data.qi < validPanelPlant.matureQiCost
+                  }
+                  onClick={() =>
+                    void act({ endpoint: 'mature', input: plantTarget })
+                  }
+                >
+                  培育成株
+                </Button>
+              </div>
+            ) : panel?.view === 'sow' && itemTarget && chosen ? (
+              <Button
+                variant="primary"
+                className="w-full justify-center"
+                loading={garden.busy}
+                disabled={locked || !canChoose(itemTarget, chosen)}
+                onClick={() => {
+                  void act({
+                    endpoint: 'sow',
+                    input: {
+                      plotIndex: panel.plotIndex,
+                      seedMaterialId: chosen.id,
+                      revision: chosen.revision,
+                    },
+                  });
+                }}
+              >
+                栽入{panel.plotIndex + 1}号田
+              </Button>
+            ) : panel?.view === 'evolve' &&
+              validPanelPlant &&
+              plantTarget &&
+              itemTarget ? (
+              <div className="space-y-2 text-xs">
+                <p className="text-crimson text-xs leading-6">
+                  失败也会扣除全部费用与一次机会。
+                  {validPanelPlant.evolutionAttemptsRemaining === 1
+                    ? '这是最后一次尝试。'
+                    : null}
+                </p>
+                <Button
+                  variant="primary"
+                  className="w-full justify-center"
+                  loading={garden.busy}
+                  disabled={
+                    locked ||
+                    !chosen ||
+                    !validPanelPlant.canEvolve ||
+                    !canChoose(itemTarget, chosen) ||
+                    currency.loading ||
+                    Boolean(currency.error) ||
+                    !currency.data ||
+                    currency.data.qi < validPanelPlant.evolveCost.qi ||
+                    snapshot.player.spiritStones <
+                      validPanelPlant.evolveCost.spiritStones
+                  }
                   onClick={() => {
                     if (chosen)
                       void act({
-                        endpoint: 'sow',
+                        endpoint: 'evolve',
                         input: {
-                          plotIndex: panel.plotIndex,
-                          seedMaterialId: chosen.id,
-                          revision: chosen.revision,
+                          ...plantTarget,
+                          resourceId: chosen.id,
+                          resourceRevision: chosen.revision,
                         },
                       });
                   }}
                 >
-                  栽入{panel.plotIndex + 1}号田
-                </InkButton>
-              ) : null}
-            </div>
-          ) : null}
-          {panel?.view === 'collection' ? (
-            <GardenCollection
-              snapshot={snapshot}
-              locked={locked}
-              onRestore={(plant) => {
-                setRestorePlant(plant);
-                setPanel(null);
-              }}
-              onRetire={(plant) =>
-                setPanel({ view: 'retire', plantId: plant.id })
-              }
-              onHarvest={() => void act({ endpoint: 'harvest', input: {} })}
-            />
-          ) : null}
-          {panel?.view === 'codex' ? (
-            <GardenCodex
-              snapshot={snapshot}
-              locked={locked}
-              selectedSpeciesId={selectedSpeciesId}
-              onSelectSpecies={setSelectedSpeciesId}
-            />
-          ) : null}
-          {panel?.view === 'retire' && retired ? (
-            <div className="space-y-6 text-sm leading-7">
-              <InkButton
-                variant="secondary"
-                onClick={() => setPanel({ view: 'collection' })}
+                  投入并尝试蜕变
+                </Button>
+                {snapshot.player.spiritStones <
+                validPanelPlant.evolveCost.spiritStones ? (
+                  <p className="text-crimson">当前灵石不足。</p>
+                ) : null}
+                {currency.data &&
+                currency.data.qi < validPanelPlant.evolveCost.qi ? (
+                  <p className="text-crimson">当前天地灵气不足。</p>
+                ) : null}
+              </div>
+            ) : undefined
+          }
+        >
+          <div
+            ref={contentRef}
+            tabIndex={-1}
+            className="spirit-garden outline-none"
+          >
+            {!confirmation ? notice : null}
+            {panel?.view === 'vault' && !missingInventoryPlant ? (
+              <div className="space-y-4">
+                <VaultWithdrawalList
+                  onPending={setWithdrawing}
+                  onChanged={() => {
+                    bag.invalidate();
+                    storage.reload();
+                    void garden.refresh();
+                  }}
+                />
+              </div>
+            ) : null}
+            {batchPanel ? (
+              <div className="space-y-6 text-base leading-7">
+                <p className="text-ink-secondary">
+                  {batchPanel.view === 'mature-batch'
+                    ? '为下列幼苗一并投入灵气，使其成株。每株立即获得首批收成，并开始计算生产寿命。'
+                    : '为下列灵植选择同一培养方向。'}
+                </p>
+                {batchPanel.view === 'branch-batch' ? (
+                  <div
+                    className="flex flex-wrap gap-3"
+                    role="group"
+                    aria-label="本批培养方向"
+                  >
+                    <ChoiceButton
+                      pressed={branch === 'abundance'}
+                      disabled={locked}
+                      onClick={() => setBranch('abundance')}
+                    >
+                      全部药材增产{branch === 'abundance' ? ' · 已选' : ''}
+                    </ChoiceButton>
+                    <ChoiceButton
+                      pressed={branch === 'essence'}
+                      disabled={locked}
+                      onClick={() => setBranch('essence')}
+                    >
+                      全部改产灵果或天材地宝
+                      {branch === 'essence' ? ' · 已选' : ''}
+                    </ChoiceButton>
+                  </div>
+                ) : null}
+                <ul className="divide-ink/10 divide-y">
+                  {batchEntries.map(({ target, plant }) => {
+                    const species = snapshot.species.find(
+                      (entry) => entry.id === plant?.speciesId,
+                    );
+                    const output =
+                      plant && (batchPanel.view === 'mature-batch' || branch)
+                        ? getSpiritGardenOutput(
+                            batchPanel.view === 'branch-batch' && branch
+                              ? { ...plant, branch }
+                              : plant,
+                          )
+                        : null;
+                    return (
+                      <li
+                        key={`${target.plotIndex}:${target.plantId}`}
+                        className="space-y-1 py-3 first:pt-0"
+                      >
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <p>
+                            <span className="text-ink-secondary">
+                              <span className="font-mono">
+                                {target.plotIndex + 1}
+                              </span>
+                              号田 ·{' '}
+                            </span>
+                            {target.speciesName}
+                          </p>
+                          {plant ? (
+                            <span className="text-ink-secondary text-xs">
+                              <span className="font-mono">
+                                {batchPanel.view === 'mature-batch'
+                                  ? plant.matureQiCost
+                                  : plant.branchQiCost}
+                              </span>{' '}
+                              天地灵气
+                            </span>
+                          ) : null}
+                        </div>
+                        <p className="text-ink-secondary text-xs">
+                          {output ? (
+                            <>
+                              {batchPanel.view === 'branch-batch' &&
+                              branch &&
+                              species
+                                ? `${species.branches[branch].name} · `
+                                : '成株后 · '}
+                              {output.name}
+                              {' · '}
+                              <span className="font-mono">
+                                {formatGardenDuration(output.cycleMs)}
+                              </span>{' '}
+                              /{' '}
+                              <span className="font-mono">
+                                {output.quantity}
+                              </span>{' '}
+                              份
+                            </>
+                          ) : (
+                            '选定方向后查看产物'
+                          )}
+                        </p>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <div className="border-ink/10 space-y-2 border-y py-4">
+                  <p className="text-ink-secondary text-xs">
+                    当前天地灵气{' '}
+                    <span className="font-mono">
+                      {currency.data?.qi ?? '—'}
+                    </span>
+                  </p>
+                  {currency.error ? (
+                    <p className="text-crimson text-xs">{currency.error}</p>
+                  ) : null}
+                </div>
+                {!batchReady ? (
+                  <Notice tone="warning">
+                    部分灵植的状态已更新，请返回灵田重新选择。
+                  </Notice>
+                ) : null}
+                {batchQi !== null &&
+                currency.data &&
+                currency.data.qi < batchQi ? (
+                  <p className="text-crimson">
+                    当前天地灵气不足，需备足本批全部消耗后再试。
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+            {panel?.view === 'plant' &&
+            validPanelPlant &&
+            evolutionResult?.plantId === validPanelPlant.id ? (
+              <div
+                className={`mb-6 space-y-2 border-l-2 pl-3 text-sm leading-7 ${evolutionResult.result.evolved ? 'border-teal text-teal' : 'border-crimson text-ink'}`}
+                role="status"
               >
-                返回灵植暂存
-              </InkButton>
+                <p className="font-semibold">
+                  {evolutionResult.result.evolved ? '蜕变成功' : '蜕变失败'}
+                </p>
+                <p className="text-ink-secondary text-xs">
+                  本次已消耗{' '}
+                  <span className="font-mono">{evolutionResult.cost.qi}</span>{' '}
+                  天地灵气、{' '}
+                  <SpiritStones amount={evolutionResult.cost.spiritStones} /> 与{' '}
+                  <span className="font-mono">
+                    {evolutionResult.cost.quantity}
+                  </span>{' '}
+                  份{evolutionResult.cost.materialQuality}及以上药材。
+                </p>
+                {evolutionResult.result.evolved === false ? (
+                  <p className="text-ink-secondary text-xs">
+                    保留当前形态，仍按原培养方向产出。剩余尝试{' '}
+                    <span className="font-mono">
+                      {validPanelPlant.evolutionAttemptsRemaining}
+                    </span>{' '}
+                    次。
+                    {validPanelPlant.evolutionAttemptsRemaining === 0
+                      ? '本株蜕变次数已用完，无法再次尝试。'
+                      : null}
+                    {validPanelPlant.evolutionAttemptsRemaining > 0 &&
+                    validPanelPlant.evolveCooldownRemainingMs > 0 ? (
+                      <>
+                        再在田中生长约{' '}
+                        <span className="font-mono">
+                          {formatGardenDuration(
+                            validPanelPlant.evolveCooldownRemainingMs,
+                          )}
+                        </span>{' '}
+                        后可重试。
+                      </>
+                    ) : null}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+            {panel?.view === 'inventory' && !missingInventoryPlant
+              ? inventory
+              : null}
+            {panel?.view === 'plant' &&
+            validPanelPlant &&
+            species &&
+            plantTarget ? (
+              <GardenPlantDetail
+                plant={validPanelPlant}
+                species={species}
+                allSpecies={snapshot.species}
+                elapsedMs={elapsedMs}
+                locked={locked}
+                onMature={() => openChild({ view: 'mature', ...plantTarget })}
+                onBranch={() => {
+                  setBranch(null);
+                  openChild({ view: 'branch', ...plantTarget });
+                }}
+                onEvolve={() => openChild({ view: 'evolve', ...plantTarget })}
+                onHarvest={() => void act({ endpoint: 'harvest', input: {} })}
+                onClear={() =>
+                  setConfirmation({ view: 'clear', ...plantTarget })
+                }
+                onArchive={() => {
+                  if (
+                    snapshot.collection.length >=
+                    snapshot.profile.collectionLimit
+                  ) {
+                    addToast({
+                      title:
+                        '暂存区已满。请先移回灵植，或领取收成后永久移除多余灵植，腾出空位。',
+                      type: 'danger',
+                    });
+                    openChild({ view: 'collection' });
+                    return;
+                  }
+                  void act({ endpoint: 'archive', input: plantTarget });
+                }}
+              />
+            ) : null}
+            {panel?.view === 'mature' && validPanelPlant && plantTarget ? (
+              <div className="space-y-6 text-base leading-7">
+                <div className="flex items-center gap-5">
+                  <BotanicalArt
+                    speciesId={validPanelPlant.speciesId}
+                    stage={validPanelPlant.stage}
+                    className="w-24 shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <h3 className="text-xl font-semibold">
+                      {validPanelPlant.speciesName}
+                    </h3>
+                    <p className="text-ink-secondary mt-1 text-xs">
+                      幼苗已长足
+                    </p>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <p className="text-ink-secondary text-xs">成株后可收获</p>
+                  <p className="text-teal text-lg">
+                    {validPanelPlant.output.name}{' '}
+                    <span className="font-mono">×1</span>
+                  </p>
+                  <p className="text-ink-secondary text-xs">
+                    之后每{' '}
+                    <span className="font-mono">
+                      {formatGardenDuration(validPanelPlant.output.cycleMs)}
+                    </span>{' '}
+                    产出{' '}
+                    <span className="font-mono">
+                      {validPanelPlant.output.quantity}
+                    </span>{' '}
+                    份，生产寿命{' '}
+                    <span className="font-mono">
+                      {formatGardenDuration(
+                        validPanelPlant.remainingProductionMs,
+                      )}
+                    </span>
+                    。
+                  </p>
+                </div>
+                <div className="border-ink/10 space-y-2 border-y py-4">
+                  <p className="text-ink-secondary text-xs">
+                    当前天地灵气{' '}
+                    <span className="font-mono">
+                      {currency.data?.qi ?? '—'}
+                    </span>
+                  </p>
+                  {currency.error ? (
+                    <p className="text-crimson text-xs">{currency.error}</p>
+                  ) : null}
+                </div>
+                {!validPanelPlant.canMature ? (
+                  <Notice>
+                    幼苗尚未达到成株条件，或已经完成成株，请返回查看最新长势。
+                  </Notice>
+                ) : null}
+                {currency.data &&
+                currency.data.qi < validPanelPlant.matureQiCost ? (
+                  <p className="text-crimson">当前天地灵气不足。</p>
+                ) : null}
+              </div>
+            ) : null}
+            {panel?.view === 'branch' &&
+            validPanelPlant &&
+            species &&
+            plantTarget ? (
+              <GardenBranchChoice
+                plant={validPanelPlant}
+                species={species}
+                realm={snapshot.player.realm}
+                selectedBranch={branch}
+                qi={currency.data?.qi}
+                currencyUnavailable={
+                  currency.loading || Boolean(currency.error)
+                }
+                locked={locked}
+                onSelect={setBranch}
+              />
+            ) : null}
+            {panel?.view === 'evolve' &&
+            validPanelPlant &&
+            plantTarget &&
+            itemTarget ? (
+              <div className="space-y-4 text-sm leading-7">
+                <div className="flex items-center gap-5">
+                  <BotanicalArt
+                    speciesId={validPanelPlant.speciesId}
+                    stage={validPanelPlant.stage}
+                    className="w-16 shrink-0 sm:w-24"
+                  />
+                  <div>
+                    <h3 className="text-xl font-semibold">
+                      {validPanelPlant.speciesName}
+                    </h3>
+                    <p className="text-teal mt-1">
+                      产物品质 · {validPanelPlant.outputQuality} →{' '}
+                      {evolvedPreview?.outputQuality ?? '提升一档'}
+                    </p>
+                  </div>
+                </div>
+                <dl className="grid grid-cols-2 gap-4 text-xs">
+                  <div>
+                    <dt className="text-ink-secondary">成功率</dt>
+                    <dd className="text-ink mt-1 font-mono text-xl">
+                      {Math.round(validPanelPlant.evolveSuccessChance * 100)}%
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-ink-secondary">剩余机会</dt>
+                    <dd className="text-ink mt-1">
+                      <span className="font-mono text-xl">
+                        {validPanelPlant.evolutionAttemptsRemaining}
+                      </span>{' '}
+                      /{' '}
+                      <span className="font-mono">
+                        {SPIRIT_GARDEN_EVOLUTION_ATTEMPT_LIMIT}
+                      </span>{' '}
+                      次
+                    </dd>
+                  </div>
+                </dl>
+                <div className="border-ink/10 border-y py-4">
+                  {evolvedPreview ? (
+                    <div className="mb-4 space-y-1">
+                      <p>
+                        {evolvedPreview.mutated
+                          ? '升品后基础周期每 '
+                          : '升品后每 '}
+                        <span className="font-mono">
+                          {formatGardenDuration(evolvedPreview.output.cycleMs)}
+                        </span>{' '}
+                        产{' '}
+                        <span className="font-mono">
+                          {evolvedPreview.output.quantity}
+                        </span>{' '}
+                        份{evolvedPreview.output.name}，预计还能收{' '}
+                        <span className="font-mono">
+                          {evolvedPreview.remainingHarvestCycles}
+                        </span>{' '}
+                        轮。
+                      </p>
+                      {evolvedPreview.remainingHarvestCycles === 0 ? (
+                        <p className="text-ink-secondary text-xs">
+                          剩余生产时间不足一轮。
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : null}
+                  <p className="text-ink-secondary text-xs">本次投入</p>
+                  <p className="mt-2">
+                    <span className="font-mono">
+                      {validPanelPlant.evolveCost.qi}
+                    </span>{' '}
+                    天地灵气、{' '}
+                    <SpiritStones
+                      amount={validPanelPlant.evolveCost.spiritStones}
+                    />{' '}
+                    与{' '}
+                    <span className="font-mono">
+                      {validPanelPlant.evolveCost.quantity}
+                    </span>{' '}
+                    份{validPanelPlant.evolveCost.materialQuality}及以上药材
+                  </p>
+                  <p className="text-ink-secondary mt-2 text-xs">
+                    当前天地灵气{' '}
+                    <span className="font-mono">
+                      {currency.data?.qi ?? '—'}
+                    </span>
+                  </p>
+                  {currency.error ? (
+                    <p className="text-crimson mt-2 text-xs">
+                      {currency.error}
+                    </p>
+                  ) : null}
+                </div>
+                <div className="flex items-center gap-4">
+                  <div className="w-20">
+                    <ItemSlot
+                      item={chosen}
+                      emptyLabel="选择药材"
+                      onQuickAction={() => openInventory(itemTarget)}
+                      quickOnTouch
+                    />
+                  </div>
+                  <Button
+                    disabled={locked}
+                    onClick={() => openInventory(itemTarget)}
+                  >
+                    {chosen ? '更换药材' : '选择药材'}
+                  </Button>
+                </div>
+                {!validPanelPlant.canEvolve ? (
+                  <Notice>{validPanelPlant.evolveReason}</Notice>
+                ) : null}
+                <Disclosure className="text-ink-secondary text-xs leading-6">
+                  <DisclosureSummary>蜕变与冷却规则</DisclosureSummary>
+                  <p>
+                    只提升之后产物的品质，原种品质、已有收成、生产进度与剩余寿命保留。失败后仍按原培养方向生产，再在田生长{' '}
+                    <span className="font-mono">
+                      {formatGardenDuration(
+                        SPIRIT_GARDEN_EVOLUTION_COOLDOWN_MS,
+                      )}
+                    </span>{' '}
+                    后可重试；收成已满或处于暂存区时暂停冷却。
+                  </p>
+                </Disclosure>
+              </div>
+            ) : null}
+            {panel?.view === 'sow' && itemTarget ? (
+              <div className="space-y-6 text-base leading-7">
+                <p className="text-ink-secondary">
+                  <span className="font-mono">{panel.plotIndex + 1}</span>号田
+                </p>
+                {seedSpecies ? (
+                  <div className="flex items-center gap-5">
+                    <BotanicalArt
+                      speciesId={seedSpecies.id}
+                      className="w-28 shrink-0"
+                    />
+                    <div>
+                      <h3 className="text-xl font-semibold">
+                        {seedSpecies.name}
+                      </h3>
+                      {seed?.success ? (
+                        <p className="text-ink-secondary mt-1 text-xs">
+                          {seed.data.seedSpec.plant.quality}灵种 · 本次消耗{' '}
+                          <span className="font-mono">1</span> 枚
+                        </p>
+                      ) : null}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="garden-planting-note">
+                    <p className="text-lg">选择一枚灵种，种下新的草木。</p>
+                    <p className="text-ink-secondary mt-2">
+                      幼苗长足后，投入天地灵气使其成株，即可开始收取产物。
+                    </p>
+                  </div>
+                )}
+                <div className="flex items-center gap-4">
+                  <div className="w-20">
+                    <ItemSlot
+                      item={chosen}
+                      emptyLabel="选择灵种"
+                      onQuickAction={() => openInventory(itemTarget)}
+                      quickOnTouch
+                    />
+                  </div>
+                  <Button
+                    disabled={locked}
+                    onClick={() => openInventory(itemTarget)}
+                  >
+                    {chosen ? '更换灵种' : '从物品栏选择灵种'}
+                  </Button>
+                </div>
+                {seedSpecies && seedOutput ? (
+                  <div className="border-ink/10 space-y-2 border-y py-4">
+                    <dl className="grid grid-cols-2 gap-3 text-xs leading-6">
+                      <div>
+                        <dt className="text-ink-secondary">幼苗生长</dt>
+                        <dd className="font-mono">
+                          {formatGardenDuration(seedSpecies.matureMs)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-ink-secondary">成株投入</dt>
+                        <dd>
+                          <span className="font-mono">
+                            {SPIRIT_GARDEN_MATURE_QI_COSTS[seedSpecies.quality]}
+                          </span>{' '}
+                          天地灵气
+                        </dd>
+                      </div>
+                    </dl>
+                    <p className="pt-2">成株产物 · {seedOutput.name}</p>
+                    <p className="text-ink-secondary text-xs">
+                      成株时获得首批收成，之后每{' '}
+                      <span className="font-mono">
+                        {formatGardenDuration(seedOutput.cycleMs)}
+                      </span>{' '}
+                      产出{' '}
+                      <span className="font-mono">{seedOutput.quantity}</span>{' '}
+                      份。
+                    </p>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+            {panel?.view === 'collection' ? (
+              <GardenCollection
+                snapshot={snapshot}
+                locked={locked}
+                onRestore={(plant) => {
+                  setRestorePlant(plant);
+                  setPanel(null);
+                }}
+                onRetire={(plant) =>
+                  setConfirmation({ view: 'retire', plantId: plant.id })
+                }
+                onHarvest={() => void act({ endpoint: 'harvest', input: {} })}
+              />
+            ) : null}
+            {panel?.view === 'codex' ? (
+              <GardenCodex
+                snapshot={snapshot}
+                locked={locked}
+                selectedSpeciesId={selectedSpeciesId}
+                onSelectSpecies={setSelectedSpeciesId}
+              />
+            ) : null}
+            {panel?.view === 'receipt' ? (
+              <div className="space-y-6 text-base leading-7">
+                <div className="border-ink/10 border-b pb-5">
+                  <p className="text-ink-secondary">
+                    {panel.source === 'uproot'
+                      ? '铲除换得的新灵种'
+                      : '这一次的收成'}
+                  </p>
+                  <div className="text-teal mt-2 flex flex-wrap items-baseline gap-x-5 gap-y-2 text-3xl">
+                    {receiptProducts > 0 ? (
+                      <p>
+                        <span className="font-mono">{receiptProducts}</span>
+                        <span className="ml-2 text-base">份产物</span>
+                      </p>
+                    ) : null}
+                    {receiptSeeds > 0 ? (
+                      <p>
+                        <span className="font-mono">{receiptSeeds}</span>
+                        <span className="ml-2 text-base">枚灵种</span>
+                      </p>
+                    ) : null}
+                  </div>
+                  {snapshot.plots.some((plot) => plot.plant?.exhausted) ? (
+                    <p className="text-ink-secondary mt-3">
+                      停止产出的灵植可以清理后重新栽种。
+                    </p>
+                  ) : null}
+                </div>
+                <ul className="space-y-4">
+                  {panel.result.products?.map((product, index) => (
+                    <li
+                      key={`${product.name}:${product.quality}:${index}`}
+                      className="flex items-center gap-4"
+                    >
+                      <BotanicalArt
+                        speciesId={product.speciesId}
+                        className="w-12 shrink-0"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p>{product.name}</p>
+                        <p className="text-ink-secondary text-xs">
+                          {product.quality}
+                        </p>
+                      </div>
+                      <span className="font-mono">×{product.quantity}</span>
+                    </li>
+                  ))}
+                  {panel.result.seeds?.map((seed, index) => (
+                    <li
+                      key={`seed:${seed.speciesId}:${index}`}
+                      className="flex items-center gap-4"
+                    >
+                      <BotanicalArt
+                        speciesId={seed.speciesId}
+                        stage="seedling"
+                        className="w-12 shrink-0"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p>
+                          {gardenSeedName(seed.speciesId, snapshot.species)}
+                        </p>
+                        <p className="text-ink-secondary text-xs">
+                          {seed.quality}
+                        </p>
+                      </div>
+                      <span className="font-mono">×{seed.quantity}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-ink-secondary">
+                  已送至
+                  {panel.result.locations
+                    ?.map((location) =>
+                      location === 'storage' ? '储藏室' : '储物袋',
+                    )
+                    .join('、') || '物品栏'}
+                  。
+                </p>
+              </div>
+            ) : null}
+            {(panel &&
+              ['plant', 'mature', 'branch', 'evolve'].includes(panel.view) &&
+              !validPanelPlant) ||
+            missingInventoryPlant ? (
+              <div className="space-y-3">
+                <Notice>这株灵植已经移动，请返回灵田重新查看。</Notice>
+              </div>
+            ) : null}
+          </div>
+        </Drawer.Surface>
+      </Drawer.Root>
+      <AlertDialog.Root
+        open={!!confirmation}
+        busy={garden.busy}
+        onOpenChange={(open) => {
+          if (!open) setConfirmation(null);
+        }}
+      >
+        <AlertDialog.Surface
+          title={confirmation ? titles[confirmation.view] : ''}
+          footer={
+            <DialogActions>
+              <DialogDismiss>取消</DialogDismiss>
+              {confirmation?.view === 'retire' && retired ? (
+                <Button
+                  variant="primary"
+                  loading={garden.busy}
+                  disabled={locked || pendingPlantQuantity(retired) > 0}
+                  onClick={() =>
+                    void act({
+                      endpoint: 'retire',
+                      input: { plantId: retired.id },
+                    })
+                  }
+                >
+                  确认永久移除灵植
+                </Button>
+              ) : null}
+              {confirmation?.view === 'uproot' && validUnknownPlant ? (
+                <Button
+                  variant="primary"
+                  loading={garden.busy}
+                  disabled={locked || !validUnknownPlant.quality}
+                  onClick={() =>
+                    void act({
+                      endpoint: 'uproot',
+                      input: {
+                        plotIndex: confirmation.plotIndex,
+                        plantId: confirmation.plantId,
+                      },
+                    })
+                  }
+                >
+                  确认铲除
+                  <span className="font-mono">
+                    {confirmation.plotIndex + 1}
+                  </span>
+                  号田未知灵植
+                </Button>
+              ) : null}
+              {confirmation?.view === 'clear' && clearing && plantTarget ? (
+                <Button
+                  variant="primary"
+                  loading={garden.busy}
+                  disabled={
+                    locked ||
+                    !clearing.exhausted ||
+                    pendingPlantQuantity(clearing) > 0
+                  }
+                  onClick={() =>
+                    void act({ endpoint: 'retire', input: plantTarget })
+                  }
+                >
+                  确认清理
+                  <span className="font-mono">
+                    {confirmation.plotIndex + 1}
+                  </span>
+                  号田
+                </Button>
+              ) : null}
+            </DialogActions>
+          }
+        >
+          {confirmation ? notice : null}
+          {(confirmation?.view === 'retire' && !retired) ||
+          (confirmation?.view === 'clear' && !clearing) ? (
+            <Notice>这株灵植已经移动，请重新查看。</Notice>
+          ) : null}
+          {confirmation?.view === 'retire' && retired ? (
+            <div className="space-y-6 leading-7">
               <div className="flex items-center gap-5">
                 <BotanicalArt
                   speciesId={retired.speciesId}
@@ -1456,41 +1696,32 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
                   </p>
                 </div>
               </div>
-              <InkNotice tone="warning">
+              <Notice tone="warning">
                 这株灵植将永久移出暂存区，无法恢复。投入的物资和天地灵气不会返还。
-              </InkNotice>
-              <InkButton
-                variant="primary"
-                className="w-full justify-center"
-                pending={garden.busy}
-                disabled={locked || pendingPlantQuantity(retired) > 0}
-                onClick={() =>
-                  void act({
-                    endpoint: 'retire',
-                    input: { plantId: retired.id },
-                  })
-                }
-              >
-                确认永久移除灵植
-              </InkButton>
+                {pendingPlantQuantity(retired) > 0
+                  ? '请先领取待领收成。'
+                  : null}
+              </Notice>
             </div>
           ) : null}
-          {panel?.view === 'uproot' ? (
-            <div className="space-y-6 text-sm leading-7">
+          {confirmation?.view === 'uproot' ? (
+            <div className="space-y-6 leading-7">
               {validUnknownPlant ? (
                 <>
                   <p>
-                    <span className="font-mono">{panel.plotIndex + 1}</span>
+                    <span className="font-mono">
+                      {confirmation.plotIndex + 1}
+                    </span>
                     号田 · 未知灵植
                     {validUnknownPlant.quality
                       ? ` · ${validUnknownPlant.quality}`
                       : ''}
                   </p>
-                  <InkNotice tone="warning">
+                  <Notice tone="warning">
                     {validUnknownPlant.quality
                       ? '旧版灵植不再继续生长或结算收成，仅可铲除。铲除后无法恢复。'
                       : '旧版灵植不再继续生长或结算收成。'}
-                  </InkNotice>
+                  </Notice>
                   {validUnknownPlant.quality ? (
                     <>
                       <p className="text-teal">
@@ -1503,47 +1734,21 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
                       </p>
                     </>
                   ) : (
-                    <InkNotice tone="warning">
+                    <Notice tone="warning">
                       这株旧灵植的品质无法识别，请联系管理员核对，原记录会保留。
-                    </InkNotice>
+                    </Notice>
                   )}
-                  <InkButton
-                    variant="primary"
-                    className="w-full justify-center"
-                    pending={garden.busy}
-                    disabled={locked || !validUnknownPlant.quality}
-                    onClick={() =>
-                      void act({
-                        endpoint: 'uproot',
-                        input: {
-                          plotIndex: panel.plotIndex,
-                          plantId: panel.plantId,
-                        },
-                      })
-                    }
-                  >
-                    确认铲除
-                    <span className="font-mono">{panel.plotIndex + 1}</span>
-                    号田未知灵植
-                  </InkButton>
                 </>
               ) : (
-                <InkNotice>这株灵植已经变化，请关闭后重新查看灵田。</InkNotice>
+                <Notice>这株灵植已经变化，请关闭后重新查看灵田。</Notice>
               )}
             </div>
           ) : null}
-          {panel?.view === 'clear' && validPanelPlant && plantTarget ? (
-            <div className="space-y-6 text-sm leading-7">
-              <InkButton
-                variant="secondary"
-                disabled={locked}
-                onClick={backToPlant}
-              >
-                返回灵植详情
-              </InkButton>
+          {confirmation?.view === 'clear' && clearing && plantTarget ? (
+            <div className="space-y-6 leading-7">
               <p>
-                清理停止产出的{validPanelPlant.speciesName}，腾出{' '}
-                <span className="font-mono">{panel.plotIndex + 1}</span>
+                清理已停止产出的{clearing.speciesName}后无法恢复，将腾出{' '}
+                <span className="font-mono">{confirmation.plotIndex + 1}</span>
                 号田。养成记录保留。
               </p>
               <p className="text-teal">
@@ -1552,137 +1757,21 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
                   {Math.round(SPIRIT_GARDEN_CLEAR_SEED_CHANCE * 100)}%
                 </span>{' '}
                 概率获得 <span className="font-mono">1</span> 枚
-                {validPanelPlant.quality}
-                {gardenSeedName(validPanelPlant.speciesId, snapshot.species)}。
+                {clearing.quality}
+                {gardenSeedName(clearing.speciesId, snapshot.species)}。
               </p>
               <p className="text-ink-secondary">
                 获得的种子保持原物种与原种品质，蜕变不提高种子品质。
               </p>
-              <InkButton
-                variant="primary"
-                className="w-full justify-center"
-                pending={garden.busy}
-                disabled={
-                  locked ||
-                  !validPanelPlant.exhausted ||
-                  pendingPlantQuantity(validPanelPlant) > 0
-                }
-                onClick={() =>
-                  void act({ endpoint: 'retire', input: plantTarget })
-                }
-              >
-                确认清理<span className="font-mono">{panel.plotIndex + 1}</span>
-                号田
-              </InkButton>
+              {!clearing.exhausted ? (
+                <Notice>灵植仍在产出，暂时不能清理。</Notice>
+              ) : pendingPlantQuantity(clearing) > 0 ? (
+                <Notice>请先领取待领收成。</Notice>
+              ) : null}
             </div>
           ) : null}
-          {panel?.view === 'receipt' ? (
-            <div className="space-y-6 text-sm leading-7">
-              <div className="border-ink/10 border-b pb-5">
-                <p className="text-ink-secondary">
-                  {panel.source === 'uproot'
-                    ? '铲除换得的新灵种'
-                    : '这一次的收成'}
-                </p>
-                <div className="text-teal mt-2 flex flex-wrap items-baseline gap-x-5 gap-y-2 text-3xl">
-                  {receiptProducts > 0 ? (
-                    <p>
-                      <span className="font-mono">{receiptProducts}</span>
-                      <span className="ml-2 text-base">份产物</span>
-                    </p>
-                  ) : null}
-                  {receiptSeeds > 0 ? (
-                    <p>
-                      <span className="font-mono">{receiptSeeds}</span>
-                      <span className="ml-2 text-base">枚灵种</span>
-                    </p>
-                  ) : null}
-                </div>
-                {snapshot.plots.some((plot) => plot.plant?.exhausted) ? (
-                  <p className="text-ink-secondary mt-3">
-                    停止产出的灵植可以清理后重新栽种。
-                  </p>
-                ) : null}
-              </div>
-              <ul className="space-y-4">
-                {panel.result.products?.map((product, index) => (
-                  <li
-                    key={`${product.name}:${product.quality}:${index}`}
-                    className="flex items-center gap-4"
-                  >
-                    <BotanicalArt
-                      speciesId={product.speciesId}
-                      className="w-12 shrink-0"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p>{product.name}</p>
-                      <p className="text-ink-secondary text-xs">
-                        {product.quality}
-                      </p>
-                    </div>
-                    <span className="font-mono">×{product.quantity}</span>
-                  </li>
-                ))}
-                {panel.result.seeds?.map((seed, index) => (
-                  <li
-                    key={`seed:${seed.speciesId}:${index}`}
-                    className="flex items-center gap-4"
-                  >
-                    <BotanicalArt
-                      speciesId={seed.speciesId}
-                      stage="seedling"
-                      className="w-12 shrink-0"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p>{gardenSeedName(seed.speciesId, snapshot.species)}</p>
-                      <p className="text-ink-secondary text-xs">
-                        {seed.quality}
-                      </p>
-                    </div>
-                    <span className="font-mono">×{seed.quantity}</span>
-                  </li>
-                ))}
-              </ul>
-              <p className="text-ink-secondary">
-                已送至
-                {panel.result.locations
-                  ?.map((location) =>
-                    location === 'storage' ? '储藏室' : '储物袋',
-                  )
-                  .join('、') || '物品栏'}
-                。
-              </p>
-              <InkButton
-                variant="secondary"
-                className="w-full justify-center"
-                onClick={() => setPanel(null)}
-              >
-                回到灵田
-              </InkButton>
-            </div>
-          ) : null}
-          {(panel &&
-            ['plant', 'mature', 'branch', 'evolve', 'clear'].includes(
-              panel.view,
-            ) &&
-            !validPanelPlant) ||
-          missingInventoryPlant ? (
-            <div className="space-y-3">
-              <InkNotice>这株灵植已经移动，请返回灵田重新查看。</InkNotice>
-              <InkButton
-                variant="secondary"
-                disabled={locked}
-                onClick={() => {
-                  setSelection(null);
-                  setPanel(null);
-                }}
-              >
-                返回灵田
-              </InkButton>
-            </div>
-          ) : null}
-        </div>
-      </InkDetailDrawer>
+        </AlertDialog.Surface>
+      </AlertDialog.Root>
     </GameSceneFrame>
   );
 }

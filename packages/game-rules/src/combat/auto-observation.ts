@@ -1,5 +1,7 @@
+import { prepareBattleDefinition } from '@daoyou/combat-core/definitions';
+import { copyMemory } from '@daoyou/combat-core/memory';
 import type { BattleState, StatusDef, Unit } from '@daoyou/combat-core/types';
-import { effectiveAttrs } from '@daoyou/combat-core/units';
+import { barrierRounds, barriersOf, effectiveAttrs, statusesOf } from '@daoyou/combat-core/units';
 import { DAO_RAGE_RESOURCE_ID } from '@daoyou/game-domain/equipment';
 
 export type AutoObservation = { round: number; units: Unit[]; versions?: BattleState['versions'] };
@@ -8,6 +10,10 @@ const PUBLIC_BAR = 10000;
 
 function publicBarValue(current: number, max: number): number {
   return Math.floor(current * PUBLIC_BAR / Math.max(1, max) + 1e-9);
+}
+
+export function publicHpRatio(unit: Unit): number {
+  return publicBarValue(unit.attrs.hp, unit.attrs.maxHp) / PUBLIC_BAR;
 }
 
 /**
@@ -70,6 +76,7 @@ export function observeAutoBattle(
           wound: owned ? unit.wound : 0,
           skills: owned ? [...unit.skills] : [],
           passives: owned ? [...unit.passives] : [],
+          ...(owned && unit.passiveGrants && { passiveGrants: unit.passiveGrants.map(grant => ({ ...grant })) }),
           combatFacts: owned
             ? { ...unit.combatFacts }
             : unit.combatFacts?.isCharacter === 1 ||
@@ -79,6 +86,7 @@ export function observeAutoBattle(
                   isBeast: Number(unit.combatFacts.isBeast === 1),
                 }
               : undefined,
+          memory: owned ? copyMemory(unit.memory) : undefined,
           skillUses: owned ? { ...unit.skillUses } : undefined,
           hpDamageThisRound: owned && unit.hpDamageThisRound ? { ...unit.hpDamageThisRound } : undefined,
           hpLossThisRound: owned && unit.hpLossThisRound ? { ...unit.hpLossThisRound } : undefined,
@@ -86,7 +94,8 @@ export function observeAutoBattle(
           entryRound: owned ? unit.entryRound : undefined,
           spellActionsSinceEntry: owned ? unit.spellActionsSinceEntry : undefined,
           skillLevels: owned ? { ...unit.skillLevels } : {},
-          skillOverrides: owned ? structuredClone(unit.skillOverrides) : {},
+          skillOverrides: owned ? Object.fromEntries(Object.entries(unit.skillOverrides)
+            .map(([id, skill]) => [id, prepareBattleDefinition(skill)])) : {},
           tags: owned ? [...unit.tags] : [],
           marks: [],
           resources: owned
@@ -98,29 +107,31 @@ export function observeAutoBattle(
                   ),
                 )
               : [],
-          barriers: unit.barriers.map((barrier) => ({
-            id: barrier.id,
-            kind: barrier.kind,
-            name: barrier.name,
-            current: barrier.current,
-            remainingRounds: barrier.remainingRounds,
-            sourceId: '',
-            appliedRound: 0,
-          })),
-          statuses: unit.statuses.map((status) => ({
-            id: status.id,
-            kind: definitions.get(status.id)?.kind ?? status.kind,
-            remainingRounds: status.remainingRounds,
-            stacks: status.stacks,
-            sourceId: controlledIds.has(status.sourceId) ? status.sourceId : '',
-            appliedRound: 0,
-            speedMod: 0,
-            attrMods: {},
-            damageTakenPhysical: 1,
-            damageTakenSpell: 1,
-            healTaken: 1,
-            healDealt: 1,
-          })),
+          effectInstances: [
+            ...statusesOf(unit).map((status) => ({ status: {
+              id: status.id,
+              kind: definitions.get(status.id)?.kind ?? status.kind,
+              remainingRounds: status.remainingRounds,
+              stacks: status.stacks,
+              sourceId: controlledIds.has(status.sourceId) ? status.sourceId : '',
+              appliedRound: 0,
+              speedMod: 0,
+              attrMods: {},
+              damageTakenPhysical: 1,
+              damageTakenSpell: 1,
+              healTaken: 1,
+              healDealt: 1,
+            } })),
+            ...barriersOf(unit).map((barrier) => ({ barrier: {
+              id: barrier.id,
+              kind: barrier.kind,
+              name: barrier.name,
+              current: barrier.current,
+              remainingRounds: barrierRounds(unit, barrier),
+              sourceId: '',
+              appliedRound: 0,
+            } })),
+          ],
           flags: {
             dead: unit.flags.dead,
             downed: unit.flags.downed,

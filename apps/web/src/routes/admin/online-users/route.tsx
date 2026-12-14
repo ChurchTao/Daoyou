@@ -1,6 +1,11 @@
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkInput } from '@app/components/ui/InkInput';
-import { InkNotice } from '@app/components/ui/InkNotice';
+import { Button } from '@app/components/design-system/button';
+import { Checkbox } from '@app/components/design-system/choices';
+import { ContentState } from '@app/components/design-system/content-state';
+import { InputField } from '@app/components/design-system/input';
+import { Notice } from '@app/components/design-system/notice';
+import { Pagination } from '@app/components/design-system/pagination';
+import { OptionStrip } from '@app/components/design-system/tabs';
+
 import { cn } from '@app/lib/cn';
 import type {
   AdminOnlineCharactersPage,
@@ -87,18 +92,18 @@ function OnlineCharacters({ refresh }: { refresh: number }) {
           className="flex w-full items-center gap-2 sm:w-auto"
         >
           <div className="min-w-0 flex-1 sm:w-52">
-            <InkInput
+            <InputField
               value={draft}
-              onChange={setDraft}
+              onValueChange={setDraft}
               type="search"
               aria-label="搜索道号"
               placeholder="输入道号"
               maxLength={100}
             />
           </div>
-          <InkButton type="submit">搜索</InkButton>
+          <Button type="submit">搜索</Button>
           {search ? (
-            <InkButton
+            <Button
               variant="secondary"
               onClick={() => {
                 setDraft('');
@@ -107,20 +112,20 @@ function OnlineCharacters({ refresh }: { refresh: number }) {
               }}
             >
               清除
-            </InkButton>
+            </Button>
           ) : null}
         </form>
       </div>
       {result?.error ? (
-        <InkNotice tone="warning">
+        <ContentState kind="error">
           角色明细刷新失败。
           {snapshot
             ? ` 上次成功读取 ${formatTime(snapshot.generatedAt)}。`
             : ` ${result.error}`}
-        </InkNotice>
+        </ContentState>
       ) : null}
       {snapshot?.source === 'memory' ? (
-        <InkNotice tone="warning">明细仅覆盖当前 API 实例。</InkNotice>
+        <Notice tone="warning">明细仅覆盖当前 API 实例。</Notice>
       ) : null}
       {!result ? (
         <p role="status" className="text-ink-secondary text-sm">
@@ -169,37 +174,28 @@ function OnlineCharacters({ refresh }: { refresh: number }) {
               </table>
             </div>
           ) : (
-            <p className="text-ink-secondary py-4 text-sm">
+            <ContentState kind={search || page > 1 ? 'no-results' : 'empty'}>
               {page > 1
                 ? '当前页暂无在线角色。'
                 : search
                   ? '没有找到匹配的在线角色。'
                   : '当前暂无在线角色。'}
-            </p>
+            </ContentState>
           )}
           {page > 1 || snapshot.hasNext ? (
-            <nav
-              aria-label="在线角色分页"
-              className="flex items-center justify-end gap-3"
-            >
-              <InkButton
-                variant="secondary"
+            <Pagination.Root aria-label="在线角色分页" className="justify-end">
+              <Pagination.Previous
                 disabled={page === 1}
                 onClick={() => setPage(page - 1)}
-              >
-                上一页
-              </InkButton>
-              <span className="text-ink-secondary text-sm">
+              />
+              <Pagination.Count>
                 第 <span className="font-mono">{page}</span> 页
-              </span>
-              <InkButton
-                variant="secondary"
+              </Pagination.Count>
+              <Pagination.Next
                 disabled={!snapshot.hasNext}
                 onClick={() => setPage(page + 1)}
-              >
-                下一页
-              </InkButton>
-            </nav>
+              />
+            </Pagination.Root>
           ) : null}
         </>
       ) : null}
@@ -247,31 +243,31 @@ export default function AdminOnlineUsersPage() {
         title="在线监测"
         description="按有效游戏连接统计，同一角色打开多个页面只计一人。"
         actions={
-          <InkButton
+          <Button
             variant="secondary"
             onClick={() => setRefresh((current) => current + 1)}
           >
             刷新
-          </InkButton>
+          </Button>
         }
       />
       <section aria-label="在线摘要" className="space-y-3">
         {summary?.error ? (
-          <InkNotice tone="warning">
+          <ContentState kind="error">
             在线摘要刷新失败。
             {snapshot
               ? ` 上次成功读取 ${formatTime(snapshot.generatedAt)}。`
               : ` ${summary.error}`}
-          </InkNotice>
+          </ContentState>
         ) : !summary ? (
           <p role="status" className="text-ink-secondary text-sm">
             正在读取在线人数……
           </p>
         ) : null}
         {snapshot?.source === 'memory' ? (
-          <InkNotice tone="warning">
+          <Notice tone="warning">
             全服数据暂不可用，当前在线仅覆盖本 API 实例。
-          </InkNotice>
+          </Notice>
         ) : null}
         <dl className="border-ink/15 divide-ink/15 grid grid-cols-3 divide-x border">
           <SummaryStat
@@ -311,28 +307,12 @@ export default function AdminOnlineUsersPage() {
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="font-heading text-xl">在线趋势</h3>
-          <div
-            role="group"
-            aria-label="趋势时间范围"
-            className="border-ink/15 inline-flex divide-x divide-current rounded-sm border"
-          >
-            {RANGE_OPTIONS.map(({ value, label }) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={range === value}
-                onClick={() => setRange(value)}
-                className={cn(
-                  'px-3 py-2 text-sm',
-                  range === value
-                    ? 'bg-teal/10 text-teal font-semibold'
-                    : 'text-ink-secondary hover:text-ink',
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <OptionStrip
+            label="趋势时间范围"
+            value={range}
+            options={RANGE_OPTIONS}
+            onValueChange={setRange}
+          />
         </div>
         <div className="text-ink-secondary flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -341,11 +321,10 @@ export default function AdminOnlineUsersPage() {
               当前区间
             </span>
             <label className="flex items-center gap-1.5">
-              <input
-                type="checkbox"
+              <Checkbox
                 className="accent-teal"
                 checked={compare}
-                onChange={(event) => setCompare(event.target.checked)}
+                onCheckedChange={(checked) => setCompare(checked)}
               />
               <span
                 aria-hidden="true"
@@ -357,12 +336,12 @@ export default function AdminOnlineUsersPage() {
           <span>每分钟采样 · 北京时间</span>
         </div>
         {trend?.error ? (
-          <InkNotice tone="warning">
+          <ContentState kind="error">
             {trend.error}
             {trend.data
               ? `，图中为 ${formatTime(trend.data.to)} 前的采样。`
               : '。'}
-          </InkNotice>
+          </ContentState>
         ) : null}
         {!trend ? (
           <p role="status" className="text-ink-secondary py-8 text-sm">

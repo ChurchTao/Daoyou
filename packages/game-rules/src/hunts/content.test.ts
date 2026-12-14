@@ -1,3 +1,4 @@
+import { statusesOf } from '@daoyou/combat-core/units';
 import { describe, expect, it } from 'vitest';
 import { type HuntBossId } from '@daoyou/game-domain/hunts';
 import {
@@ -75,7 +76,7 @@ describe('讨伐遭遇机制', () => {
     const { battle, input, plans } = fixture('demon');
     round(battle, plans);
     expect(
-      battle.unit('p0').statuses.some((s) => s.id === 'hunt.demon.mark'),
+      statusesOf(battle.unit('p0')).some((s) => s.id === 'hunt.demon.mark'),
     ).toBe(true);
     const restored = restoreBattle(input, battle.snapshot(), battle.log());
     const commands: Record<string, Command> = {
@@ -97,7 +98,8 @@ describe('讨伐遭遇机制', () => {
         name: '驱散',
         tags: ['support'],
         targeting: { side: 'enemy' },
-        effects: [{ type: 'dispel', categories: ['buff'], maxCount: 1 }],
+        effects: [{ type: 'changeStatuses', selection: { match: { categories: ['buff'], dispellable: true }, order: 'category', maxCount: 1 },
+          change: { operation: 'remove', matchReplacement: true }, guard: 'group', fallbackSelf: true }],
       };
       input.units[0].skills = [dispel.id];
       const battle = createBattle({
@@ -106,9 +108,9 @@ describe('讨伐遭遇机制', () => {
       });
       round(battle, plans);
       expect(
-        battle
+        statusesOf(battle
           .unit('hunt.enemy.0')
-          .statuses.some((s) => s.id === 'hunt.python.coiled'),
+          ).some((s) => s.id === 'hunt.python.coiled'),
       ).toBe(true);
       round(
         battle,

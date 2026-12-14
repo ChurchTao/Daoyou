@@ -1,7 +1,9 @@
-import { InkTag } from '@app/components/ui/InkTag';
+import { Badge } from '@app/components/design-system/badge';
 
 export function BeastMutationTag({ isMutant }: { isMutant?: boolean }) {
   return isMutant ? (
-    <InkTag className="shrink-0 text-xs text-violet-600">变异</InkTag>
+    <Badge tone="rare" className="shrink-0">
+      变异
+    </Badge>
   ) : null;
 }

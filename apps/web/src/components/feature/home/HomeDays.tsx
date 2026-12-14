@@ -1,3 +1,4 @@
+import { ContentState } from '@app/components/design-system/content-state';
 import { HomeAct, HomeLabel } from '@app/components/feature/home/HomeAct';
 import { JournalEventContent } from '@app/components/feature/journal/JournalEventContent';
 import { fetchJsonCached } from '@app/lib/client/requestCache';
@@ -34,7 +35,7 @@ export function HomeDays({ cultivatorId }: { cultivatorId: string }) {
           暂时无法读取日志。
         </p>
       ) : items?.length === 0 ? (
-        <p className="text-ink-secondary text-sm leading-7">暂无记录。</p>
+        <ContentState kind="empty">暂无记录。</ContentState>
       ) : (
         items && (
           <ol className="text-ink-secondary text-sm leading-7 [&_span]:whitespace-normal">

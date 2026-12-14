@@ -1,3 +1,4 @@
+import { appendStatusInstance, barriersOf, placeBarrierInstance, statusesOf } from '@daoyou/combat-core/units';
 import { automaticCommands } from '../combat/auto.js';
 import { AUTO_POLICY_VERSION } from '@daoyou/game-domain/combat/auto';
 import { describe, expect, it } from 'vitest';
@@ -41,7 +42,6 @@ const ruleset = createDaoyouRuleset({
     physicalFluctuationMin: 1,
     physicalFluctuationMax: 1,
     physicalHitChance: () => 1,
-    spellHitChance: () => 1,
   },
 });
 function battle(statusDefs: StatusDef[] = [], extras: SkillDef[] = []) {
@@ -109,7 +109,7 @@ function round(b: Battle, caster: string, skillId: string, target: string) {
   b.lockAndResolve();
 }
 function seed(b: Battle, unit: string, def: StatusDef) {
-  b.unit(unit).statuses.push({
+  appendStatusInstance(b.unit(unit), {
     id: def.id,
     kind: def.kind,
     sourceId: 'enemy',
@@ -216,20 +216,20 @@ describe('refined equipment arts', () => {
       expect(b.unit(id).attrs.hp).toBe(
         1000 + b.unit(id).attrs.maxHp * 0.15 * 0.5,
       );
-      expect(b.unit(id).statuses.map((s) => s.id)).toEqual([debuff.id]);
+      expect(statusesOf(b.unit(id)).map((s) => s.id)).toEqual([debuff.id]);
     }
     expect(b.unit('bench').attrs.hp).toBe(1000);
-    expect(b.unit('bench').statuses).toHaveLength(2);
+    expect(statusesOf(b.unit('bench'))).toHaveLength(2);
   });
   it('strong status survives weaker group cast and persists beyond ordinary durations', () => {
     const b = battle();
     round(b, 'source', art('hanyue').skill.id, 'ally');
     round(b, 'source', art('hanyueyin').skill.id, 'source');
-    expect(b.unit('ally').statuses.map((s) => s.id)).toEqual([
+    expect(statusesOf(b.unit('ally')).map((s) => s.id)).toEqual([
       art('hanyue').statusDefs![0].id,
     ]);
     for (let i = 0; i < 6; i++) round(b, 'source', idle.id, 'source');
-    expect(b.unit('ally').statuses).toHaveLength(1);
+    expect(statusesOf(b.unit('ally'))).toHaveLength(1);
   });
   it('revives to 20%, obeys reduced healing and blocks forbidden revival', () => {
     const ban = {
@@ -286,7 +286,7 @@ describe('refined equipment arts', () => {
       const u = b.unit('enemy');
       u.attrs.mp = u.attrs.maxMp = 10000;
       if (shield)
-        u.barriers.push({
+        placeBarrierInstance(u, {
           id: 'shield',
           name: '护盾',
           kind: 'shield',

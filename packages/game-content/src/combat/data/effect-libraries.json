@@ -1,0 +1,19 @@
+{
+  "common": {
+    "effectBlocks": {
+      "restoreMp": {
+        "params": { "power": "expression" },
+        "effect": { "type": "restoreMp", "power": { "param": "power" } }
+      },
+      "consumeSelfStatus": {
+        "params": { "statusId": "string" },
+        "effect": {
+          "type": "changeStatuses",
+          "selection": { "match": { "statusIds": [{ "param": "statusId" }] }, "order": "oldest" },
+          "change": { "operation": "remove", "reason": "consumed", "matchReplacement": true },
+          "guard": "effect", "targeting": { "side": "self" }
+        }
+      }
+    }
+  }
+}

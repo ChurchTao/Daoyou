@@ -38,8 +38,8 @@ export function useSectInfrastructureQuery() {
   return useSingletonResource(sectInfrastructureResource);
 }
 
-export function useSectTasksQuery() {
-  return useSingletonResource(sectTasksResource);
+export function useSectTasksQuery(enabled = true) {
+  return useSingletonResource(sectTasksResource, enabled);
 }
 
 export function useSectStipendQuery(enabled = true) {

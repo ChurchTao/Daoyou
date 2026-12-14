@@ -1,3 +1,13 @@
+import { Badge } from '@app/components/design-system/badge';
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
+import { DialogSubmit } from '@app/components/design-system/dialog-submit';
+import { Drawer } from '@app/components/design-system/drawer';
+import { Notice } from '@app/components/design-system/notice';
 import { BeastIcon } from '@app/components/feature/beasts/BeastIcon';
 import {
   combatV6Request,
@@ -7,13 +17,6 @@ import { useHunts } from '@app/components/feature/hunts/useHunts';
 import { ItemPreview } from '@app/components/feature/items/ItemPreview';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
 import type { DisplayItem } from '@app/components/feature/items/presentation/types';
-import { useInkUI } from '@app/components/providers/useInkUI';
-import {
-  InkButton,
-  InkDetailDrawer,
-  InkNotice,
-  InkTag,
-} from '@app/components/ui';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { apiFetch } from '@app/lib/api/fetch';
 import { cn } from '@app/lib/cn';
@@ -95,12 +98,9 @@ function LoadError({
   onRetry: () => void;
 }) {
   return (
-    <p role="alert" className="text-crimson text-sm leading-6">
-      {message}{' '}
-      <button type="button" className="underline" onClick={onRetry}>
-        重试
-      </button>
-    </p>
+    <ContentState kind="error" action={<Button onClick={onRetry}>重试</Button>}>
+      {message}
+    </ContentState>
   );
 }
 
@@ -122,7 +122,7 @@ function Receipt({ received }: { received: Received }) {
 }
 
 export function WandererDrawer({ onClose }: { onClose: () => void }) {
-  const { openDialog } = useInkUI();
+  const [infoDialog] = useState(() => AlertDialog.createHandle<ReactNode>());
   const stateFeed = useHunts<WandererState>('/api/wanderer', 15000);
   const beastFeed = useHunts<{ beasts: WandererBeastOffer[] }>(
     '/api/wanderer/beasts',
@@ -131,7 +131,6 @@ export function WandererDrawer({ onClose }: { onClose: () => void }) {
   const state = stateFeed.data;
   const [view, setView] = useState<View>('meet');
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState('');
   const [received, setReceived] = useState<Received | null>(null);
   const beasts = [...(beastFeed.data?.beasts ?? [])].sort((left, right) => {
     const leftWanted = left.speciesId === state?.wantedSpeciesId;
@@ -142,23 +141,21 @@ export function WandererDrawer({ onClose }: { onClose: () => void }) {
 
   const openView = (next: View) => {
     setView(next);
-    setError('');
     setReceived(null);
   };
 
   const trade = async (action: () => Promise<Received>) => {
     if (pending) return;
     setPending(true);
-    setError('');
     try {
       setReceived(await action());
       stateFeed.refresh();
       beastFeed.refresh();
     } catch (cause) {
       setReceived(null);
-      setError(cause instanceof Error ? cause.message : '交易没有完成');
       stateFeed.refresh();
       beastFeed.refresh();
+      throw cause instanceof Error ? cause : new Error('交易没有完成');
     } finally {
       setPending(false);
     }
@@ -166,351 +163,439 @@ export function WandererDrawer({ onClose }: { onClose: () => void }) {
 
   const askBeast = (beast: WandererBeastOffer) => {
     if (pending || beast.lead || beast.isLocked) return;
-    openDialog({
-      title: '交给游商',
-      content: (
-        <p className="text-sm leading-7">
-          交出「{beast.name}」，换 {beast.bottles} 瓶上品归元灵露。
-        </p>
-      ),
-      confirmLabel: '交出',
-      cancelLabel: '再想想',
-      onConfirm: () =>
-        trade(async () => {
-          const result = await combatV6Request<WandererBeastSaleResult>(
-            '/api/wanderer/beasts',
-            mutationBody({
-              requestId: crypto.randomUUID(),
-              beastId: beast.id,
-              expectedRevision: beast.revision,
-              expectedBottles: beast.bottles,
-            }),
-          );
-          return {
-            kind: 'dew',
-            quantity: result.bottles,
-            line: '这只我收下了。',
-          };
-        }),
-    });
+    infoDialog.openWithPayload(
+      <AlertDialog.Surface
+        title={'交给游商'}
+        footer={
+          <DialogActions>
+            <AlertDialog.Close render={<Button variant="secondary" />}>
+              {'取消'}
+            </AlertDialog.Close>
+            <DialogSubmit
+              action={() =>
+                trade(async () => {
+                  const result = await combatV6Request<WandererBeastSaleResult>(
+                    '/api/wanderer/beasts',
+                    mutationBody({
+                      requestId: crypto.randomUUID(),
+                      beastId: beast.id,
+                      expectedRevision: beast.revision,
+                      expectedBottles: beast.bottles,
+                    }),
+                  );
+                  return {
+                    kind: 'dew',
+                    quantity: result.bottles,
+                    line: '这只我收下了。',
+                  };
+                })
+              }
+              onComplete={() => infoDialog.close()}
+            >
+              {'交出'}
+            </DialogSubmit>
+          </DialogActions>
+        }
+      >
+        {
+          <p>
+            交出「{beast.name}」，换 {beast.bottles} 瓶上品归元灵露。
+          </p>
+        }
+      </AlertDialog.Surface>,
+    );
   };
 
   const askIncense = () => {
     if (pending || !state) return;
     const expectedPrice = state.incensePrice;
-    openDialog({
-      title: '买下引妖香',
-      content: (
-        <p className="text-sm leading-7">
-          花费 <SpiritStones amount={expectedPrice} />，买 1
-          份引妖香。
-        </p>
-      ),
-      confirmLabel: '买下',
-      cancelLabel: '再想想',
-      onConfirm: () =>
-        trade(async () => {
-          await combatV6Request<WandererIncensePurchaseResult>(
-            '/api/wanderer/incense',
-            mutationBody({
-              requestId: crypto.randomUUID(),
-              expectedPrice,
-            }),
-          );
-          return { kind: 'incense', line: '拿好，进山前点燃。' };
-        }),
-    });
+    infoDialog.openWithPayload(
+      <AlertDialog.Surface
+        title={'买下引妖香'}
+        footer={
+          <DialogActions>
+            <AlertDialog.Close render={<Button variant="secondary" />}>
+              {'取消'}
+            </AlertDialog.Close>
+            <DialogSubmit
+              action={() =>
+                trade(async () => {
+                  await combatV6Request<WandererIncensePurchaseResult>(
+                    '/api/wanderer/incense',
+                    mutationBody({
+                      requestId: crypto.randomUUID(),
+                      expectedPrice,
+                    }),
+                  );
+                  return { kind: 'incense', line: '拿好，进山前点燃。' };
+                })
+              }
+              onComplete={() => infoDialog.close()}
+            >
+              {'买下'}
+            </DialogSubmit>
+          </DialogActions>
+        }
+      >
+        {
+          <p>
+            花费 <SpiritStones amount={expectedPrice} />
+            ，买 1 份引妖香。
+          </p>
+        }
+      </AlertDialog.Surface>,
+    );
   };
 
   const askMysteryBag = (bag: (typeof MYSTERY_BAGS)[number]) => {
     if (pending || !state) return;
     const expectedPrice = state.mysteryBagPrices[bag.id];
     const windowId = state.id;
-    openDialog({
-      title: '确认购买',
-      content: (
-        <div className="space-y-3 text-sm leading-6">
-          <ItemPreview item={shelfItem(bag.id, 1)} options={{ hideQuantity: true }} />
-          <p>花费 <SpiritStones amount={expectedPrice} /> 灵石买 1 个。</p>
-        </div>
-      ),
-      confirmLabel: '买下',
-      cancelLabel: '再想想',
-      onConfirm: () =>
-        trade(async () => {
-          const result =
-            await consumeResourceMutation<WandererMysteryBagPurchaseResult>(
-              await apiFetch(
-                '/api/wanderer/mystery-bag',
-                mutationBody({
-                  requestId: crypto.randomUUID(),
-                  definitionId: bag.id,
-                  expectedPrice,
-                  windowId,
-                }),
-              ),
-            );
-          return {
-            kind: 'mystery_bag',
-            definitionId: result.definitionId,
-            line: '收进随身物品了，得空再打开。',
-          };
-        }),
-    });
+    infoDialog.openWithPayload(
+      <AlertDialog.Surface
+        title={'确认购买'}
+        footer={
+          <DialogActions>
+            <AlertDialog.Close render={<Button variant="secondary" />}>
+              {'取消'}
+            </AlertDialog.Close>
+            <DialogSubmit
+              action={() =>
+                trade(async () => {
+                  const result =
+                    await consumeResourceMutation<WandererMysteryBagPurchaseResult>(
+                      await apiFetch(
+                        '/api/wanderer/mystery-bag',
+                        mutationBody({
+                          requestId: crypto.randomUUID(),
+                          definitionId: bag.id,
+                          expectedPrice,
+                          windowId,
+                        }),
+                      ),
+                    );
+                  return {
+                    kind: 'mystery_bag',
+                    definitionId: result.definitionId,
+                    line: '收进随身物品了，得空再打开。',
+                  };
+                })
+              }
+              onComplete={() => infoDialog.close()}
+            >
+              {'买下'}
+            </DialogSubmit>
+          </DialogActions>
+        }
+      >
+        {
+          <div className="space-y-3">
+            <ItemPreview
+              item={shelfItem(bag.id, 1)}
+              options={{ hideQuantity: true }}
+            />
+            <p>
+              花费 <SpiritStones amount={expectedPrice} /> 灵石买 1 个。
+            </p>
+            <p className="text-ink-secondary text-xs">
+              同款涨幅 {bag.purchaseMarkupPercent}%，最高 9,999 万灵石。
+            </p>
+          </div>
+        }
+      </AlertDialog.Surface>,
+    );
   };
 
   const askDew = () => {
     if (pending || !state) return;
     const expectedPrice = state.dewPrice;
-    openDialog({
-      title: '买下灵露',
-      content: (
-        <p className="text-sm leading-7">
-          花费 <SpiritStones amount={expectedPrice} />，买 1
-          瓶上品归元灵露。
-        </p>
-      ),
-      confirmLabel: '买下',
-      cancelLabel: '再想想',
-      onConfirm: () =>
-        trade(async () => {
-          await combatV6Request<WandererDewPurchaseResult>(
-            '/api/wanderer/dew',
-            mutationBody({
-              requestId: crypto.randomUUID(),
-              expectedPrice,
-            }),
-          );
-          return { kind: 'dew', quantity: 1, line: '拿好。' };
-        }),
-    });
+    infoDialog.openWithPayload(
+      <AlertDialog.Surface
+        title={'买下灵露'}
+        footer={
+          <DialogActions>
+            <AlertDialog.Close render={<Button variant="secondary" />}>
+              {'取消'}
+            </AlertDialog.Close>
+            <DialogSubmit
+              action={() =>
+                trade(async () => {
+                  await combatV6Request<WandererDewPurchaseResult>(
+                    '/api/wanderer/dew',
+                    mutationBody({
+                      requestId: crypto.randomUUID(),
+                      expectedPrice,
+                    }),
+                  );
+                  return { kind: 'dew', quantity: 1, line: '拿好。' };
+                })
+              }
+              onComplete={() => infoDialog.close()}
+            >
+              {'买下'}
+            </DialogSubmit>
+          </DialogActions>
+        }
+      >
+        {
+          <p>
+            花费 <SpiritStones amount={expectedPrice} />
+            ，买 1 瓶上品归元灵露。
+          </p>
+        }
+      </AlertDialog.Surface>,
+    );
   };
 
   return (
-    <InkDetailDrawer
-      isOpen
-      title="云游商人"
-      closeLabel="告辞"
-      onClose={onClose}
-      size="lg"
-    >
-      {view === 'meet' ? (
-        <div className="space-y-5">
-          {stateFeed.error ? (
-            <LoadError message={stateFeed.error} onRetry={stateFeed.refresh} />
-          ) : null}
-          {state ? (
-            <div className="space-y-3">
-              <div className="flex justify-center py-2">
-                <BeastIcon
-                  speciesId={state.wantedSpeciesId}
-                  isMutant
-                  className="text-8xl"
+    <>
+      <Drawer.Root
+        busy={pending}
+        open={true}
+        onOpenChange={(open, event) => {
+          if (open) return;
+          if (view === 'meet') onClose();
+          else {
+            event.cancel();
+            openView('meet');
+          }
+        }}
+      >
+        <Drawer.Surface
+          title={
+            view === 'meet'
+              ? '云游商人'
+              : view === 'beasts'
+                ? '交付变异灵兽'
+                : '商人货摊'
+          }
+          layout={view === 'meet' ? 'preview' : 'workspace'}
+          closeLabel={view === 'meet' ? '收起' : '返回'}
+          size="lg"
+        >
+          {view === 'meet' ? (
+            <div className="space-y-5">
+              {stateFeed.error ? (
+                <LoadError
+                  message={stateFeed.error}
+                  onRetry={stateFeed.refresh}
                 />
-              </div>
-              <div className="space-y-2 text-center">
-                <Quote>
-                  {state.wantedSpeciesName}
-                  我找了一路。你要是带着，我愿拿灵露来换。
-                </Quote>
-                <p className="text-ink-secondary text-sm leading-6">
-                  {state.regionName}这一带我还转转，大约{' '}
-                  {closingTime(state.expiresAt)} 就走。
-                </p>
-              </div>
-            </div>
-          ) : stateFeed.error ? null : (
-            <InkNotice>正在打听这位游商。</InkNotice>
-          )}
-          <div className="space-y-1.5">
-            <button
-              type="button"
-              className={choiceClass('primary')}
-              disabled={!state || pending}
-              onClick={() => openView('beasts')}
-            >
-              我这儿有变异灵兽
-            </button>
-            <button
-              type="button"
-              className={choiceClass('normal')}
-              disabled={!state || pending}
-              onClick={() => openView('stall')}
-            >
-              看看你摊上的货
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      {view === 'beasts' ? (
-        <div className="space-y-4">
-          <InkButton disabled={pending} onClick={() => openView('meet')}>
-            先不交
-          </InkButton>
-          {error ? (
-            <p role="alert" className="text-crimson text-sm leading-6">
-              {error}
-            </p>
-          ) : null}
-          {received ? <Receipt received={received} /> : null}
-          {beastFeed.error ? (
-            <LoadError message={beastFeed.error} onRetry={beastFeed.refresh} />
-          ) : null}
-          {!beastFeed.error && !beastFeed.data ? (
-            <InkNotice>正在清点你的灵兽。</InkNotice>
-          ) : null}
-          {!beastFeed.error && beastFeed.data && beasts.length === 0 ? (
-            <InkNotice>你没有可交给他的变异灵兽。</InkNotice>
-          ) : null}
-          <ul className="space-y-2">
-            {beasts.map((beast) => {
-              const wanted = beast.speciesId === state?.wantedSpeciesId;
-              return (
-                <li key={beast.id}>
-                  <button
-                    type="button"
-                    disabled={pending || beast.lead || beast.isLocked || !state}
-                    onClick={() => askBeast(beast)}
-                    className="bg-paper border-ink/20 hover:border-crimson/50 focus-visible:outline-crimson flex w-full min-w-0 items-center gap-4 border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
+              ) : null}
+              {state ? (
+                <div className="space-y-3">
+                  <div className="flex justify-center py-2">
                     <BeastIcon
-                      speciesId={beast.speciesId}
+                      speciesId={state.wantedSpeciesId}
                       isMutant
-                      className="shrink-0 text-6xl"
+                      className="text-8xl"
                     />
-                    <span className="min-w-0 flex-1 space-y-1 text-sm">
-                      <span className="flex flex-wrap items-center gap-2 text-base">
-                        <span className="truncate">{beast.name}</span>
-                        {wanted ? <InkTag tone="info">心仪</InkTag> : null}
-                      </span>
-                      <span className="text-ink-secondary block">
-                        {beast.speciesName} ·{' '}
-                        <span className="font-mono">{beast.level}</span>级
-                      </span>
-                      <span className="block">
-                        <span className="font-mono font-semibold">
-                          {beast.bottles}
-                        </span>{' '}
-                        瓶上品归元灵露
-                      </span>
-                      {beast.isLocked ? (
-                        <span className="text-ink-secondary block">
-                          已锁定，请先解锁
-                        </span>
-                      ) : beast.lead ? (
-                        <span className="text-ink-secondary block">
-                          正在首发，先取消首发
-                        </span>
-                      ) : null}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ) : null}
-
-      {view === 'stall' ? (
-        <div className="space-y-4">
-          <InkButton disabled={pending} onClick={() => openView('meet')}>
-            先不看
-          </InkButton>
-          {error ? (
-            <p role="alert" className="text-crimson text-sm leading-6">
-              {error}
-            </p>
-          ) : null}
-          {received ? <Receipt received={received} /> : null}
-          {stateFeed.error ? (
-            <LoadError message={stateFeed.error} onRetry={stateFeed.refresh} />
-          ) : null}
-          {!state && !stateFeed.error ? (
-            <InkNotice>正在打听这位游商。</InkNotice>
-          ) : null}
-          {state ? (
-            <div className="grid grid-cols-2 items-start gap-3">
-              <div className="w-full max-w-28 justify-self-center">
-                <ItemSlot
-                  item={shelfItem(BEAST_LURE.id, 1)}
-                  className="w-full"
-                  quantityLabel="奖励"
-                  disabled={pending}
+                  </div>
+                  <div className="space-y-2 text-center">
+                    <Quote>
+                      {state.wantedSpeciesName}
+                      我找了一路。你要是带着，我愿拿灵露来换。
+                    </Quote>
+                    <p className="text-ink-secondary text-sm leading-6">
+                      {state.regionName}这一带我还转转，大约{' '}
+                      {closingTime(state.expiresAt)} 就走。
+                    </p>
+                  </div>
+                </div>
+              ) : stateFeed.error ? null : (
+                <Notice>正在打听这位游商。</Notice>
+              )}
+              <div className="space-y-1.5">
+                <button
+                  type="button"
+                  className={choiceClass('primary')}
+                  disabled={!state || pending}
+                  onClick={() => openView('beasts')}
                 >
-                  {(close) => (
-                    <InkButton
-                      disabled={pending}
-                      onClick={() => {
-                        close();
-                        askIncense();
-                      }}
-                    >
-                      买下
-                    </InkButton>
-                  )}
-                </ItemSlot>
-                <StonePrice amount={state.incensePrice} />
-              </div>
-              <div className="w-full max-w-28 justify-self-center">
-                <ItemSlot
-                  item={shelfItem(WANDERER_SUPERIOR_DEW_ID, 1)}
-                  className="w-full"
-                  quantityLabel="奖励"
-                  disabled={pending}
+                  我这儿有变异灵兽
+                </button>
+                <button
+                  type="button"
+                  className={choiceClass('normal')}
+                  disabled={!state || pending}
+                  onClick={() => openView('stall')}
                 >
-                  {(close) => (
-                    <InkButton
-                      disabled={pending}
-                      onClick={() => {
-                        close();
-                        askDew();
-                      }}
-                    >
-                      买下
-                    </InkButton>
-                  )}
-                </ItemSlot>
-                <StonePrice amount={state.dewPrice} />
+                  看看你摊上的货
+                </button>
               </div>
             </div>
           ) : null}
-          {state ? (
-            <section className="border-ink/15 space-y-2 border-t pt-3">
-              <h3 className="font-semibold">神秘储物袋</h3>
-              <p className="text-ink-secondary text-xs">
-                每种袋子单独计价，全服每买 1 个涨价 8%，最高 9,999
-                万灵石，可继续购买。每日 {closingTime(state.expiresAt)}{' '}
-                恢复起售价。
-              </p>
-              <div className="grid grid-cols-3 items-start gap-3">
-                {MYSTERY_BAGS.map((bag) => (
-                  <div
-                    key={bag.id}
-                    className="w-full max-w-28 justify-self-center"
-                  >
-                    <ItemSlot item={shelfItem(bag.id, 1)} className="w-full">
+
+          {view === 'beasts' ? (
+            <div className="space-y-4">
+              {received ? <Receipt received={received} /> : null}
+              {beastFeed.error ? (
+                <LoadError
+                  message={beastFeed.error}
+                  onRetry={beastFeed.refresh}
+                />
+              ) : null}
+              {!beastFeed.error && !beastFeed.data ? (
+                <Notice>正在清点你的灵兽。</Notice>
+              ) : null}
+              {!beastFeed.error && beastFeed.data && beasts.length === 0 ? (
+                <ContentState kind="empty">
+                  你没有可交给他的变异灵兽。
+                </ContentState>
+              ) : null}
+              <ul className="space-y-2">
+                {beasts.map((beast) => {
+                  const wanted = beast.speciesId === state?.wantedSpeciesId;
+                  return (
+                    <li key={beast.id}>
+                      <button
+                        type="button"
+                        disabled={
+                          pending || beast.lead || beast.isLocked || !state
+                        }
+                        onClick={() => askBeast(beast)}
+                        className="bg-paper border-ink/20 hover:border-crimson/50 focus-visible:outline-crimson flex w-full min-w-0 items-center gap-4 border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        <BeastIcon
+                          speciesId={beast.speciesId}
+                          isMutant
+                          className="shrink-0 text-6xl"
+                        />
+                        <span className="min-w-0 flex-1 space-y-1 text-sm">
+                          <span className="flex flex-wrap items-center gap-2 text-base">
+                            <span className="truncate">{beast.name}</span>
+                            {wanted ? <Badge tone="info">心仪</Badge> : null}
+                          </span>
+                          <span className="text-ink-secondary block">
+                            {beast.speciesName} ·{' '}
+                            <span className="font-mono">{beast.level}</span>级
+                          </span>
+                          <span className="block">
+                            <span className="font-mono font-semibold">
+                              {beast.bottles}
+                            </span>{' '}
+                            瓶上品归元灵露
+                          </span>
+                          {beast.isLocked ? (
+                            <span className="text-ink-secondary block">
+                              已锁定，请先解锁
+                            </span>
+                          ) : beast.lead ? (
+                            <span className="text-ink-secondary block">
+                              正在首发，先取消首发
+                            </span>
+                          ) : null}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ) : null}
+
+          {view === 'stall' ? (
+            <div className="space-y-4">
+              {received ? <Receipt received={received} /> : null}
+              {stateFeed.error ? (
+                <LoadError
+                  message={stateFeed.error}
+                  onRetry={stateFeed.refresh}
+                />
+              ) : null}
+              {!state && !stateFeed.error ? (
+                <Notice>正在打听这位游商。</Notice>
+              ) : null}
+              {state ? (
+                <div className="grid grid-cols-2 items-start gap-3">
+                  <div className="w-full max-w-28 justify-self-center">
+                    <ItemSlot
+                      item={shelfItem(BEAST_LURE.id, 1)}
+                      className="w-full"
+                      quantityLabel="奖励"
+                      disabled={pending}
+                    >
                       {(close) => (
-                        <InkButton
+                        <Button
                           disabled={pending}
                           onClick={() => {
                             close();
-                            askMysteryBag(bag);
+                            askIncense();
                           }}
                         >
                           买下
-                        </InkButton>
+                        </Button>
                       )}
                     </ItemSlot>
-                    <p className="mt-1 text-center text-xs text-ink-secondary">{bag.bagType}</p>
-                    <StonePrice amount={state.mysteryBagPrices[bag.id]} />
+                    <StonePrice amount={state.incensePrice} />
                   </div>
-                ))}
-              </div>
-            </section>
+                  <div className="w-full max-w-28 justify-self-center">
+                    <ItemSlot
+                      item={shelfItem(WANDERER_SUPERIOR_DEW_ID, 1)}
+                      className="w-full"
+                      quantityLabel="奖励"
+                      disabled={pending}
+                    >
+                      {(close) => (
+                        <Button
+                          disabled={pending}
+                          onClick={() => {
+                            close();
+                            askDew();
+                          }}
+                        >
+                          买下
+                        </Button>
+                      )}
+                    </ItemSlot>
+                    <StonePrice amount={state.dewPrice} />
+                  </div>
+                </div>
+              ) : null}
+              {state ? (
+                <section className="border-ink/15 space-y-2 border-t pt-3">
+                  <h3 className="font-semibold">神秘储物袋</h3>
+                  <p className="text-ink-secondary text-xs">
+                    同款袋子按你本轮的购买量涨价，每日{' '}
+                    {closingTime(state.expiresAt)} 恢复起售价。
+                  </p>
+                  <div className="grid grid-cols-3 items-start gap-3">
+                    {MYSTERY_BAGS.map((bag) => (
+                      <div
+                        key={bag.id}
+                        className="w-full max-w-28 justify-self-center"
+                      >
+                        <ItemSlot
+                          item={shelfItem(bag.id, 1)}
+                          className="w-full"
+                        >
+                          {(close) => (
+                            <Button
+                              disabled={pending}
+                              onClick={() => {
+                                close();
+                                askMysteryBag(bag);
+                              }}
+                            >
+                              买下
+                            </Button>
+                          )}
+                        </ItemSlot>
+                        <p className="text-ink-secondary mt-1 text-center text-xs">
+                          {bag.bagType}
+                        </p>
+                        <StonePrice amount={state.mysteryBagPrices[bag.id]} />
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              ) : null}
+            </div>
           ) : null}
-        </div>
-      ) : null}
-    </InkDetailDrawer>
+        </Drawer.Surface>
+      </Drawer.Root>
+      <AlertDialog.Root handle={infoDialog}>
+        {({ payload }) => payload}
+      </AlertDialog.Root>
+    </>
   );
 }

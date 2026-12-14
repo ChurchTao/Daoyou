@@ -1,4 +1,10 @@
-import { InkButton } from '@app/components/ui/InkButton';
+import { Badge, StatusLabel } from '@app/components/design-system/badge';
+import { Button } from '@app/components/design-system/button';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+
 import { useInventoryBag } from '@app/lib/resources/bag';
 import type { InventoryView } from '@daoyou/contracts/inventory';
 import type { ManualView } from '@daoyou/contracts/manuals';
@@ -127,9 +133,9 @@ export function ManualDetail({
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-lg font-semibold">{manual.name}</h3>
-            <span className="text-ink-secondary text-xs">
+            <Badge tone={active ? 'good' : 'neutral'}>
               {active ? '正在运转' : progress ? '未生效' : '未习得'}
-            </span>
+            </Badge>
           </div>
           <p className="text-ink-secondary mt-1 text-xs">
             {isAdvancedManual(manual)
@@ -139,13 +145,13 @@ export function ManualDetail({
           </p>
         </div>
         {progress && !active && target ? (
-          <InkButton
+          <Button
             disabled={blocked || !activatePreview?.ok}
             onClick={() => onSubmit({ ...target, action: 'activate' })}
             className="min-h-11 shrink-0"
           >
             改修此法
-          </InkButton>
+          </Button>
         ) : null}
       </header>
       <div>
@@ -165,9 +171,12 @@ export function ManualDetail({
               圆满
             </span>
           ) : (
-            <span className="text-ink-secondary ml-auto text-xs">
+            <StatusLabel
+              className="ml-auto"
+              tone={bottleneck ? 'accent' : 'neutral'}
+            >
               {bottleneck ? '已至瓶颈' : `共 ${rule.maxLevel} 层`}
-            </span>
+            </StatusLabel>
           )}
         </div>
         <ManualProgress
@@ -240,10 +249,10 @@ export function ManualDetail({
         ) : null}
       </div>
       {!active && equipped && equippedProgress ? (
-        <details className="border-ink/10 border-t pt-3 text-xs">
-          <summary className="text-ink-secondary cursor-pointer py-1">
+        <Disclosure className="border-ink/10 border-t pt-3 text-xs">
+          <DisclosureSummary>
             与当前所修《{equipped.name}》比较
-          </summary>
+          </DisclosureSummary>
           <div className="mt-3 space-y-3">
             <div className="flex flex-wrap gap-x-4 gap-y-2">
               {Array.from(
@@ -286,7 +295,7 @@ export function ManualDetail({
               {mechanism.description}
             </p>
           </div>
-        </details>
+        </Disclosure>
       ) : null}
       {!complete ? (
         <div className="border-ink/15 relative border-t pt-4">
@@ -327,10 +336,10 @@ export function ManualDetail({
                   );
                 })}
               </div>
-              <details className="text-ink-secondary mt-3 text-xs">
-                <summary className="cursor-pointer py-1">
+              <Disclosure className="text-ink-secondary mt-3 text-xs">
+                <DisclosureSummary>
                   修为与境界进度
-                </summary>
+                </DisclosureSummary>
                 <p className="mt-2">
                   参悟后修为{' '}
                   <span className="font-mono">
@@ -351,7 +360,7 @@ export function ManualDetail({
                   </span>
                   。
                 </p>
-              </details>
+              </Disclosure>
             </>
           ) : (
             <>
@@ -387,9 +396,9 @@ export function ManualDetail({
                 <div className="text-ink-secondary mt-2 text-xs">
                   {bag.error ?? '正在读取玉简……'}
                   {bag.error ? (
-                    <InkButton onClick={() => void bag.reload()}>
+                    <Button onClick={() => void bag.reload()}>
                       刷新储物袋
-                    </InkButton>
+                    </Button>
                   ) : null}
                 </div>
               ) : null}
@@ -409,9 +418,9 @@ export function ManualDetail({
           <div
             className={`mt-3 flex justify-end ${cost ? 'sm:absolute sm:top-4 sm:right-0 sm:mt-0' : ''}`}
           >
-            <InkButton
+            <Button
               variant="primary"
-              pending={pending}
+              loading={pending}
               disabled={blocked || !preview?.ok || (needsJade && !jadeReady)}
               className="min-h-11"
               onClick={() => {
@@ -423,26 +432,26 @@ export function ManualDetail({
                 : kind === 'unlock'
                   ? '突破瓶颈'
                   : '学习此功法'}
-            </InkButton>
+            </Button>
           </div>
         </div>
       ) : null}
       {progress && onForget ? (
         <div className="border-ink/10 flex justify-end border-t pt-3">
-          <InkButton
+          <Button
             variant="ghost"
             disabled={blocked}
             className="min-h-11"
             onClick={onForget}
           >
             遗忘此法
-          </InkButton>
+          </Button>
         </div>
       ) : null}
-      <details className="border-ink/10 text-ink-secondary border-t pt-3 text-xs">
-        <summary className="cursor-pointer py-1">
+      <Disclosure className="border-ink/10 text-ink-secondary border-t pt-3 text-xs">
+        <DisclosureSummary>
           {complete ? '功法释义' : '功法释义与圆满效果'}
-        </summary>
+        </DisclosureSummary>
         <div className="mt-3 space-y-3 leading-relaxed">
           <p>{manual.description}</p>
           {!complete ? (
@@ -454,7 +463,7 @@ export function ManualDetail({
             </div>
           ) : null}
         </div>
-      </details>
+      </Disclosure>
     </article>
   );
 }

@@ -14,6 +14,7 @@ export function AlchemyCraftSessionProvider({
   return (
     <AlchemyCraftContext.Provider value={value}>
       {children}
+      {value.dialogOutlet}
     </AlchemyCraftContext.Provider>
   );
 }

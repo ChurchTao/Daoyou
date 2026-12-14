@@ -23,6 +23,19 @@ const portraitsByRole: Readonly<Record<string, string>> = {
 };
 
 const portraitsByActor: Readonly<Record<string, string>> = {
+  'daleiyin-baiyi': 'daleiyin-baiyi',
+  'daleiyin-fuxin': 'daleiyin-fuxin',
+  'daleiyin-jingming': 'daleiyin-jingming',
+  'daleiyin-ku-zunzhe': 'daleiyin-ku-zunzhe',
+  'daleiyin-lao-rulai': 'daleiyin-lao-rulai',
+  'daleiyin-mingxin': 'daleiyin-mingxin',
+  'guanghan-jun': 'guanghan-jun',
+  'guanghan-li': 'guanghan-li',
+  'guanghan-qingshang': 'guanghan-qingshang',
+  'guanghan-sujian': 'guanghan-sujian',
+  'guanghan-wan': 'guanghan-wan',
+  'guanghan-wenxi': 'guanghan-wenxi',
+  'guanghan-yanqiu': 'guanghan-yanqiu',
   'youdu-bai-shoubu': 'elder-m',
   'youdu-chu-yingui': 'elder-f',
   'youdu-fafeng': 'elder-f',

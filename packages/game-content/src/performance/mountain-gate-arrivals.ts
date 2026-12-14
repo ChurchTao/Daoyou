@@ -4,11 +4,19 @@ import {
   type PerformanceScript,
 } from '@daoyou/game-domain/performance';
 import { getSectOrganizationDefinition } from '../sect-organization/definitions.js';
+import {
+  createDaleiyinGateStudy,
+  DALEIYIN_GATE_BACKDROP,
+} from './daleiyin-gate.js';
+import {
+  createGuanghanGateStudy,
+  GUANGHAN_GATE_BACKDROP,
+} from './guanghan-gate.js';
 import highWater from './data/mountain-high-water.json' with { type: 'json' };
 
 type GateLine = [speaker: 'player' | 'clerk', text: string];
 
-const introductions: Record<string, { backdrop: string; lines: GateLine[] }> = {
+const introductions: Record<string, { backdrop?: string; lines: GateLine[] }> = {
   lingxiao: {
     backdrop: 'lingxiao.webp',
     lines: [
@@ -123,6 +131,14 @@ const introductions: Record<string, { backdrop: string; lines: GateLine[] }> = {
       ],
     ],
   },
+  guanghan: {
+    backdrop: GUANGHAN_GATE_BACKDROP,
+    lines: [],
+  },
+  daleiyin: {
+    backdrop: DALEIYIN_GATE_BACKDROP,
+    lines: [],
+  },
   xiaoyue: {
     backdrop: 'xiaoyue.webp',
     lines: [
@@ -215,8 +231,14 @@ export function createMountainGateArrival(
   };
   const alt = name + ' · 山门';
   const src = getMountainGateBackdrop(sectId);
+  const customStudy = sectId === 'daleiyin'
+    ? createDaleiyinGateStudy
+    : sectId === 'guanghan' ? createGuanghanGateStudy : undefined;
   const gate =
-    sectId === 'lingxiao' && !study ? parsePerformanceScript(highWater) : null;
+    (!study ? customStudy?.() : undefined) ??
+    (sectId === 'lingxiao' && !study
+      ? parsePerformanceScript(highWater)
+      : undefined);
   const introduction: GateLine[] = introductions[sectId]?.lines ?? [
     ['player', '想在这儿学艺，该去问谁？'],
     ['clerk', '门里有教习带新弟子。你若想留下，我给你指路。'],
@@ -251,7 +273,12 @@ export function createMountainGateArrival(
   return parsePerformanceScript({
     id: study ? 'mine-gate-study-' + sectId : 'mountain-gate-' + sectId,
     title: study?.title ?? gate?.title ?? entry.title,
-    requires: ['receptionist', ...(study?.requires ?? [])],
+    requires: [
+      ...new Set([
+        'receptionist',
+        ...(study?.requires ?? gate?.requires ?? []),
+      ]),
+    ],
     cast: {
       player: { name: '你' },
       guide: { name: entry.speaker ?? '山门弟子' },
@@ -261,8 +288,8 @@ export function createMountainGateArrival(
     },
     cues: [
       ...arrivalCues,
-      { type: 'scene', alt: name + ' · 名册前', src },
-      ...(study
+      ...(!customStudy ? [{ type: 'scene' as const, alt: name + ' · 名册前', src }] : []),
+      ...(study || customStudy
         ? []
         : ([
             {

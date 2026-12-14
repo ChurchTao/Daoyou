@@ -1,7 +1,10 @@
-import { connectedMeridianSelection, normalizeMeridianSelection } from './meridian-selection.js';
-import { floorPanelValue } from '../combat/panel-contribution.js';
+import { automaticMeridianNodes, connectedMeridianSelection, normalizeMeridianSelection } from './meridian-selection.js';
+import { levelPanelValue } from '../combat/panel-contribution.js';
 import { EffectType } from '@daoyou/combat-core/enums';
-import { type SkillDef, type SkillEffect } from '@daoyou/combat-core/types';
+import { prepareBattleDefinition } from '@daoyou/combat-core/definitions';
+import { resolveSectStatusDependencies } from '@daoyou/game-content/sects';
+import type { CombatResourceState, SkillDef } from '@daoyou/combat-core/types';
+import { DAO_RAGE_RESOURCE_ID } from '@daoyou/game-domain/equipment';
 import type {
   CombatV6ProjectionDiagnostic,
   CompileSectCombatV6Input,
@@ -56,7 +59,7 @@ function validateDefinition(
     ![1, 2, 3, 4, 5, 6].every((slot) => slots.includes(slot as 1)) ||
     definition.methods.filter((method) => method.isPrimary).length !== 1
   ) {
-    diagnostics.push(diagnostic("error", "INVALID_METHOD_SET", "宗门必须包含槽位1～6且恰好一本主心法", "definition.methods"))
+    diagnostics.push(diagnostic("error", "INVALID_METHOD_SET", "宗门必须包含槽位1～6且恰好1本主心法", "definition.methods"))
   }
   if (definition.paths.length !== 2) {
     diagnostics.push(diagnostic("error", "INVALID_ACTIVE_PATH", "宗门必须恰好定义两条流派", "definition.paths"))
@@ -65,13 +68,13 @@ function validateDefinition(
     for (const node of path.nodes) {
       if (node.pathId !== path.id) diagnostics.push(diagnostic("error", "SECT_DEFINITION_MISMATCH", `节点 ${node.id} 的流派归属不一致`, `definition.paths.${path.id}.nodes.${node.id}`))
       if (Boolean(node.automatic) !== (node.layer === 7 && node.slot !== 2)) {
-        diagnostics.push(diagnostic("error", "INVALID_MERIDIAN_LOADOUT", "所有流派统一：第七层中间为可选节点，两侧为自动奖励，前六层均为可选节点", `definition.paths.${path.id}.nodes.${node.id}`))
+        diagnostics.push(diagnostic("error", "INVALID_MERIDIAN_LOADOUT", "所有流派统一：第7层中间为可选节点，两侧为自动奖励，前6层均为可选节点", `definition.paths.${path.id}.nodes.${node.id}`))
       }
     }
     for (let layer = 1; layer <= 7; layer++) {
       const nodes = path.nodes.filter((node) => node.layer === layer)
       if (nodes.length !== 3 || new Set(nodes.map((node) => node.slot)).size !== 3) {
-        diagnostics.push(diagnostic("error", "INVALID_MERIDIAN_LOADOUT", `${path.name}第${layer}层必须恰好包含三个不同槽位`, `definition.paths.${path.id}`))
+        diagnostics.push(diagnostic("error", "INVALID_MERIDIAN_LOADOUT", `${path.name}第${layer}层必须恰好包含3个不同槽位`, `definition.paths.${path.id}`))
       }
     }
   }
@@ -92,82 +95,6 @@ function validateDefinition(
     if (!methodIds.has(skill.sourceMethodId)) {
       diagnostics.push(diagnostic("error", "SKILL_SOURCE_METHOD_MISSING", `技能 ${skill.definition.id} 缺少所属心法`, `skills.${skill.definition.id}`))
     }
-    const successEffects = skill.definition.successEffects ?? []
-    if (
-      skill.definition.targeting.requireStatusIds?.some((id) => !id) ||
-      skill.definition.targeting.requireStatusKinds?.some((kind) => !kind)
-    ) {
-      diagnostics.push(diagnostic("error", "INVALID_TARGET_STATUS_REQUIREMENT", `技能 ${skill.definition.id} 的目标状态要求非法`, `skills.${skill.definition.id}.targeting`))
-    }
-    for (const effect of successEffects) {
-      if (!effect || !Object.values(EffectType).includes(effect.type)) {
-        diagnostics.push(diagnostic("error", "INVALID_SUCCESS_EFFECT", `技能 ${skill.definition.id} 的成功结算效果非法`, `skills.${skill.definition.id}.successEffects`))
-      }
-    }
-    const validateEffects = (effects: SkillEffect[]): void => {
-    for (const effect of effects) {
-      if (effect.targeting && !["enemy", "ally", "self", "any"].includes(effect.targeting.side)) {
-        diagnostics.push(diagnostic("error", "INVALID_EFFECT_TARGETING", `技能 ${skill.definition.id} 的效果级目标非法`, `skills.${skill.definition.id}.effects`))
-      }
-      if (effect.type === EffectType.FixedHit && effect.formula && effect.formula !== "fixed" && effect.formula !== "judge") {
-        diagnostics.push(diagnostic("error", "INVALID_FIXED_DAMAGE_CONTENT", `技能 ${skill.definition.id} 的固定伤害公式非法`, `skills.${skill.definition.id}.effects`))
-      }
-      if (effect.type === EffectType.Wound && typeof effect.power === "number" && (!Number.isFinite(effect.power) || effect.power < 0)) {
-        diagnostics.push(diagnostic("error", "INVALID_WOUND_VALUE", `技能 ${skill.definition.id} 的伤势值非法`, `skills.${skill.definition.id}.effects`))
-      }
-      if (effect.type === EffectType.RemoveWound && typeof effect.power === "number" && (!Number.isFinite(effect.power) || effect.power < 0)) {
-        diagnostics.push(diagnostic("error", "INVALID_WOUND_REDUCTION", `技能 ${skill.definition.id} 的疗伤值非法`, `skills.${skill.definition.id}.effects`))
-      }
-      if (effect.type === EffectType.ApplyBarrier) {
-        if (!effect.id || !effect.kind || !effect.name) diagnostics.push(diagnostic("error", "INVALID_BARRIER_CONTENT", `技能 ${skill.definition.id} 的护盾定义不完整`, `skills.${skill.definition.id}.effects`))
-        if (typeof effect.power === "number" && (!Number.isFinite(effect.power) || effect.power < 0)) diagnostics.push(diagnostic("error", "INVALID_BARRIER_VALUE", `技能 ${skill.definition.id} 的护盾值非法`, `skills.${skill.definition.id}.effects`))
-        if (typeof effect.duration === "number" && (!Number.isFinite(effect.duration) || effect.duration < 1)) diagnostics.push(diagnostic("error", "INVALID_BARRIER_DURATION", `技能 ${skill.definition.id} 的护盾持续非法`, `skills.${skill.definition.id}.effects`))
-      }
-      if ((effect.type === EffectType.PhysicalHit || effect.type === EffectType.SpellHit) && typeof effect.defenseIgnore === "number" && (!Number.isFinite(effect.defenseIgnore) || effect.defenseIgnore < 0 || effect.defenseIgnore > 1)) {
-        diagnostics.push(diagnostic("error", "INVALID_SPELL_DEFENSE_IGNORE", `技能 ${skill.definition.id} 的忽防值非法`, `skills.${skill.definition.id}.effects`))
-      }
-      if (effect.type === EffectType.Dispel) {
-        const priority = effect.categoryPriority ?? []
-        if (
-          (typeof effect.maxCount === "number" && (!Number.isFinite(effect.maxCount) || effect.maxCount < 0)) ||
-          new Set(priority).size !== priority.length
-        ) {
-          diagnostics.push(diagnostic("error", "INVALID_DISPEL_POLICY", `技能 ${skill.definition.id} 的净化策略非法`, `skills.${skill.definition.id}.effects`))
-        }
-      }
-      if (effect.type === EffectType.RemoveStatus && !(effect.statusIds?.length || effect.kinds?.length)) {
-        diagnostics.push(diagnostic("error", "INVALID_STATUS_REMOVAL", `技能 ${skill.definition.id} 的状态消费缺少匹配条件`, `skills.${skill.definition.id}.effects`))
-      }
-      if (effect.type === EffectType.CopyStatus && !(effect.statusIds?.length || effect.kinds?.length)) {
-        diagnostics.push(diagnostic("error", "INVALID_STATUS_COPY", `技能 ${skill.definition.id} 的状态复制缺少匹配条件`, `skills.${skill.definition.id}.effects`))
-      }
-      if (effect.type === EffectType.EmitMechanic && (!effect.mechanicId || !effect.name)) {
-        diagnostics.push(diagnostic("error", "INVALID_MECHANIC_EVENT", `技能 ${skill.definition.id} 的机制事件定义非法`, `skills.${skill.definition.id}.effects`))
-      }
-      if (effect.when?.targetStatusStack) {
-        const spec = effect.when.targetStatusStack
-        if ((!spec.statusId && !spec.kind) || (spec.min !== undefined && (!Number.isFinite(spec.min) || spec.min < 0)) || (spec.max !== undefined && (!Number.isFinite(spec.max) || spec.max < 0 || (spec.min !== undefined && spec.max < spec.min)))) {
-          diagnostics.push(diagnostic("error", "INVALID_STATUS_STACK_REQUIREMENT", `技能 ${skill.definition.id} 的状态层数条件非法`, `skills.${skill.definition.id}.effects`))
-        }
-      }
-      if (effect.type === EffectType.Repeat) {
-        if (effect.min > effect.max || effect.min < 1 || effect.max > 9) diagnostics.push(diagnostic("error", "INVALID_REPEAT_RANGE", "连续效果次数范围非法", `skills.${skill.definition.id}.effects`))
-        validateEffects(effect.effects)
-      }
-      if (effect.type === EffectType.RandomBranch) {
-        if (!effect.branchId) {
-          diagnostics.push(diagnostic("error", "INVALID_CHANCE_BRANCH", `技能 ${skill.definition.id} 的概率分支非法`, `skills.${skill.definition.id}.effects`))
-        }
-        if (typeof effect.chance === "number" && (!Number.isFinite(effect.chance) || effect.chance < 0 || effect.chance > 1)) diagnostics.push(diagnostic("error", "INVALID_CHANCE_VALUE", `技能 ${skill.definition.id} 的概率值非法`, `skills.${skill.definition.id}.effects`))
-        validateEffects(effect.successEffects)
-        validateEffects(effect.failureEffects)
-      }
-      if ((effect.type === EffectType.PhysicalHit || effect.type === EffectType.SpellHit || effect.type === EffectType.FixedHit) && effect.cannotKill !== undefined && typeof effect.cannotKill !== "boolean") {
-        diagnostics.push(diagnostic("error", "INVALID_NONLETHAL_HIT", `技能 ${skill.definition.id} 的非致命声明非法`, `skills.${skill.definition.id}.effects`))
-      }
-    }
-    }
-    validateEffects([...(skill.definition.preparation?.effects ?? []), ...skill.definition.effects, ...successEffects])
   }
 }
 
@@ -179,7 +106,7 @@ function validateProgress(
   const methodIds = definition.methods.map((method) => method.id)
   const progressMethodIds = Object.keys(progress.methods)
   if (progressMethodIds.length !== 6 || methodIds.some((id) => !progressMethodIds.includes(id))) {
-    diagnostics.push(diagnostic("error", "INVALID_METHOD_SET", "战斗进度必须完整提供六本心法等级", "progress.methods"))
+    diagnostics.push(diagnostic("error", "INVALID_METHOD_SET", "战斗进度必须完整提供6本心法等级", "progress.methods"))
   }
   const cap = methodLevelCap(Math.max(0, Math.floor(input.characterLevel)))
   for (const method of definition.methods) {
@@ -187,7 +114,7 @@ function validateProgress(
     if (!Number.isFinite(level) || level < 0) {
       diagnostics.push(diagnostic("error", "INVALID_METHOD_LEVEL", `${method.name}等级必须是非负有限数`, `progress.methods.${method.id}`))
     } else if (level > cap) {
-      diagnostics.push(diagnostic("error", "METHOD_LEVEL_CAP_EXCEEDED", `${method.name}等级超过人物上限${cap}`, `progress.methods.${method.id}`))
+      diagnostics.push(diagnostic("error", "METHOD_LEVEL_CAP_EXCEEDED", `${method.name}等级超过境界允许的上限${cap}`, `progress.methods.${method.id}`))
     }
   }
   const primary = definition.methods.find((method) => method.isPrimary)
@@ -242,7 +169,7 @@ function validateProgress(
       continue
     }
     if (selectedLayers.has(node.layer)) {
-      diagnostics.push(diagnostic("error", "MERIDIAN_LAYER_CONFLICT", `第${node.layer}层只能选择一个节点`, `progress.meridianLoadouts.${path.id}`))
+      diagnostics.push(diagnostic("error", "MERIDIAN_LAYER_CONFLICT", `第${node.layer}层只能选择1个节点`, `progress.meridianLoadouts.${path.id}`))
       continue
     }
     selectedLayers.add(node.layer)
@@ -255,229 +182,79 @@ function validateProgress(
   }
   const connected = new Set(connectedMeridianSelection(path, nodes.map(node => node.id)));
   if (connected.size !== nodes.length) diagnostics.push(diagnostic("warning", "MERIDIAN_CONNECTION_INCOMPLETE", "未连通的后续经脉不生效", `progress.meridianLoadouts.${path.id}`));
-  return [...nodes.filter(node => connected.has(node.id)), ...path.nodes.filter(node => node.automatic && node.layer <= progress.meridianDepth)]
+  return [...nodes.filter(node => connected.has(node.id)), ...automaticMeridianNodes(path, progress.meridianDepth, [...connected])]
     .sort((a, b) => a.layer - b.layer || a.slot - b.slot)
 }
 
-function patchConflictKey(patch: SkillPatchV6): string | undefined {
-  if (patch.operation === "setRequireHpRatio") return `${patch.skillId}:requireHpRatio`
-  if (patch.operation === "capRequireHpRatio") return undefined
-  if (patch.operation === "setCostHp") return `${patch.skillId}:costHp`
-  if (patch.operation === "setTargetCount") return `${patch.skillId}:targeting.count`
-  if (patch.operation === "setTargetingSide") return `${patch.skillId}:targeting.side`
-  if (patch.operation === "setPhysicalDefenseIgnore") return `${patch.skillId}:physical.defenseIgnore`
-  if (patch.operation === "setPhysicalCannotMiss") return `${patch.skillId}:physical.cannotMiss`
-  if (patch.operation === "setSealBase") return `${patch.skillId}:sealBase`
-  if (patch.operation === "setStatusDuration") return undefined
-  if (patch.operation === "replaceStatusId") return `${patch.skillId}:status.${patch.from}.id`
-  return undefined
+function validateResourceBindings(skills: readonly SectSkillDefV6[], resources: readonly CombatResourceState[],
+  diagnostics: CombatV6ProjectionDiagnostic[]): void {
+  const available = new Set<string>([DAO_RAGE_RESOURCE_ID, ...resources.map(resource => resource.id)]);
+  const queueIds = new Set<string>();
+  const members = new Set<string>();
+  const report = (skill: SectSkillDefV6, field: string, message: string) => {
+    diagnostics.push(diagnostic('error', 'SECT_RESOURCE_BINDING_INVALID', message, `skills.${skill.definition.id}.${field}`));
+  };
+  for (const skill of skills) {
+    if (skill.kind === 'active') continue;
+    for (const [index, queue] of (skill.definition.resourceQueues ?? []).entries()) {
+      queueIds.add(queue.id);
+      queue.resourceIds.forEach((id, memberIndex) => {
+        if (!available.has(id) || members.has(id))
+          report(skill, `resourceQueues.${index}.resourceIds.${memberIndex}`, `流派未提供独立的队列成员资源 ${id}`);
+        members.add(id);
+      });
+    }
+  }
+  for (const skill of skills) {
+    for (const { kind, id, path } of skill.resourceRequirements ?? []) {
+      if (kind === 'queue' ? !queueIds.has(id) : !available.has(id) || members.has(id))
+        report(skill, path, `构筑未提供${kind === 'queue' ? '队列' : '标量资源'} ${id}`);
+    }
+  }
+}
+
+function patchConflictKey(patch: SkillPatchV6): string {
+  return patch.operation === "replaceStatusId"
+    ? `${patch.skillId}:status.${patch.from}.id`
+    : `${patch.skillId}:${patch.operation}`
+}
+
+function replaceStatusApplication(value: unknown, from: string, to: string): void {
+  if (!value || typeof value !== 'object') return;
+  if ('type' in value && value.type === EffectType.ApplyStatus && 'statusId' in value && value.statusId === from)
+    value.statusId = to;
+  for (const child of Object.values(value)) replaceStatusApplication(child, from, to);
 }
 
 function applyPatch(skill: SkillDef, patch: SkillPatchV6): SkillDef {
   const next = cloneSkill(skill)
-  if (patch.operation === "setCooldownRounds") next.cooldownRounds = patch.value
-  if (patch.operation === "setTargetingSide") next.targeting.side = patch.value
-  if (patch.operation === "includeDownedTargets") next.targeting.includeDowned = patch.value
-  if (patch.operation === "setRequireHpRatio") {
-    if (next.requireHpAboveRatio !== undefined) next.requireHpAboveRatio = patch.value
-    else next.requireHpRatio = patch.value
-  }
-  if (patch.operation === "capRequireHpRatio") {
-    if (next.requireHpAboveRatio !== undefined) next.requireHpAboveRatio = Math.min(next.requireHpAboveRatio, patch.value)
-    else next.requireHpRatio = Math.min(next.requireHpRatio ?? 1, patch.value)
-  }
-  if (patch.operation === "setCostHp") next.costHp = patch.value
-  if (patch.operation === "setTargetCount") next.targeting.count = patch.value
-  if (patch.operation === "addResourceTargetCount") {
-    next.targeting.countByResource = [
-      ...(next.targeting.countByResource ?? []),
-      { resourceId: patch.resourceId, min: patch.min, count: patch.value },
-    ]
-  }
-  if (patch.operation === "appendEffect") next.effects.push(structuredClone(patch.effect))
-  if (patch.operation === "prependEffect") next.effects.unshift(structuredClone(patch.effect))
-  if (patch.operation === "removeEffectType") {
-    next.effects = next.effects.filter((effect) => effect.type !== patch.effectType)
-  }
-  if (patch.operation === "setEffectTargetCount") {
-    next.effects = next.effects.map((effect) => effect.type === patch.effectType
-      ? { ...effect, targeting: { ...(effect.targeting ?? next.targeting), count: patch.value } }
-      : effect)
-  }
-  if (patch.operation === "setCopyStatusDurationAdd") {
-    next.effects = next.effects.map((effect) => effect.type === EffectType.CopyStatus
-      ? { ...effect, durationAdd: patch.value }
-      : effect)
-  }
-  if (patch.operation === "multiplyRestoreMpPower") {
-    next.effects = next.effects.map((effect) => effect.type === EffectType.RestoreMp
-      ? { ...effect, power: `(${effect.power}) * ${patch.value}` }
-      : effect)
-  }
-  if (patch.operation === "multiplyCostMp") next.costMp = `(${next.costMp ?? 0}) * ${patch.value}`
-  if (patch.operation === "setRandomBranchChance") {
-    next.effects = next.effects.map((effect) => effect.type === EffectType.RandomBranch && effect.branchId === patch.branchId
-      ? { ...effect, chance: patch.value }
-      : effect)
-  }
-  if (patch.operation === "setRandomBranchFixedPower") {
-    next.effects = next.effects.map((effect) => effect.type === EffectType.RandomBranch && effect.branchId === patch.branchId
-      ? {
-          ...effect,
-          successEffects: effect.successEffects.map((child) => child.type === EffectType.FixedHit ? { ...child, power: patch.value } : child),
-        }
-      : effect)
-  }
-  if (patch.operation === "setEffectPower" || patch.operation === "multiplyEffectPower") {
-    next.effects = next.effects.map((effect) => {
-      if (effect.type !== patch.effectType || !("power" in effect)) return effect
-      if (patch.primaryTargetStatusId && !effect.when?.primaryTargetStatusIds?.includes(patch.primaryTargetStatusId)) return effect
-      return {
-        ...effect,
-        power: patch.operation === "setEffectPower" ? patch.value : `(${effect.power ?? 0}) * ${patch.value}`,
-      }
-    })
-  }
-  if (patch.operation === "multiplyPhysicalCoefficients") {
-    next.effects = next.effects.map((effect) => {
-      if (effect.type !== EffectType.PhysicalHit) return effect
-      const physical = effect as Extract<SkillEffect, { type: typeof EffectType.PhysicalHit }>
-      const coeffs: number[] = Array.isArray(physical.coeff)
-        ? physical.coeff
-        : [physical.coeff ?? 1]
-      return { ...effect, coeff: coeffs.map((value) => value * patch.value) }
-    })
-  }
-  if (patch.operation === "addPhysicalCoefficient") {
-    next.effects = next.effects.map((effect) => {
-      if (effect.type !== EffectType.PhysicalHit) return effect
-      const physical = effect as Extract<SkillEffect, { type: typeof EffectType.PhysicalHit }>
-      const hits = typeof physical.hits === "number"
-        ? physical.hits
-        : Array.isArray(physical.coeff)
-          ? physical.coeff.length
-          : 1
-      const scalarCoeff = typeof physical.coeff === "number" ? physical.coeff : 1
-      const coeffs: number[] = Array.isArray(physical.coeff)
-        ? [...physical.coeff]
-        : Array.from({ length: hits }, () => scalarCoeff)
-      coeffs[patch.hitIndex] = (coeffs[patch.hitIndex] ?? 0) + patch.value
-      return { ...effect, hits: Math.max(hits, patch.hitIndex + 1), coeff: coeffs }
-    })
-  }
-  if (patch.operation === "setPhysicalDefenseIgnore") {
-    next.effects = next.effects.map((effect) =>
-      effect.type === EffectType.PhysicalHit ? { ...effect, defenseIgnore: patch.value } : effect,
-    )
-  }
-  if (patch.operation === "setPhysicalCannotMiss") {
-    next.effects = next.effects.map((effect) =>
-      effect.type === EffectType.PhysicalHit ? { ...effect, cannotMiss: patch.value } : effect,
-    )
-  }
-  if (patch.operation === "multiplyFixedPower") {
-    next.effects = next.effects.map((effect) =>
-      effect.type === EffectType.FixedHit
-        ? { ...effect, power: `(${effect.power ?? 0}) * ${patch.value}` }
-        : effect,
-    )
-  }
-  if (patch.operation === "multiplyWoundPower") {
-    next.effects = next.effects.map((effect) =>
-      effect.type === EffectType.Wound
-        ? { ...effect, power: `(${effect.power ?? 0}) * ${patch.value}` }
-        : effect,
-    )
-  }
-  if (patch.operation === "multiplyHealPower") {
-    next.effects = next.effects.map((effect) =>
-      effect.type === EffectType.Heal
-        ? { ...effect, power: `(${effect.power}) * ${patch.value}` }
-        : effect,
-    )
-  }
-  if (patch.operation === "multiplyBarrierPower") {
-    next.effects = next.effects.map((effect) =>
-      effect.type === EffectType.ApplyBarrier
-        ? { ...effect, power: `(${effect.power}) * ${patch.value}` }
-        : effect,
-    )
-  }
-  if (patch.operation === "multiplyRemoveWoundPower") {
-    next.effects = next.effects.map((effect) =>
-      effect.type === EffectType.RemoveWound
-        ? { ...effect, power: `(${effect.power}) * ${patch.value}` }
-        : effect,
-    )
-  }
-  if (patch.operation === "setDispelMaxCount") {
-    next.effects = next.effects.map((effect) =>
-      effect.type === EffectType.Dispel ? { ...effect, maxCount: patch.value } : effect,
-    )
-  }
-  if (patch.operation === "setDispelExcludeStatusFlags") {
-    next.effects = next.effects.map((effect) =>
-      effect.type === EffectType.Dispel ? { ...effect, excludeStatusFlags: [...patch.value] } : effect,
-    )
-  }
-  if (patch.operation === "setReviveRatio") {
-    next.effects = next.effects.map((effect) =>
-      effect.type === EffectType.Revive && (
-        patch.whenStatusId === undefined ||
-        (patch.statusPresent === true && effect.when?.requireStatusIds?.includes(patch.whenStatusId)) ||
-        (patch.statusPresent === false && effect.when?.requireAbsentStatusIds?.includes(patch.whenStatusId))
-      ) ? { ...effect, hpRatio: patch.value } : effect,
-    )
-  }
-  if (patch.operation === "addSpellDefenseIgnore") {
-    next.effects = next.effects.map((effect) =>
-      effect.type === EffectType.SpellHit
-        ? { ...effect, defenseIgnore: `(${effect.defenseIgnore ?? 0}) + ${patch.value}` }
-        : effect,
-    )
-  }
-  if (patch.operation === "multiplySpellCoefficients") {
-    next.effects = next.effects.map((effect) => {
-      if (effect.type !== EffectType.SpellHit) return effect
-      const coeffs = Array.isArray(effect.coeff) ? effect.coeff : [effect.coeff ?? 1]
-      return { ...effect, coeff: coeffs.map((value) => value * patch.value) }
-    })
-  }
-  if (patch.operation === "addSpellPower") {
-    next.effects = next.effects.map((effect) =>
-      effect.type === EffectType.SpellHit
-        ? { ...effect, power: `(${effect.power ?? 0}) + (${patch.value})` }
-        : effect,
-    )
-  }
-  if (patch.operation === "setSplash") next.splash = { perTarget: patch.perTarget, floor: patch.floor }
-  if (patch.operation === "appendSuccessEffect") {
-    next.successEffects = [...(next.successEffects ?? []), structuredClone(patch.effect)]
-  }
-  if (patch.operation === "setBarrierDuration") {
-    next.effects = next.effects.map((effect) =>
-      effect.type === EffectType.ApplyBarrier && effect.id === patch.barrierId
-        ? { ...effect, duration: patch.value }
-        : effect,
-    )
-  }
-  if (patch.operation === "setSealBase") next.sealBase = patch.value
-  if (patch.operation === "addSealBase") next.sealBase = (next.sealBase ?? 0) + patch.value
-  if (patch.operation === "setStatusDuration") {
-    next.effects = next.effects.map((effect) =>
-      effect.type === EffectType.ApplyStatus && effect.statusId === patch.statusId
-        ? { ...effect, duration: patch.value }
-        : effect,
-    )
-  }
-  if (patch.operation === "replaceStatusId") {
-    next.effects = next.effects.map((effect) =>
-      effect.type === EffectType.ApplyStatus && effect.statusId === patch.from
-        ? { ...effect, statusId: patch.to }
-        : effect,
-    )
+  switch (patch.operation) {
+    case "setCostMp":
+      next.costMp = patch.value
+      break
+    case "setTags":
+      next.tags = [...patch.value]
+      break
+    case "setDescription":
+      next.description = patch.value
+      break
+    case "setTargetCount":
+      next.targeting.count = patch.value
+      break
+    case "replaceStatusId":
+      replaceStatusApplication(next, patch.from, patch.to)
+      break
   }
   return next
+}
+
+export function effectiveSectSkillLevel(
+  skill: Pick<SectSkillDefV6, 'sourceMethodId' | 'levelSource' | 'maxEffectiveLevel'>,
+  methodLevels: Readonly<Record<string, number>>,
+): number {
+  const learnedLevel = skill.levelSource === 'lowestMethod'
+    ? Math.min(...Object.values(methodLevels)) : methodLevels[skill.sourceMethodId] ?? 0
+  return Math.min(skill.maxEffectiveLevel ?? Infinity, learnedLevel)
 }
 
 export function compileSectDefinitionV6(input: CompileSectCombatV6Input): CompileSectCombatV6Result {
@@ -495,7 +272,7 @@ export function compileSectDefinitionV6(input: CompileSectCombatV6Input): Compil
     ...(activePath?.foundationPassives ?? []),
     ...(activePath?.grantSkills ?? []),
     ...selectedNodes.flatMap((node) => [...(node.passives ?? []), ...(node.grantSkills ?? [])]),
-  ].filter((skill) => (methodLevels[skill.sourceMethodId] ?? 0) >= skill.unlockMethodLevel)
+  ].filter(skill => effectiveSectSkillLevel(skill, methodLevels) >= skill.unlockMethodLevel)
   const definedSkillIds = new Set(allSkillDefs(input).map((skill) => skill.definition.id))
   const revokedIds = new Set([
     ...(activePath?.revokeSkillIds ?? []),
@@ -507,9 +284,20 @@ export function compileSectDefinitionV6(input: CompileSectCombatV6Input): Compil
     }
   }
   if (hasErrors(diagnostics)) return { ok: false, diagnostics }
-  const selectedSkills = grantedSkills.filter((skill) => !revokedIds.has(skill.definition.id))
+  const selectedSkills = [...new Set(grantedSkills.filter(skill => !revokedIds.has(skill.definition.id)))];
+  // Before a player chooses a path, the base projection has no path resources.
+  if (activePath) validateResourceBindings(selectedSkills, activePath.resources ?? [], diagnostics);
+  if (hasErrors(diagnostics)) return { ok: false, diagnostics }
   const byId = new Map<string, SkillDef>()
-  for (const skill of selectedSkills) byId.set(skill.definition.id, cloneSkill(skill.definition))
+  for (const skill of selectedSkills) {
+    const definition = skill.advancedName ? {
+      ...skill.definition,
+      showActionName: true,
+      name: (methodLevels[skill.sourceMethodId] ?? 0) >= skill.advancedName.level
+        ? skill.advancedName.name : skill.definition.name,
+    } : skill.definition
+    byId.set(definition.id, definition)
+  }
 
   const conflicts = new Set<string>()
   const seenSetPatches = new Set<string>()
@@ -525,12 +313,12 @@ export function compileSectDefinitionV6(input: CompileSectCombatV6Input): Compil
     }
     if (!target) continue
     const key = patchConflictKey(patch)
-    if (key && seenSetPatches.has(key)) {
+    if (seenSetPatches.has(key)) {
       conflicts.add(key)
       diagnostics.push(diagnostic("error", "PATCH_CONFLICT", `多个节点同时覆盖 ${key}`, `patches.${patch.skillId}`))
       continue
     }
-    if (key) seenSetPatches.add(key)
+    seenSetPatches.add(key)
     byId.set(patch.skillId, applyPatch(target, patch))
   }
   if (conflicts.size || hasErrors(diagnostics)) return { ok: false, diagnostics }
@@ -540,30 +328,46 @@ export function compileSectDefinitionV6(input: CompileSectCombatV6Input): Compil
   const skillLevels: Record<string, number> = {}
   for (const authored of selectedSkills) {
     const id = authored.definition.id
-    skillLevels[id] = methodLevels[authored.sourceMethodId] ?? 0
+    skillLevels[id] = effectiveSectSkillLevel(authored, methodLevels)
     if (authored.kind === "active") activeSkillIds.push(id)
     else passiveSkillIds.push(id)
   }
 
   const patchedIds = new Set(activePatches.map((patch) => patch.skillId))
+  for (const skill of selectedSkills)
+    if (skill.advancedName) patchedIds.add(skill.definition.id)
+  for (const [id, definition] of byId) byId.set(id, prepareBattleDefinition(definition))
   return {
     ok: true,
     projection: {
       skills: [...byId.values()],
-      statusDefs: input.definition.statuses.map((status) => ({ ...structuredClone(status), school: input.definition.id })),
+      statusDefs: resolveSectStatusDependencies(
+        input.definition.statuses.map(status => ({ ...status, school: input.definition.id })), byId.values(),
+      ).map(status => structuredClone(status)),
       activeSkillIds: [...new Set(activeSkillIds)],
       passiveSkillIds: [...new Set(passiveSkillIds)],
       skillLevels,
-      skillOverrides: [...patchedIds].filter((id) => byId.has(id)).map((id) => cloneSkill(byId.get(id)!)),
+      skillOverrides: [...patchedIds].filter((id) => byId.has(id)).map((id) => byId.get(id)!),
+      equipmentRageDiscountSkillIds: [...new Set(selectedSkills.flatMap(skill =>
+        skill.equipmentRageDiscount ? [skill.definition.id] : []))],
+      combatFacts: Object.fromEntries(input.definition.methods.flatMap(method =>
+        method.levelFact ? [[method.levelFact, methodLevels[method.id] ?? 0]] : [])),
       resources: (activePath?.resources ?? []).map((resource) => ({ ...resource })),
+      attributeBonuses: selectedNodes.reduce<Partial<Record<'strength' | 'speed', number>>>((bonuses, node) => {
+        const bonus = node.attributeBonus
+        if (bonus) bonuses[bonus.attr] = (bonuses[bonus.attr] ?? 0) + Math.floor(bonus.perCharacterLevel * input.characterLevel)
+        return bonuses
+      }, {}),
       panel: [
         ...input.definition.methods.flatMap((method) => {
-          if (!method.panel) return []
-          const level = methodLevels[method.id] ?? 0
-          return [{ ...method.panel, value: floorPanelValue(method.panel.attr, method.panel.value * level) }]
+          const level = Math.min(method.panelLevelCap ?? Infinity, methodLevels[method.id] ?? 0)
+          const entries = [...(method.panel ? [method.panel] : []), ...(method.additionalPanels ?? [])]
+          return entries.map(entry => ({ ...entry, value: levelPanelValue(entry.attr, entry.value, level) }))
         }),
-        ...(activePath?.panel ?? []).map((entry) => ({ ...entry })),
-        ...selectedNodes.flatMap((node) => node.panel ?? []).map((entry) => ({ ...entry })),
+        ...[...(activePath?.panel ?? []), ...selectedNodes.flatMap(node => node.panel ?? [])]
+          .map(({ perCharacterLevel, ...entry }) => perCharacterLevel
+            ? { ...entry, value: levelPanelValue(entry.attr, entry.value, input.characterLevel) }
+            : entry),
       ],
       unitTags: [`sect.${input.definition.id}`, ...(activePath?.unitTags ?? [])],
       diagnostics,

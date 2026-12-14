@@ -1,4 +1,6 @@
-import { InkButton } from '@app/components/ui';
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
+import { Button } from '@app/components/design-system/button';
+
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { useAlchemyCraftSession } from '../alchemyCraftContext';
 import {
@@ -48,8 +50,8 @@ export function FurnaceObservationStage() {
           </dl>
         ) : null}
       </section>
-      <details className="text-ink-secondary text-xs">
-        <summary className="cursor-pointer py-2">查看药性与品相</summary>
+      <Disclosure className="text-ink-secondary text-xs">
+        <DisclosureSummary>查看药性与品相</DisclosureSummary>
         <p className="py-2">
           {describeAppearanceTendency(batch?.appearanceHints)}
         </p>
@@ -58,7 +60,7 @@ export function FurnaceObservationStage() {
             {j.materialName}：{j.reason}
           </p>
         ))}
-      </details>
+      </Disclosure>
       <footer className="border-ink/10 flex flex-wrap items-center justify-between gap-3 border-t pt-3">
         <div className="text-ink-secondary space-y-1 text-xs">
           <p>
@@ -79,14 +81,14 @@ export function FurnaceObservationStage() {
           ) : null}
         </div>
         <div className="flex gap-3">
-          <InkButton onClick={session.returnToPreparation}>重新备料</InkButton>
-          <InkButton
+          <Button onClick={session.returnToPreparation}>重新备料</Button>
+          <Button
             variant="primary"
             disabled={!session.readyForFormulaFire}
             onClick={session.requestFormulaFire}
           >
             开炉炼丹
-          </InkButton>
+          </Button>
         </div>
       </footer>
     </div>

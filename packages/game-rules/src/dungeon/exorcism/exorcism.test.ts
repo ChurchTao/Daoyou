@@ -1,3 +1,4 @@
+import { statusesOf } from '@daoyou/combat-core/units';
 import {
   EXORCISM_ENCOUNTER_PACK,
   EXORCISM_REWARD_PACK,
@@ -199,9 +200,9 @@ describe('除祟战斗', () => {
     const hpAt9 = host.state.units.find((u) => u.id === host.playerId)!.attrs
       .hp;
     const marked = () =>
-      host.state.units
+      statusesOf(host.state.units
         .find((u) => u.id === host.playerId)!
-        .statuses.some((s) => s.id === 'exorcism.corrosion.mark');
+        ).some((s) => s.id === 'exorcism.corrosion.mark');
     expect(marked()).toBe(false);
     fight(host, 1);
     const hpAt10 = host.state.units.find((u) => u.id === host.playerId)!.attrs

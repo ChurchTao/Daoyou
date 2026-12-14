@@ -8,6 +8,7 @@ import {
   mineSparringFlag,
   type MineSparringEffect,
 } from '../story/battles.js';
+import { GUANGHAN_ARENA } from './guanghan-gate.js';
 import { describe, say } from './mine-lessons.js';
 import { getMountainGateBackdrop } from './mountain-gate-arrivals.js';
 
@@ -25,16 +26,14 @@ const battleDetails: Partial<Record<CombatV6SectId, PerformanceCue[]>> = {
     afterMove('wood-fire', '火才放出去，腕上的青印就换了颜色，跟早课上看到的一样。'),
   ],
   jiujie: [
-    afterMove('thunder-both', '引雷斩一出，两只木人身上都炸响了。'),
+    afterMove('thunder-both', '雷声接连两响，两具木人身上都腾起了烟。'),
+    afterMove('tribulation-mark', '雷声停了，木纹里还留着几道细细的劫痕。'),
   ],
   bailu: [
     afterMove('poxie-both', '你只朝着其中一只开口，旁边那只身上也响了一声。'),
   ],
-  wanqiao: [
-    afterMove('rift-echo', '裂帛打中的地方又闷响了一声，隔着好几步也能听出来。'),
-  ],
   xiaoyue: [
-    afterMove('beast-followup', '你刚扑中，灵兽就从你身边跟上来，也打了那木人一下。'),
+    afterMove('beast-followup', '你的狮搏刚打中木人，灵兽就从你身边跟了上去，也击中同一具木人。'),
   ],
 };
 
@@ -48,8 +47,8 @@ const reactions: Record<
     lose: ['triple', say('player', '三剑总算打全了。下回我先盯跑得快的那只。')],
   },
   wuxiang: {
-    win: ['pierce', describe('木人在走，那一指也正正点在你瞄的地方。')],
-    lose: ['pierce', say('peer', '那一指打得实，我在外头都听见了。'), say('player', '点得中。下回还得顾着另一只。')],
+    win: ['pierce', describe('木人在走，你指间那道白火还是落到了瞄准的地方。')],
+    lose: ['pierce', say('peer', '我看见你那一指打中了。下回木拳过来，你先站稳再出手。')],
   },
   tianyan: {
     win: ['fire-both', say('peer', '那团火是一起落的？我在外头看，两只身上都着了。')],
@@ -61,15 +60,23 @@ const reactions: Record<
   },
   jiujie: {
     win: ['thunder', say('peer', '方才雷响，我先看了眼自己的鞋。早上那下真把我吓着了。')],
-    lose: ['thunder', say('player', '我只顾看雷落在哪儿了。下回出了刀就往边上让。')],
+    lose: ['thunder', say('player', '我只顾看雷落在哪儿了。下回出手就往边上让。')],
   },
   bailu: {
     win: ['poxie', describe('早上一个「邪」字能掀掉纸符。刚才你把这个字说全，连木架都给震得响了一声。')],
     lose: ['poxie', say('peer', '我听见你把两个字都说全了。换我站里头，木拳一伸过来，怕是话都顾不上说。')],
   },
   wanqiao: {
-    win: ['rift', describe('打中那一下又脆又短，跟早上撕开布时一个声儿。')],
+    win: ['rift', describe('裂云打中那一下又脆又短，跟早上撕开布时一个声儿。')],
     lose: ['rift', say('player', '我听见打中了。下回就听它的脚，别等回声。')],
+  },
+  guanghan: {
+    win: ['blade', say('player', '昨晚在照水亭听着像一声。自己使过月刃才听清，两下挨得这么近。')],
+    lose: ['blade', say('player', '月刃出手时我光顾着听铃了。下回先看木拳。')],
+  },
+  daleiyin: {
+    win: ['bell', say('player', '木人举拳时我听清了钟声。这一式得赶在它出手以前。')],
+    lose: ['bell', say('player', '钟声已经到了，木人的拳还是先落下来。下回得盯准它抬手那一下。')],
   },
   xiaoyue: {
     win: ['pounce', describe('这一扑打中了。早上脚下那一下没白练。')],
@@ -112,10 +119,10 @@ const watched: Record<CombatV6SectId, PerformanceCue[]> = {
     say('peer', '我那时听见盾在响，光顾着看看裂没裂。'),
   ],
   jiujie: [
-    describe('同门刀还没落，右肩已经抬过了左肩。一星电光从刀尖脱开，斜落在他脚旁。等他真的劈下去，刀上早没剩多少光。'),
-    say('player', '刀还没落，雷就掉了。你提刀时右肩也提了起来，再比一下？'),
-    describe('同门在门外提了遍刀，自己朝右肩看过去。'),
-    say('peer', '怪不得每回都是右脚麻。'),
+    describe('同门冲着前面那具木人一比，话音刚落便退了半步。一道雷在盾边炸开，后面的木人还在往前走。'),
+    say('player', '后面那具没挨着。你这一回又只划到末笔一半。'),
+    describe('同门在门外重比了一遍，等手势划完，才把右脚撤回去。'),
+    say('peer', '这回知道该等到哪儿了。'),
   ],
   bailu: [
     describe('同门喊完「破」，矮木人就从侧面冲来。他忙着转脸，后半声轻得几乎听不见。一出场他就问你听清了没有。'),
@@ -125,6 +132,15 @@ const watched: Record<CombatV6SectId, PerformanceCue[]> = {
   wanqiao: [
     describe('同门朝两只木人之间送出一声。声响从石壁折回来，木脚照旧往前走。他收住气，瞄着举盾那只的左肩又出了一招。这回木肩里短短地响了一声。'),
     say('player', '头一声是从墙上回来的。第二声闷，当时我还听见木脚在往前走，隔了几步都分得开。'),
+  ],
+  guanghan: [
+    describe('同门第一刀落在木人肩头。它往左一转，第二刀便从背后擦了过去。'),
+    say('player', '往左。你看，白痕都转到左边了，你还朝着盾呢。'),
+    say('peer', '我一直盯着原来那块地方。再来一回。'),
+  ],
+  daleiyin: [
+    describe('你盯着木人的脚。它踏上桥板，右肩跟着一沉。同门这才抬手，木拳离盾面已只剩半尺。'),
+    say('player', '它右脚踩实就要打了。下回看那一步，别等拳头举起来。'),
   ],
   xiaoyue: [
     describe('同门还没伏低，两手已经伸出去。后脚擦着砖往外滑，人先往前栽了。他只好抢出一步，才赶在木人跟前把身子稳住。'),
@@ -140,7 +156,7 @@ const cast = {
 };
 
 export function mineSparringScripts(sectId?: CombatV6SectId) {
-  const scene = {
+  const scene = sectId === 'guanghan' ? GUANGHAN_ARENA : {
     type: 'scene',
     alt: '山门 · 练功场',
     src: sectId ? getMountainGateBackdrop(sectId) : undefined,

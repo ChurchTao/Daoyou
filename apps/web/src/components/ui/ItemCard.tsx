@@ -1,3 +1,4 @@
+import { TierBadge } from '@app/components/design-system/badge';
 /**
  * 通用物品卡片
  *
@@ -7,7 +8,6 @@
 
 import type { Quality } from '@daoyou/constants/qualities';
 import type { ReactNode } from 'react';
-import { InkBadge } from './InkBadge';
 import { InkListItem } from './InkList';
 
 export interface ItemCardProps {
@@ -54,7 +54,7 @@ export function ItemCard({
               <span className="absolute -top-2 right-0">{nameMark}</span>
             )}
           </span>
-          {quality && <InkBadge tier={quality} />}
+          {quality && <TierBadge tier={quality} />}
           {badgeExtra}
         </div>
       }

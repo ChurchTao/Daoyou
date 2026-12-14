@@ -1,10 +1,10 @@
+import { PaperSurface } from '@app/components/design-system/paper-surface';
 import { AppVersionNotifier } from '@app/components/feature/app-version/AppVersionNotifier';
-import { InkUIProvider } from '@app/components/providers/InkUIProvider';
+import { AppToasts } from '@app/components/design-system/toast';
 import { PwaInstallProvider } from '@app/components/providers/PwaInstallProvider';
 import Link from '@app/components/router/AppLink';
 import { RouteDocumentTitle } from '@app/components/router/RouteDocumentTitle';
 import { InkLoadingBar } from '@app/components/ui/InkLoadingBar';
-import { PaperSurface } from '@app/components/ui/PaperSurface';
 import {
   isDynamicImportError,
   reloadIntoLatestVersion,
@@ -49,7 +49,7 @@ function NavigationIndicator() {
 
 export default function App() {
   return (
-    <InkUIProvider>
+    <AppToasts>
       <PwaInstallProvider>
         <AppVersionNotifier />
         <RouteDocumentTitle />
@@ -57,7 +57,7 @@ export default function App() {
         <NavigationIndicator />
         <Outlet />
       </PwaInstallProvider>
-    </InkUIProvider>
+    </AppToasts>
   );
 }
 

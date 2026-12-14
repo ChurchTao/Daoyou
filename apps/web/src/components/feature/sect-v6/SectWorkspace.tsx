@@ -1,5 +1,6 @@
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui/InkButton';
+import { Toast } from '@app/components/design-system/toast';
+import { Button } from '@app/components/design-system/button';
+
 import { apiFetch } from '@app/lib/api/fetch';
 import { consumeResourceMutation } from '@app/lib/resources/mutations';
 import type { SectV6View } from '@daoyou/contracts/sects/combat';
@@ -23,7 +24,7 @@ export function SectWorkspace({
   const [refresh, setRefresh] = useState(0);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const busy = useRef(false);
   const alive = useRef(true);
   const reader = useRef<AbortController | null>(null);
@@ -62,7 +63,7 @@ export function SectWorkspace({
       const latest = await combatV6Request<SectV6View>(endpoint);
       if (alive.current) {
         setView(latest);
-        pushToast({ message: '传承已更新，下一场战斗生效。', tone: 'success' });
+        addToast({ title: '传承已更新，下一场战斗生效。', type: 'success' });
       }
       return true;
     } catch (e) {
@@ -101,9 +102,9 @@ export function SectWorkspace({
       ) : !view.progress ? (
         <>
           <p>{view.blockedReason}</p>
-          <InkButton disabled={pending} onClick={onExit}>
+          <Button disabled={pending} onClick={onExit}>
             返回
-          </InkButton>
+          </Button>
         </>
       ) : (
         <>
@@ -121,9 +122,9 @@ export function SectWorkspace({
           ) : (
             <>
               <div className="flex justify-end">
-                <InkButton disabled={pending} onClick={onExit}>
+                <Button disabled={pending} onClick={onExit}>
                   返回
-                </InkButton>
+                </Button>
               </div>
               {mode === 'paths' ? (
                 <Navigate to="/game/sect/onboarding?entry=path" replace />

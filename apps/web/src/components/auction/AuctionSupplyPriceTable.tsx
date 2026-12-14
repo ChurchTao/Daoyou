@@ -1,6 +1,7 @@
+import { DisclosureButton } from '@app/components/design-system/disclosure';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import type { AuctionSupplyMarketQuote } from '@daoyou/contracts/auction';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 export function AuctionSupplyPriceTable({
   market,
@@ -11,6 +12,7 @@ export function AuctionSupplyPriceTable({
   previewing: boolean;
   updating: boolean;
 }) {
+  const priceRowsId = useId();
   const [expanded, setExpanded] = useState(false);
   const available = new Map(
     market.buyLevels.map((level) => [level.unitPrice, level.quantity]),
@@ -47,7 +49,7 @@ export function AuctionSupplyPriceTable({
             </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody id={priceRowsId}>
           {(!previewing || expanded ? prices : visiblePrices).map((price) => {
             const fill = sold.get(price);
             const depth = available.get(price);
@@ -86,14 +88,13 @@ export function AuctionSupplyPriceTable({
         </tbody>
       </table>
       {hasOtherPrices && (
-        <button
-          type="button"
-          aria-expanded={expanded}
-          className="text-ink-secondary hover:text-crimson min-h-11 text-sm underline underline-offset-4"
-          onClick={() => setExpanded(!expanded)}
+        <DisclosureButton
+          expanded={expanded}
+          aria-controls={priceRowsId}
+          onClick={() => setExpanded((value) => !value)}
         >
-          {expanded ? '收起其他收购价' : '查看其他收购价'}
-        </button>
+          其他收购价
+        </DisclosureButton>
       )}
       {market.hasMoreBuyLevels && (expanded || !hasOtherPrices) && (
         <p className="text-ink-secondary text-xs">

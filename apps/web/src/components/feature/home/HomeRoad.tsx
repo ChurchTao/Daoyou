@@ -1,5 +1,6 @@
-import { storySceneOpen } from '@daoyou/game-domain/story/gates';
+import { Badge } from '@app/components/design-system/badge';
 import Link from '@app/components/router/AppLink';
+import { storySceneOpen } from '@daoyou/game-domain/story/gates';
 import type { ReactNode } from 'react';
 
 export interface HomeStop {
@@ -56,9 +57,9 @@ export function HomeRoad({
                   {place.label}
                 </Link>
                 {fresh.includes(place.id) ? (
-                  <span className="bg-crimson text-on-crimson ml-1.5 px-1 text-xs leading-5">
+                  <Badge tone="accent" className="ml-1.5">
                     新
-                  </span>
+                  </Badge>
                 ) : null}
                 {place.note ? (
                   <span className="text-ink-secondary ml-2 text-sm">

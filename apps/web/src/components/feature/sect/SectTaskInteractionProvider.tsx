@@ -1,6 +1,6 @@
+import { Toast } from '@app/components/design-system/toast';
 import { apiFetch } from '@app/lib/api/fetch';
 /* eslint-disable react-refresh/only-export-components -- provider and hook form one feature boundary */
-import { useInkUI } from '@app/components/providers/InkUIProvider';
 import { useResourceMutation } from '@app/lib/resources/mutations';
 import type {
   SectTaskActionData,
@@ -55,7 +55,7 @@ export function SectTaskInteractionProvider({
   const [error, setError] = useState<string>();
   const [outcome, setOutcome] = useState<CurrentOutcome>();
   const { mutate } = useResourceMutation();
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const routerNavigate = useNavigate();
 
   const runRaw = useCallback(
@@ -65,19 +65,19 @@ export function SectTaskInteractionProvider({
       try {
         const result = await mutate<T>(apiFetch(url, init));
         if (successMessage)
-          pushToast({ message: successMessage, tone: 'success' });
+          addToast({ title: successMessage, type: 'success' });
         return result;
       } catch (reason) {
         const message =
           reason instanceof Error ? reason.message : '宗门事务失败';
         setError(message);
-        pushToast({ message, tone: 'danger' });
+        addToast({ title: message, type: 'danger' });
         return undefined;
       } finally {
         setBusy(false);
       }
     },
-    [mutate, pushToast],
+    [mutate, addToast],
   );
 
   const execute = useCallback(

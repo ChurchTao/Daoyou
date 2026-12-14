@@ -99,9 +99,9 @@ export function MountainGateVisit({
             },
           ),
         );
-        navigate(storyArrivalHref(next), { replace: true });
+        await navigate(storyArrivalHref(next), { replace: true });
       } else {
-        navigate(
+        await navigate(
           chapterVisit ? '/game/story' : '/game/sect/onboarding?entry=path',
           { replace: true },
         );
@@ -110,9 +110,9 @@ export function MountainGateVisit({
       setError(
         reason instanceof Error ? reason.message : '这里没能记下，再试一次。',
       );
+      setSaving(false);
     } finally {
       joinAttempt.current = finishSectJoinAttempt(joinAttempt.current);
-      setSaving(false);
     }
   }
 

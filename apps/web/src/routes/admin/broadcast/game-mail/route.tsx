@@ -1,7 +1,22 @@
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton, InkInput } from '@app/components/ui';
-import { type SystemMailCampaign, type SystemMailListItem } from '@daoyou/game-domain/mail';
-import { formatMailTime, systemMailConditionSummary, systemMailStatusLabel } from '@daoyou/game-rules/mail';
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
+import { InputField } from '@app/components/design-system/input';
+import { Pagination } from '@app/components/design-system/pagination';
+import { Toast } from '@app/components/design-system/toast';
+
+import {
+  type SystemMailCampaign,
+  type SystemMailListItem,
+} from '@daoyou/game-domain/mail';
+import {
+  formatMailTime,
+  systemMailConditionSummary,
+  systemMailStatusLabel,
+} from '@daoyou/game-rules/mail';
 import { useEffect, useState } from 'react';
 import { AdminDialog } from '../../_components/AdminDialog';
 import { AdminPageHeader } from '../../_components/AdminPage';
@@ -10,7 +25,7 @@ import { SystemMailEditor } from './SystemMailEditor';
 import { rewardDrafts, systemMailRequest } from './systemMailUi';
 
 export default function AdminSystemMailPage() {
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const [items, setItems] = useState<SystemMailListItem[]>([]);
   const [page, setPage] = useState(1);
   const [searchDraft, setSearchDraft] = useState('');
@@ -87,9 +102,10 @@ export default function AdminSystemMailPage() {
       await systemMailRequest(`/${detail.id}/stop`, 'POST', {
         revision: detail.revision,
       });
+      setConfirmStop(false);
       setDetail(null);
       refresh();
-      pushToast({ message: '已停止后续投递', tone: 'success' });
+      addToast({ title: '已停止后续投递', type: 'success' });
     } catch (e) {
       setDetailError(e instanceof Error ? e.message : '停用失败');
     } finally {
@@ -102,9 +118,9 @@ export default function AdminSystemMailPage() {
         title="系统邮件"
         description="发布内容与条件，符合条件的角色活跃时投递。"
         actions={
-          <InkButton variant="primary" onClick={() => setEditor({})}>
+          <Button variant="primary" onClick={() => setEditor({})}>
             新建邮件
-          </InkButton>
+          </Button>
         }
       />
       <form
@@ -117,30 +133,28 @@ export default function AdminSystemMailPage() {
         }}
       >
         <div className="min-w-0 flex-1">
-          <InkInput
+          <InputField
             label="搜索标题"
             value={searchDraft}
-            onChange={setSearchDraft}
+            onValueChange={setSearchDraft}
           />
         </div>
-        <InkButton type="submit" disabled={loading}>
+        <Button type="submit" disabled={loading}>
           搜索
-        </InkButton>
-        <InkButton disabled={loading} onClick={refresh}>
+        </Button>
+        <Button disabled={loading} onClick={refresh}>
           刷新
-        </InkButton>
+        </Button>
       </form>
-      {error && (
-        <p role="alert" className="text-crimson text-sm">
-          {error}
-        </p>
-      )}
+      {error && <ContentState kind="error">{error}</ContentState>}
       {loading ? (
         <p className="text-ink-secondary py-8 text-center">加载中…</p>
       ) : (
         <div className="border-ink/10 divide-ink/10 divide-y border-y">
-          {items.length === 0 && (
-            <p className="text-ink-secondary py-10 text-center">暂无系统邮件</p>
+          {!error && items.length === 0 && (
+            <ContentState kind={search ? 'no-results' : 'empty'}>
+              {search ? '没有匹配的系统邮件。' : '暂无系统邮件。'}
+            </ContentState>
           )}
           {items.map((item) => (
             <article
@@ -158,36 +172,32 @@ export default function AdminSystemMailPage() {
                   {formatMailTime(item.endsAt)}（北京时间）
                 </p>
               </div>
-              <InkButton disabled={busy} onClick={() => void open(item)}>
+              <Button disabled={busy} onClick={() => void open(item)}>
                 {item.status === 'draft' ? '编辑草稿' : '查看详情'}
-              </InkButton>
+              </Button>
             </article>
           ))}
         </div>
       )}
-      <div className="flex items-center justify-between gap-3">
-        <InkButton
+      <Pagination.Root>
+        <Pagination.Previous
           disabled={page === 1 || loading}
           onClick={() => {
             setPage((p) => p - 1);
             refresh();
           }}
-        >
-          上一页
-        </InkButton>
-        <span className="text-ink-secondary text-sm">
+        />
+        <Pagination.Count>
           第 <span className="font-mono">{page}</span> 页
-        </span>
-        <InkButton
+        </Pagination.Count>
+        <Pagination.Next
           disabled={!hasMore || loading}
           onClick={() => {
             setPage((p) => p + 1);
             refresh();
           }}
-        >
-          下一页
-        </InkButton>
-      </div>
+        />
+      </Pagination.Root>
       {editor && (
         <SystemMailEditor
           initial={editor.initial}
@@ -199,11 +209,11 @@ export default function AdminSystemMailPage() {
           onSaved={(published) => {
             setEditor(null);
             refresh();
-            pushToast({
-              message: published
+            addToast({
+              title: published
                 ? '已发布，符合条件的角色活跃时投递'
                 : '草稿已保存',
-              tone: 'success',
+              type: 'success',
             });
           }}
         />
@@ -211,14 +221,13 @@ export default function AdminSystemMailPage() {
       <AdminDialog
         open={!!detail}
         title="系统邮件详情"
-        wide
+        size="wide"
         busy={busy}
-        error={detailError}
         onClose={() => setDetail(null)}
         footer={
           detail && (
             <>
-              <InkButton
+              <Button
                 disabled={busy}
                 onClick={() => {
                   setEditor({ initial: detail, copy: true });
@@ -226,28 +235,17 @@ export default function AdminSystemMailPage() {
                 }}
               >
                 复制为新邮件
-              </InkButton>
-              {detail.status === 'published' &&
-                (confirmStop ? (
-                  <>
-                    <span className="text-sm">
-                      停止后不能恢复，已投递邮件保留。
-                    </span>
-                    <InkButton
-                      disabled={busy}
-                      onClick={() => setConfirmStop(false)}
-                    >
-                      取消
-                    </InkButton>
-                    <InkButton pending={busy} onClick={() => void stop()}>
-                      确认停用
-                    </InkButton>
-                  </>
-                ) : (
-                  <InkButton onClick={() => setConfirmStop(true)}>
-                    停止后续投递
-                  </InkButton>
-                ))}
+              </Button>
+              {detail.status === 'published' && (
+                <Button
+                  onClick={() => {
+                    setDetailError('');
+                    setConfirmStop(true);
+                  }}
+                >
+                  停止后续投递
+                </Button>
+              )}
             </>
           )
         }
@@ -282,6 +280,38 @@ export default function AdminSystemMailPage() {
             />
           </div>
         )}
+        <AlertDialog.Root
+          open={confirmStop}
+          busy={busy}
+          onOpenChange={setConfirmStop}
+        >
+          <AlertDialog.Surface
+            title="停止后续投递"
+            footer={
+              <>
+                {detailError && (
+                  <p role="alert" className="text-crimson mb-2 text-sm">
+                    {detailError}
+                  </p>
+                )}
+                <DialogActions>
+                  <AlertDialog.Close render={<Button variant="secondary" />}>
+                    取消
+                  </AlertDialog.Close>
+                  <Button
+                    variant="primary"
+                    loading={busy}
+                    onClick={() => void stop()}
+                  >
+                    确认停用
+                  </Button>
+                </DialogActions>
+              </>
+            }
+          >
+            <p>停止投递「{detail?.title}」后不能恢复，已投递邮件保留。</p>
+          </AlertDialog.Surface>
+        </AlertDialog.Root>
       </AdminDialog>
     </div>
   );

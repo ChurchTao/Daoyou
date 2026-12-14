@@ -1,10 +1,11 @@
+import { Badge } from '@app/components/design-system/badge';
+import { Button } from '@app/components/design-system/button';
+import { Switch } from '@app/components/design-system/choices';
 import { BeastIcon } from '@app/components/feature/beasts/BeastIcon';
 import { BeastMutationTag } from '@app/components/feature/beasts/BeastMutationTag';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkSwitch } from '@app/components/ui/InkSwitch';
-import { InkTag } from '@app/components/ui/InkTag';
+
 import { updateGameSettings, useGameSettings } from '@app/lib/game-setting';
 import type { WildRegionView } from '@daoyou/contracts/combat/wild';
 import {
@@ -109,10 +110,10 @@ export function WildSeekingScene({
                       </span>
                       <BeastMutationTag isMutant={c.isMutant} />
                       {BEAST_RARE_SPECIES_IDS.has(c.speciesId) && (
-                        <InkTag tone="info">稀有异兽</InkTag>
+                        <Badge tone="info">稀有异兽</Badge>
                       )}
                       {c.isMutant ? null : c.level === 0 ? (
-                        <InkTag tone="info">宝宝</InkTag>
+                        <Badge tone="info">宝宝</Badge>
                       ) : (
                         <span className="whitespace-nowrap">野生</span>
                       )}
@@ -154,7 +155,7 @@ export function WildSeekingScene({
         <div className="mb-4 flex flex-wrap items-center justify-center gap-x-8 gap-y-2">
           <label className="inline-flex items-center gap-2">
             <span className="text-ink text-sm leading-6">自动战斗：</span>
-            <InkSwitch
+            <Switch
               checked={combatAutoHeld}
               disabled={!keepCombatAuto}
               onCheckedChange={(checked) =>
@@ -167,29 +168,29 @@ export function WildSeekingScene({
         </div>
         <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">
           <span data-guide="wild.seek" className="inline-flex">
-            <InkButton
+            <Button
               variant={encounter ? 'secondary' : 'primary'}
-              pending={searching}
-              pendingLabel="正在寻觅……"
+              loading={searching}
+              loadingLabel="正在寻觅……"
               disabled={unavailable || starting || insufficient || qi === null}
               className="min-h-11 px-4"
               onClick={onSearch}
             >
               {encounter ? '继续寻觅' : '寻觅灵兽'}
-            </InkButton>
+            </Button>
           </span>
           {encounter && !searching && (
             <span data-guide="wild.start" className="inline-flex">
-              <InkButton
+              <Button
                 variant="primary"
-                pending={starting}
-                pendingLabel="正在开战……"
+                loading={starting}
+                loadingLabel="正在开战……"
                 disabled={unavailable}
                 className="min-h-11 px-4"
                 onClick={onStart}
               >
                 开战捕捉
-              </InkButton>
+              </Button>
             </span>
           )}
         </div>

@@ -1,5 +1,10 @@
+import { Badge, StatusLabel } from '@app/components/design-system/badge';
+import { ContentState } from '@app/components/design-system/content-state';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkTag } from '@app/components/ui/InkTag';
 import type { TowerView } from '@daoyou/contracts/combat/tower';
 import type { TowerEnemyRole } from '@daoyou/game-domain/tower';
 import { useState } from 'react';
@@ -26,11 +31,7 @@ export function TowerWeeklyEnemies({ view }: { view: TowerView }) {
   );
   const enemy = enemies.find((enemy) => enemy.floor === selected) ?? enemies[0];
   if (!enemy)
-    return (
-      <p className="text-ink-secondary py-8 text-center text-sm">
-        本周强敌尚未显现。
-      </p>
-    );
+    return <ContentState kind="empty">本周强敌尚未显现。</ContentState>;
   const companions = enemy.members.filter((member) => member.role !== 'leader');
   return (
     <div className="space-y-7">
@@ -57,15 +58,13 @@ export function TowerWeeklyEnemies({ view }: { view: TowerView }) {
                 {String(foe.floor).padStart(2, '0')}
                 <span className="ml-1 font-sans text-xs">层</span>
               </span>
-              <span className="mt-1 block text-sm">
-                {foe.kind === 'boss' ? '首领' : '精英'}
-              </span>
-              <span className="text-ink-secondary mt-1 block min-h-4 text-xs">
-                {foe.floor <= highest
-                  ? '✓ 已通过'
-                  : foe.floor === next?.floor
-                    ? '下一关'
-                    : '\u00a0'}
+              <Badge>{foe.kind === 'boss' ? '首领' : '精英'}</Badge>
+              <span className="mt-1 block min-h-5">
+                {foe.floor <= highest ? (
+                  <StatusLabel tone="good">已通过</StatusLabel>
+                ) : foe.floor === next?.floor ? (
+                  <StatusLabel tone="accent">下一关</StatusLabel>
+                ) : null}
               </span>
             </button>
           );
@@ -109,7 +108,7 @@ export function TowerWeeklyEnemies({ view }: { view: TowerView }) {
         <ul aria-label="阵容特性" className="flex flex-wrap gap-2">
           {enemy.labels.map((label) => (
             <li key={label}>
-              <InkTag className="bg-ink/5 rounded-sm px-2 py-1">{label}</InkTag>
+              <Badge>{label}</Badge>
             </li>
           ))}
         </ul>
@@ -132,10 +131,10 @@ export function TowerWeeklyEnemies({ view }: { view: TowerView }) {
             ))}
           </ul>
         ) : null}
-        <details className="border-ink/15 border-t pt-3 text-sm">
-          <summary className="text-ink-secondary hover:text-ink focus-visible:outline-ink cursor-pointer py-2 focus-visible:outline-2 focus-visible:outline-offset-2">
+        <Disclosure className="border-ink/15 border-t pt-3 text-sm">
+          <DisclosureSummary>
             查看战斗机制
-          </summary>
+          </DisclosureSummary>
           <div className="mt-3 space-y-5">
             {enemy.members.map((member) => (
               <div key={member.id}>
@@ -155,7 +154,7 @@ export function TowerWeeklyEnemies({ view }: { view: TowerView }) {
               </div>
             ))}
           </div>
-        </details>
+        </Disclosure>
       </section>
     </div>
   );

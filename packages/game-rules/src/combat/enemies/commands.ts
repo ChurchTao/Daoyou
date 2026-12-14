@@ -4,14 +4,14 @@ import type {
   Command,
   Unit,
 } from '@daoyou/combat-core/types';
-import { effectiveSpeed, isStanding } from '@daoyou/combat-core/units';
+import { statusesOf, effectiveSpeed, isStanding } from '@daoyou/combat-core/units';
 import type {
   EnemyAction,
   EnemyPlan,
 } from '@daoyou/game-domain/combat/enemies';
 
 const hasStatus = (unit: Unit, id: string) =>
-  unit.statuses.some((status) => status.id === id);
+  statusesOf(unit).some((status) => status.id === id);
 const hpRatio = (unit: Unit) => unit.attrs.hp / unit.attrs.maxHp;
 
 function targetsFor(

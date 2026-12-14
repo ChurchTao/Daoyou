@@ -1,4 +1,5 @@
-import { InkTooltip } from '@app/components/ui/InkTooltip';
+import { Button } from '@app/components/design-system/button';
+import { InfoPopover } from '@app/components/design-system/popover';
 import type { CombatV6UnitAppearance } from '@daoyou/game-domain/combat';
 import { DAO_RAGE_RESOURCE_ID } from '@daoyou/game-domain/equipment';
 import type { frameFeedback } from '@daoyou/game-rules/combat/log';
@@ -240,10 +241,13 @@ export function CombatV6Roster({
             <div className="cv6-roster-heading">
               <h2>{label}</h2>
               {sideFormation && (
-                <InkTooltip
+                <InfoPopover
                   label={`${label}阵法：${sideFormation.name}`}
-                  triggerClassName="cv6-info-tooltip"
-                  triggerContent={sideFormation.name}
+                  trigger={
+                    <Button variant="icon" className="cv6-info-tooltip">
+                      {sideFormation.name}
+                    </Button>
+                  }
                 >
                   <dl className="space-y-1">
                     {sideFormation.seats.map((seat) => (
@@ -258,7 +262,7 @@ export function CombatV6Roster({
                       </div>
                     ))}
                   </dl>
-                </InkTooltip>
+                </InfoPopover>
               )}
             </div>
             <div

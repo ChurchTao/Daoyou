@@ -1,9 +1,11 @@
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Notice } from '@app/components/design-system/notice';
+import { Toast } from '@app/components/design-system/toast';
 import { FriendTargetModal } from '@app/components/feature/friends';
 import { WorldChatMessageItem } from '@app/components/feature/world-chat/WorldChatMessageItem';
 import { WorldChatTextComposer } from '@app/components/feature/world-chat/WorldChatTextComposer';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkNotice } from '@app/components/ui/InkNotice';
+
 import { apiFetch } from '@app/lib/api/fetch';
 import { realtimeClient } from '@app/lib/realtime/realtimeClient';
 import { REALM_VALUES } from '@daoyou/constants/realms';
@@ -132,7 +134,7 @@ export function PartyChat({
   reply: WorldChatMessageDTO | null;
   setReply: Dispatch<SetStateAction<WorldChatMessageDTO | null>>;
 }) {
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const [messages, setMessages] = useState<PartyChatMessage[]>([]);
   const [loadError, setLoadError] = useState('');
   const [sendError, setSendError] = useState('');
@@ -299,7 +301,7 @@ export function PartyChat({
       `[data-message-id="${CSS.escape(id)}"]`,
     );
     if (!(node instanceof HTMLElement)) {
-      pushToast({ message: '原消息已不在记录中', tone: 'warning' });
+      addToast({ title: '原消息已不在记录中', type: 'warning' });
       return;
     }
     followingRef.current = false;
@@ -332,12 +334,16 @@ export function PartyChat({
       >
         <div>
           {loadError ? (
-            <InkNotice tone="warning">
-              {loadError}{' '}
-              <InkButton onClick={() => setReloadKey((value) => value + 1)}>
-                重试
-              </InkButton>
-            </InkNotice>
+            <ContentState
+              kind="error"
+              action={
+                <Button onClick={() => setReloadKey((value) => value + 1)}>
+                  重试
+                </Button>
+              }
+            >
+              {loadError}
+            </ContentState>
           ) : null}
           {!loaded && !loadError ? (
             <p className="text-ink-secondary py-8 text-center text-sm">
@@ -345,9 +351,7 @@ export function PartyChat({
             </p>
           ) : null}
           {loaded && displayMessages.length === 0 ? (
-            <p className="text-ink-secondary py-8 text-center">
-              暂无传音，向道友问声好吧
-            </p>
+            <ContentState kind="empty">暂无传音，向道友问声好吧</ContentState>
           ) : null}
           {displayMessages.map((message, index) => {
             const previous = displayMessages[index - 1];
@@ -402,13 +406,13 @@ export function PartyChat({
       </div>
       <div className="border-ink/15 shrink-0 space-y-2 border-t border-dashed pt-2">
         {sendError ? (
-          <InkNotice tone="warning">
-            {sendError} <InkButton onClick={() => void send()}>重试</InkButton>
-          </InkNotice>
+          <Notice tone="warning">
+            {sendError} <Button onClick={() => void send()}>重试</Button>
+          </Notice>
         ) : null}
         {!following ? (
           <div className="flex justify-center">
-            <InkButton
+            <Button
               variant="primary"
               className="min-h-11"
               onClick={() => {
@@ -418,7 +422,7 @@ export function PartyChat({
               }}
             >
               {pendingCount > 0 ? `↓ ${pendingCount} 条新消息` : '↓ 回到最新'}
-            </InkButton>
+            </Button>
           </div>
         ) : null}
         {composer}

@@ -78,9 +78,9 @@ export function sectV6Change(
         if (node.layer > progress.meridianDepth)
           throw new SectV6RuleError('节点所在层尚未解锁');
         if (layers.has(node.layer))
-          throw new SectV6RuleError('每层只能选择一个节点');
+          throw new SectV6RuleError('每层只能选择1个节点');
         if (!canSelectMeridianNode(path, normalized, node))
-          throw new SectV6RuleError('节点必须与前一层已选经脉连通');
+          throw new SectV6RuleError('节点必须与上层已选经脉连通');
         layers.add(node.layer);
       }
       loadout.nodeIds = normalizeMeridianSelection(path, action.nodeIds).sort(

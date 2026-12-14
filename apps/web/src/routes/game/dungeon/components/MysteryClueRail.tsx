@@ -1,4 +1,5 @@
-import { InkButton } from '@app/components/ui/InkButton';
+import { Button } from '@app/components/design-system/button';
+
 import { cn } from '@app/lib/cn';
 import type { MysteryPlayerView } from '@daoyou/game-domain/dungeon/mystery';
 
@@ -70,9 +71,9 @@ export function MysteryClueRail({
         </ul>
       )}
 
-      <InkButton variant="secondary" onClick={() => onOpen('clues')}>
+      <Button variant="secondary" onClick={() => onOpen('clues')}>
         展开完整案情板
-      </InkButton>
+      </Button>
     </div>
   );
 }

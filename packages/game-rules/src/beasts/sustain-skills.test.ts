@@ -1,17 +1,16 @@
+import { barriersOf, placeBarrierInstance } from '@daoyou/combat-core/units';
 import { describe, expect, it } from 'vitest';
 import { CommandType, DamageKind, EffectType, EventType, SkillTag, TargetSide } from '@daoyou/combat-core/enums';
 import { createBattle } from '@daoyou/combat-core/session';
 import { type SkillDef } from '@daoyou/combat-core/types';
 import { createDaoyouRuleset } from '../combat/daoyou/index.js';
 import { COMBAT_V6_SEAL_CURVE_TRAINING_VERSIONS } from '@daoyou/game-domain/combat';
-import { BEAST_SKILLS, BEAST_SKILL_CONTENT } from '@daoyou/game-content/beasts';
+import { BEAST_SKILLS } from '@daoyou/game-content/beasts';
 import { beastDeathIds } from './progression.js';
-import { compileBeastSkill } from '@daoyou/game-content/authoring/beasts';
 
 const ruleset = createDaoyouRuleset({
   formulas: {
     physicalHitChance: () => 1,
-    spellHitChance: () => 1,
     physicalFluctuationMin: 1,
     physicalFluctuationMax: 1,
     fluctuationMin: 1,
@@ -30,13 +29,13 @@ const hit: SkillDef = {
   name: '物攻',
   tags: [SkillTag.Physical],
   targeting: { side: TargetSide.Enemy, count: 1 },
-  effects: [{ type: EffectType.PhysicalHit }],
+  effects: [{ type: EffectType.Strike, kind: 'physical' }],
 };
 const magic: SkillDef = {
   ...hit,
   id: 'test.spell',
   tags: [SkillTag.Spell],
-  effects: [{ type: EffectType.SpellHit }],
+  effects: [{ type: EffectType.Strike, kind: 'spell' }],
 };
 function create(
   own: string[] = [],
@@ -44,12 +43,9 @@ function create(
   forced = false,
   seed = 1,
 ) {
-  const skills = BEAST_SKILLS.map((skill) => {
-    const entry = BEAST_SKILL_CONTENT.find((e) => e.id === skill.id)!;
-    return forced && 'chance' in entry.effect
-      ? compileBeastSkill({ ...entry, effect: { ...entry.effect, chance: 1 } })
-      : skill;
-  });
+  const skills = BEAST_SKILLS.map(skill => forced && (own.includes(skill.id) || enemy.includes(skill.id))
+    ? { ...skill, hooks: skill.hooks?.map(hook => hook.chance === undefined ? hook : { ...hook, chance: 1 }) }
+    : skill);
   return createBattle({
     seed,
     versions: COMBAT_V6_SEAL_CURVE_TRAINING_VERSIONS,
@@ -122,7 +118,7 @@ function resolve(
   b.lockAndResolve();
 }
 function barrier(b: ReturnType<typeof create>, id: string, power: number) {
-  b.unit(id).barriers.push({
+  placeBarrierInstance(b.unit(id), {
     id: 'test.shield',
     kind: 'test',
     name: '护盾',

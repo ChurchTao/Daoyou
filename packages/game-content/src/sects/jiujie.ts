@@ -1,11 +1,7 @@
 import { JIUJIE_COMBAT } from "./jiujie-pack.js";
 import { JIUJIE_PATHS } from "./jiujie-path-pack.js";
 import { SECT_METHODS } from "./method-pack.js";
-import { StatusCategory } from '@daoyou/combat-core/enums';
-import type {
-  CombatV6ProjectionDiagnostic,
-  SectDefinitionV6,
-} from '@daoyou/game-domain/combat';
+import type { SectDefinitionV6 } from '@daoyou/game-domain/combat';
 
 export const JIUJIE_V6_ID = "jiujie" as const
 export const JIUJIE_PATH_ID = {
@@ -21,31 +17,20 @@ export const JIUJIE_METHOD_ID = {
   Cloud: "jiujie.method.cloud",
 } as const
 export const JIUJIE_SKILL_ID = {
-  Thunderstorm: "jiujie.skill.thunderstorm",
-  FiveThunder: "jiujie.skill.five_thunder",
-  ThunderSlash: "jiujie.skill.thunder_slash",
-  Suppress: "jiujie.skill.suppress",
-  Confuse: "jiujie.skill.confuse",
-  MillionWeapons: "jiujie.skill.million_weapons",
-  DivineGuardian: "jiujie.skill.divine_guardian",
-  Protection: "jiujie.skill.protection",
-  Calm: "jiujie.skill.calm",
-  Charge: "jiujie.skill.charge",
-  Edict: "jiujie.skill.edict",
-  SixThunder: "jiujie.skill.six_thunder",
-  Insight: "jiujie.skill.insight",
-  Absorb: "jiujie.skill.absorb",
-  Tribulation: "jiujie.skill.tribulation",
+  ThunderPrison: "jiujie.skill.thunder_prison",
+  FivefoldJudgment: "jiujie.skill.fivefold_judgment",
+  SkyRumble: "jiujie.skill.sky_rumble",
+  ClarityRite: "jiujie.skill.clarity_rite",
+  DrawLightning: "jiujie.skill.draw_lightning",
+  TwinThunder: "jiujie.skill.twin_thunder",
+  HeavenlyTribulation: "jiujie.skill.heavenly_tribulation",
+  ThunderEdict: "jiujie.skill.thunder_edict",
 } as const
 export const JIUJIE_STATUS_ID = {
-  Electric: "jiujie.status.electric",
-  Red: "jiujie.status.red",
-  Suppress: "jiujie.status.suppress",
-  Confuse: "jiujie.status.confuse",
-  MillionWeapons: "jiujie.status.million_weapons",
-  Guardian: "jiujie.status.guardian",
-  RestMinor: "jiujie.status.rest_minor",
-  RestMajor: "jiujie.status.rest_major",
+  TribulationMark: "jiujie.status.tribulation_mark",
+  Clarity: "jiujie.status.clarity",
+  Lightning: "jiujie.status.lightning",
+  SeveredMeridians: "jiujie.status.severed_meridians",
 } as const
 
 export const JIUJIE_V6_DEFINITION: SectDefinitionV6 = {
@@ -55,13 +40,4 @@ export const JIUJIE_V6_DEFINITION: SectDefinitionV6 = {
   skills: JIUJIE_COMBAT.baseSkills,
   statuses: JIUJIE_COMBAT.statuses,
   paths: JIUJIE_PATHS,
-}
-
-export function validateJiujieContentV1(): CombatV6ProjectionDiagnostic[] {
-  const diagnostics: CombatV6ProjectionDiagnostic[] = []
-  const electric = JIUJIE_V6_DEFINITION.statuses.find((status) => status.id === JIUJIE_STATUS_ID.Electric)
-  if (!electric || electric.kind !== JIUJIE_STATUS_ID.Electric || (electric.maxStacks ?? 1) !== 1 || electric.category !== StatusCategory.Debuff) {
-    diagnostics.push({ severity: "error", code: "INVALID_ELECTRIC_STATUS_CONTENT", message: "九劫雷印必须是不可叠层的减益状态" })
-  }
-  return diagnostics
 }

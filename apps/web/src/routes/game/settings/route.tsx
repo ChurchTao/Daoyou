@@ -1,4 +1,5 @@
-import { GameSceneFrame, GameSceneTabs } from '@app/components/game-shell';
+import { Tabs, TabStrip } from '@app/components/design-system/tabs';
+import { GameSceneFrame } from '@app/components/game-shell';
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 import { AccountSettingsTab } from './components/AccountSettingsTab';
@@ -34,22 +35,14 @@ export default function SettingsPage() {
 
   return (
     <GameSceneFrame variant="workflow" title="系统设置">
-      <GameSceneTabs
-        items={SETTINGS_TABS.map((tab) => ({
-          label: tab.label,
-          value: tab.value,
-        }))}
-        activeValue={activeTab}
-        onChange={handleTabChange}
-      />
-
-      <div className="pt-2">
-        {activeTab === 'game' ? <GameSettingsTab /> : null}
-        {activeTab === 'auto' ? <CombatAutoStrategyTab /> : null}
-        {activeTab === 'qi' ? <QiLogsTab /> : null}
-        {activeTab === 'account' ? <AccountSettingsTab /> : null}
-        {activeTab === 'connection' ? <ConnectionStatusTab /> : null}
-      </div>
+      <Tabs.Root value={activeTab} onValueChange={handleTabChange}>
+        <TabStrip options={SETTINGS_TABS} label="系统设置" />
+        <Tabs.Panel value="game" className="pt-2"><GameSettingsTab /></Tabs.Panel>
+        <Tabs.Panel value="auto" className="pt-2"><CombatAutoStrategyTab /></Tabs.Panel>
+        <Tabs.Panel value="qi" className="pt-2"><QiLogsTab /></Tabs.Panel>
+        <Tabs.Panel value="account" className="pt-2"><AccountSettingsTab /></Tabs.Panel>
+        <Tabs.Panel value="connection" className="pt-2"><ConnectionStatusTab /></Tabs.Panel>
+      </Tabs.Root>
     </GameSceneFrame>
   );
 }

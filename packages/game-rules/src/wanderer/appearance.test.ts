@@ -33,16 +33,22 @@ describe('云游商人刷新', () => {
     expect(bottlesBySpecies.get('combat.wild.species.baize')).toBe(10);
   });
 
-  it('灵兽收购价逐单上涨并在封顶后保持可成交', () => {
-    for (const { price: start } of MYSTERY_BAGS) {
-      let price: number = start;
-      let sold = 0;
-      while (price < 99_990_000) {
-        expect(wandererBagPrice(start, sold++)).toBe(price);
-        price = Math.min(99_990_000, Math.round((price * 108) / 100));
-      }
-      expect(wandererBagPrice(start, sold)).toBe(price);
-      expect(wandererBagPrice(start, 2_000_000_000)).toBe(price);
-    }
+  it.each([
+    ['mystery-bag.common', 120_000, 209_881],
+    ['mystery-bag.fine', 1_100_000, 2_685_548],
+    ['mystery-bag.luxurious', 800_000, 1_399_205],
+    ['mystery-bag.beastmaster', 1_000_000, 2_441_406],
+    ['mystery-bag.artificer', 1_500_000, 3_662_110],
+  ] as const)('%s 按起售价和逐单取整后的阶梯价出售', (id, first, fifth) => {
+    const bag = MYSTERY_BAGS.find((entry) => entry.id === id)!;
+    expect(wandererBagPrice(bag, 0)).toBe(first);
+    expect(wandererBagPrice(bag, 4)).toBe(fifth);
+  });
+
+  it('储物袋价格到达上限后保持不变', () => {
+    const bag = { price: 90_000_000, purchaseMarkupPercent: 15 };
+    expect(wandererBagPrice(bag, 0)).toBe(90_000_000);
+    expect(wandererBagPrice(bag, 1)).toBe(99_990_000);
+    expect(wandererBagPrice(bag, 2_000_000_000)).toBe(99_990_000);
   });
 });

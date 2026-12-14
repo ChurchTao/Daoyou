@@ -1,17 +1,21 @@
-import { getPillFamilyLabel } from '@app/components/feature/consumables';
+import { Badge } from '@app/components/design-system/badge';
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Drawer } from '@app/components/design-system/drawer';
+import { Input } from '@app/components/design-system/input';
+import { Notice } from '@app/components/design-system/notice';
+import { Pagination } from '@app/components/design-system/pagination';
 import {
-  InkBadge,
-  InkButton,
-  InkDetailDrawer,
-  InkNotice,
-  inkFieldVariants,
-} from '@app/components/ui';
-import { formatAlchemyPropertyVector } from '@daoyou/game-rules/alchemy';
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
+import { getPillFamilyLabel } from '@app/components/feature/consumables';
 import {
   PILL_FAMILY_VALUES,
   type AlchemyFormula,
   type PillFamily,
 } from '@daoyou/game-domain/consumables';
+import { formatAlchemyPropertyVector } from '@daoyou/game-rules/alchemy';
 import { useState } from 'react';
 import { AlchemyToolWorkspace } from '../AlchemyToolWorkspace';
 import { useAlchemyCraftSession } from '../alchemyCraftContext';
@@ -32,137 +36,133 @@ export function FormulaArchiveView({
     onOpenFurnace();
   };
   return (
-    <AlchemyToolWorkspace
-      title="查看已有丹方"
-      backLabel="丹方玉简"
-      onBack={onBack}
-    >
-      <div className="space-y-5">
-        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_11rem_auto]">
-          <input
-            className={inkFieldVariants()}
-            value={library.search}
-            placeholder="以丹方名检索玉简"
-            onChange={(event) => library.setSearch(event.target.value)}
-          />
-          <select
-            className={inkFieldVariants()}
-            value={library.family}
-            onChange={(event) =>
-              library.setFamily(event.target.value as PillFamily | 'all')
-            }
-          >
-            <option value="all">全部丹类</option>
-            {PILL_FAMILY_VALUES.map((family) => (
-              <option key={family} value={family}>
-                {getPillFamilyLabel(family)}
-              </option>
-            ))}
-          </select>
-          <InkButton
-            variant="secondary"
-            pending={library.loading}
-            onClick={library.reload}
-          >
-            刷新
-          </InkButton>
-        </div>
-
-        {library.error ? (
-          <InkNotice tone="warning">{library.error}</InkNotice>
-        ) : null}
-
-        {library.formulas.length ? (
-          <div className="grid gap-3 lg:grid-cols-2">
-            {library.formulas.map((formula) => {
-              const propertyText = formatAlchemyPropertyVector(
-                formula.pattern.targetPropertyVector,
-              );
-              return (
-                <article
-                  key={formula.id}
-                  className="border-ink/15 bg-ink/[0.012] flex min-w-0 flex-col border p-4"
-                >
-                  <div className="flex min-w-0 items-start gap-3">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <strong className="truncate text-base font-medium">
-                          {formula.name}
-                        </strong>
-                        <InkBadge compact>
-                          {getPillFamilyLabel(formula.family)}
-                        </InkBadge>
-                      </div>
-                      <p className="text-ink-secondary mt-1 line-clamp-2 text-xs leading-5">
-                        {formula.description || '暂无丹方说明。'}
-                      </p>
-                    </div>
-                  </div>
-
-                  <FormulaFacts formula={formula} propertyText={propertyText} />
-
-                  <div className="border-ink/10 mt-auto flex flex-wrap items-center justify-end gap-2 border-t pt-3">
-                    <InkButton
-                      variant="secondary"
-                      onClick={() => setDetail(formula)}
-                    >
-                      查看详情
-                    </InkButton>
-                    <InkButton
-                      variant="secondary"
-                      onClick={() => library.deleteFormula(formula)}
-                    >
-                      删除
-                    </InkButton>
-                    <InkButton
-                      variant="primary"
-                      onClick={() => openFurnace(formula)}
-                    >
-                      使用此丹方
-                    </InkButton>
-                  </div>
-                </article>
-              );
-            })}
+    <>
+      <AlchemyToolWorkspace
+        title="查看已有丹方"
+        backLabel="丹方玉简"
+        onBack={onBack}
+      >
+        <div className="space-y-5">
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_11rem_auto]">
+            <Input
+              value={library.search}
+              placeholder="以丹方名检索玉简"
+              onValueChange={(nextValue) => library.setSearch(nextValue)}
+            />
+            <SelectField
+              value={library.family}
+              onValueChange={(nextValue) =>
+                library.setFamily(nextValue as PillFamily | 'all')
+              }
+            >
+              <SelectOption value="all">全部丹类</SelectOption>
+              {PILL_FAMILY_VALUES.map((family) => (
+                <SelectOption key={family} value={family}>
+                  {getPillFamilyLabel(family)}
+                </SelectOption>
+              ))}
+            </SelectField>
+            <Button
+              variant="secondary"
+              loading={library.loading}
+              onClick={library.reload}
+            >
+              刷新
+            </Button>
           </div>
-        ) : !library.loading ? (
-          <InkNotice tone="info">
-            尚未留存丹方。可在丹炉选择随心炼丹，成功后有机会悟得新方。
-          </InkNotice>
-        ) : null}
 
-        <div className="flex items-center justify-between">
-          <InkButton
-            variant="secondary"
-            disabled={!library.pagination.hasPreviousPage || library.loading}
-            onClick={() => library.setPage(library.page - 1)}
-          >
-            上一页
-          </InkButton>
-          <span className="text-ink-secondary text-xs">
-            {library.pagination.page} /{' '}
-            {Math.max(1, library.pagination.totalPages)}
-          </span>
-          <InkButton
-            variant="secondary"
-            disabled={!library.pagination.hasNextPage || library.loading}
-            onClick={() => library.setPage(library.page + 1)}
-          >
-            下一页
-          </InkButton>
+          {library.error ? (
+            <ContentState kind="error">{library.error}</ContentState>
+          ) : null}
+
+          {library.formulas.length ? (
+            <div className="grid gap-3 lg:grid-cols-2">
+              {library.formulas.map((formula) => {
+                const propertyText = formatAlchemyPropertyVector(
+                  formula.pattern.targetPropertyVector,
+                );
+                return (
+                  <article
+                    key={formula.id}
+                    className="border-ink/15 bg-ink/[0.012] flex min-w-0 flex-col border p-4"
+                  >
+                    <div className="flex min-w-0 items-start gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <strong className="truncate text-base font-medium">
+                            {formula.name}
+                          </strong>
+                          <Badge>{getPillFamilyLabel(formula.family)}</Badge>
+                        </div>
+                        <p className="text-ink-secondary mt-1 line-clamp-2 text-xs leading-5">
+                          {formula.description || '暂无丹方说明。'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <FormulaFacts
+                      formula={formula}
+                      propertyText={propertyText}
+                    />
+
+                    <div className="border-ink/10 mt-auto flex flex-wrap items-center justify-end gap-2 border-t pt-3">
+                      <Button
+                        variant="secondary"
+                        onClick={() => setDetail(formula)}
+                      >
+                        查看详情
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        onClick={() => library.deleteFormula(formula)}
+                      >
+                        删除
+                      </Button>
+                      <Button
+                        variant="primary"
+                        onClick={() => openFurnace(formula)}
+                      >
+                        使用此丹方
+                      </Button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : !library.loading ? (
+            <Notice tone="info">
+              尚未留存丹方。可在丹炉选择随心炼丹，成功后有机会悟得新方。
+            </Notice>
+          ) : null}
+
+          <Pagination.Root>
+            <Pagination.Previous
+              disabled={!library.pagination.hasPreviousPage || library.loading}
+              onClick={() => library.setPage(library.page - 1)}
+            />
+            <Pagination.Count>
+              {library.pagination.page} /{' '}
+              {Math.max(1, library.pagination.totalPages)}
+            </Pagination.Count>
+            <Pagination.Next
+              disabled={!library.pagination.hasNextPage || library.loading}
+              onClick={() => library.setPage(library.page + 1)}
+            />
+          </Pagination.Root>
         </div>
-      </div>
 
-      <FormulaDetailDrawer
-        formula={detail}
-        onClose={() => setDetail(null)}
-        onUse={openFurnace}
-        onDelete={(formula) => {
-          setDetail(null);
-          library.deleteFormula(formula);
-        }}
-      />
-    </AlchemyToolWorkspace>
+        <FormulaDetailDrawer
+          formula={detail}
+          onClose={() => setDetail(null)}
+          onUse={openFurnace}
+          onDelete={(formula) => {
+            setDetail(null);
+            library.deleteFormula(formula);
+          }}
+        />
+      </AlchemyToolWorkspace>
+      {library.dialogOutlet}
+    </>
   );
 }
 
@@ -218,36 +218,46 @@ function FormulaDetailDrawer({
     ? formatAlchemyPropertyVector(formula.pattern.targetPropertyVector)
     : '';
   return (
-    <InkDetailDrawer
-      isOpen={Boolean(formula)}
-      onClose={onClose}
-      title={formula?.name ?? '丹方详情'}
-      description="查看这份丹方的用途、材料要求和药效方向。"
-      size="md"
-      footer={
-        formula ? (
-          <div className="flex flex-wrap justify-end gap-2">
-            <InkButton variant="secondary" onClick={() => onDelete(formula)}>
-              删除丹方
-            </InkButton>
-            <InkButton variant="primary" onClick={() => onUse(formula)}>
-              使用此丹方
-            </InkButton>
-          </div>
-        ) : null
-      }
+    <Drawer.Root
+      open={Boolean(formula)}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
     >
-      {formula ? (
-        <div className="space-y-5">
-          <div className="flex flex-wrap items-center gap-2">
-            <InkBadge>{getPillFamilyLabel(formula.family)}</InkBadge>
+      <Drawer.Surface
+        title="丹方详情"
+        header={
+          formula
+            ? {
+                kind: 'identity',
+                name: formula.name,
+                detail: <>丹方 · {getPillFamilyLabel(formula.family)}</>,
+              }
+            : undefined
+        }
+        size="md"
+        footer={
+          formula ? (
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button variant="secondary" onClick={() => onDelete(formula)}>
+                删除丹方
+              </Button>
+              <Button variant="primary" onClick={() => onUse(formula)}>
+                使用此丹方
+              </Button>
+            </div>
+          ) : null
+        }
+      >
+        {formula ? (
+          <div className="space-y-5">
+            <p className="text-ink-secondary text-sm leading-7">
+              {formula.description || '这份丹方暂未留下更多说明。'}
+            </p>
+            <FormulaFacts formula={formula} propertyText={propertyText} />
           </div>
-          <p className="text-ink-secondary text-sm leading-7">
-            {formula.description || '这份丹方暂未留下更多说明。'}
-          </p>
-          <FormulaFacts formula={formula} propertyText={propertyText} />
-        </div>
-      ) : null}
-    </InkDetailDrawer>
+        ) : null}
+      </Drawer.Surface>
+    </Drawer.Root>
   );
 }

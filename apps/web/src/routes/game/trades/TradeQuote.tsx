@@ -1,5 +1,11 @@
+import { StatusLabel } from '@app/components/design-system/badge';
+import { Button } from '@app/components/design-system/button';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
-import { InkButton } from '@app/components/ui';
+
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { TRADE_ITEM_SLOTS, type TradeSide } from '@daoyou/contracts/trades';
 import type { ReactNode } from 'react';
@@ -66,23 +72,23 @@ export function TradeQuote({
         remove && (
           <div className="flex gap-2">
             {editQuantity && (
-              <InkButton
+              <Button
                 onClick={() => {
                   close();
                   editQuantity(item.id);
                 }}
               >
                 修改数量
-              </InkButton>
+              </Button>
             )}
-            <InkButton
+            <Button
               onClick={() => {
                 close();
                 remove('items', item.id);
               }}
             >
               移出报价
-            </InkButton>
+            </Button>
           </div>
         )
       }
@@ -104,8 +110,12 @@ export function TradeQuote({
       <header className="flex flex-wrap items-center justify-between gap-x-2">
         <h2 className="font-heading text-lg font-semibold">{title}</h2>
         {!final && (
-          <div className="text-ink-secondary flex items-center text-sm">
-            {side.confirmed ? '已确认' : side.locked ? '已锁定' : '编辑中'}
+          <div className="flex items-center">
+            <StatusLabel
+              tone={side.confirmed ? 'good' : side.locked ? 'info' : 'neutral'}
+            >
+              {side.confirmed ? '已确认' : side.locked ? '已锁定' : '编辑中'}
+            </StatusLabel>
             {unlock}
           </div>
         )}
@@ -145,13 +155,13 @@ export function TradeQuote({
         )}
       </div>
       {(side.items.length > TRADE_ITEM_SLOTS || side.beasts.length > 1) && (
-        <details className="mt-2">
-          <summary>旧报价中的其他资产</summary>
+        <Disclosure className="mt-2">
+          <DisclosureSummary>旧报价中的其他资产</DisclosureSummary>
           <div className="trade-grid">
             {side.items.slice(TRADE_ITEM_SLOTS).map(itemTile)}
             {side.beasts.slice(1).map(beastTile)}
           </div>
-        </details>
+        </Disclosure>
       )}
     </section>
   );

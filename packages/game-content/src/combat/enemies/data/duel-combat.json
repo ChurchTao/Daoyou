@@ -1,0 +1,127 @@
+{
+  "$schema": "../../data/combat-definitions.schema.json",
+  "formatVersion": 1,
+  "effectImports": ["common"],
+  "skills": [
+    {
+      "id": "duel.poised",
+      "name": "沉身蓄劲",
+      "tags": [
+        "support"
+      ],
+      "targeting": {
+        "side": "self"
+      },
+      "description": "聚力准备下一击。可驱散蓄劲，或在下一回合防御。",
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "duel.poised",
+          "duration": 2,
+          "self": true
+        }
+      ]
+    },
+    {
+      "id": "duel.crush",
+      "name": "破势一击",
+      "tags": [
+        "physical"
+      ],
+      "targeting": {
+        "side": "enemy"
+      },
+      "description": "蓄劲后单体重击，出手后自身露出破绽。",
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "physical",
+          "coeff": 1.55,
+          "when": {
+            "requireStatusIds": [
+              "duel.poised"
+            ]
+          }
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "duel.opening",
+          "duration": 2,
+          "self": true,
+          "when": {
+            "requireStatusIds": [
+              "duel.poised"
+            ]
+          }
+        },
+        { "use": "common.consumeSelfStatus", "args": { "statusId": "duel.poised" } }
+      ]
+    },
+    {
+      "id": "duel.bolt",
+      "name": "点灵诀",
+      "tags": [
+        "spell"
+      ],
+      "costMp": 8,
+      "targeting": {
+        "side": "enemy"
+      },
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "coeff": 0.85,
+          "power": "level * 0.3"
+        }
+      ]
+    },
+    {
+      "id": "duel.screen",
+      "name": "掩阵诀",
+      "tags": [
+        "support"
+      ],
+      "costMp": 12,
+      "targeting": {
+        "side": "ally"
+      },
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "duel.screen",
+          "duration": 2
+        }
+      ]
+    }
+  ],
+  "statuses": [
+    {
+      "id": "duel.poised",
+      "kind": "duel.poised",
+      "name": "蓄劲",
+      "description": "下一回合施展破势一击，对单个敌人造成重击。可驱散蓄劲，或提前防御。",
+      "category": "buff",
+      "dispellable": true
+    },
+    {
+      "id": "duel.opening",
+      "kind": "duel.opening",
+      "name": "收势破绽",
+      "description": "受到的物理与法术伤害提高 20%。",
+      "category": "debuff",
+      "damageTakenPhysical": 1.2,
+      "damageTakenSpell": 1.2
+    },
+    {
+      "id": "duel.screen",
+      "kind": "duel.screen",
+      "name": "掩阵",
+      "description": "受到的物理与法术伤害降低 18%。",
+      "category": "buff",
+      "dispelClass": "numeric-buff",
+      "damageTakenPhysical": 0.82,
+      "damageTakenSpell": 0.82
+    }
+  ]
+}

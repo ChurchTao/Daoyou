@@ -1,3 +1,5 @@
+import { Button, ButtonLink } from '@app/components/design-system/button';
+import { InputField } from '@app/components/design-system/input';
 import {
   AuthPageShell,
   buildEmailOtpTarget,
@@ -5,8 +7,7 @@ import {
   useAuthFeedback,
   validateRequiredField,
 } from '@app/components/auth';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkInput } from '@app/components/ui/InkInput';
+
 import { useAuth, type AuthActionError } from '@app/lib/auth/authContext';
 import { useState } from 'react';
 import {
@@ -44,7 +45,7 @@ function LoginVerifyPage({
 }) {
   const navigate = useNavigate();
   const { verifyEmailOtp } = useAuth();
-  const { showErrorDialog } = useAuthFeedback();
+  const { dialogOutlet, showErrorDialog } = useAuthFeedback();
   const [otp, setOtp] = useState('');
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<{ otp?: string }>({});
@@ -83,62 +84,65 @@ function LoginVerifyPage({
   };
 
   return (
-    <AuthPageShell
-      title="【验证码验证】"
-      lead="输入验证码完成登录。首次使用该邮箱时会自动注册账号。"
-      subtitle={`验证码已发送到 ${email}`}
-      backHref={editAddressHref}
-      footer={
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          <InkButton href={editAddressHref} variant="ghost">
-            修改邮箱
-          </InkButton>
-          <InkButton
-            href={
-              source === 'signup'
-                ? buildEmailOtpTarget('/signup/password', {
-                    email,
-                  })
-                : buildEmailOtpTarget('/login/password', { email })
-            }
-            variant="secondary"
-          >
-            {source === 'signup' ? '改为密码注册' : '改用密码登录'}
-          </InkButton>
-        </div>
-      }
-    >
-      <form
-        className="space-y-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void handleSubmit();
-        }}
+    <>
+      <AuthPageShell
+        title="【验证码验证】"
+        lead="输入验证码完成登录。首次使用该邮箱时会自动注册账号。"
+        subtitle={`验证码已发送到 ${email}`}
+        backHref={editAddressHref}
+        footer={
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <ButtonLink href={editAddressHref} variant="ghost">
+              修改邮箱
+            </ButtonLink>
+            <ButtonLink
+              href={
+                source === 'signup'
+                  ? buildEmailOtpTarget('/signup/password', {
+                      email,
+                    })
+                  : buildEmailOtpTarget('/login/password', { email })
+              }
+              variant="secondary"
+            >
+              {source === 'signup' ? '改为密码注册' : '改用密码登录'}
+            </ButtonLink>
+          </div>
+        }
       >
-        <InkInput
-          label="验证码"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={6}
-          value={otp}
-          onChange={(value) => {
-            setOtp(value);
-            setErrors((current) => ({ ...current, otp: undefined }));
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleSubmit();
           }}
-          placeholder="请输入 6 位验证码"
-          error={errors.otp}
-          disabled={loading}
-        />
-        <InkButton
-          type="submit"
-          variant="primary"
-          pending={loading}
-          pendingLabel="验证中……"
-          className="w-full text-center"
         >
-          验证并继续
-        </InkButton>
-      </form>
-    </AuthPageShell>
+          <InputField
+            label="验证码"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            value={otp}
+            onValueChange={(value) => {
+              setOtp(value);
+              setErrors((current) => ({ ...current, otp: undefined }));
+            }}
+            placeholder="请输入 6 位验证码"
+            error={errors.otp}
+            disabled={loading}
+          />
+          <Button
+            type="submit"
+            variant="primary"
+            loading={loading}
+            loadingLabel="验证中……"
+            className="w-full text-center"
+          >
+            验证并继续
+          </Button>
+        </form>
+      </AuthPageShell>
+      {dialogOutlet}
+    </>
   );
 }

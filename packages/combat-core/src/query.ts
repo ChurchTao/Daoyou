@@ -2,25 +2,45 @@
  * 战场查询。standing = 可出手/可被单体选中；板凳宠不算存活，挡不住灭队。
  */
 import type { BattleContext } from './context.js';
-import { BattlePhase, TargetMode, TargetSide } from './enums.js';
+import { BattlePhase, FailReason, TargetMode, TargetSide } from './enums.js';
 import { skillCostsAndConditions } from './requirements.js';
 import { skillDomain } from './seal.js';
-import { skillOf } from './skills.js';
-import { commandPolicyOf, commandRestrictions } from './status.js';
-import { costTargets, isUntargetableBy, poolFor, targetCount } from './targeting.js';
-import type { CombatV6CommandOptions, Command, CommandQueryMode, Unit, UnitId } from './types.js';
+import { commandSkill, skillOf } from './skills.js';
+import { commandPolicyOf, commandRestrictions, skillCanSelfCleanse } from './status.js';
+import { statusCandidates } from './status-selection.js';
+import { isUntargetableBy, poolFor, quoteSkillTargets } from './targeting.js';
+import type { CombatV6CommandOptions, Command, CommandPolicyView, CommandQueryMode, SkillId, Unit, UnitId } from './types.js';
 import { alliesOf, enemiesOf, unitById } from './unit-query.js';
-import { canCollectCommand, isStanding } from './units.js';
+import { canCollectCommand, isStanding, snapshotUnit } from './units.js';
+
+/** The actor has reached its action window after faster units resolved. */
+export function commandPolicyView(ctx: BattleContext, unitId: UnitId): CommandPolicyView {
+  const statusChangeCounts = new Map<SkillId, Map<UnitId, number>>();
+  const options = commandOptions(ctx, unitId, 'current', statusChangeCounts);
+  const { units, ...battle } = ctx.state;
+  const state = { ...structuredClone(battle), units: units.map(snapshotUnit) };
+  return {
+    state,
+    source: unitById(state, unitId),
+    options,
+    skills: new Map(ctx.skills),
+    statusDefs: new Map(ctx.statusDefs),
+    turnOrderIds: [...(ctx.turnOrderIds ?? [])],
+    pendingActionIds: new Set(ctx.pendingActionIds),
+    statusChangeCounts,
+  };
+}
 
 /** UI/Host 只读提示。执行期仍由 action 重新裁定并产生正式失败事件。 */
 export function commandOptions(
   ctx: BattleContext,
   unitId: UnitId,
   mode: CommandQueryMode,
+  statusChangeCounts?: Map<SkillId, Map<UnitId, number>>,
 ): CombatV6CommandOptions {
   const unit = unitById(ctx.state, unitId);
   const reasons: string[] = [];
-  if (ctx.state.phase !== BattlePhase.Command)
+  if (ctx.state.phase !== BattlePhase.Command && !statusChangeCounts)
     reasons.push('not-command-phase');
   if (!canCollectCommand(unit, ctx.rules.deferredPlayerCommands))
     reasons.push('unit-cannot-act');
@@ -40,7 +60,8 @@ export function commandOptions(
     ? afterPossibleRevivals(ctx, unitId)
     : undefined;
   const skills = unit.skills.flatMap((skillId) => {
-    const skill = skillOf(ctx.skills, unit, skillId);
+    const original = skillOf(ctx.skills, unit, skillId);
+    const skill = commandSkill(ctx.skills, unit, skillId);
     if (!skill) return [];
     const currentTargets = poolFor(ctx, unit, skill).sort(stableUnitOrder);
     let targets = currentTargets;
@@ -51,18 +72,20 @@ export function commandOptions(
       if (additional.length)
         targets = [...currentTargets, ...additional.map(target => unitById(ctx.state, target.id))].sort(stableUnitOrder);
     }
-    const check = skillCostsAndConditions(ctx, unit, skill, costTargets(ctx, unit, skill, currentTargets));
+    const currentPlan = quoteSkillTargets(ctx, unit, skill, currentTargets);
+    const check = skillCostsAndConditions(ctx, unit, skill, currentPlan.ordinary);
     const quoteFutureTargets = mode === 'preselect' && targets.length !== currentTargets.length &&
       !(skill.targeting.side === TargetSide.Enemy && skill.targeting.mode === TargetMode.Fill);
-    const quote = quoteFutureTargets
-      ? skillCostsAndConditions(ctx, unit, skill, costTargets(ctx, unit, skill, targets))
-      : check;
+    const quotePlan = quoteFutureTargets ? quoteSkillTargets(ctx, unit, skill, targets) : currentPlan;
+    const quote = quotePlan === currentPlan ? check : skillCostsAndConditions(ctx, unit, skill, quotePlan.ordinary);
+    const maxMp = quotePlan.maximum === quotePlan.ordinary ? quote.mpCost
+      : skillCostsAndConditions(ctx, unit, skill, quotePlan.maximum).mpCost;
     const restriction = commandRestrictions(ctx, unit, 'skill', skill);
     const executionReasons = [...reasons, ...check.reasons];
     if (!isStanding(unit) && canSubmit) executionReasons.push('unit-cannot-act');
     if (unit.flags.skipNextAction) executionReasons.push('rest');
     if (restriction.current) executionReasons.push(restriction.current);
-    if (forcedAttack) executionReasons.push('forced-attack');
+    if (forcedAttack && !skillCanSelfCleanse(ctx, unit, skill)) executionReasons.push('forced-attack');
     const captureFull = skill.capture && ctx.state.units.filter(
       candidate => candidate.flags.capturedBy === unit.id,
     ).length >= skill.capture.capacity;
@@ -73,23 +96,47 @@ export function commandOptions(
     if (deferred) {
       if (!targets.length) preselectionReasons.push('no-target');
       if (check.reasons.includes('cooldown')) preselectionReasons.push('cooldown');
+      if (skill.requirementReason && check.reasons.includes(skill.requirementReason))
+        preselectionReasons.push(skill.requirementReason);
+      if (skill.requireFullHpCost && check.reasons.includes('hp-requirement'))
+        preselectionReasons.push('hp-requirement');
+      if (skill.requireCurrentCosts)
+        preselectionReasons.push(...check.reasons.filter(reason =>
+          reason === FailReason.InsufficientMp || reason.startsWith(FailReason.ResourceRequirement + ':')));
       if (restriction.preselect === 'command-restricted') preselectionReasons.push(restriction.preselect);
     } else {
       preselectionReasons.push(...check.reasons);
       if (restriction.preselect) preselectionReasons.push(restriction.preselect);
       if (captureFull) preselectionReasons.push('capture-capacity');
     }
+    const displayedTargets = mode === 'preselect' ? targets : currentTargets;
+    const statusChange = skill.effects.find(effect => effect.type === 'changeStatuses' && effect.requireCandidates);
+    const counts = statusChange && statusChangeCounts ? new Map<UnitId, number>() : undefined;
+    if (counts) statusChangeCounts?.set(skillId, counts);
+    const targetNotes = statusChange?.type === 'changeStatuses'
+      ? Object.fromEntries(displayedTargets.flatMap(target => {
+        const candidates = statusCandidates(ctx, target, statusChange.selection,
+          { source: unit, skill, transfer: statusChange.change?.operation === 'transfer' });
+        counts?.set(target.id, candidates.length);
+        const note = candidates
+          .map(status => ctx.statusDefs.get(status.id)?.name ?? status.id).join('、');
+        return note ? [[target.id, note]] : [];
+      }))
+      : undefined;
     return [
       {
         skillId,
+        ...(skill.id !== skillId ? { resolvedSkillId: skill.id } : {}),
         domain: skillDomain(skill),
         ...((unit.cooldowns?.[skillId] ?? 0) > ctx.state.round
           ? { cooldownRemaining: unit.cooldowns![skillId] - ctx.state.round }
           : {}),
-        name: skill.name,
+        name: original && original.id !== skill.id ? original.name + "（" + skill.name + "）" : skill.name,
         costs: {
           mp: quote.mpCost,
+          ...(maxMp > quote.mpCost ? { mpRange: [quote.mpCost, maxMp] as const } : {}),
           hp: quote.hpCost,
+          ...(quote.barrierCost ? { barrier: { id: quote.barrierCost.id, name: quote.barrierCost.name } } : {}),
           ...(quote.hpRange ? { hpRange: quote.hpRange } : {}),
           resources: quote.resourceCosts,
         },
@@ -97,9 +144,10 @@ export function commandOptions(
         preselectionReasons,
         canExecuteNow: !executionReasons.length,
         executionReasons,
-        selectableTargetIds: (mode === 'preselect' ? targets : currentTargets).map(target => target.id),
+        selectableTargetIds: displayedTargets.map(target => target.id),
+        ...(targetNotes && Object.keys(targetNotes).length ? { targetNotes } : {}),
         targetMode: skill.targeting.mode ?? TargetMode.Explicit,
-        targetCount: targetCount(unit, skill, 1, ctx),
+        targetCount: quotePlan.count,
       },
     ];
   });

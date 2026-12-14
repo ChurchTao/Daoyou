@@ -92,4 +92,4 @@
 ## 当前内容入口
 
 - [组织身份](definition.ts)、[组织主题](organization.ts)和[舆图与场景](presentation.ts)
-- [现行战斗方案](../../../../../docs/combat-v6-wuxiang-tianji-redesign.md)
+- [现行战斗方案](../../../../../docs/combat-v6-wuxiang-mobile-migration-plan.md)

@@ -1,7 +1,16 @@
-import { InkModal } from '@app/components/layout/InkModal';
-import { InkButton, InkNotice } from '@app/components/ui';
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
+import { Notice } from '@app/components/design-system/notice';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkSelect } from '@app/components/ui/InkSelect';
+
 import {
   PARTY_CAPACITY,
   PARTY_RECRUITMENT_LABELS,
@@ -14,13 +23,14 @@ import {
 } from '@daoyou/contracts/party';
 import { FORMATIONS } from '@daoyou/game-content/formations';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
+import { PartyFriendInviteDialog } from './PartyFriendInviteDialog';
 import { PartyMemberCard } from './PartyMemberCard';
 import { PartyPortrait } from './PartyPortrait';
-import { PartyFriendInviteDialog } from './PartyFriendInviteDialog';
 import { useParty, type PartyRecruitmentFocus } from './useParty';
 import { usePartyVitals } from './usePartyVitals';
 
-type RosterView = 'members' | 'applications' | 'recruit';
+export type RosterView = 'members' | 'applications' | 'recruit';
 type RosterPrompt =
   | { type: 'invite' }
   | { type: 'leave' }
@@ -40,15 +50,20 @@ export function PartyRoster({
   focus,
   onInspect,
   onOpenFormation,
+  footer,
+  view,
+  setView,
 }: {
   party: PartyView;
   current: CurrentParty;
   focus?: PartyRecruitmentFocus;
   onInspect: (id: string, path: string) => void;
   onOpenFormation: () => void;
+  footer: HTMLDivElement | null;
+  view: RosterView;
+  setView(view: RosterView): void;
 }) {
   const { actorId, busy, error, send } = useParty();
-  const [view, setView] = useState<RosterView>('members');
   const [prompt, setPrompt] = useState<RosterPrompt>();
   const [note, setNote] = useState('');
   const { roleMismatch, incoming, recruitment } = current;
@@ -79,7 +94,12 @@ export function PartyRoster({
             member.userId === prompt.userId && member.userId !== party.leaderId,
         )
       : undefined;
-  const action = prompt?.type === 'leave' ? 'leave' : prompt?.type === 'member' ? prompt.action : undefined;
+  const action =
+    prompt?.type === 'leave'
+      ? 'leave'
+      : prompt?.type === 'member'
+        ? prompt.action
+        : undefined;
   const dismiss = () => {
     if (!busy) setPrompt(undefined);
   };
@@ -106,25 +126,11 @@ export function PartyRoster({
 
   return (
     <section className="flex min-h-0 flex-1 flex-col" aria-label="队伍成员">
-      {activeView !== 'members' && (
-        <header className="border-ink-border flex shrink-0 items-center justify-between gap-2 border-b pb-2">
-          <h3 className="text-lg font-semibold">
-            {activeView === 'applications' ? '入队申请' : '招募道友'}
-          </h3>
-          <InkButton
-            variant="secondary"
-            className="min-h-11"
-            onClick={() => setView('members')}
-          >
-            返回成员
-          </InkButton>
-        </header>
-      )}
       <div className="battle-scroll min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain py-2">
         {roleMismatch && (
-          <InkNotice tone="warning">
+          <Notice tone="warning">
             本账号的另一位角色在队中。请切回该角色查看传音或处理队务。
-          </InkNotice>
+          </Notice>
         )}
         {note && (
           <p className="text-teal text-sm" role="status">
@@ -222,7 +228,7 @@ export function PartyRoster({
               </p>
             )}
             {incoming.length === 0 ? (
-              <p className="text-ink-secondary text-sm">暂无待审申请。</p>
+              <ContentState kind="empty">暂无待审申请。</ContentState>
             ) : (
               <ul className="divide-ink-border divide-y">
                 {incoming.map((entry) => (
@@ -261,7 +267,7 @@ export function PartyRoster({
                       </span>
                     </button>
                     <div className="flex shrink-0">
-                      <InkButton
+                      <Button
                         variant="primary"
                         className="min-h-11"
                         disabled={busy || full}
@@ -270,8 +276,8 @@ export function PartyRoster({
                         }
                       >
                         同意
-                      </InkButton>
-                      <InkButton
+                      </Button>
+                      <Button
                         variant="secondary"
                         className="min-h-11"
                         disabled={busy}
@@ -280,7 +286,7 @@ export function PartyRoster({
                         }
                       >
                         拒绝
-                      </InkButton>
+                      </Button>
                     </div>
                   </li>
                 ))}
@@ -295,36 +301,36 @@ export function PartyRoster({
               void act({ type: 'recruit', partyId: party.id, intent });
             }}
           >
-            <InkSelect
+            <SelectField
               label="玩法倾向"
               hint={`发布后会同步到世界传音，有效期 ${PARTY_RECRUITMENT_MINUTES} 分钟。`}
               value={intent}
-              onChange={(next) =>
+              onValueChange={(next) =>
                 setIntent(PartyRecruitmentIntentSchema.parse(next))
               }
             >
               {PartyRecruitmentIntentSchema.options.map((option) => (
-                <option key={option} value={option}>
+                <SelectOption key={option} value={option}>
                   {PARTY_RECRUITMENT_LABELS[option]}
-                </option>
+                </SelectOption>
               ))}
-            </InkSelect>
+            </SelectField>
             {full && (
               <p className="text-ink-secondary text-sm">
                 队伍已满，空出席位后可发布。
               </p>
             )}
             <div className="flex flex-wrap gap-x-2">
-              <InkButton
+              <Button
                 type="submit"
                 variant="primary"
                 className="min-h-11"
                 disabled={busy || full}
               >
                 {recruitment ? '重新发布' : '发布招募'}
-              </InkButton>
+              </Button>
               {recruitment && (
-                <InkButton
+                <Button
                   variant="secondary"
                   className="min-h-11"
                   disabled={busy}
@@ -333,150 +339,157 @@ export function PartyRoster({
                   }
                 >
                   停止招募
-                </InkButton>
+                </Button>
               )}
             </div>
           </form>
         )}
       </div>
-      {activeView === 'members' && !roleMismatch && (
-        <footer className="border-ink-border flex shrink-0 flex-wrap items-center gap-x-2 border-t pt-2">
-          {captain && (
-            <>
-              {(!full || recruitment) && (
-                <InkButton
-                  className="min-h-11"
-                  variant="primary"
-                  onClick={() => {
-                    setIntent(recruitment?.intent ?? focus?.kind ?? 'any');
-                    setView('recruit');
-                  }}
-                >
-                  招募
-                </InkButton>
-              )}
-              <InkButton
-                className="min-h-11"
-                variant={incoming.length ? 'primary' : 'secondary'}
-                onClick={() => setView('applications')}
-              >
-                申请
-                {incoming.length > 0 && (
-                  <>
-                    {' '}
-                    <b className="font-mono">{incoming.length}</b>
-                  </>
+      {footer &&
+        activeView === 'members' &&
+        !roleMismatch &&
+        createPortal(
+          <>
+            {captain && (
+              <>
+                {(!full || recruitment) && (
+                  <Button
+                    data-roster="recruit"
+                    variant="primary"
+                    onClick={() => {
+                      setIntent(recruitment?.intent ?? focus?.kind ?? 'any');
+                      setView('recruit');
+                    }}
+                  >
+                    招募
+                  </Button>
                 )}
-              </InkButton>
-              {!full && (
-                <InkButton
-                  className="min-h-11"
-                  variant="secondary"
-                  onClick={() => setPrompt({ type: 'invite' })}
+                <Button
+                  data-roster="applications"
+                  variant={incoming.length ? 'primary' : 'secondary'}
+                  onClick={() => setView('applications')}
                 >
-                  邀请好友
-                </InkButton>
-              )}
-            </>
-          )}
-          <InkButton
-            className="ml-auto min-h-11"
-            variant="primary"
-            disabled={busy}
-            onClick={() => setPrompt({ type: 'leave' })}
-          >
-            离开队伍
-          </InkButton>
-        </footer>
-      )}
+                  申请
+                  {incoming.length > 0 && (
+                    <>
+                      {' '}
+                      <b className="font-mono">{incoming.length}</b>
+                    </>
+                  )}
+                </Button>
+                {!full && (
+                  <Button
+                    variant="secondary"
+                    onClick={() => setPrompt({ type: 'invite' })}
+                  >
+                    邀请好友
+                  </Button>
+                )}
+              </>
+            )}
+            <Button
+              variant="primary"
+              disabled={busy}
+              onClick={() => setPrompt({ type: 'leave' })}
+            >
+              离开队伍
+            </Button>
+          </>,
+          footer,
+        )}
       {prompt?.type === 'invite' && captain && (
         <PartyFriendInviteDialog party={party} onClose={dismiss} />
       )}
       {((prompt?.type === 'leave' && !roleMismatch) || managed) && (
-        <InkModal
-          isOpen
-          manageFocus
-          onClose={dismiss}
-          title={managed ? managed.name : '离开队伍'}
-          footer={
-            <div className="flex justify-end gap-2">
-              <InkButton
-                variant="secondary"
-                className="min-h-11"
-                disabled={busy}
-                onClick={dismiss}
-              >
-                取消
-              </InkButton>
-              {action && (
-                <InkButton
-                  variant="primary"
-                  className="min-h-11"
-                  pending={busy}
-                  onClick={() => {
-                    if (action === 'leave')
-                      void act({ type: 'leave', partyId: party.id });
-                    else if (managed)
-                      void act({
-                        type: action,
-                        partyId: party.id,
-                        userId: managed.userId,
-                      });
-                  }}
-                >
-                  {action === 'promote'
-                    ? '确认委任'
-                    : action === 'kick'
-                      ? '确认请离'
-                      : '确认离队'}
-                </InkButton>
-              )}
-            </div>
-          }
+        <AlertDialog.Root
+          busy={busy}
+          open={true}
+          onOpenChange={(open) => {
+            if (!open) dismiss();
+          }}
         >
-          {error && action && <InkNotice tone="warning">{error}</InkNotice>}
-          {action ? (
-            <p className="text-sm leading-6">
-              {action === 'promote'
-                ? `「${managed?.name}」将接任队长，可以布阵和审批入队申请。`
-                : action === 'kick'
-                  ? `「${managed?.name}」将离开队伍。`
-                  : captain && party.members.length > 1
-                    ? '离队后，队长由其他队员接任。'
-                    : '确定离开这支队伍？'}
-            </p>
-          ) : (
-            managed && (
-              <div className="flex flex-wrap justify-center gap-x-3">
-                <InkButton
+          <AlertDialog.Surface
+            title={managed ? managed.name : '离开队伍'}
+            footer={
+              <DialogActions>
+                <Button
+                  variant="secondary"
                   className="min-h-11"
-                  onClick={() =>
-                    setPrompt({
-                      type: 'member',
-                      userId: managed.userId,
-                      action: 'promote',
-                    })
-                  }
+                  disabled={busy}
+                  onClick={dismiss}
                 >
-                  委任队长
-                </InkButton>
-                <InkButton
-                  className="min-h-11"
-                  variant="primary"
-                  onClick={() =>
-                    setPrompt({
-                      type: 'member',
-                      userId: managed.userId,
-                      action: 'kick',
-                    })
-                  }
-                >
-                  请离队伍
-                </InkButton>
-              </div>
-            )
-          )}
-        </InkModal>
+                  取消
+                </Button>
+                {action && (
+                  <Button
+                    variant="primary"
+                    className="min-h-11"
+                    loading={busy}
+                    onClick={() => {
+                      if (action === 'leave')
+                        void act({ type: 'leave', partyId: party.id });
+                      else if (managed)
+                        void act({
+                          type: action,
+                          partyId: party.id,
+                          userId: managed.userId,
+                        });
+                    }}
+                  >
+                    {action === 'promote'
+                      ? '确认委任'
+                      : action === 'kick'
+                        ? '确认请离'
+                        : '确认离队'}
+                  </Button>
+                )}
+              </DialogActions>
+            }
+          >
+            {error && action && <Notice tone="warning">{error}</Notice>}
+            {action ? (
+              <p className="text-sm leading-6">
+                {action === 'promote'
+                  ? `「${managed?.name}」将接任队长，可以布阵和审批入队申请。`
+                  : action === 'kick'
+                    ? `「${managed?.name}」将离开队伍。`
+                    : captain && party.members.length > 1
+                      ? '离队后，队长由其他队员接任。'
+                      : '确定离开这支队伍？'}
+              </p>
+            ) : (
+              managed && (
+                <div className="flex flex-wrap justify-center gap-x-3">
+                  <Button
+                    className="min-h-11"
+                    onClick={() =>
+                      setPrompt({
+                        type: 'member',
+                        userId: managed.userId,
+                        action: 'promote',
+                      })
+                    }
+                  >
+                    委任队长
+                  </Button>
+                  <Button
+                    className="min-h-11"
+                    variant="primary"
+                    onClick={() =>
+                      setPrompt({
+                        type: 'member',
+                        userId: managed.userId,
+                        action: 'kick',
+                      })
+                    }
+                  >
+                    请离队伍
+                  </Button>
+                </div>
+              )
+            )}
+          </AlertDialog.Surface>
+        </AlertDialog.Root>
       )}
     </section>
   );

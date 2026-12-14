@@ -1,3 +1,4 @@
+import { Badge, StatusLabel } from '@app/components/design-system/badge';
 import { cn } from '@app/lib/cn';
 import type { CombatV6HistoryItem } from '@daoyou/contracts/combat/replays';
 import { Link } from 'react-router';
@@ -42,17 +43,13 @@ export function CombatV6HistoryList({
           <>
             <div className="flex items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-3 text-sm">
-                <span
-                  className={cn(
-                    'shrink-0 px-2 py-0.5 text-xs font-semibold',
-                    record.outcome === 'victory'
-                      ? 'bg-crimson/8 text-crimson'
-                      : 'bg-ink/5 text-ink-secondary',
-                  )}
+                <StatusLabel
+                  className="shrink-0"
+                  tone={record.outcome === 'victory' ? 'good' : 'neutral'}
                 >
                   {outcomes[record.outcome]}
-                </span>
-                <span className="text-ink-secondary">{source}</span>
+                </StatusLabel>
+                <Badge>{source}</Badge>
               </div>
               {!compact ? (
                 <span className="text-ink-secondary shrink-0 text-xs">
@@ -99,7 +96,7 @@ export function CombatV6HistoryList({
                 {historyTime.format(finishedAt)}
               </time>
               {!replayAvailable ? (
-                <span>回放已过期</span>
+                <StatusLabel>回放已过期</StatusLabel>
               ) : compact ? (
                 <span>
                   <span className="font-mono">{record.roundCount}</span> 回合{' '}

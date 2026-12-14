@@ -1,6 +1,6 @@
 # 召唤兽与传承灵印配置（G3）
 
-策划编辑本目录 JSON。各自的 `$schema` 提供字段提示，`packages/game-domain/src/beasts/pack.ts` 负责结构与跨包语义校验；非法内容会停止加载，并报告文件、字段和相关 ID。代码仍负责随机顺序、取整、机制执行与状态操作。
+策划编辑本目录 JSON。各自的 `$schema` 提供字段提示。灵兽目录校验身份、品级和出生池，战斗内容由共用编译器校验。无效配置会报告文件、字段及相关 ID。
 
 ## 1. 物种与个体生成：species.json
 
@@ -34,86 +34,13 @@
 
 ## 2. 技能与传承灵印：skills.json
 
-每条技能配置 ID、名称、图标、天赋文案 `flavorText`、是否注册传承灵印物品 `book`、是否为高级技能 `advanced` 和一个 `effect`。天赋文案与从效果参数生成的数值、代价及冲突说明共同展示；传承灵印预览中的技能名称读取同一配置。当前文案定稿见[灵兽技能天赋文案](../../../../../docs/combat-v6-beast-skill-copy.md)。
+技能包使用 `formatVersion: 2`。在 `combat` 中声明目标、费用、打击、钩子和被动属性，在根级 `statuses` 声明状态。打击用 `type: "strike"` 与 `kind` 区分物理、法术、固定伤害。回合末回复法力可导入 `common` 效果库，再用 `{ "use": "common.restoreMp", "args": { "power": "floor(source.level / 4)" } }` 调用。此声明与宗门、器诀共用。 [共用配置与校验](../../../../../docs/sect-authoring-guide.md)
 
-连击、隐身、定神、御法及蛮力对铁骨的自身物伤代价只取当前最大降幅。普通连击和隐身同时生效时，物伤乘 0.75。主动技能系数、独立增伤、敌方减益与目标承伤效果按各自规则结算。
+`panel` 用于出战前的身法倍率、魔力转化及根据完整属性、等级或成长计算的面板增减。战斗效果按 `combat` 的时点运行。连击、隐身、定神、御法及蛮力对铁骨的自身物伤代价只取当前最大降幅。普通连击和隐身同时生效时，物伤乘 0.75。
 
-效果参数：
+名称、图标、`flavorText` 和 `effectDescription` 供灵兽和传承灵印展示。玩法数值改变时一并更新涉及的文案。 `book: true` 的技能注册 `book.<技能ID>`，`advanced: true` 的技能对应上品灵印。同族的 `normal` 与 `advanced` 同时占格时，仅高级版生效，两个格位仍分别记录。 [灵兽技能天赋文案](../../../../../docs/combat-v6-beast-skill-copy.md)
 
-| effect.type | 参数 | 机制 |
-| --- | --- | --- |
-| `spellHit` | `costMp`、`coefficient`、`powerBase`、`powerPerLevel` | 单体法术攻击，附加威力为基础值加技能等级乘每级值 |
-| `physicalHit` | `costMp`、`coefficient` | 单体物理攻击 |
-| `barrier` | `costMp`、`barrierId`、`kind`、`name`、`powerBase`、`powerPerLevel`、`duration` | 自身护盾，护盾值为基础值加技能等级乘每级值 |
-| `counter` | `chance`、`coefficient` | 受到物理伤害后概率反击，复用钩子抑制规则 |
-| `critical` | `kind`、`chance` | 提高物理或法术暴击概率 |
-| `regeneration` | `resource`、`levelDivisor` | 回合末恢复等级除以指定整数的气血或法力，向下取整 |
-| `spellBoost` | `factor` | 法术伤害倍率 |
-| `poison` | `chance`、`duration`、`hpRatio`、`mpRatio`、`immune` | 普攻中毒与高级毒性免疫 |
-| `miracle` | `immune` | 回合末净化或异常免疫 |
-| `concentration` | `physicalFactor`、`dodgeBonus` | 控制免疫、物伤代价与躲避 |
-| `ghost` | `delay` | 延迟复活、拒绝气血恢复和常规异常免疫 |
-| `exorcism` | `factor` | 对灵魂体物法增伤并阻止其复活 |
-| `denial` | `ghostDamageFactor`、`spellFactor` | 拒绝增益、异常免疫、灵魂体伤害及法抗倍率 |
-| `eternity` | `factor`、`maxExtra` | 合格增益延长倍率与额外回合上限 |
-| `stealth` | `minDuration`、`maxDuration`、`physicalFactor` | 首次出战隐身状态、禁法与物伤代价 |
-| `perception` | `dodgeBonus` | 看破隐身，可增加面板躲避 |
-| `spellRepeat` | `chance`、`factor` | 直接伤害法术整次追加，原目标、无额外费用、不递归 |
-| `spellFluctuation` | `min`、`max`、`suppressReflection` | 替换法术波动区间，可免灵法反震 |
-| `groupSpell` | `costMp`、`coefficient`、`powerBase`、`powerPerLevel`、`levelsPerTarget`、`maxTargets` | 按技能等级增加目标数的群法 |
-| `parry` | `factor` | 每回合首次物理命中减伤 |
-| `defenseTraining` | `perLevel`、`spellFactor` | 加物防并降低自身法伤 |
-| `strengthTraining` | `perLevel`、`versusDefenseFactor` | 加物攻、忽略招架，对铁骨技能目标承担伤害代价 |
-| `wisdom` | `factor` | 仅法术法力消耗倍率 |
-| `sneakAttack` | `factor` | 物理增伤且不触发物理反击／反震 |
-| `spellResistance` | `takenFactor`、`physicalFactor` | 所受法伤倍率与自身物伤代价 |
-| `lifesteal` | `ratio` | 直接物理命中后按实际扣血精确恢复 |
-| `reflection` | `kind`、`chance`、`ratio` | 对应类型受击后按实际扣血概率反震固定伤害 |
-| `divineRevival` | `chance`、`hpRatio` | 致命时概率复生，服从禁复活与可恢复上限 |
-| `speed` | `factor` | 灵兽共用面板中的速度倍率 |
-| `combo` | `chance`、`coefficient`、`physicalFactor` | 仅普攻触发，物理伤害有全局代价，物理反震阻止追加 |
-| `allSeeing` | `cooldownRounds` | 随机依次施展已学主动攻击技能，子技能正常付费，无物种或入场回合门槛 |
-| `mountainBreaker` | `costMpBase` | 等级加基础耗蓝，按攻击差计算物伤，临时命中只作用于本技能 |
-| `karmicRetribution` | `costMpBase`、`evilChance`、`evilFactor`、`goodFactor` | 必中，随机恶报物伤或善报治疗，必杀各有独立倍率 |
-| `radiantBarrier` | `chance`、`ratio`、`maxHpRatio`、`decayRatio` | 按实际掉血概率生成护盾，限额叠加，每回合末衰减 |
-| `constitutionGrowthHp` | `multiplier` | 完整体质乘成长与倍率增加气血上限，共用面板投影 |
-| `bloodthirstyPursuit` | `factor` | 普攻击倒后追另一可选目标一次，神佑前致零仍计入，不递归 |
-| `surpriseSpell` | `factor` | 灵兽后续回合入场的首个整法加成，群法与法连共享，无物种门槛 |
-| `magicAttributeBoost` | `multiplier` | 完整魔力属性增加法术攻击 |
-| `strengthGrowthTradeoff` | `attackMultiplier`、`defenseMultiplier` | 完整力量乘成长增加物攻，完整力量降低物防 |
-| `spellDefense` | `costMpBase`、`costMpLevelDivisor`、`takenFactor`、`duration` | 自身法术减伤状态，包含施放回合，与其他减伤相乘 |
-| `swiftStrike` | `costMpBase`、`costMpLevelDivisor`、`strengthMultiplier`、`speedDivisor`、`playerFactor` | 完整力量与有效速度构成单体固定伤害，人物减半 |
-| `barrierBreaker` | `costMpBase`、`defendFactor`、`powerPerLevel` | 必中，只忽略铁骨贡献；防御指令时放大基础伤害后附加等级 |
-| `mindShatter` | 费用、物伤、即时扣蓝及周期力量参数 | 必中物理伤害、即时扣蓝；下一回合开始继续扣蓝一次，快照取高不叠 |
-| `unanticipated` | `factor` | 队伍本回合未用过技能的伤害加成，整次群法／法连共享，观照子技能独立判定 |
-
-经典技能第一批新增 18 个、第二批新增 8 个，第三阶段新增 6 个，第四阶段新增 6 个，第六阶段新增 4 个，第七阶段新增 4 个，第八阶段新增 4 个，第九阶段新增 8 个，第十阶段新增 6 个，曾累计69个，此前移除2个demo技能后共67个，详见 [累计迁移记录与后续队列](../../../../../docs/combat-v6-beast-classic-skills.md)。两轮新增14个特殊技能，合计81个可用技能；技能修订19关闭全部特殊技能的传承灵印，仍有67种普通／上品灵印。物种修订15在第二轮为六种灵兽追加候选，饕餮以凶威滔天替换蛮力，特殊技能可通过融合继承，获得后不绑定物种；详见[特殊技能接入](../../../../../docs/combat-v6-beast-special-skills.md)。物种修订4将三个初始物种改为独立技能池，具体清单见迁移记录。
-
-第三轮修订20新增12项技能，合计93项、73种灵印。飞行、幸运、号令及高级共6项开放野外books与御灵集；其余6项不开放灵印。物种修订16：毕方新增灵息激发，应龙新增风起龙游，金乌保留红莲必带并新增十日横空，咪咪以8%招财替换必杀候选、仅在青溪坡稀有池出现。初始伙伴恢复三选一。完整规则与验收见[第三轮记录](../../../../../docs/combat-v6-beast-next-skills-plan.md)。
-
-技能修订21：御兽师的储物袋独家产出横扫四方、摧心裂魄、嗜血追击、壁垒击破四枚传承灵印。
-
-技能修订22：善恶有报、灵罡护体、凌风掠影开放上品传承灵印，加入御兽师的储物袋专属奖池。
-
-物种修订17：六目灵猿以横扫四方替换反击候选，保留高级灵觉必带及蛮力、招架、迅捷候选；各候选仍独立50%，出生1–5技能。新生成与后续洗炼读取此表，存量技能不自动替换。
-
-| 新效果类型 | 主要参数 | 接入职责 |
-| --- | --- | --- |
-| `flight` | `hitFactor`、`dodgeFactor`、`evasionChance` | 共用命中／躲避面板，额外物理闪避 |
-| `fortune` | `criticalExtraFactor` | 物法暴击额外部分承伤倍率 |
-| `coordination` | `levelDivisor`、`sealTakenFactor` | 在场异种物理结果加成与封印代价 |
-| `sweepingStrike` | `hpRatio`、`primaryFactor`、`secondaryFactor` | 气血费用、随机次目标、主次物理倍率 |
-| `spiritSurge` | 魔力除数、费用与时长 | 主动自身法攻快照增益 |
-| `spiritConversion` | `growthSubtract`、`manaContributionFactor` | 魔力基础法攻／法力贡献转为法防 |
-| `windPursuit` | `factor` | 有效速度条件下完整伤害结果倍率 |
-| `goldenStrike` | `chance`、`factor` | 物理专属爆发，与必杀互斥 |
-| `eightfoldFlame` | 费用、威力、目标数与削弱参数 | 固定三目标群法与四选一削弱 |
-
-数值 0.25 表示 25% 概率，1.1 表示 1.1 倍系数。参与表达式的参数最多六位小数；不接受自由公式或脚本。新机制仍须扩展编译器。
-
-`families` 的每一项用 `normal`／`advanced` 指定同系技能的覆盖关系。两者同时占有格位时，仅高级版效果激活，个体的两个格位事实不变。配对中的技能品级须与各自的 `advanced` 标记一致；单档高级技能无需加入 `families`。当前支持互不交叉的二级配对，不支持循环、三级链或一个技能归属多个配对。
-
-`book: true` 自动产生 `book.<技能ID>`；`advanced: true` 的技能使用高级技能格，对应灵印为上品，其余为普通。灵印品级与技能族覆盖关系分别判定，保持原物品 ID、堆叠上限及列表顺序；不再另写可用技能 ID 清单。连击说明根据配置中的机制类型识别，并读取编译后的概率。打书耗材、随机替换格位与事务仍沿用原实现。
+技能修订 22 开放善恶有报、灵罡护体和凌风掠影的上品灵印。物种修订 17 以横扫四方替换六目灵猿的反击候选；新生成与后续洗炼读取当前出生池。
 
 ## 3. 培养与面板：progression.json
 
@@ -162,12 +89,12 @@ baseChance + missingHpFactor × (1 - 目标当前气血 / 目标最大气血)
 - `content.ts`：加载三包并输出物种、生成参数、编译技能及培养参数。
 - `schema.ts`：个体、阵容状态与完整性校验。
 - `generator.ts`：出生与捕捉个体生成。
-- `skill-compiler.ts`：将明确的机制参数编译为内核技能。
+- `combat-pack.ts`：解析灵兽目录，用共用战斗编译器生成技能与状态。
 - `progression.ts`：捕捉指令、升级、加点、寿命和休养等纯操作。
 - `projection.ts`：激活技能筛选、境界、面板、出战资格和阵容投影。
 - `index.ts`：保留原对外接口；原 `progression.ts` 的捕捉生成入口也保留转出。
 
-Schema 由 `pack.ts` 中对应的 `*PackShape` 生成；测试检查两者一致。配置基线 fixture 保存原三物种、五技能；生成基线覆盖三物种各 128 种子、免费伙伴及 0／10／90／180 级捕捉个体，并对照培养、面板与阵容。五技能在 32 个种子下逐一对照真实内核状态和事件。
+编辑器 Schema 由目录校验结构及共用战斗语法生成。配置基线 fixture 保存原三物种、五技能；生成基线覆盖三物种各 128 种子、免费伙伴及 0／10／90／180 级捕捉个体，并对照培养、面板与阵容。五技能在 32 个种子下逐一对照真实内核状态和事件。
 
 ```bash
 pnpm run test packages/game-rules/src/beasts

@@ -2,13 +2,13 @@
   {
     "id": "mine-errand-ask",
     "title": "明早再来拿药",
-    "requires": [],
+    "requires": ["alchemy_teacher"],
     "cast": {
       "peer": {
         "name": "隔壁同门"
       },
       "keeper": {
-        "name": "丹房值事"
+        "name": "{alchemy_teacher}"
       }
     },
     "cues": [
@@ -224,13 +224,16 @@
   {
     "id": "mine-errand-pickup",
     "title": "一匣药",
-    "requires": [],
+    "requires": ["alchemy_teacher"],
     "cast": {
       "player": {
         "name": "你"
       },
       "peer": {
         "name": "隔壁同门"
+      },
+      "keeper": {
+        "name": "{alchemy_teacher}"
       },
       "cook": {
         "name": "饭堂伙计"
@@ -247,7 +250,12 @@
       },
       {
         "type": "narration",
-        "text": "值事扣上匣盖，用细绳系牢，把药交给同门。"
+        "text": "{alchemy_teacher}扣上匣盖，用细绳系牢，把药交给同门。"
+      },
+      {
+        "type": "line",
+        "speaker": "keeper",
+        "text": "路上提着便好，别让匣底沾水。"
       },
       {
         "type": "line",

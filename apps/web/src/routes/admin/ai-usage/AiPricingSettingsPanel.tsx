@@ -1,5 +1,9 @@
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkInput } from '@app/components/ui/InkInput';
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Collapsible } from '@app/components/design-system/disclosure';
+import { Form } from '@app/components/design-system/form';
+import { InputField } from '@app/components/design-system/input';
+
 import { apiFetch } from '@app/lib/api/fetch';
 import type {
   AdminAiPricingResponse,
@@ -163,16 +167,16 @@ export function AiPricingSettingsPanel() {
   };
 
   return (
-    <details
+    <Collapsible.Root
       className="border-ink/15 border-y py-4"
-      onToggle={(event) => {
-        if (event.currentTarget.open && !saved && !pending) void send();
+      onOpenChange={(open) => {
+        if (open && !saved && !pending) void send();
       }}
     >
-      <summary className="text-ink-secondary cursor-pointer text-sm">
+      <Collapsible.Trigger>
         模型价格规则 · 保存后重启 API 生效
-      </summary>
-      <div className="mt-4 space-y-4">
+      </Collapsible.Trigger>
+      <Collapsible.Panel keepMounted className="hidden:mt-0 mt-4 space-y-4">
         <p className="text-ink-secondary text-sm leading-6">
           按供应商实际名称与精确模型 ID 匹配，价格单位为每百万 tokens。
           未配置的模型默认按人民币输入 <span className="font-mono">1</span>
@@ -190,19 +194,19 @@ export function AiPricingSettingsPanel() {
             {notice}
           </p>
         ) : null}
-        <form onSubmit={save} noValidate aria-busy={Boolean(pending)}>
+        <Form onSubmit={save} noValidate aria-busy={Boolean(pending)}>
           <div className="mb-4 flex flex-wrap items-center gap-3">
-            <InkButton
+            <Button
               onClick={() => void send()}
               disabled={pending === 'save'}
-              pending={pending === 'load'}
-              pendingLabel="加载中……"
+              loading={pending === 'load'}
+              loadingLabel="加载中……"
             >
               {saved ? '重新加载（丢弃未保存修改）' : '加载价格规则'}
-            </InkButton>
+            </Button>
             {saved ? (
               <>
-                <InkButton
+                <Button
                   disabled={Boolean(pending) || drafts.length >= 200}
                   onClick={() => {
                     setDrafts((previous) => [
@@ -217,16 +221,16 @@ export function AiPricingSettingsPanel() {
                   }}
                 >
                   添加规则
-                </InkButton>
-                <InkButton
+                </Button>
+                <Button
                   type="submit"
                   variant="primary"
                   disabled={pending === 'load'}
-                  pending={pending === 'save'}
-                  pendingLabel="保存中……"
+                  loading={pending === 'save'}
+                  loadingLabel="保存中……"
                 >
                   保存全部规则
-                </InkButton>
+                </Button>
               </>
             ) : null}
           </div>
@@ -255,39 +259,37 @@ export function AiPricingSettingsPanel() {
                     {drafts.map((draft, index) => (
                       <tr key={draft.id} className="border-ink/10 border-t">
                         <td className="w-52 px-2 py-3">
-                          <InkInput
+                          <InputField
                             aria-label={`第 ${index + 1} 条供应商实际名称`}
                             value={draft.provider}
-                            onChange={(provider) =>
+                            onValueChange={(provider) =>
                               updateDraft(draft.id, { provider })
                             }
                             placeholder="alibaba.chat"
                             list={providerListId}
                             maxLength={120}
                             disabled={Boolean(pending)}
-                            className="font-mono"
                             required
                           />
                         </td>
                         <td className="min-w-60 px-2 py-3">
-                          <InkInput
+                          <InputField
                             aria-label={`第 ${index + 1} 条精确模型 ID`}
                             value={draft.modelId}
-                            onChange={(modelId) =>
+                            onValueChange={(modelId) =>
                               updateDraft(draft.id, { modelId })
                             }
                             placeholder="qwen3.7-flash"
                             maxLength={240}
                             disabled={Boolean(pending)}
-                            className="font-mono"
                             required
                           />
                         </td>
                         <td className="w-24 px-2 py-3">
-                          <InkInput
+                          <InputField
                             aria-label={`第 ${index + 1} 条币种`}
                             value={draft.currency}
-                            onChange={(currency) =>
+                            onValueChange={(currency) =>
                               updateDraft(draft.id, {
                                 currency: currency.toUpperCase(),
                               })
@@ -295,17 +297,16 @@ export function AiPricingSettingsPanel() {
                             maxLength={3}
                             placeholder="CNY"
                             disabled={Boolean(pending)}
-                            className="font-mono"
                             required
                           />
                         </td>
                         {(['input', 'output', 'cachedInput'] as const).map(
                           (field) => (
                             <td key={field} className="w-36 px-2 py-3">
-                              <InkInput
+                              <InputField
                                 aria-label={`第 ${index + 1} 条${field === 'input' ? '输入价' : field === 'output' ? '输出价' : '缓存输入价'}`}
                                 value={draft[field]}
-                                onChange={(value) =>
+                                onValueChange={(value) =>
                                   updateDraft(draft.id, { [field]: value })
                                 }
                                 inputMode="decimal"
@@ -315,14 +316,13 @@ export function AiPricingSettingsPanel() {
                                     : undefined
                                 }
                                 disabled={Boolean(pending)}
-                                className="font-mono"
                                 required={field !== 'cachedInput'}
                               />
                             </td>
                           ),
                         )}
                         <td className="px-2 py-3">
-                          <InkButton
+                          <Button
                             disabled={Boolean(pending)}
                             onClick={() => {
                               setDrafts((previous) =>
@@ -332,7 +332,7 @@ export function AiPricingSettingsPanel() {
                             }}
                           >
                             删除
-                          </InkButton>
+                          </Button>
                         </td>
                       </tr>
                     ))}
@@ -344,13 +344,13 @@ export function AiPricingSettingsPanel() {
                 </datalist>
               </div>
             ) : (
-              <p className="text-ink-secondary text-sm leading-6">
+              <ContentState kind="empty">
                 暂无模型规则。可添加规则覆盖默认估算价。
-              </p>
+              </ContentState>
             )
           ) : null}
-        </form>
-      </div>
-    </details>
+        </Form>
+      </Collapsible.Panel>
+    </Collapsible.Root>
   );
 }

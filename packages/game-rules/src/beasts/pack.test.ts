@@ -1,7 +1,7 @@
 import progression from '@daoyou/game-content/authoring/beasts/progression' with { type: 'json' };
 import skills from '@daoyou/game-content/authoring/beasts/skills' with { type: 'json' };
 import species from '@daoyou/game-content/authoring/beasts/species' with { type: 'json' };
-import { loadBeastPacks } from '@daoyou/game-domain/beasts/authoring';
+import { loadBeastCombatPacks } from '@daoyou/game-content/authoring/beasts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { generateStarterBeast } from './generator.js';
 
@@ -9,7 +9,7 @@ function input() {
   return structuredClone({ species, skills, progression });
 }
 function load(p: ReturnType<typeof input>) {
-  return loadBeastPacks(p.species, p.skills, p.progression);
+  return loadBeastCombatPacks(p.species, p.skills, p.progression);
 }
 
 describe('beast content packs', () => {
@@ -68,21 +68,28 @@ describe('beast content packs', () => {
       [
         'unknown mechanism',
         (p) => {
-          p.skills.skills[0].effect.type = 'script';
+          p.skills.skills[0].combat.effects[0].type = 'script';
         },
         'effect',
       ],
       [
+        'combat identity override',
+        (p) => {
+          Object.assign(p.skills.skills[0].combat, { id: 'beast.other' });
+        },
+        'id',
+      ],
+      [
         'free expression',
         (p) => {
-          Object.assign(p.skills.skills[0].effect, { power: 'custom()' });
+          Object.assign(p.skills.skills[0].combat.effects[0], { power: 'custom()' });
         },
         'effect',
       ],
       [
         'invalid probability',
         (p) => {
-          p.skills.skills[1].effect.chance = 2;
+          Object.assign(p.skills.skills[1].combat.hooks![0], { chance: 2 });
         },
         'chance',
       ],
@@ -160,11 +167,11 @@ describe('beast content packs', () => {
         'attributeCoefficients.magic',
       ],
       [
-        'expression precision',
+        'non-finite coefficient',
         (p) => {
-          p.skills.skills[0].effect.powerPerLevel = 1e-8;
+          Object.assign(p.skills.skills[0].combat.effects[0], { coeff: Infinity });
         },
-        'powerPerLevel',
+        'effects',
       ],
     ] satisfies readonly [
       string,

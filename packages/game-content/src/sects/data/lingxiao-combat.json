@@ -1,7 +1,7 @@
 {
-  "$schema": "./lingxiao-combat.schema.json",
-  "formatVersion": 1,
-  "contentRevision": 14,
+  "$schema": "./combat-pack.schema.json",
+  "formatVersion": 3,
+  "contentRevision": 15,
   "baseSkillIds": [
     "lingxiao.skill.triple",
     "lingxiao.skill.waiting",
@@ -16,7 +16,7 @@
       "id": "lingxiao.skill.triple",
       "name": "断尘",
       "school": "lingxiao",
-      "description": "气血至少过半时连斩同一目标三次。耗最大气血的 7%～13%，每斩附加心法等级伤害，下回合剑息。",
+      "description": "气血达到50%时，对1名敌人造成3段物理伤害。消耗自身最大气血的7%～13%，每斩附加心法等级100%的物理伤害，下回合剑息。",
       "tags": [
         "physical"
       ],
@@ -25,7 +25,7 @@
       },
       "effects": [
         {
-          "type": "physicalHit",
+          "type": "strike", "kind": "physical",
           "attackFactors": [
             1,
             1.1,
@@ -57,7 +57,7 @@
       "id": "lingxiao.skill.waiting",
       "name": "惊雷",
       "school": "lingxiao",
-      "description": "耗当前气血的 7%～13%，获得心法等级 ×20 的护盾，持续 4 回合。每回合首次被直接物理攻击命中时格挡一段并反击。护盾被敌方击破后获得心法等级 ×2 的物攻，持续 2 回合。",
+      "description": "消耗当前气血的7%～13%，获得持续4回合的护盾，盾值为心法等级的2000%。每回合首次被直接物理攻击命中时格挡1段并反击，造成物理伤害。护盾被敌方击破后，物攻提高心法等级的200%，持续2回合。",
       "tags": [
         "support"
       ],
@@ -95,7 +95,7 @@
       "id": "lingxiao.skill.formation",
       "name": "临渊",
       "school": "lingxiao",
-      "description": "同时攻击最多 3 个目标，心法 80 级起最多 4 个。每个目标附加心法等级伤害，按序位递减，每个目标耗 40 法力。",
+      "description": "对至多3个目标造成物理伤害，心法80级起最多4个。每个目标附加心法等级100%的物理伤害，按序位递减，每个目标耗40点法力。",
       "tags": [
         "physical"
       ],
@@ -106,7 +106,7 @@
       },
       "effects": [
         {
-          "type": "physicalHit",
+          "type": "strike", "kind": "physical",
           "power": "skillLevel",
           "targetResultFactors": [
             1,
@@ -124,7 +124,7 @@
       "id": "lingxiao.skill.shadow_strike",
       "name": "惊鸿掠影",
       "school": "lingxiao",
-      "description": "普攻一名对手并使自身获得 4 回合提速，速度增加 10%。受直接物理攻击时有 10% 概率格挡并反击，速度低于来敌时升至 20%，每回合最多成功一次。",
+      "description": "对1名敌人普攻，造成物理伤害。自身速度提高10%，持续4回合。受直接物理攻击时有10%概率格挡并反击，造成物理伤害。自身速度低于攻击者时，格挡概率提高至20%，每回合最多成功1次。",
       "tags": [
         "physical"
       ],
@@ -133,7 +133,7 @@
       },
       "effects": [
         {
-          "type": "physicalHit",
+          "type": "strike", "kind": "physical",
           "checkHit": true
         },
         {
@@ -150,7 +150,7 @@
       "id": "lingxiao.skill.sword_aura",
       "name": "破极剑意",
       "school": "lingxiao",
-      "description": "物攻提高心法等级数值，持续 5 回合。主动单体物理攻击击倒主目标时，以原招攻击段追击当前气血最低的敌方目标，结果为原招的 50%。",
+      "description": "物攻提高心法等级的100%，持续5回合。主动单体物理攻击击倒首目标时，以原招攻击段追击当前气血最低的敌方目标，造成原招50%的物理伤害。",
       "tags": [
         "support"
       ],
@@ -172,7 +172,7 @@
       "id": "lingxiao.skill.long_drive",
       "name": "长驱直入",
       "school": "lingxiao",
-      "description": "主动直接物理击倒敌方后，可在当回合及之后 5 回合内施展。以 1.20 倍物攻斩击一人，附加心法等级伤害。命中附 3 回合重创，受疗降低 30%，每回合流血为心法等级 ×3。",
+      "description": "主动直接物理攻击击倒敌人后，可在当回合及随后5回合内施展。斩击1名敌人，物攻系数为120%，附加心法等级100%的物理伤害。命中施加3回合重创，目标受到的治疗降低30%，每回合末受到心法等级300%的固定伤害。",
       "tags": [
         "physical"
       ],
@@ -181,7 +181,7 @@
       },
       "effects": [
         {
-          "type": "physicalHit",
+          "type": "strike", "kind": "physical",
           "attackFactors": [
             1.2
           ],
@@ -204,7 +204,7 @@
       "id": "lingxiao.skill.rage_finisher",
       "name": "万锋归一",
       "school": "lingxiao",
-      "description": "消耗 130 战意，气血越低段数越多，共 5～9 段，每段为普攻的 60%。无视保护，下回合剑息。心法 90 级起击倒附重创，120 级起同时恢复自身 20% 最大气血。",
+      "description": "消耗130点战意，气血越低段数越多，共造成5～9段物理伤害，每段为普攻的60%。无视保护，下回合剑息。心法90级起击倒附重创，120级起同时恢复自身20%最大气血。",
       "tags": [
         "physical"
       ],
@@ -213,7 +213,7 @@
       },
       "effects": [
         {
-          "type": "physicalHit",
+          "type": "strike", "kind": "physical",
           "hits": "5 + (hp * 5 <= maxHp * 4) + (hp * 5 <= maxHp * 3) + (hp * 5 <= maxHp * 2) + (hp * 5 <= maxHp)",
           "resultFactor": 0.6,
           "checkHit": true
@@ -273,17 +273,18 @@
     {
       "id": "lingxiao.status.recovery",
       "name": "剑息",
-      "description": "下次行动时休息。",
+      "description": "下次行动时休息，剑息期间免疫封印。",
       "kind": "lingxiao.rest",
       "category": "buff",
       "expireSameRound": true,
       "selfRestriction": "rest",
+      "immuneToSeal": true,
       "dispellable": false
     },
     {
       "id": "lingxiao.status.waiting",
       "name": "惊雷护盾",
-      "description": "护盾存在时，每回合格挡首次命中的直接物理攻击一段并反击。",
+      "description": "护盾存在时，每回合格挡首次命中的直接物理攻击1段并反击，造成物理伤害。",
       "kind": "lingxiao.waiting",
       "category": "buff",
       "expireSameRound": true,
@@ -308,7 +309,7 @@
     {
       "id": "lingxiao.status.shadow",
       "name": "惊鸿",
-      "description": "提升速度，受直接物理攻击时有概率格挡并反击。",
+      "description": "提升速度，受直接物理攻击时有概率格挡并反击，造成物理伤害。",
       "kind": "lingxiao.shadow",
       "category": "buff",
       "expireSameRound": true,
@@ -322,7 +323,7 @@
     {
       "id": "lingxiao.status.sword_aura",
       "name": "破极剑意",
-      "description": "暂时提高物攻。主动单体物理击倒主目标后追斩。",
+      "description": "暂时提高物攻。主动单体物理击倒首目标后追斩。",
       "kind": "lingxiao.sword_aura",
       "category": "buff",
       "expireSameRound": true,
@@ -335,7 +336,7 @@
     {
       "id": "lingxiao.status.wound",
       "name": "重创",
-      "description": "受疗减少 30%，回合末流血。",
+      "description": "受疗减少30%，回合末流血，受到心法等级300%的固定伤害。",
       "kind": "lingxiao.wound",
       "category": "dot",
       "expireSameRound": true,
@@ -352,7 +353,7 @@
     {
       "id": "lingxiao.status.wound_heavy",
       "name": "重创",
-      "description": "受疗减少 30%，重挫经脉提高每回合流血。",
+      "description": "受疗减少30%，回合末流血，受到心法等级350%的固定伤害。",
       "kind": "lingxiao.wound",
       "category": "dot",
       "expireSameRound": true,
@@ -369,7 +370,7 @@
     {
       "id": "lingxiao.status.wound_short",
       "name": "重创",
-      "description": "折敌造成的短时重创，受疗减少 30%。",
+      "description": "折敌造成的短时重创，受疗减少30%。",
       "kind": "lingxiao.wound",
       "category": "debuff",
       "expireSameRound": true,

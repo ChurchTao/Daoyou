@@ -1,9 +1,12 @@
-import { InkButton } from '@app/components/ui/InkButton';
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { COMBAT_V6_SECT_DEFINITIONS } from '@daoyou/game-content/sects';
 import { methodLevelCap, methodTrainingCost } from '@daoyou/game-rules/sects';
 import {
   SECT_PANEL_LABELS,
+  levelPanelValue,
   sectSkillCatalog,
 } from '@daoyou/game-rules/sects/presentation';
 import { useMemo, useState } from 'react';
@@ -72,7 +75,7 @@ export function MethodsWorkbench({ view, pending, act }: SectWorkspaceProps) {
     fastSteps++;
   }
   const fastAction = { ...singleAction, targetLevel: level + fastSteps };
-  const panel = method.panel;
+  const panels = [...(method.panel ? [method.panel] : []), ...(method.additionalPanels ?? [])];
   return (
     <div className="mt-4 grid gap-5 md:grid-cols-[11rem_minmax(0,1fr)] md:gap-6">
       <nav
@@ -111,16 +114,17 @@ export function MethodsWorkbench({ view, pending, act }: SectWorkspaceProps) {
         </div>
         {method.description ? (
           <p className="text-ink-secondary mt-3 text-sm leading-7">
-            {method.description}
+            <SkillDescription text={method.description} />
           </p>
         ) : null}
         <p className="text-ink-secondary mt-2 text-sm leading-7">
-          {panel
-            ? `研习提升${SECT_PANEL_LABELS[panel.attr] ?? panel.attr}，并精进关联神通。`
+          {panels.length
+            ? `研习提升${panels.map((panel) => SECT_PANEL_LABELS[panel.attr] ?? panel.attr).join('、')}，并精进关联神通。`
             : '研习精进此卷关联的宗门神通。'}
         </p>
-        {panel ? (
+        {panels.map((panel) => (
           <div
+            key={panel.attr}
             className="mt-4 flex items-center gap-6 py-4 md:gap-8 [&_strong]:mt-1 [&_strong]:block [&_strong]:font-mono [&_strong]:text-2xl [&_strong]:font-normal"
             aria-live="polite"
           >
@@ -128,7 +132,7 @@ export function MethodsWorkbench({ view, pending, act }: SectWorkspaceProps) {
               <span className="text-ink-secondary text-xs leading-relaxed">
                 {SECT_PANEL_LABELS[panel.attr] ?? panel.attr} · 当前贡献
               </span>
-              <strong>+{Math.floor(panel.value * level)}</strong>
+              <strong>+{levelPanelValue(panel.attr, panel.value, level)}</strong>
             </div>
             {level < allowedCap ? (
               <>
@@ -140,7 +144,7 @@ export function MethodsWorkbench({ view, pending, act }: SectWorkspaceProps) {
                     研习至{level + 1}级
                   </span>
                   <strong className="text-crimson">
-                    +{Math.floor(panel.value * (level + 1))}
+                    +{levelPanelValue(panel.attr, panel.value, level + 1)}
                   </strong>
                 </div>
               </>
@@ -150,7 +154,7 @@ export function MethodsWorkbench({ view, pending, act }: SectWorkspaceProps) {
               </span>
             )}
           </div>
-        ) : null}
+        ))}
         <div className="flex-1 pt-5">
           <p className="text-ink-secondary mb-3 text-xs">关联神通</p>
           <div className="mb-4 flex flex-wrap gap-2" aria-label="关联神通">
@@ -187,9 +191,7 @@ export function MethodsWorkbench({ view, pending, act }: SectWorkspaceProps) {
               </p>
             </section>
           ) : (
-            <p className="text-ink-secondary text-xs leading-relaxed">
-              此卷暂无关联神通。
-            </p>
+            <ContentState kind="empty">此卷暂无关联神通。</ContentState>
           )}
         </div>
         <footer className="border-ink/10 mt-6 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
@@ -217,29 +219,29 @@ export function MethodsWorkbench({ view, pending, act }: SectWorkspaceProps) {
             </span>
           </div>
           <div className="flex flex-wrap gap-3">
-            <InkButton
+            <Button
               type="button"
               variant="primary"
               className="focus-visible:outline-crimson/60 min-h-10 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none"
               disabled={pending || !!problem}
-              pending={pending}
-              pendingLabel="研习中……"
+              loading={pending}
+              loadingLabel="研习中……"
               onClick={() => void act(singleAction)}
             >
               研习1级
-            </InkButton>
+            </Button>
             {fastSteps > 1 ? (
-              <InkButton
+              <Button
                 type="button"
                 variant="primary"
                 className="focus-visible:outline-crimson/60 min-h-10 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none"
                 disabled={pending || !!problem}
-                pending={pending}
-                pendingLabel="研习中……"
+                loading={pending}
+                loadingLabel="研习中……"
                 onClick={() => void act(fastAction)}
               >
                 研习{fastSteps}级
-              </InkButton>
+              </Button>
             ) : null}
           </div>
         </footer>

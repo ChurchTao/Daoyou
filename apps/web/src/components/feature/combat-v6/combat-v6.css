@@ -62,11 +62,6 @@
 .cv6-header .cv6-info-tooltip.is-active {
   color: var(--color-crimson);
 }
-.cv6-error {
-  padding: 0.5rem;
-  color: var(--color-crimson);
-  background: var(--color-paper);
-}
 .cv6-battle {
   --cv6-battle-width: 78rem;
   display: flex;
@@ -637,14 +632,13 @@
   flex-wrap: wrap;
   gap: 12px;
 }
-.cv6-replay-controls button,
-.cv6-replay-controls select {
+.cv6-replay-actions > button {
   min-height: 40px;
   padding: 6px 10px;
   border: 1px solid var(--color-battle-rule-strong);
   border-radius: 4px;
 }
-.cv6-replay-controls button:disabled {
+.cv6-replay-actions > button:disabled {
   opacity: 0.4;
 }
 .cv6-replay-link {
@@ -825,20 +819,6 @@
   justify-content: center;
   color: var(--color-battle-muted);
   font-size: 0.7rem;
-}
-
-.cv6-history-round {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  width: 100%;
-  min-height: 2rem;
-  color: var(--color-battle-muted);
-  font-size: 0.75rem;
-  text-align: left;
-}
-.cv6-history-round small {
-  margin-left: auto;
 }
 
 /* Decision drawers: browse independently from the single commit action. */

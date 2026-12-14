@@ -58,11 +58,15 @@ export function wandererWindow(now: number) {
   };
 }
 
-export function wandererBagPrice(startPrice: number, sales: number): number {
-  let price = startPrice;
-  for (let sold = 0; sold < sales; sold += 1) {
-    const next = Math.round((price * 108) / 100);
-    if (!Number.isSafeInteger(next) || next >= SPIRIT_STONE_LIMIT) return SPIRIT_STONE_LIMIT;
+export function wandererBagPrice(
+  bag: { price: number; purchaseMarkupPercent: number },
+  purchases: number,
+): number {
+  let price = bag.price;
+  for (let bought = 0; bought < purchases; bought += 1) {
+    const next = Math.round((price * (100 + bag.purchaseMarkupPercent)) / 100);
+    if (!Number.isSafeInteger(next) || next >= SPIRIT_STONE_LIMIT)
+      return SPIRIT_STONE_LIMIT;
     price = next;
   }
   return price;

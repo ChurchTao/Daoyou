@@ -1,9 +1,12 @@
+import { ChoiceButton } from '@app/components/design-system/choices';
 import {
-  InkChoiceButton,
-  InkDropdownSelect,
-  InkHorizontalScroll,
-} from '@app/components/ui';
-import { InkVerticalScroll } from '@app/components/ui/InkVerticalScroll';
+  HorizontalScroll,
+  VerticalScroll,
+} from '@app/components/design-system/scroll-area';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
 import { QUALITY_VALUES } from '@daoyou/constants/qualities';
 import {
   AUCTION_BUY_ORDER_ITEM_TYPES,
@@ -73,9 +76,9 @@ export function AuctionCatalog({
       : AUCTION_TYPE_NAMES[type];
 
   const categoryButtons = (['all', ...types] as TypeFilter[]).map((value) => (
-    <InkChoiceButton
+    <ChoiceButton
       key={value}
-      selected={type === value}
+      pressed={type === value}
       className="min-h-11 shrink-0 px-3 py-1 text-center whitespace-nowrap md:px-1"
       onClick={() =>
         onQuery({
@@ -88,7 +91,7 @@ export function AuctionCatalog({
     >
       {value === 'all' ? '全部' : AUCTION_TYPE_NAMES[value]}
       {type === value && <span className="sr-only">（已选）</span>}
-    </InkChoiceButton>
+    </ChoiceButton>
   ));
 
   return (
@@ -97,20 +100,20 @@ export function AuctionCatalog({
       className="flex h-[max(10rem,calc(100svh-var(--auction-catalog-top)-var(--game-bottom-offset)-0.5rem))] min-w-0 flex-col gap-2 md:grid md:h-auto md:grid-cols-[7rem_minmax(0,1fr)] md:items-start md:gap-x-4"
     >
       <nav aria-label="拍卖品类" className="sticky top-1 hidden md:block">
-        <InkVerticalScroll
+        <VerticalScroll
           label="品类列表"
           viewportClassName="max-h-[min(55dvh,32rem)]"
           contentClassName="grid gap-1 pr-0.5 sm:pr-2"
         >
           {categoryButtons}
-        </InkVerticalScroll>
+        </VerticalScroll>
       </nav>
       <section
         className="@container flex min-h-0 min-w-0 flex-1 flex-col gap-2"
         aria-label={orders ? '收购货架' : '购买货架'}
       >
-        <header className="flex min-w-0 shrink-0 items-center gap-1 @min-[28rem]:gap-3">
-          <div className="mr-auto flex min-w-0 items-baseline gap-1">
+        <header className="flex min-w-0 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 @min-[28rem]:gap-x-3">
+          <div className="mr-auto flex min-w-0 shrink-0 items-baseline gap-1">
             <h2
               className="truncate text-sm font-semibold @min-[28rem]:text-base"
               title={title}
@@ -123,65 +126,53 @@ export function AuctionCatalog({
               </span>
             )}
           </div>
-          {(categories.length > 0 || supportsQuality) && (
-            <div className="contents">
-              {categories.length > 0 && (
-                <InkDropdownSelect
-                  compactLabel={
-                    category === 'all'
-                      ? type === 'beast'
-                        ? '物种'
-                        : '子类'
-                      : categories.find((c) => c.value === category)?.label
-                  }
-                  label={type === 'beast' ? '灵兽物种' : '小分类'}
-                  mode="custom"
-                  align="end"
-                  value={category}
-                  options={[
-                    {
-                      value: 'all',
-                      label: type === 'beast' ? '全部物种' : '全部子类',
-                    },
-                    ...categories,
-                  ]}
-                  onChange={(itemCategory) => onQuery({ itemCategory })}
-                />
-              )}
-              {supportsQuality && (
-                <InkDropdownSelect
-                  compactLabel={quality === 'all' ? '品级' : quality}
-                  label="品级"
-                  mode="custom"
-                  align="end"
-                  value={quality}
-                  options={[
-                    { value: 'all', label: '全部品级' },
-                    ...QUALITY_VALUES.map((q) => ({ value: q, label: q })),
-                  ]}
-                  onChange={(itemQuality) => onQuery({ itemQuality })}
-                />
-              )}
-            </div>
+          {categories.length > 0 && (
+            <SelectField
+              size="sm"
+              aria-label={type === 'beast' ? '灵兽物种' : '小分类'}
+              containerClassName="max-w-full"
+              value={category}
+              onValueChange={(itemCategory) => onQuery({ itemCategory })}
+            >
+              <SelectOption value="all">
+                {type === 'beast' ? '全部物种' : '全部子类'}
+              </SelectOption>
+              {categories.map(({ value, label }) => (
+                <SelectOption key={value} value={value}>
+                  {label}
+                </SelectOption>
+              ))}
+            </SelectField>
           )}
-          <InkDropdownSelect
-            compactLabel={
-              sort === 'latest' ? '最新' : sort === 'price_desc' ? '价↓' : '价↑'
-            }
-            label="货架排序"
-            mode="custom"
-            align="end"
+          {supportsQuality && (
+            <SelectField
+              size="sm"
+              aria-label="品级"
+              value={quality}
+              onValueChange={(itemQuality) => onQuery({ itemQuality })}
+            >
+              <SelectOption value="all">全部品级</SelectOption>
+              {QUALITY_VALUES.map((quality) => (
+                <SelectOption key={quality} value={quality}>
+                  {quality}
+                </SelectOption>
+              ))}
+            </SelectField>
+          )}
+          <SelectField
+            size="sm"
+            aria-label="货架排序"
             value={sort}
-            options={[
-              ...(!orders ? [{ value: 'price_asc', label: '单价 ↑' }] : []),
-              {
-                value: 'price_desc',
-                label: orders ? '收购价 ↓' : '单价 ↓',
-              },
-              { value: 'latest', label: orders ? '最新发布' : '最新上架' },
-            ]}
-            onChange={(sortBy) => onQuery({ sortBy })}
-          />
+            onValueChange={(sortBy) => onQuery({ sortBy })}
+          >
+            {!orders && <SelectOption value="price_asc">单价 ↑</SelectOption>}
+            <SelectOption value="price_desc">
+              {orders ? '收购价 ↓' : '单价 ↓'}
+            </SelectOption>
+            <SelectOption value="latest">
+              {orders ? '最新发布' : '最新上架'}
+            </SelectOption>
+          </SelectField>
         </header>
         <div className="battle-scroll min-h-0 space-y-2 max-md:flex-1 max-md:overflow-y-auto">
           {children}
@@ -191,9 +182,9 @@ export function AuctionCatalog({
         aria-label="拍卖品类"
         className="bg-paper border-ink/15 min-w-0 shrink-0 border-t py-1 md:hidden"
       >
-        <InkHorizontalScroll ariaLabel="品类列表" contentClassName="gap-1">
+        <HorizontalScroll ariaLabel="品类列表" contentClassName="gap-1">
           {categoryButtons}
-        </InkHorizontalScroll>
+        </HorizontalScroll>
       </nav>
     </div>
   );

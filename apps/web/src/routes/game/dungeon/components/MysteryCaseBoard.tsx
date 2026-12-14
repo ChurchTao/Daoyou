@@ -1,7 +1,13 @@
+import { Badge, StatusLabel } from '@app/components/design-system/badge';
+import { Button } from '@app/components/design-system/button';
+import { DisclosureButton } from '@app/components/design-system/disclosure';
+import {
+  OptionStrip,
+  Tabs,
+  TabStrip,
+} from '@app/components/design-system/tabs';
 import { MysteryLogLine } from '@app/components/feature/dungeon/MysteryLogLine';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkTabs } from '@app/components/ui/InkTabs';
-import { InkTag } from '@app/components/ui/InkTag';
+
 import { cn } from '@app/lib/cn';
 import type {
   MysteryLogKind,
@@ -67,7 +73,7 @@ function ClueCard({
     <div className="border-ink/15 space-y-1 border px-3 py-2">
       <div className="flex items-center justify-between gap-2">
         <span className="font-semibold">{clue.name}</span>
-        {isNew ? <InkTag tone="bad">新</InkTag> : null}
+        {isNew ? <StatusLabel tone="accent">新</StatusLabel> : null}
       </div>
       <p className="text-ink-secondary text-sm leading-7">{clue.text}</p>
       {pinned.length > 0 ? (
@@ -76,13 +82,13 @@ function ClueCard({
         </p>
       ) : null}
       {activeQuestion ? (
-        <InkButton
+        <Button
           variant={here ? 'secondary' : 'primary'}
           disabled={!here && full(activeQuestion.id)}
           onClick={() => onToggle(activeQuestion.id)}
         >
           {here ? '取消本题证据' : '作为本题证据'}
-        </InkButton>
+        </Button>
       ) : choosing ? (
         <div className="flex flex-wrap gap-1 text-sm">
           {questions.map((q) => (
@@ -99,14 +105,14 @@ function ClueCard({
               {q.prompt}
             </button>
           ))}
-          <InkButton variant="secondary" onClick={() => setChoosing(false)}>
+          <Button variant="secondary" onClick={() => setChoosing(false)}>
             收起
-          </InkButton>
+          </Button>
         </div>
       ) : (
-        <InkButton onClick={() => setChoosing(true)}>
+        <Button onClick={() => setChoosing(true)}>
           {pinned.length > 0 ? '调整证据' : '作为某道题的证据'}
-        </InkButton>
+        </Button>
       )}
     </div>
   );
@@ -170,233 +176,236 @@ export function MysteryCaseBoard({
 
   return (
     <div className="space-y-4">
-      <InkTabs
-        activeValue={tab}
-        onChange={(value) => onTabChange(value as MysteryBoardTab)}
-        items={[
-          ...(readOnly ? [] : [{ value: 'brief', label: '此行' }]),
-          {
-            value: 'clues',
-            label:
-              unread > 0
-                ? `线索 ${view.clues.length}·新${unread}`
-                : `线索 ${view.clues.length}`,
-          },
-          { value: 'people', label: '人物' },
-          { value: 'places', label: '地点' },
-          { value: 'log', label: '经过' },
-        ]}
-      />
-
-      {tab === 'brief' && onAnswer ? (
-        <MysteryBrief view={view} notes={notes} onAnswer={onAnswer} />
-      ) : null}
-
-      {tab === 'clues' ? (
-        <div className="space-y-3">
-          {view.clues.length === 0 ? (
-            <Empty>还没有掌握线索。搜查物件、与人交谈都可能有所收获。</Empty>
+      <Tabs.Root
+        value={tab}
+        onValueChange={(value) => onTabChange(value as MysteryBoardTab)}
+      >
+        <TabStrip
+          label="案情板"
+          options={[
+            ...(readOnly ? [] : [{ value: 'brief', label: '此行' }]),
+            {
+              value: 'clues',
+              label:
+                unread > 0
+                  ? `线索 ${view.clues.length}·新${unread}`
+                  : `线索 ${view.clues.length}`,
+            },
+            { value: 'people', label: '人物' },
+            { value: 'places', label: '地点' },
+            { value: 'log', label: '经过' },
+          ]}
+        />
+        <Tabs.Panel value={tab}>
+          {tab === 'brief' && onAnswer ? (
+            <MysteryBrief view={view} notes={notes} onAnswer={onAnswer} />
           ) : null}
-          {[...groups].map(([label, clues]) => (
-            <div key={label} className="space-y-2">
-              <div className="text-ink-secondary text-sm">{label}</div>
-              {clues.map((clue) => (
-                <ClueCard
-                  key={clue.id}
-                  clue={clue}
-                  isNew={!notes.seen.includes(clue.id)}
-                  questions={view.questions}
-                  evidence={notes.evidence}
-                  activeQuestion={activeQuestion}
-                  onToggle={(questionId) =>
-                    onToggleEvidence(clue.id, questionId)
-                  }
-                />
-              ))}
-            </div>
-          ))}
-          {view.items.length > 0 ? (
-            <div className="space-y-2">
-              <div className="text-ink-secondary text-sm">随身物品</div>
-              {view.items.map((item) => (
-                <div
-                  key={item.id}
-                  className="border-ink/15 flex items-start justify-between gap-3 border px-3 py-2"
-                >
-                  <div>
-                    <div className="font-semibold">{item.name}</div>
-                    <p className="text-ink-secondary text-sm leading-7">
-                      {item.text}
-                    </p>
-                  </div>
-                  {readOnly ? null : (
-                    <InkButton
-                      variant="outline"
-                      disabled={processing}
-                      onClick={() => onUseItem?.(item)}
-                    >
-                      使用
-                    </InkButton>
-                  )}
-                </div>
-              ))}
-            </div>
-          ) : null}
-        </div>
-      ) : null}
 
-      {tab === 'people' ? (
-        <div className="space-y-2">
-          {view.knownNpcs.length === 0 ? <Empty>尚未结识任何人。</Empty> : null}
-          {view.knownNpcs.map((npc) => {
-            const status = STATUS[npc.status];
-            const present = here.has(npc.id);
-            return (
-              <div
-                key={npc.id}
-                className="border-ink/15 space-y-2 border px-3 py-2"
-              >
-                <div className="flex items-center gap-3">
-                  <MysteryPortrait
-                    portrait={npc.portrait}
-                    name={npc.name}
-                    size="md"
-                    muted={npc.status === 'departed'}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div>
-                      <span className="font-semibold">{npc.name}</span>
-                      <span className="text-ink-secondary ml-2 text-sm">
-                        {npc.title}
-                        {npc.roomName ? ` · 在${npc.roomName}` : ''}
-                      </span>
-                    </div>
-                    <InkTag tone={status.tone}>{status.label}</InkTag>
-                  </div>
-                </div>
-                {view.brief.relations.find((r) => r.npcId === npc.id) ? (
-                  <p className="text-ink-secondary text-sm leading-7">
-                    {view.brief.relations.find((r) => r.npcId === npc.id)!.text}
-                  </p>
-                ) : null}
-                {npc.lastLine ? (
-                  <p className="text-sm leading-7">“{npc.lastLine}”</p>
-                ) : null}
-                {npc.lastLine ? (
-                  <InkButton
-                    variant="secondary"
-                    onClick={() =>
-                      setOpenNpc(openNpc === npc.id ? null : npc.id)
-                    }
-                  >
-                    {openNpc === npc.id ? '收起对话' : '查看说过的话'}
-                  </InkButton>
-                ) : null}
-                {openNpc === npc.id ? (
-                  <div className="bg-ink/5 space-y-2 p-3 text-sm">
-                    {mysteryDialogueWith(view.log, npc.name).map(
-                      (entry, index) => (
-                        <MysteryLogLine key={index} entry={entry} />
-                      ),
-                    )}
-                  </div>
-                ) : null}
-                {present && !readOnly ? (
-                  <div className="flex gap-2">
-                    <InkButton
-                      disabled={processing}
-                      onClick={() => onTalk?.(npc)}
-                    >
-                      交谈
-                    </InkButton>
-                    <InkButton
-                      variant="outline"
-                      disabled={
-                        processing ||
-                        view.clues.length + view.items.length === 0
+          {tab === 'clues' ? (
+            <div className="space-y-3">
+              {view.clues.length === 0 ? (
+                <Empty>
+                  还没有掌握线索。搜查物件、与人交谈都可能有所收获。
+                </Empty>
+              ) : null}
+              {[...groups].map(([label, clues]) => (
+                <div key={label} className="space-y-2">
+                  <div className="text-ink-secondary text-sm">{label}</div>
+                  {clues.map((clue) => (
+                    <ClueCard
+                      key={clue.id}
+                      clue={clue}
+                      isNew={!notes.seen.includes(clue.id)}
+                      questions={view.questions}
+                      evidence={notes.evidence}
+                      activeQuestion={activeQuestion}
+                      onToggle={(questionId) =>
+                        onToggleEvidence(clue.id, questionId)
                       }
-                      onClick={() => onPresent?.(npc)}
-                    >
-                      出示线索
-                    </InkButton>
-                  </div>
-                ) : null}
-              </div>
-            );
-          })}
-        </div>
-      ) : null}
-
-      {tab === 'places' ? (
-        <div className="space-y-3">
-          {sceneUrl ? (
-            <MysterySceneArt src={sceneUrl} className="aspect-[2/1]" />
-          ) : null}
-          <MysteryMiniMap
-            map={view.map}
-            reachable={reachable ?? NO_ROOMS}
-            disabled={processing || readOnly}
-            onSelect={(roomId) => onSelectRoom?.(roomId)}
-            large
-          />
-          {view.map.rooms
-            .filter((room) => room.visited)
-            .map((room) => (
-              <div
-                key={room.id}
-                className="border-ink/15 flex items-center justify-between gap-2 border px-3 py-2 text-sm"
-              >
-                <span className={cn(room.here && 'font-semibold')}>
-                  {room.name}
-                  {room.here ? '（你在此处）' : ''}
-                </span>
-                <span className="text-ink-secondary">
-                  物件{' '}
-                  <span className="font-mono">
-                    {room.searched}/{room.objects}
-                  </span>
-                  {room.people > 0 ? ` · 有人 ${room.people}` : ''}
-                  {room.disturbed ? ' · 有物被毁' : ''}
-                  {room.sealed ? ' · 已被封住' : ''}
-                </span>
-              </div>
-            ))}
-        </div>
-      ) : null}
-
-      {tab === 'log' ? (
-        <div className="space-y-3">
-          <div className="flex flex-wrap gap-2 text-sm">
-            {Object.keys(LOG_FILTERS).map((label) => (
-              <button
-                key={label}
-                type="button"
-                aria-pressed={logFilter === label}
-                className={cn(
-                  'border px-2 py-0.5',
-                  logFilter === label
-                    ? 'border-crimson text-crimson'
-                    : 'border-ink/20',
-                )}
-                onClick={() => setLogFilter(label)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <div className="space-y-2 text-sm">
-            {view.log
-              .filter(
-                (entry) =>
-                  !LOG_FILTERS[logFilter] ||
-                  LOG_FILTERS[logFilter]!.includes(entry.kind),
-              )
-              .map((entry, index) => (
-                <MysteryLogLine key={index} entry={entry} />
+                    />
+                  ))}
+                </div>
               ))}
-          </div>
-        </div>
-      ) : null}
+              {view.items.length > 0 ? (
+                <div className="space-y-2">
+                  <div className="text-ink-secondary text-sm">随身物品</div>
+                  {view.items.map((item) => (
+                    <div
+                      key={item.id}
+                      className="border-ink/15 flex items-start justify-between gap-3 border px-3 py-2"
+                    >
+                      <div>
+                        <div className="font-semibold">{item.name}</div>
+                        <p className="text-ink-secondary text-sm leading-7">
+                          {item.text}
+                        </p>
+                      </div>
+                      {readOnly ? null : (
+                        <Button
+                          variant="outline"
+                          disabled={processing}
+                          onClick={() => onUseItem?.(item)}
+                        >
+                          使用
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          {tab === 'people' ? (
+            <div className="space-y-2">
+              {view.knownNpcs.length === 0 ? (
+                <Empty>尚未结识任何人。</Empty>
+              ) : null}
+              {view.knownNpcs.map((npc) => {
+                const status = STATUS[npc.status];
+                const present = here.has(npc.id);
+                return (
+                  <div
+                    key={npc.id}
+                    className="border-ink/15 space-y-2 border px-3 py-2"
+                  >
+                    <div className="flex items-center gap-3">
+                      <MysteryPortrait
+                        portrait={npc.portrait}
+                        name={npc.name}
+                        size="md"
+                        muted={npc.status === 'departed'}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div>
+                          <span className="font-semibold">{npc.name}</span>
+                          <span className="text-ink-secondary ml-2 text-sm">
+                            {npc.title}
+                            {npc.roomName ? ` · 在${npc.roomName}` : ''}
+                          </span>
+                        </div>
+                        <Badge tone={status.tone}>{status.label}</Badge>
+                      </div>
+                    </div>
+                    {view.brief.relations.find((r) => r.npcId === npc.id) ? (
+                      <p className="text-ink-secondary text-sm leading-7">
+                        {
+                          view.brief.relations.find((r) => r.npcId === npc.id)!
+                            .text
+                        }
+                      </p>
+                    ) : null}
+                    {npc.lastLine ? (
+                      <p className="text-sm leading-7">“{npc.lastLine}”</p>
+                    ) : null}
+                    {npc.lastLine ? (
+                      <DisclosureButton
+                        expanded={openNpc === npc.id}
+                        onClick={() =>
+                          setOpenNpc(openNpc === npc.id ? null : npc.id)
+                        }
+                      >
+                        对话记录
+                      </DisclosureButton>
+                    ) : null}
+                    {openNpc === npc.id ? (
+                      <div className="bg-ink/5 space-y-2 p-3 text-sm">
+                        {mysteryDialogueWith(view.log, npc.name).map(
+                          (entry, index) => (
+                            <MysteryLogLine key={index} entry={entry} />
+                          ),
+                        )}
+                      </div>
+                    ) : null}
+                    {present && !readOnly ? (
+                      <div className="flex gap-2">
+                        <Button
+                          disabled={processing}
+                          onClick={() => onTalk?.(npc)}
+                        >
+                          交谈
+                        </Button>
+                        <Button
+                          variant="outline"
+                          disabled={
+                            processing ||
+                            view.clues.length + view.items.length === 0
+                          }
+                          onClick={() => onPresent?.(npc)}
+                        >
+                          出示线索
+                        </Button>
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          ) : null}
+
+          {tab === 'places' ? (
+            <div className="space-y-3">
+              {sceneUrl ? (
+                <MysterySceneArt src={sceneUrl} className="aspect-[2/1]" />
+              ) : null}
+              <MysteryMiniMap
+                map={view.map}
+                reachable={reachable ?? NO_ROOMS}
+                disabled={processing || readOnly}
+                onSelect={(roomId) => onSelectRoom?.(roomId)}
+                large
+              />
+              {view.map.rooms
+                .filter((room) => room.visited)
+                .map((room) => (
+                  <div
+                    key={room.id}
+                    className="border-ink/15 flex items-center justify-between gap-2 border px-3 py-2 text-sm"
+                  >
+                    <span className={cn(room.here && 'font-semibold')}>
+                      {room.name}
+                      {room.here ? '（你在此处）' : ''}
+                    </span>
+                    <span className="text-ink-secondary">
+                      物件{' '}
+                      <span className="font-mono">
+                        {room.searched}/{room.objects}
+                      </span>
+                      {room.people > 0 ? ` · 有人 ${room.people}` : ''}
+                      {room.disturbed ? ' · 有物被毁' : ''}
+                      {room.sealed ? ' · 已被封住' : ''}
+                    </span>
+                  </div>
+                ))}
+            </div>
+          ) : null}
+
+          {tab === 'log' ? (
+            <div className="space-y-3">
+              <OptionStrip
+                label="调查记录类型"
+                value={logFilter}
+                onValueChange={setLogFilter}
+                options={Object.keys(LOG_FILTERS).map((label) => ({
+                  value: label,
+                  label,
+                }))}
+              />
+              <div className="space-y-2 text-sm">
+                {view.log
+                  .filter(
+                    (entry) =>
+                      !LOG_FILTERS[logFilter] ||
+                      LOG_FILTERS[logFilter]!.includes(entry.kind),
+                  )
+                  .map((entry, index) => (
+                    <MysteryLogLine key={index} entry={entry} />
+                  ))}
+              </div>
+            </div>
+          ) : null}
+        </Tabs.Panel>
+      </Tabs.Root>
     </div>
   );
 }

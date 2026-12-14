@@ -1,0 +1,365 @@
+[
+  {
+    "id": "cleave",
+    "actions": [
+      {
+        "priority": 30,
+        "skill": "enemy.cleave",
+        "target": {
+          "side": "enemy",
+          "order": "rotate",
+          "preferKind": "player",
+          "onlyPreferredWhenPresent": true,
+          "min": 2,
+          "count": 2
+        },
+        "round": {
+          "every": 2,
+          "offset": 0,
+          "includeSlot": true
+        }
+      }
+    ]
+  },
+  {
+    "id": "volley",
+    "actions": [
+      {
+        "priority": 30,
+        "skill": "enemy.volley",
+        "target": {
+          "side": "enemy",
+          "order": "rotate",
+          "preferKind": "player",
+          "onlyPreferredWhenPresent": true,
+          "min": 2,
+          "count": 3
+        },
+        "round": {
+          "every": 2,
+          "offset": 0,
+          "includeSlot": true
+        }
+      },
+      {
+        "priority": 20,
+        "skill": "hunt.bolt",
+        "target": {
+          "side": "enemy",
+          "order": "rotate",
+          "preferKind": "player"
+        }
+      }
+    ]
+  },
+  {
+    "id": "seal",
+    "statuses": [
+      "enemy.seal"
+    ],
+    "actions": [
+      {
+        "priority": 60,
+        "skill": "enemy.triple-seal",
+        "target": {
+          "side": "enemy",
+          "order": "rotate",
+          "preferKind": "player",
+          "withoutStatus": "enemy.seal",
+          "min": 2,
+          "count": 3
+        }
+      },
+      {
+        "priority": 59,
+        "skill": "enemy.seal",
+        "target": {
+          "side": "enemy",
+          "order": "rotate",
+          "preferKind": "player",
+          "withoutStatus": "enemy.seal"
+        },
+        "round": {
+          "every": 3,
+          "offset": 2
+        }
+      }
+    ]
+  },
+  {
+    "id": "restoration",
+    "actions": [
+      {
+        "priority": 80,
+        "skill": "enemy.restoration",
+        "target": {
+          "side": "ally",
+          "order": "lowest-hp",
+          "hpAtMost": 0.8
+        },
+        "round": {
+          "every": 3,
+          "offset": 2
+        },
+        "maxUses": 1
+      }
+    ]
+  },
+  {
+    "id": "bodyguard",
+    "statuses": [
+      "enemy.damage-share"
+    ],
+    "actions": [
+      {
+        "id": "reinforce",
+        "priority": 75,
+        "skill": "enemy.damage-share",
+        "optIn": true,
+        "target": {
+          "side": "ally",
+          "binding": "protected",
+          "withoutStatus": "enemy.damage-share"
+        }
+      },
+      {
+        "id": "cycle",
+        "priority": 70,
+        "skill": "enemy.damage-share",
+        "target": {
+          "side": "ally",
+          "binding": "protected"
+        },
+        "round": {
+          "every": 3,
+          "offset": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "damage-boost",
+    "statuses": [
+      "enemy.damage-boost"
+    ],
+    "actions": [
+      {
+        "id": "reinforce",
+        "priority": 75,
+        "skill": "enemy.damage-boost",
+        "optIn": true,
+        "target": {
+          "side": "ally",
+          "binding": "protected",
+          "withoutStatus": "enemy.damage-boost"
+        }
+      },
+      {
+        "id": "cycle",
+        "priority": 70,
+        "skill": "enemy.damage-boost",
+        "target": {
+          "side": "ally",
+          "binding": "protected"
+        },
+        "round": {
+          "every": 3,
+          "offset": 2
+        }
+      }
+    ]
+  },
+  {
+    "id": "armor-break",
+    "actions": [
+      {
+        "priority": 40,
+        "skill": "enemy.armor-break",
+        "target": {
+          "side": "enemy",
+          "order": "rotate",
+          "preferKind": "player"
+        }
+      }
+    ],
+    "statuses": [
+      "enemy.armor-break"
+    ]
+  },
+  {
+    "id": "slow-strike",
+    "actions": [
+      {
+        "priority": 40,
+        "skill": "enemy.slow-strike",
+        "target": {
+          "side": "enemy",
+          "order": "rotate",
+          "preferKind": "player"
+        }
+      }
+    ],
+    "statuses": [
+      "enemy.slow-strike"
+    ]
+  },
+  {
+    "id": "mana-drain",
+    "actions": [
+      {
+        "priority": 40,
+        "skill": "exorcism.demonic.drain",
+        "target": {
+          "side": "enemy",
+          "order": "rotate",
+          "preferKind": "player"
+        }
+      }
+    ]
+  },
+  {
+    "id": "pursue-armor-break",
+    "actions": [
+      {
+        "id": "pursuit",
+        "priority": 10,
+        "target": {
+          "side": "enemy",
+          "order": "rotate",
+          "preferKind": "player",
+          "onlyPreferredWhenPresent": true,
+          "anyStatus": [
+            "enemy.armor-break"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "claw",
+    "actions": [
+      {
+        "priority": 20,
+        "skill": "hunt.minion.strike",
+        "target": {
+          "side": "enemy",
+          "order": "rotate"
+        }
+      }
+    ]
+  },
+  {
+    "id": "fire-bolt",
+    "actions": [
+      {
+        "priority": 20,
+        "skill": "hunt.minion.bolt",
+        "target": {
+          "side": "enemy",
+          "order": "rotate"
+        }
+      }
+    ]
+  },
+  {
+    "id": "mark-and-strike",
+    "statuses": [
+      "hunt.demon.mark"
+    ],
+    "actions": [
+      {
+        "priority": 88,
+        "skill": "hunt.slam",
+        "target": {
+          "side": "enemy",
+          "order": "rotate",
+          "anyStatus": [
+            "hunt.demon.mark"
+          ]
+        }
+      },
+      {
+        "priority": 87,
+        "skill": "hunt.mark",
+        "target": {
+          "side": "enemy",
+          "order": "rotate",
+          "preferKind": "player"
+        },
+        "round": {
+          "every": 3,
+          "offset": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "charged-spell",
+    "statuses": [
+      "enemy.charged-spell.ready",
+      "enemy.charged-spell.spent"
+    ],
+    "actions": [
+      {
+        "priority": 100,
+        "skill": "enemy.charged-spell",
+        "selfHas": "enemy.charged-spell.ready",
+        "target": {
+          "side": "enemy",
+          "order": "rotate",
+          "count": 8
+        }
+      },
+      {
+        "priority": 90,
+        "skill": "enemy.charged-spell.ready",
+        "selfHpAtMost": 0.4,
+        "selfLacks": "enemy.charged-spell.spent",
+        "target": {
+          "side": "self"
+        }
+      }
+    ]
+  },
+  {
+    "id": "charged-sweep",
+    "statuses": [
+      "enemy.charged-sweep.ready",
+      "enemy.charged-sweep.spent"
+    ],
+    "actions": [
+      {
+        "priority": 100,
+        "skill": "enemy.charged-sweep",
+        "selfHas": "enemy.charged-sweep.ready",
+        "target": {
+          "side": "enemy",
+          "order": "rotate",
+          "count": 8
+        }
+      },
+      {
+        "priority": 90,
+        "skill": "enemy.charged-sweep.ready",
+        "selfHpAtMost": 0.4,
+        "selfLacks": "enemy.charged-sweep.spent",
+        "target": {
+          "side": "self"
+        }
+      }
+    ]
+  },
+  {
+    "id": "focus-players",
+    "actions": [
+      {
+        "priority": 1,
+        "target": {
+          "side": "enemy",
+          "order": "rotate",
+          "preferKind": "player"
+        }
+      }
+    ]
+  }
+]

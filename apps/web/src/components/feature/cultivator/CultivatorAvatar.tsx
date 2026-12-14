@@ -1,3 +1,4 @@
+import { Avatar } from '@app/components/design-system/avatar';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { GameImage } from '@app/components/ui/GameImage';
 import { cn } from '@app/lib/cn';
@@ -8,6 +9,13 @@ import type {
 } from '@daoyou/contracts/player/avatar';
 import { useState, type ReactNode } from 'react';
 import './cultivator-avatar.css';
+
+function avatarSource(id: string | null | undefined, size: AvatarSize) {
+  const { avatarImageOrigin } = clientEnv;
+  return id && avatarImageOrigin
+    ? `${avatarImageOrigin}/avatars/${encodeURIComponent(id)}/${size}.webp`
+    : undefined;
+}
 
 export function AvatarArtwork({
   id,
@@ -26,10 +34,7 @@ export function AvatarArtwork({
   lazy?: boolean;
   reveal?: boolean;
 }) {
-  const { avatarImageOrigin } = clientEnv;
-  const src = avatarImageOrigin
-    ? `${avatarImageOrigin}/avatars/${encodeURIComponent(id)}/${size}.webp`
-    : undefined;
+  const src = avatarSource(id, size);
   const [failed, setFailed] = useState<string>();
   const [loaded, setLoaded] = useState<string>();
   if (!src || failed === src)
@@ -121,17 +126,23 @@ export function CultivatorAvatar({
       className={imageClass}
     />
   );
-  return avatarId ? (
-    <AvatarArtwork
-      id={avatarId}
-      size={size}
-      alt={alt}
-      className={imageClass}
-      fallback={fallback}
-      lazy={lazy}
-    />
-  ) : (
-    fallback
+  const src = avatarSource(avatarId, size);
+  return (
+    <Avatar.Root className={cn('rounded-none bg-transparent', imageClass)}>
+      {src ? (
+        <Avatar.Image
+          render={<GameImage />}
+          keepMounted
+          src={src}
+          alt={alt}
+          loading={lazy ? 'lazy' : undefined}
+          decoding="async"
+          draggable={false}
+          className="block size-full object-contain"
+        />
+      ) : null}
+      <Avatar.Fallback className="size-full">{fallback}</Avatar.Fallback>
+    </Avatar.Root>
   );
 }
 

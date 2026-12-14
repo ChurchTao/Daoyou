@@ -1,8 +1,14 @@
-import { GameLoadingState, GameSceneTabs } from '@app/components/game-shell';
-import { InkSelect } from '@app/components/ui/InkSelect';
-import { TOWER_ELIGIBLE_REALMS } from '@daoyou/game-rules/tower';
-import type { TowerLeaderboardEntry } from '@daoyou/game-domain/tower';
+import { ContentState } from '@app/components/design-system/content-state';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
+import { OptionStrip } from '@app/components/design-system/tabs';
+import { GameLoadingState } from '@app/components/game-shell';
+
 import type { RealmType } from '@daoyou/constants/realms';
+import type { TowerLeaderboardEntry } from '@daoyou/game-domain/tower';
+import { TOWER_ELIGIBLE_REALMS } from '@daoyou/game-rules/tower';
 
 interface TowerLeaderboardProps {
   activeRealm: RealmType;
@@ -20,35 +26,32 @@ export function TowerLeaderboard({
   return (
     <div className="w-full min-w-0 space-y-6">
       <div className="md:hidden">
-        <InkSelect
+        <SelectField
           value={activeRealm}
-          onChange={(value) => onRealmChange(value as RealmType)}
-          className="w-full"
+          onValueChange={(value) => onRealmChange(value as RealmType)}
         >
           {TOWER_ELIGIBLE_REALMS.map((realm) => (
-            <option key={realm} value={realm}>
+            <SelectOption key={realm} value={realm}>
               {realm}榜
-            </option>
+            </SelectOption>
           ))}
-        </InkSelect>
+        </SelectField>
       </div>
 
-      <GameSceneTabs
+      <OptionStrip
         className="hidden md:block"
-        items={TOWER_ELIGIBLE_REALMS.map((realm) => ({
+        options={TOWER_ELIGIBLE_REALMS.map((realm) => ({
           label: `${realm}榜`,
           value: realm,
         }))}
-        activeValue={activeRealm}
-        onChange={(value) => onRealmChange(value as RealmType)}
+        value={activeRealm}
+        onValueChange={(value) => onRealmChange(value as RealmType)}
       />
 
       {loading ? (
         <GameLoadingState message="正在校准榜位……" variant="inline" />
       ) : entries.length === 0 ? (
-        <p className="text-ink-secondary py-6 text-center text-sm">
-          本周此境尚无人留名。
-        </p>
+        <ContentState kind="empty">本周此境尚无人留名。</ContentState>
       ) : (
         <div className="space-y-4">
           {entries.map((entry) => (

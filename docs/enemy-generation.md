@@ -85,13 +85,26 @@
 
 `game-domain/combat/enemies` 拥有配置与入场类型。`game-content/combat/enemies` 登记通用技能、状态和技能包。`game-rules/combat/enemies` 生成完整单位、检查编组并按合法指令选行动。技能显示文案、状态和战斗效果沿用 V6。
 
-技能包通过目标筛选与行动优先级表达治疗最低血线队友、优先封未被封印的敌人、保护绑定盟友、蓄势释放、追打带状态目标等行为。场景通过阶段配置调整次数、出手机会和联动条件。新增战斗效果通过 V6 的技能、状态和规则接口登记。内容校验会检查技能及其施加状态，战斗执行继续以 V6 裁定为准。
+技能包通过目标筛选与行动优先级表达治疗最低血线队友、优先封未被封印的敌人、保护绑定盟友、蓄势释放、追打带状态目标等行为。场景通过阶段配置调整次数、出手机会和联动条件。技能和状态 JSON 使用宗门、灵兽、器诀共用的效果语义与编译校验，内容加载时检查表达式和包内状态引用。
+
+下列路径相对于 `packages/game-content/src`。技能与状态定义可在不同遭遇中引用，战局生成时再绑定等级、站位和队友关系。
+
+| 内容 | 配置文件 |
+| --- | --- |
+| 通用敌人、散修 | `combat/enemies/data/standard-combat.json`、`duel-combat.json`，出手方案分别见 `standard-kits.json`、`duel-kits.json` |
+| 境界突破 | `combat/data/breakthrough-skills.json` |
+| 除祟 | `dungeon/exorcism/data/combat.json`，祟蚀和腐蚀数值由 `encounters.json` 绑定 |
+| 世界讨伐 | `hunts/data/hunt-combat.json`、`hunt-actions.json`、`hunt-formations.json` |
+| 蜃楼幻境 | `tower/data/skills.json`、`normal-skill-adjustments.json`、`blessing-strike.json` |
+| 古魔侵袭 | `invasion/data/cards.json`、`round-pressure.json` |
 
 行动选人也可按实际速度（`highest-speed`）或当前法力（`highest-mp`）排序。目标仍须通过技能的合法目标与行动自身的筛选。技能包可配置简短的 `hint`，面板特色可配置 `hint.advantage` 和 `hint.weakness`。生成器公开实际选中的特色、被动和启用行动的文字提示，供选中敌人时查看。提示写入战斗与回放的单位外观数据。
 
 生成种子由场景选择。同一个种子和位置键对等级、变体、技能池和单项属性使用独立抽样，战斗命中等随机另用战斗种子。开战时将面板、技能、状态和行动方案存入现有战局快照。重连读取该快照。
 
-古魔 `invasion/data/enemies.json` 直接配置模板、面板、变体与身份档位。`rankLoadouts` 按身份指定技能包。通用的面板特色在 `combat/enemies/data/panel-traits.v1.json`，连刃和流火的技能效果、目标与出手轮次在 `combat/enemies/data/staggered-offense.v1.json`。加载时校验身份、技能包、技能及行动目标的引用。
+古魔 `invasion/data/enemies.json` 直接配置模板、面板、变体与身份档位。`rankLoadouts` 按身份指定技能包，`ranks.*.addKits` 为该身份追加固定技能包。通用的面板特色在 `combat/enemies/data/panel-traits.v1.json`，连刃和流火的技能效果、目标与出手轮次在 `combat/enemies/data/staggered-offense.v1.json`。加载时校验身份、技能包、技能及行动目标的引用。
+
+每回合收令时，己方至少三名在场古魔带有可驱散的封印，主怪优先使用太清诀，无法施放时由精英补位。每回合只安排一次，占用施术者的正常行动，无资源消耗。出手时仍有至少三名符合条件，才解除全阵所有可驱散的封印。
 
 `invasion/data/roster.json` 配置成长锚点、分段敌阵、全阵技能包和模拟器威胁名称。最后一个成长锚点之后，`tailGrowth` 的四项增量分别乘以 `log₂(1 + 超出波数 / interval)`，再加回末端值。遗漏该字段时沿用末端值。`rankGrowth` 给对应身份提供独立的插值曲线，与 `groups[].scale` 一并乘到身份面板。`minWithActionTag` 和 `maxWithActionTag` 分别约束实际拥有指定行动标签的单位数，可使用一个标签覆盖多种不同职责。古魔按期次、境界与波次确定抽样种子，战斗开始时将生成结果和行动方案存入战局快照。古魔使用即时战报，历史归档继续遵循迁移 `0087`。
 

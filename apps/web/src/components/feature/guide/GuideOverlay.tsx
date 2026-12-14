@@ -1,5 +1,6 @@
+import { Button } from '@app/components/design-system/button';
 import { apiFetch } from '@app/lib/api/fetch';
-import { InkButton } from '@app/components/ui';
+
 import { consumeResourceMutation } from '@app/lib/resources/mutations';
 import { usePlayerSession } from '@app/lib/resources/player';
 import { useStory } from '@app/lib/story/useStory';
@@ -409,14 +410,14 @@ function GuideSession({
         </p>
         <div className="mt-3 flex items-center gap-4">
           {state.finished && noteError ? (
-            <InkButton variant="primary" onClick={finishLesson}>
+            <Button variant="primary" onClick={finishLesson}>
               再记一次
-            </InkButton>
+            </Button>
           ) : null}
           {step?.type === 'look' && hole && !state.finished ? (
-            <InkButton variant="primary" onClick={advance}>
+            <Button variant="primary" onClick={advance}>
               知道了
-            </InkButton>
+            </Button>
           ) : null}
           {step?.type === 'press' && hole && !state.finished ? (
             <p className="text-sm text-ink-secondary">点击高亮位置继续。</p>

@@ -1,4 +1,4 @@
-import { tierColorMap } from '@app/components/ui/inkBadgeTiers';
+import { tierColorMap } from '@app/components/design-system/badge-colors';
 import { FORMATIONS } from '@daoyou/game-content/formations';
 import { FormationManualFactsSchema } from '@daoyou/game-domain/formations';
 import { formationEffectLabels } from '@daoyou/game-rules/formations';

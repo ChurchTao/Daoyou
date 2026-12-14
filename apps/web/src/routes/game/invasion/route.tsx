@@ -1,3 +1,8 @@
+import { Notice } from '@app/components/design-system/notice';
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
+import { Drawer } from '@app/components/design-system/drawer';
+import { Toast } from '@app/components/design-system/toast';
+import { Button, ButtonLink } from '@app/components/design-system/button';
 import { GameQuickDocks } from '@app/components/game-shell/GameQuickDocks';
 import { useParty } from '@app/components/feature/party/useParty';
 import {
@@ -6,8 +11,6 @@ import {
 } from '@app/components/feature/weekly-activity/WeeklyActivity';
 import { activityDate } from '@app/components/feature/weekly-activity/schedule';
 import { GameLoadingState } from '@app/components/game-shell';
-import { useInkUI } from '@app/components/providers/useInkUI';
-import { InkButton, InkDetailDrawer, InkNotice } from '@app/components/ui';
 import { realtimeClient } from '@app/lib/realtime/realtimeClient';
 import { usePlayerSession } from '@app/lib/resources/player';
 import type {
@@ -121,7 +124,7 @@ function Entry({
       rankHref={rankHref}
       rankName="除魔榜"
     >
-      {error && <InkNotice tone="danger">{error}</InkNotice>}
+      {error && <Notice tone="danger">{error}</Notice>}
       {open && !status.otherCharacter && (
         <div className="space-y-2">
           <p className="text-ink-secondary text-sm">
@@ -129,12 +132,12 @@ function Entry({
               ? '请切回在队角色，再到营地参战。'
               : '至少两人才能出战，结队后由队长开阵。'}
           </p>
-          <InkButton
+          <Button
             variant="primary"
             onClick={() => openParty({ kind: 'invasion' })}
           >
             {value?.roleMismatch ? '查看队伍' : '组队迎战'}
-          </InkButton>
+          </Button>
         </div>
       )}
       <Receipt status={status} />
@@ -150,7 +153,7 @@ export default function InvasionRoute() {
 function Camp({ playerId }: { playerId?: string }) {
   const [params] = useSearchParams();
   const returned = useLocation().state;
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const { value: partyState } = useParty();
   const [status, setStatus] = useState<InvasionStatus>();
   const [now, setNow] = useState(Date.now);
@@ -255,9 +258,9 @@ function Camp({ playerId }: { playerId?: string }) {
       update(next);
       return true;
     } catch (cause) {
-      pushToast({
-        message: cause instanceof Error ? cause.message : '操作未完成',
-        tone: 'warning',
+      addToast({
+        title: cause instanceof Error ? cause.message : '操作未完成',
+        type: 'warning',
       });
       return false;
     } finally {
@@ -318,7 +321,7 @@ function Camp({ playerId }: { playerId?: string }) {
         <main className="invasion-camp invasion-initial">
           <Landscape phase="assembling" />
           {error ? (
-            <InkNotice tone="danger">{error}</InkNotice>
+            <Notice tone="danger">{error}</Notice>
           ) : (
             <GameLoadingState message="正在探查营地……" variant="inline" />
           )}
@@ -332,7 +335,7 @@ function Camp({ playerId }: { playerId?: string }) {
         >
           <Landscape phase={team.phase} />
           <div className="invasion-body">
-            {error && <InkNotice tone="danger">{error}</InkNotice>}
+            {error && <Notice tone="danger">{error}</Notice>}
             {staging ? (
               <InvasionParty
                 key={team.id}
@@ -365,13 +368,13 @@ function Camp({ playerId }: { playerId?: string }) {
                   <>
                     <h2>重新集结</h2>
                     <p>队伍已有变化。返回集结后，已通过的波次照常保留。</p>
-                    <InkButton
+                    <Button
                       variant="primary"
                       disabled={!open || busy}
                       onClick={() => void send({ type: 'withdraw' })}
                     >
                       返回集结
-                    </InkButton>
+                    </Button>
                   </>
                 ) : (
                   <GameLoadingState
@@ -385,47 +388,56 @@ function Camp({ playerId }: { playerId?: string }) {
             )}
             {staging && (
               <div className="invasion-secondary">
-                <InkButton href={rankHref} variant="secondary">
+                <ButtonLink href={rankHref} variant="secondary">
                   查看除魔榜
-                </InkButton>
+                </ButtonLink>
                 {status.completedWave > 0 && (
-                  <details>
-                    <summary>本期战果</summary>
+                  <Disclosure>
+                    <DisclosureSummary>本期战果</DisclosureSummary>
                     <Receipt status={status} />
-                  </details>
+                  </Disclosure>
                 )}
               </div>
             )}
           </div>
         </main>
       )}
-      <InkDetailDrawer
-        isOpen={rules}
-        onClose={() => setRules(false)}
-        title="玩法规则"
-        size="sm"
+      <Drawer.Root
+        open={rules}
+        onOpenChange={(open) => {
+          if (!open) (() => setRules(false))();
+        }}
       >
-        <div className="weekly-activity-rules">
-          <section>
-            <h3>出战</h3>
-            <p>
-              周内随时可出战，北京时间周一 00:00 收阵。2–4
-              人结队，从队长的下一波开打，难度取参战成员的最高境界。
-            </p>
-          </section>
-          <section>
-            <h3>连战</h3>
-            <p>先锋、头目、大王依次来袭。第 25 回合起敌方伤害每回合叠加 15%，第 30 回合结束时仍未清场则本波失守。</p>
-            <p>封系古魔的单封和群封基础命中率均为 95%。群封最多选中 3 个目标（含灵兽），冷却 3 回合。禁术使目标无法施展神通。明心可抵消一次命中自身的封印。</p>
-          </section>
-          <section>
-            <h3>波间休憩</h3>
-            <p>
-              每波使用人物和灵兽当前的气血、法力。休憩结束自动开阵，队长也可提前开阵。集结和休憩时均可服用丹药或灵果、休养灵兽、选用一张增益卡。
-            </p>
-          </section>
-        </div>
-      </InkDetailDrawer>
+        <Drawer.Surface title="玩法规则" size="sm">
+          <div className="weekly-activity-rules">
+            <section>
+              <h3>出战</h3>
+              <p>
+                周内随时可出战，北京时间周一 00:00 收阵。2–4
+                人结队，从队长的下一波开打，难度取参战成员的最高境界。
+              </p>
+            </section>
+            <section>
+              <h3>连战</h3>
+              <p>
+                先锋、头目、大王依次来袭。第 25 回合起敌方伤害每回合叠加 15%，第
+                30 回合结束时仍未清场则本波失守。
+              </p>
+              <p>
+                封系古魔的单封和群封基础命中率均为 95%。群封最多选中 3
+                个目标（含灵兽），冷却 3
+                回合。禁术使目标无法施展神通。明心可抵消一次命中自身的封印。
+              </p>
+            </section>
+            <section>
+              <h3>波间休憩</h3>
+              <p>
+                每波使用人物和灵兽当前的气血、法力。休憩结束自动开阵，队长也可提前开阵。集结和休憩时均可服用丹药或灵果、休养灵兽、选用一张增益卡。
+              </p>
+            </section>
+          </div>
+        </Drawer.Surface>
+      </Drawer.Root>
     </div>
   );
 }

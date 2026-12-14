@@ -1,9 +1,5 @@
 export type GameDockBadge = boolean | number | null | undefined;
 
-export function shouldShowGameDockBadge(badge: GameDockBadge): boolean {
-  return badge === true || (typeof badge === 'number' && badge > 0);
-}
-
 export function getCoreDockItemBadge(
   itemId: string,
   input: {
@@ -15,9 +11,9 @@ export function getCoreDockItemBadge(
 ): GameDockBadge {
   if (itemId === 'friends') {
     return (
-      input.unreadMailCount ||
-      input.unreadDirectMessages ||
-      Boolean(input.pendingFriendRequests)
+      input.unreadMailCount +
+      (input.unreadDirectMessages ?? 0) +
+      (input.pendingFriendRequests ?? 0)
     );
   }
   if (itemId === 'cultivator') {

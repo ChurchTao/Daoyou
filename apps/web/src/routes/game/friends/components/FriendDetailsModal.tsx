@@ -1,5 +1,6 @@
+import { Button, ButtonLink } from '@app/components/design-system/button';
 import { PublicCharacterCardDialog } from '@app/components/feature/character-card/PublicCharacterCardDialog';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import type { DirectConversationDTO } from '@daoyou/contracts/direct-messages';
 import type { FriendCultivatorSummary } from '@daoyou/contracts/friends';
 import { useNavigate } from 'react-router';
@@ -45,12 +46,12 @@ export function FriendDetailsModal({
       actions={
         <>
           {canViewMentorship && (
-            <InkButton href={`/game/mentorship?target=${targetId}`}>
+            <ButtonLink href={`/game/mentorship?target=${targetId}`}>
               师徒结缘
-            </InkButton>
+            </ButtonLink>
           )}
           {canViewMentorship && !friend && (
-            <InkButton
+            <Button
               onClick={() => {
                 onClose();
                 navigate(
@@ -59,7 +60,7 @@ export function FriendDetailsModal({
               }}
             >
               查看好友关系
-            </InkButton>
+            </Button>
           )}
         </>
       }

@@ -34,6 +34,17 @@ import {
   createDaoRageGainPassive,
 } from '@daoyou/game-content/equipment/special';
 import { daoFormationPanel, validateFormationInscriptions } from './inscriptions.js';
+import type { SkillDef } from '@daoyou/combat-core/types';
+
+export function discountRageCost(skill: SkillDef, factor: number): SkillDef {
+  return {
+    ...skill,
+    originalResourceCosts: skill.originalResourceCosts ?? skill.resourceCosts?.map(cost => ({ ...cost })),
+    resourceCosts: skill.resourceCosts?.map(cost => cost.resourceId === DAO_RAGE_RESOURCE_ID
+      ? { ...cost, amount: typeof cost.amount === 'number' ? Math.floor(cost.amount * factor) : `floor((${cost.amount})*${factor})` }
+      : cost),
+  };
+}
 
 const ATTRIBUTE_KEYS: DaoEquipmentAttribute[] = [
   'vitality',
@@ -731,18 +742,7 @@ export function compileDaoEquipmentSpecialLoadoutV1(
   const skillOverrides =
     rageCostFactor === 1
       ? []
-      : skills.map((skill) => ({
-          ...skill,
-          originalResourceCosts: skill.resourceCosts?.map(cost => ({ ...cost })),
-          resourceCosts: skill.resourceCosts?.map((cost) =>
-            cost.resourceId === DAO_RAGE_RESOURCE_ID
-              ? {
-                  ...cost,
-                  amount: Math.floor(Number(cost.amount) * rageCostFactor),
-                }
-              : cost,
-          ),
-        }));
+      : skills.map(skill => discountRageCost(skill, rageCostFactor));
   const ragePassive = createDaoRageGainPassive(rageGainFactor);
 
   return {

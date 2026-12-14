@@ -1,3 +1,13 @@
+import { Button, ButtonLink } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
 import { huntTargetLabel } from '@app/components/feature/hunts/huntTeamView';
 import { useHuntActions } from '@app/components/feature/hunts/useHuntActions';
 import { useHuntBattleNavigation } from '@app/components/feature/hunts/useHuntBattleNavigation';
@@ -9,8 +19,7 @@ import {
   GameSceneNote,
 } from '@app/components/game-shell';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkSelect } from '@app/components/ui/InkSelect';
+
 import { REALM_VALUES, type RealmType } from '@daoyou/constants/realms';
 import type { HuntMine } from '@daoyou/contracts/hunts';
 import { HUNT_BOSSES } from '@daoyou/game-content/hunts';
@@ -38,35 +47,35 @@ function HuntRealmRange({
       }}
     >
       <div className="grid gap-3 sm:grid-cols-2">
-        <InkSelect
+        <SelectField
           label="最低境界"
           value={minRealm}
-          onChange={(value) => setMinRealm(value as RealmType)}
+          onValueChange={(value) => setMinRealm(value as RealmType)}
         >
           {REALM_VALUES.map((realm) => (
-            <option key={realm}>{realm}</option>
+            <SelectOption key={realm}>{realm}</SelectOption>
           ))}
-        </InkSelect>
-        <InkSelect
+        </SelectField>
+        <SelectField
           label="最高境界"
           value={maxRealm}
-          onChange={(value) => setMaxRealm(value as RealmType)}
+          onValueChange={(value) => setMaxRealm(value as RealmType)}
         >
           {REALM_VALUES.map((realm) => (
-            <option key={realm}>{realm}</option>
+            <SelectOption key={realm}>{realm}</SelectOption>
           ))}
-        </InkSelect>
+        </SelectField>
       </div>
-      <InkButton
+      <Button
         type="submit"
-        pending={pending}
+        loading={pending}
         disabled={
           REALM_VALUES.indexOf(minRealm) > REALM_VALUES.indexOf(maxRealm) ||
           (minRealm === team.minRealm && maxRealm === team.maxRealm)
         }
       >
         保存境界范围
-      </InkButton>
+      </Button>
     </form>
   );
 }
@@ -81,24 +90,24 @@ export default function HuntTeamPage() {
 
   return (
     <GameSceneFrame variant="workflow">
-      {(actionError || error || feed.error) && (
-        <GameSceneNote tone="danger">
-          {actionError || error || feed.error}
-        </GameSceneNote>
-      )}
+      {actionError ? (
+        <GameSceneNote tone="danger">{actionError}</GameSceneNote>
+      ) : error || feed.error ? (
+        <ContentState kind="error">{error || feed.error}</ContentState>
+      ) : null}
       {team?.battleId && team.status === 'in_battle' && (
-        <InkButton
+        <ButtonLink
           variant="primary"
           className="min-h-11"
           href={`/game/combat-v6/hunt/${team.battleId}`}
         >
           返回战斗
-        </InkButton>
+        </ButtonLink>
       )}
       {!feed.data ? (
         !feed.error && <GameSceneLoading message="正在探听妖兽行踪……" />
       ) : !feed.data.events.length ? (
-        <p className="text-ink-secondary text-sm">暂无可讨伐的目标。</p>
+        <ContentState kind="empty">暂无可讨伐的目标。</ContentState>
       ) : (
         <ul className="divide-ink-border divide-y" aria-label="当前讨伐目标">
           {feed.data.events.map((event) => (
@@ -113,30 +122,30 @@ export default function HuntTeamPage() {
                   {event.locationName}
                 </p>
               </div>
-              <InkButton
+              <ButtonLink
                 variant="primary"
                 className="min-h-11"
                 href={huntMapHref(event)}
               >
                 前往查看
-              </InkButton>
+              </ButtonLink>
             </li>
           ))}
         </ul>
       )}
       <div className="flex flex-wrap items-start gap-x-3 text-sm">
-        <InkButton
+        <Button
           variant="secondary"
           className="min-h-11"
           onClick={() => openParty({ kind: 'hunt' })}
         >
           查看队伍
-        </InkButton>
+        </Button>
         {team?.leaderId === actorId && team.status === 'assembling' && (
-          <details className="min-w-0 flex-1">
-            <summary className="text-ink-secondary flex min-h-11 cursor-pointer items-center">
+          <Disclosure className="min-w-0 flex-1">
+            <DisclosureSummary>
               出战境界 · {team.minRealm}至{team.maxRealm}
-            </summary>
+            </DisclosureSummary>
             <HuntRealmRange
               key={`${team.id}:${team.minRealm}:${team.maxRealm}`}
               team={team}
@@ -149,7 +158,7 @@ export default function HuntTeamPage() {
                 })
               }
             />
-          </details>
+          </Disclosure>
         )}
       </div>
     </GameSceneFrame>

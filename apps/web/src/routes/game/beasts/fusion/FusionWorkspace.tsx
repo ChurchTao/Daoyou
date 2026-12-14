@@ -1,11 +1,12 @@
+import { Drawer } from '@app/components/design-system/drawer';
+import { Button } from '@app/components/design-system/button';
 import {
   combatV6Request,
   CombatV6RequestError,
   mutationBody,
 } from '@app/components/feature/combat-v6/request';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
+
 import {
   BeastFusionRequestSchema,
   type BeastFusionRequest,
@@ -168,16 +169,16 @@ export function FusionWorkspace({
   return (
     <div>
       <div className="mb-5 flex items-center justify-between gap-3">
-        <InkButton variant="secondary" disabled={pending} onClick={onClose}>
+        <Button variant="secondary" disabled={pending} onClick={onClose}>
           {closeLabel}
-        </InkButton>
-        <InkButton
+        </Button>
+        <Button
           onClick={() => setHelp(true)}
           variant="ghost"
           disabled={pending}
         >
           玩法说明
-        </InkButton>
+        </Button>
       </div>
       {error ? (
         <p role="alert" className="text-crimson mb-4 text-sm">
@@ -196,10 +197,10 @@ export function FusionWorkspace({
               : '灵兽袋已满，新灵兽已寄入仓库。'}
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-3">
-            <InkButton onClick={() => acknowledge(false)}>继续融合</InkButton>
-            <InkButton variant="primary" onClick={() => acknowledge(true)}>
+            <Button onClick={() => acknowledge(false)}>继续融合</Button>
+            <Button variant="primary" onClick={() => acknowledge(true)}>
               查看新灵兽
-            </InkButton>
+            </Button>
           </div>
         </div>
       ) : request && !pending ? (
@@ -213,9 +214,9 @@ export function FusionWorkspace({
           <p className="text-ink-secondary max-w-sm text-sm leading-7">
             若上次融合尚未揭晓，会接着完成同一次。
           </p>
-          <InkButton variant="primary" onClick={() => void submit()}>
+          <Button variant="primary" onClick={() => void submit()}>
             恢复本次融合结果
-          </InkButton>
+          </Button>
         </div>
       ) : (
         <div className="grid grid-cols-2 items-start gap-x-4 gap-y-6 sm:gap-x-6 md:grid-cols-[minmax(0,1fr)_180px_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_220px_minmax(0,1fr)]">
@@ -241,16 +242,16 @@ export function FusionWorkspace({
                 className={`relative text-[120px] md:text-[180px] lg:text-[210px] ${pending ? 'motion-safe:animate-pulse' : ''}`}
               />
             </div>
-            <InkButton
+            <Button
               variant="primary"
               className="mt-3 min-h-11"
-              pending={pending}
-              pendingLabel="正在融合……"
+              loading={pending}
+              loadingLabel="正在融合……"
               disabled={!!reason || !!request}
               onClick={() => setPreview(true)}
             >
               预览并融合
-            </InkButton>
+            </Button>
             <p
               role="status"
               className="text-ink-secondary mt-2 max-w-64 text-center text-xs leading-6"
@@ -293,29 +294,31 @@ export function FusionWorkspace({
         />
       ) : null}
       {help ? (
-        <InkDetailDrawer
-          isOpen
-          title="融合须知"
-          onClose={() => setHelp(false)}
-          size="sm"
+        <Drawer.Root
+          open={true}
+          onOpenChange={(open) => {
+            if (!open) (() => setHelp(false))();
+          }}
         >
-          <ol className="list-decimal space-y-5 pl-5 text-sm leading-7">
-            <li>
-              将两只普通灵兽分别选入左右两侧。双方须达到{' '}
-              <span className="font-mono">{BEAST_FUSION.minimumLevel}</span>{' '}
-              级，并符合主人等级与携带要求。在灵兽袋或仓库中都可以，不必先转移。
-            </li>
-            <li>
-              对照资质、成长与技能，点击技能可查看效果。变异灵兽不能参与融合。
-            </li>
-            <li>
-              打开预览，看看可能获得哪只灵兽。融合后技能可能变少，资质和成长也可能变差。
-            </li>
-            <li>
-              确认后消耗双方，获得一只新灵兽。左右互换，结果相同，不额外收取灵石。若材料在灵兽袋中，会离开携带；若是首发，首发会空出。
-            </li>
-          </ol>
-        </InkDetailDrawer>
+          <Drawer.Surface title="融合须知" size="sm">
+            <ol className="list-decimal space-y-5 pl-5 text-sm leading-7">
+              <li>
+                将两只普通灵兽分别选入左右两侧。双方须达到{' '}
+                <span className="font-mono">{BEAST_FUSION.minimumLevel}</span>{' '}
+                级，并符合主人等级与携带要求。在灵兽袋或仓库中都可以，不必先转移。
+              </li>
+              <li>
+                对照资质、成长与技能，点击技能可查看效果。变异灵兽不能参与融合。
+              </li>
+              <li>
+                打开预览，看看可能获得哪只灵兽。融合后技能可能变少，资质和成长也可能变差。
+              </li>
+              <li>
+                确认后消耗双方，获得一只新灵兽。左右互换，结果相同，不额外收取灵石。若材料在灵兽袋中，会离开携带；若是首发，首发会空出。
+              </li>
+            </ol>
+          </Drawer.Surface>
+        </Drawer.Root>
       ) : null}
     </div>
   );

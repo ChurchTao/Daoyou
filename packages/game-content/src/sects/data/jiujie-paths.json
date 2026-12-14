@@ -1,1376 +1,1675 @@
 {
-  "$schema": "./jiujie-paths.schema.json",
-  "formatVersion": 1,
-  "contentRevision": 8,
+  "$schema": "./path-pack.schema.json",
+  "formatVersion": 3,
+  "contentRevision": 13,
+  "effectBlocks": {
+    "judgmentPursuitNotice": {
+      "type": "emitMechanic",
+      "mechanicId": "jiujie.judgment_pursuit",
+      "name": "惊霆"
+    },
+    "judgmentPursuitCast": {
+      "type": "invokeSkill",
+      "skillId": "jiujie.skill.fivefold_judgment",
+      "waiveMpCost": true,
+      "initialActionFacts": {
+        "jiujie_judgment_chain": "actionFact.jiujie_judgment_chain + 1",
+        "jiujie_judgment_factor": "0.5 * ((actionFact.jiujie_judgment_chain == 0) + actionFact.jiujie_judgment_factor)"
+      }
+    }
+  },
   "passives": [
     {
-      "id": "jiujie.passive.physical",
-      "name": "以身承雷",
-      "description": "可直接选择震岳或掠霆的一至三重。使用引劫入体获得劫雷灌注后，可消耗1层使攻击提高一重。达到二重及以上时，有概率需要在下回合休息。物理伤害提高10%，法术伤害降低15%，封印命中率变为原来的85%。",
-      "modifiers": [
+      "id": "jiujie.passive.thunder_rework.first_thunder",
+      "name": "霆震",
+      "description": "法攻提高境界等级的30%。五雷天罚本场首次命中每个目标时，法术伤害结果提高10%。",
+      "kind": "internal",
+      "resultModifiers": [
         {
+          "phase": "strike",
+          "holder": "source",
+          "factor": 1.1,
           "when": {
-            "requireKind": "physical"
-          },
-          "damageBonus": 0.1
-        },
+            "skillIds": [
+              "jiujie.skill.fivefold_judgment"
+            ],
+            "expression": "targetFactFromSource.jiujie_judgment_hit == 0"
+          }
+        }
+      ],
+      "hooks": [
         {
+          "on": "afterStrike",
+          "sourceIsSelf": true,
+          "useCurrentAction": true,
           "when": {
-            "requireKind": "spell"
+            "skillIds": [
+              "jiujie.skill.fivefold_judgment"
+            ]
           },
-          "damageBonus": -0.15
-        },
-        {
-          "sealChanceFactor": 0.85
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": "jiujie_judgment_hit",
+              "value": 1,
+              "valueType": "integer",
+              "lifetime": "battle",
+              "scope": "targetFromSource"
+            }
+          ]
         }
       ]
     },
     {
-      "id": "jiujie.passive.magic",
-      "name": "以印引劫",
+      "id": "jiujie.passive.thunder_rework.guard",
+      "name": "护罡",
+      "description": "法防提高境界等级的30%。首目标有护盾时，对其造成的直接法术伤害结果提高20%。",
+      "kind": "internal",
+      "resultModifiers": [
+        {
+          "phase": "strike",
+          "holder": "source",
+          "factor": 1.2,
+          "when": {
+            "targetSlot": "primary",
+            "requireKind": "spell",
+            "targetHasBarrier": true,
+            "damageOrigins": [
+              "action-direct"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "jiujie.passive.thunder_rework.alone",
+      "name": "独御",
+      "description": "队伍仅有1名九劫弟子时，万钧雷狱伤害结果提高6%，抗封提高境界等级的50%。",
+      "kind": "internal",
+      "resultModifiers": [
+        {
+          "phase": "strike",
+          "holder": "source",
+          "factor": 1.06,
+          "when": {
+            "skillIds": [
+              "jiujie.skill.thunder_prison"
+            ],
+            "expression": "allySchoolCount.jiujie == 1"
+          }
+        }
+      ],
+      "modifiers": [
+        {
+          "sealResistanceAdd": "0.5 * source.level",
+          "when": {
+            "expression": "allySchoolCount.jiujie == 1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "jiujie.passive.thunder_rework.subdue",
+      "name": "伏魔",
+      "description": "物防提高境界等级的30%。万钧雷狱击中非人物单位时，额外增加境界等级60%的法术伤害结果。",
+      "kind": "internal",
       "hooks": [
         {
-          "on": "onRoundStart",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "jiujie.status.attunement",
-              "duration": 1,
-              "self": true
-            }
-          ],
+          "on": "onHitCalc",
+          "sourceIsSelf": true,
+          "useCurrentAction": true,
           "when": {
-            "oncePerBattle": true
-          }
-        },
-        {
-          "on": "afterStrike",
-          "effects": [
-            {
-              "type": "removeStatus",
-              "kinds": [
-                "jiujie.status.red"
-              ],
-              "ownedOnly": true
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "jiujie.status.electric",
-              "duration": 3
-            }
-          ],
-          "when": {
-            "targetOwnedStatus": {
-              "kind": "jiujie.status.red"
-            }
+            "skillIds": [
+              "jiujie.skill.thunder_prison"
+            ],
+            "expression": "1 - targetIsPlayer"
           },
-          "sourceIsSelf": true
-        },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "finalAdd": "0.6 * source.level"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jiujie.passive.thunder_rework.gather",
+      "name": "聚雷",
+      "description": "万钧雷狱出手不足7个目标时，伤害结果提高12%，队中每多1名九劫弟子减4%。已能对首目标施加劫痕时，有10%概率多施加1层。",
+      "kind": "internal",
+      "resultModifiers": [
+        {
+          "phase": "strike",
+          "holder": "source",
+          "factor": "1 + max(0, 0.12 - 0.04 * max(0, allySchoolCount.jiujie - 1))",
+          "when": {
+            "skillIds": [
+              "jiujie.skill.thunder_prison"
+            ],
+            "expression": "actionTargetCount < 7"
+          }
+        }
+      ],
+      "hooks": [
         {
           "on": "afterStrike",
+          "sourceIsSelf": true,
+          "useCurrentAction": true,
+          "effectSkill": "eventSkill",
+          "when": {
+            "skillIds": [
+              "jiujie.skill.thunder_prison"
+            ],
+            "targetSlot": "primary",
+            "targetStanding": true,
+            "expression": "sourceSkillLevel.jiujie.skill.thunder_prison >= 90"
+          },
           "effects": [
             {
               "type": "randomBranch",
-              "branchId": "jiujie.branch.red_mark",
-              "chance": "known.jiujie.passive.chiji * if(allyTagCount.sect.jiujie == 1, 0.1, 0)",
+              "branchId": "jiujie.gather.extra_mark",
+              "chance": 0.1,
               "successEffects": [
                 {
-                  "type": "removeStatus",
-                  "kinds": [
-                    "jiujie.status.electric"
-                  ],
-                  "ownedOnly": true
-                },
-                {
                   "type": "applyStatus",
-                  "statusId": "jiujie.status.red",
-                  "duration": 3
+                  "statusId": "jiujie.status.tribulation_mark",
+                  "duration": 3,
+                  "stackLimit": "3 + known.jiujie.passive.thunder_rework.inhibit",
+                  "delivery": "attached"
                 }
               ],
-              "failureEffects": [
-                {
-                  "type": "applyStatus",
-                  "statusId": "jiujie.status.electric",
-                  "duration": 3,
-                  "when": {
-                    "expression": "1 - ownedTargetStatus.jiujie.status.red"
-                  }
-                }
-              ]
+              "failureEffects": []
             }
-          ],
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jiujie.passive.thunder_rework.focus",
+      "name": "雷枢",
+      "description": "法攻提高境界等级的30%。五雷天罚对出战灵兽的法术伤害结果提高20%。",
+      "kind": "internal",
+      "resultModifiers": [
+        {
+          "phase": "strike",
+          "holder": "source",
+          "factor": 1.2,
           "when": {
             "skillIds": [
-              "jiujie.skill.thunderstorm",
-              "jiujie.skill.edict",
-              "jiujie.skill.six_thunder"
+              "jiujie.skill.fivefold_judgment"
+            ],
+            "targetKind": "pet"
+          }
+        }
+      ]
+    },
+    {
+      "id": "jiujie.passive.thunder_rework.pursue",
+      "name": "惊霆",
+      "description": "五雷天罚的法术连击概率提高6%。击败敌人时，有30%概率追击其他敌人。后续追击的法术伤害和触发概率每次降至上次的50%。",
+      "kind": "internal",
+      "modifiers": [
+        {
+          "spellRepeatChanceAdd": 0.06,
+          "when": {
+            "skillIds": [
+              "jiujie.skill.fivefold_judgment"
+            ]
+          }
+        }
+      ],
+      "hooks": [
+        {
+          "on": "onDeath",
+          "chance": 0.3,
+          "sourceIsSelf": true,
+          "aim": "others",
+          "followUpCommand": "invokedSkill",
+          "useCurrentAction": true,
+          "when": {
+            "skillIds": [
+              "jiujie.skill.fivefold_judgment"
+            ],
+            "targetEnemy": true,
+            "sourceStanding": true,
+            "expression": "(actionFact.jiujie_judgment_chain == 0) * (enemyCount > 0)"
+          },
+          "effects": [
+            {
+              "use": "judgmentPursuitNotice"
+            },
+            {
+              "use": "judgmentPursuitCast"
+            }
+          ]
+        },
+        {
+          "on": "onDeath",
+          "chance": 0.15,
+          "sourceIsSelf": true,
+          "aim": "others",
+          "followUpCommand": "invokedSkill",
+          "useCurrentAction": true,
+          "when": {
+            "skillIds": [
+              "jiujie.skill.fivefold_judgment"
+            ],
+            "targetEnemy": true,
+            "sourceStanding": true,
+            "expression": "(actionFact.jiujie_judgment_chain == 1) * (enemyCount > 0)"
+          },
+          "effects": [
+            {
+              "use": "judgmentPursuitNotice"
+            },
+            {
+              "use": "judgmentPursuitCast"
+            }
+          ]
+        },
+        {
+          "on": "onDeath",
+          "chance": 0.075,
+          "sourceIsSelf": true,
+          "aim": "others",
+          "followUpCommand": "invokedSkill",
+          "useCurrentAction": true,
+          "when": {
+            "skillIds": [
+              "jiujie.skill.fivefold_judgment"
+            ],
+            "targetEnemy": true,
+            "sourceStanding": true,
+            "expression": "(actionFact.jiujie_judgment_chain == 2) * (enemyCount > 0)"
+          },
+          "effects": [
+            {
+              "use": "judgmentPursuitNotice"
+            },
+            {
+              "use": "judgmentPursuitCast"
+            }
+          ]
+        },
+        {
+          "on": "onDeath",
+          "chance": 0.0375,
+          "sourceIsSelf": true,
+          "aim": "others",
+          "followUpCommand": "invokedSkill",
+          "useCurrentAction": true,
+          "when": {
+            "skillIds": [
+              "jiujie.skill.fivefold_judgment"
+            ],
+            "targetEnemy": true,
+            "sourceStanding": true,
+            "expression": "(actionFact.jiujie_judgment_chain == 3) * (enemyCount > 0)"
+          },
+          "effects": [
+            {
+              "use": "judgmentPursuitNotice"
+            },
+            {
+              "use": "judgmentPursuitCast"
+            }
+          ]
+        },
+        {
+          "on": "onDeath",
+          "chance": 0.01875,
+          "sourceIsSelf": true,
+          "aim": "others",
+          "followUpCommand": "invokedSkill",
+          "useCurrentAction": true,
+          "when": {
+            "skillIds": [
+              "jiujie.skill.fivefold_judgment"
+            ],
+            "targetEnemy": true,
+            "sourceStanding": true,
+            "expression": "(actionFact.jiujie_judgment_chain == 4) * (enemyCount > 0)"
+          },
+          "effects": [
+            {
+              "use": "judgmentPursuitNotice"
+            },
+            {
+              "use": "judgmentPursuitCast"
+            }
+          ]
+        },
+        {
+          "on": "onDeath",
+          "chance": 0.009375,
+          "sourceIsSelf": true,
+          "aim": "others",
+          "followUpCommand": "invokedSkill",
+          "useCurrentAction": true,
+          "when": {
+            "skillIds": [
+              "jiujie.skill.fivefold_judgment"
+            ],
+            "targetEnemy": true,
+            "sourceStanding": true,
+            "expression": "(actionFact.jiujie_judgment_chain == 5) * (enemyCount > 0)"
+          },
+          "effects": [
+            {
+              "use": "judgmentPursuitNotice"
+            },
+            {
+              "use": "judgmentPursuitCast"
+            }
+          ]
+        },
+        {
+          "on": "onDeath",
+          "chance": 0.0046875,
+          "sourceIsSelf": true,
+          "aim": "others",
+          "followUpCommand": "invokedSkill",
+          "useCurrentAction": true,
+          "when": {
+            "skillIds": [
+              "jiujie.skill.fivefold_judgment"
+            ],
+            "targetEnemy": true,
+            "sourceStanding": true,
+            "expression": "(actionFact.jiujie_judgment_chain == 6) * (enemyCount > 0)"
+          },
+          "effects": [
+            {
+              "use": "judgmentPursuitNotice"
+            },
+            {
+              "use": "judgmentPursuitCast"
+            }
+          ]
+        },
+        {
+          "on": "onDeath",
+          "chance": 0.00234375,
+          "sourceIsSelf": true,
+          "aim": "others",
+          "followUpCommand": "invokedSkill",
+          "useCurrentAction": true,
+          "when": {
+            "skillIds": [
+              "jiujie.skill.fivefold_judgment"
+            ],
+            "targetEnemy": true,
+            "sourceStanding": true,
+            "expression": "(actionFact.jiujie_judgment_chain == 7) * (enemyCount > 0)"
+          },
+          "effects": [
+            {
+              "use": "judgmentPursuitNotice"
+            },
+            {
+              "use": "judgmentPursuitCast"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jiujie.passive.thunder_rework.stack_repeats",
+      "name": "叠威",
+      "description": "万钧雷狱击败敌人后，每层叠威提高法术连击概率3%。每回合最多叠1层，最多5层，倒地清空。",
+      "kind": "internal",
+      "modifiers": [
+        {
+          "spellRepeatChanceAdd": "0.03 * fact.jiujie_thunder_stacks"
+        }
+      ],
+      "hooks": [
+        {
+          "on": "onDeath",
+          "sourceIsSelf": true,
+          "aim": "self",
+          "when": {
+            "skillIds": [
+              "jiujie.skill.thunder_prison"
+            ],
+            "targetEnemy": true,
+            "sourceStanding": true,
+            "oncePerRound": true,
+            "limitKey": "jiujie.jiujie_thunder_stacks",
+            "expression": "fact.jiujie_thunder_stacks < 5"
+          },
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": "jiujie_thunder_stacks",
+              "value": "min(5, fact.jiujie_thunder_stacks + 1)",
+              "valueType": "integer",
+              "lifetime": "battle"
+            }
+          ]
+        },
+        {
+          "on": "onDeath",
+          "targetIsSelf": true,
+          "aim": "self",
+          "synchronizeState": true,
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": "jiujie_thunder_stacks",
+              "mode": "clear",
+              "lifetime": "battle"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jiujie.passive.thunder_rework.stack_attack",
+      "name": "余韵",
+      "description": "五雷天罚击败敌人后，每层余韵使法攻提高境界等级的30%。每回合最多叠1层，最多5层，倒地清空。",
+      "kind": "internal",
+      "modifiers": [
+        {
+          "magicAttackAdd": "0.3 * source.level * fact.jiujie_judgment_stacks"
+        }
+      ],
+      "hooks": [
+        {
+          "on": "onDeath",
+          "sourceIsSelf": true,
+          "aim": "self",
+          "when": {
+            "skillIds": [
+              "jiujie.skill.fivefold_judgment"
+            ],
+            "targetEnemy": true,
+            "sourceStanding": true,
+            "oncePerRound": true,
+            "limitKey": "jiujie.jiujie_judgment_stacks",
+            "expression": "fact.jiujie_judgment_stacks < 5"
+          },
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": "jiujie_judgment_stacks",
+              "value": "min(5, fact.jiujie_judgment_stacks + 1)",
+              "valueType": "integer",
+              "lifetime": "battle"
+            }
+          ]
+        },
+        {
+          "on": "onDeath",
+          "targetIsSelf": true,
+          "aim": "self",
+          "synchronizeState": true,
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": "jiujie_judgment_stacks",
+              "mode": "clear",
+              "lifetime": "battle"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jiujie.passive.thunder_rework.ride",
+      "name": "乘霆",
+      "description": "引雷入体持续期间额外提高5%法术伤害结果。万钧雷狱击败首目标时，有15%概率获得引雷入体。",
+      "kind": "internal",
+      "resultModifiers": [
+        {
+          "phase": "strike",
+          "holder": "source",
+          "factor": 1.05,
+          "when": {
+            "requireKind": "spell",
+            "requireStatusIds": [
+              "jiujie.status.lightning"
+            ]
+          }
+        }
+      ],
+      "hooks": [
+        {
+          "on": "onDeath",
+          "sourceIsSelf": true,
+          "aim": "self",
+          "useCurrentAction": true,
+          "when": {
+            "skillIds": [
+              "jiujie.skill.thunder_prison"
+            ],
+            "targetSlot": "primary",
+            "targetEnemy": true,
+            "sourceStanding": true
+          },
+          "effects": [
+            {
+              "type": "randomBranch",
+              "branchId": "jiujie.ride.activate",
+              "chance": 0.15,
+              "successEffects": [
+                {
+                  "type": "applyStatus",
+                  "statusId": "jiujie.status.lightning",
+                  "duration": 6,
+                  "self": true,
+                  "applicationLevel": "sourceSkillLevel.jiujie.skill.draw_lightning"
+                }
+              ],
+              "failureEffects": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jiujie.passive.thunder_rework.red",
+      "name": "赤殛",
+      "description": "万钧雷狱对气血低于30%或具有法术减伤效果的目标，分别提高10%伤害结果。",
+      "kind": "internal",
+      "resultModifiers": [
+        {
+          "phase": "strike",
+          "holder": "source",
+          "factor": 1.1,
+          "when": {
+            "skillIds": [
+              "jiujie.skill.thunder_prison"
+            ],
+            "targetHpRatioBelow": 0.3
+          }
+        },
+        {
+          "phase": "strike",
+          "holder": "source",
+          "factor": 1.1,
+          "when": {
+            "skillIds": [
+              "jiujie.skill.thunder_prison"
+            ],
+            "expression": "targetSpellDamageTaken < 1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "jiujie.passive.thunder_rework.purify",
+      "name": "清明",
+      "description": "澄心期间法攻和抗封各提高境界等级的30%。五雷天罚击败敌人时，有30%概率对本回合被封印的友方施展宁心诀。",
+      "kind": "internal",
+      "modifiers": [
+        {
+          "magicAttackAdd": "0.3 * source.level",
+          "sealResistanceAdd": "0.3 * source.level",
+          "when": {
+            "requireStatusIds": [
+              "jiujie.status.clarity"
+            ]
+          }
+        }
+      ],
+      "hooks": [
+        {
+          "on": "onDeath",
+          "sourceIsSelf": true,
+          "chance": 0.3,
+          "targeting": {
+            "side": "ally",
+            "mode": "random",
+            "count": 1,
+            "requireSealAppliedThisRound": true
+          },
+          "followUpCommand": "invokedSkill",
+          "when": {
+            "skillIds": [
+              "jiujie.skill.fivefold_judgment"
             ],
             "targetEnemy": true,
             "sourceStanding": true
           },
-          "sourceIsSelf": true
-        }
-      ],
-      "modifiers": [
-        {
-          "sealChanceFactor": 0.85
-        },
-        {
-          "when": {
-            "requireKind": "spell",
-            "targetOwnedStatus": {
-              "kind": "jiujie.status.electric"
-            },
-            "expression": "1 - ownedTargetStatus.jiujie.status.red"
-          },
-          "damageBonus": 0.12
-        },
-        {
-          "when": {
-            "requireKind": "spell",
-            "targetOwnedStatus": {
-              "kind": "jiujie.status.red"
-            }
-          },
-          "damageBonus": 0.7
-        }
-      ],
-      "description": "万钧雷狱、敕雷和六霄雷劫命中后留下3回合[[jiujie.status.electric]]，你后续对带有自己雷印的敌人造成的法术伤害提高12%。封印命中率变为原来的85%。"
-    },
-    {
-      "id": "jiujie.passive.tingzhen",
-      "name": "霆震",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "jiujie.skill.strike_1",
-              "jiujie.skill.strike_2",
-              "jiujie.skill.strike_3",
-              "jiujie.skill.sweep_1",
-              "jiujie.skill.sweep_2",
-              "jiujie.skill.sweep_3",
-              "jiujie.skill.tribulation"
-            ],
-            "requireKind": "physical",
-            "expression": "(fact.jiujie_type == 2) * (effective.speed > targetEffective.speed)"
-          },
-          "damageBonus": 0.08
-        }
-      ],
-      "description": "掠霆攻击速度低于自己的目标时，伤害提高8%。"
-    },
-    {
-      "id": "jiujie.passive.jilei",
-      "name": "疾雷",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "jiujie.skill.strike_1",
-              "jiujie.skill.strike_2",
-              "jiujie.skill.strike_3",
-              "jiujie.skill.sweep_1",
-              "jiujie.skill.sweep_2",
-              "jiujie.skill.sweep_3",
-              "jiujie.skill.tribulation"
-            ],
-            "requireKind": "physical",
-            "expression": "(fact.jiujie_type == 1) * (fact.jiujie_rank >= 2) * (fact.jiujie_streak >= 2)"
-          },
-          "defenseIgnoreAdd": 0.1
-        }
-      ],
-      "description": "在触发休息前累计两次以二重及以上使用震岳、掠霆或九劫归一后，二重及以上的震岳忽略10%物理防御，掠霆的基础休息概率从50%降到40%。效果持续到下次休息。"
-    },
-    {
-      "id": "jiujie.passive.jiyue",
-      "name": "激越",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "jiujie.skill.strike_1",
-              "jiujie.skill.strike_2",
-              "jiujie.skill.strike_3",
-              "jiujie.skill.sweep_1",
-              "jiujie.skill.sweep_2",
-              "jiujie.skill.sweep_3",
-              "jiujie.skill.tribulation"
-            ],
-            "requireKind": "physical",
-            "expression": "(fact.jiujie_type == 1) * (hp > target.hp)"
-          },
-          "damageBonus": 0.05
-        }
-      ],
-      "description": "震岳攻击当前气血值低于自己的目标时，伤害提高5%。"
-    },
-    {
-      "id": "jiujie.passive.cunxiong",
-      "name": "存雄",
-      "hooks": [
-        {
-          "on": "afterAction",
           "effects": [
             {
-              "type": "applyStatus",
-              "statusId": "jiujie.status.cunxiong",
-              "duration": 3,
-              "self": true
+              "type": "invokeSkill",
+              "skillId": "jiujie.skill.clarity_rite",
+              "waiveMpCost": true
             }
-          ],
-          "when": {
-            "skillTags": [
-              "art"
-            ],
-            "actionSucceeded": true
-          },
-          "sourceIsSelf": true
+          ]
         }
-      ],
-      "description": "成功使用器诀后获得3回合[[jiujie.status.cunxiong]]，使震岳、掠霆和九劫归一造成的物理伤害提高10%。"
+      ]
     },
     {
-      "id": "jiujie.passive.yuyun",
-      "name": "余韵",
-      "hooks": [
-        {
-          "on": "afterAction",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "jiujie_echo",
-              "value": 1
-            }
-          ],
-          "when": {
-            "skillIds": [
-              "dao_equipment.skill.diefeng",
-              "dao_equipment.skill.cuiling"
-            ],
-            "actionSucceeded": true
-          },
-          "sourceIsSelf": true
-        }
-      ],
-      "description": "成功施放器诀双剑合璧或摧灵斩后，下一次震岳或掠霆提高一重。若用九劫归一，震岳和掠霆两种攻击各提高一重。"
-    },
-    {
-      "id": "jiujie.passive.cuiling",
-      "name": "摧灵",
+      "id": "jiujie.passive.thunder_rework.double",
+      "name": "双霆",
+      "description": "阴阳双霆每落下1道青霆，本次法术连击概率提高4%。攻击非人物单位，再提高8%。",
+      "kind": "internal",
       "modifiers": [
         {
+          "spellRepeatChanceAdd": "0.04 * actionFact.blueThunderCount + 0.08 * (1 - targetIsPlayer)",
           "when": {
             "skillIds": [
-              "dao_equipment.skill.cuiling"
+              "jiujie.skill.twin_thunder"
             ]
-          },
-          "damageBonus": 0.42
+          }
         }
-      ],
-      "description": "器诀摧灵斩造成的伤害提高42%。"
+      ]
     },
     {
-      "id": "jiujie.passive.jingting",
-      "name": "惊霆",
-      "modifiers": [
+      "id": "jiujie.passive.thunder_rework.intensify",
+      "name": "激化",
+      "description": "万钧雷狱按目标每层劫痕提高2%法术伤害结果。对人物单位额外提高境界等级50%的法术伤害结果。",
+      "kind": "internal",
+      "resultModifiers": [
         {
+          "phase": "strike",
+          "holder": "source",
+          "factor": "1 + 0.02 * targetStatusStacks",
           "when": {
             "skillIds": [
-              "jiujie.skill.strike_1",
-              "jiujie.skill.strike_2",
-              "jiujie.skill.strike_3",
-              "jiujie.skill.sweep_1",
-              "jiujie.skill.sweep_2",
-              "jiujie.skill.sweep_3",
-              "jiujie.skill.tribulation"
+              "jiujie.skill.thunder_prison"
             ],
-            "requireKind": "physical",
-            "targetSlot": "primary",
-            "expression": "(fact.jiujie_type == 2) * (fact.jiujie_rank <= 2)"
-          },
-          "damageBonus": 0.3
-        }
-      ],
-      "description": "掠霆强化后仍为一重或二重时，对主目标的伤害提高30%。"
-    },
-    {
-      "id": "jiujie.passive.physical_pet",
-      "name": "电掣",
-      "modifiers": [
-        {
-          "when": {
-            "requireKind": "physical",
-            "foeKind": "pet"
-          },
-          "damageBonus": 0.2,
-          "defenseIgnoreAdd": 0.1
-        }
-      ],
-      "description": "对灵兽忽略10%物防，造成的物理伤害提高20%。"
-    },
-    {
-      "id": "jiujie.passive.magic_pet",
-      "name": "电掣",
-      "modifiers": [
-        {
-          "when": {
-            "requireKind": "spell",
-            "foeKind": "pet"
-          },
-          "damageBonus": 0.2,
-          "defenseIgnoreAdd": 0.1
-        }
-      ],
-      "description": "对灵兽忽略10%法防，造成的法术伤害提高20%。"
-    },
-    {
-      "id": "jiujie.passive.dianguang",
-      "name": "电光",
-      "description": "震岳经过其他强化后若为一重或二重，有18%概率再提高一重。九劫归一对主目标的震岳也能触发。"
-    },
-    {
-      "id": "jiujie.passive.leitun",
-      "name": "雷吞",
-      "description": "武器和衣甲中，每装备一件金、风或雷属性道装，施放引劫入体时额外获得1层劫雷灌注。两件道装的属性可不同。"
-    },
-    {
-      "id": "jiujie.passive.shencai",
-      "name": "神采",
-      "hooks": [
-        {
-          "on": "onDeath",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "jiujie_kill_sweep",
-              "value": 1
+            "targetStatusStack": {
+              "statusId": "jiujie.status.tribulation_mark"
             }
-          ],
-          "when": {
-            "skillIds": [
-              "jiujie.skill.strike_1",
-              "jiujie.skill.strike_2",
-              "jiujie.skill.strike_3",
-              "jiujie.skill.sweep_1",
-              "jiujie.skill.sweep_2",
-              "jiujie.skill.sweep_3",
-              "jiujie.skill.tribulation"
-            ],
-            "excludeFoeKinds": [
-              "npc"
-            ],
-            "targetEnemy": true,
-            "expression": "(fact.jiujie_type == 2) * (fact.jiujie_rank == 3)"
-          },
-          "sourceIsSelf": true
-        }
-      ],
-      "description": "强化后恰为三重的掠霆若击倒至少一名敌方修士或灵兽，有25%概率免除这次攻击带来的休息。每次攻击最多判定一次。"
-    },
-    {
-      "id": "jiujie.passive.zhenhun",
-      "name": "震魂",
-      "hooks": [
-        {
-          "on": "onDeath",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "jiujie.status.confuse",
-              "duration": 1,
-              "targeting": {
-                "side": "enemy",
-                "mode": "explicit",
-                "count": 1,
-                "includeDowned": true,
-                "includeDead": true
-              }
-            }
-          ],
-          "when": {
-            "skillIds": [
-              "jiujie.skill.strike_1",
-              "jiujie.skill.strike_2",
-              "jiujie.skill.strike_3",
-              "jiujie.skill.sweep_1",
-              "jiujie.skill.sweep_2",
-              "jiujie.skill.sweep_3",
-              "jiujie.skill.tribulation"
-            ],
-            "excludeFoeKinds": [
-              "npc"
-            ],
-            "targetEnemy": true,
-            "expression": "(fact.jiujie_type == 1) * (fact.jiujie_rank == 3)"
-          },
-          "chance": 0.5,
-          "sourceIsSelf": true
-        }
-      ],
-      "description": "强化后恰为三重的震岳击倒敌方修士或灵兽时，有50%概率施加1回合[[jiujie.status.confuse]]。若目标在期限内复活，仍会受其影响。"
-    },
-    {
-      "id": "jiujie.passive.rebirth",
-      "name": "劫后逢生",
-      "hooks": [
-        {
-          "on": "onFatal",
-          "effects": [
-            {
-              "type": "restoreHp",
-              "power": "maxHp * 0.1",
-              "allowFatal": true
-            }
-          ],
-          "when": {
-            "requireStatusIds": [
-              "jiujie.status.guardian"
-            ],
-            "oncePerBattle": true
-          },
-          "targetIsSelf": true,
-          "aim": "self"
-        }
-      ],
-      "description": "在[[jiujie.status.guardian]]持续期间受到致命伤害时，气血恢复至最大气血的10%，每场战斗最多触发一次。"
-    },
-    {
-      "id": "jiujie.passive.qishi",
-      "name": "气势",
-      "description": "每场战斗中，震岳、掠霆第一次以某一重数出手时，各有15%概率免除本次休息。按强化后的重数计算，两个招式分别记录。"
-    },
-    {
-      "id": "jiujie.passive.poyue",
-      "name": "破岳",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "jiujie.skill.strike_1",
-              "jiujie.skill.strike_2",
-              "jiujie.skill.strike_3",
-              "jiujie.skill.sweep_1",
-              "jiujie.skill.sweep_2",
-              "jiujie.skill.sweep_3",
-              "jiujie.skill.tribulation"
-            ],
-            "requireKind": "physical",
-            "expression": "fact.jiujie_type == 1"
-          },
-          "defenseIgnoreAdd": 0.05
-        }
-      ],
-      "description": "震岳忽略目标5%的物理防御。九劫归一对主目标的震岳也享受此效果。"
-    },
-    {
-      "id": "jiujie.passive.gandian",
-      "name": "感电",
-      "hooks": [
-        {
-          "on": "onRoundStart",
-          "effects": [
-            {
-              "type": "randomBranch",
-              "branchId": "jiujie.branch.red_mark",
-              "chance": "known.jiujie.passive.chiji * if(allyTagCount.sect.jiujie == 1, 0.1, 0)",
-              "successEffects": [
-                {
-                  "type": "removeStatus",
-                  "kinds": [
-                    "jiujie.status.electric"
-                  ],
-                  "ownedOnly": true
-                },
-                {
-                  "type": "applyStatus",
-                  "statusId": "jiujie.status.red",
-                  "duration": 3
-                }
-              ],
-              "failureEffects": [
-                {
-                  "type": "applyStatus",
-                  "statusId": "jiujie.status.electric",
-                  "duration": 3,
-                  "when": {
-                    "expression": "1 - ownedTargetStatus.jiujie.status.red"
-                  }
-                }
-              ]
-            }
-          ],
-          "when": {
-            "sourceStanding": true,
-            "expression": "enemyStatus.jiujie.status.electric + enemyStatus.jiujie.status.red < 3"
-          },
-          "targeting": {
-            "side": "enemy",
-            "mode": "random",
-            "count": 1
           }
         }
       ],
-      "description": "回合开始时，若你仍存活，且敌方的雷印和赤雷印合计不足3个，随机给一名可被攻击的敌人施加[[jiujie.status.electric]]。"
-    },
-    {
-      "id": "jiujie.passive.luanliu",
-      "name": "乱流",
-      "hooks": [
-        {
-          "on": "afterStrike",
-          "effects": [
-            {
-              "type": "randomBranch",
-              "branchId": "jiujie.branch.red_mark",
-              "chance": "known.jiujie.passive.chiji * if(allyTagCount.sect.jiujie == 1, 0.1, 0)",
-              "successEffects": [
-                {
-                  "type": "removeStatus",
-                  "kinds": [
-                    "jiujie.status.electric"
-                  ],
-                  "ownedOnly": true
-                },
-                {
-                  "type": "applyStatus",
-                  "statusId": "jiujie.status.red",
-                  "duration": 3
-                }
-              ],
-              "failureEffects": [
-                {
-                  "type": "applyStatus",
-                  "statusId": "jiujie.status.electric",
-                  "duration": 3,
-                  "when": {
-                    "expression": "1 - ownedTargetStatus.jiujie.status.red"
-                  }
-                }
-              ]
-            }
-          ],
-          "when": {
-            "skillIds": [
-              "jiujie.skill.thunderstorm",
-              "jiujie.skill.edict",
-              "jiujie.skill.six_thunder"
-            ],
-            "initialTargetStatusKinds": [
-              "jiujie.status.electric",
-              "jiujie.status.red"
-            ],
-            "targetEnemy": true
-          },
-          "sourceIsSelf": true,
-          "chance": 0.1,
-          "targeting": {
-            "side": "enemy",
-            "mode": "random",
-            "count": 1
-          }
-        }
-      ],
-      "description": "万钧雷狱、敕雷或六霄雷劫命中出手前已带有雷印或赤雷印的敌人时，有10%概率随机给一名可被攻击的敌人施加[[jiujie.status.electric]]。"
-    },
-    {
-      "id": "jiujie.passive.shuang",
-      "name": "霜雷",
-      "modifiers": [
-        {
-          "when": {
-            "requireKind": "spell"
-          },
-          "damageBonus": 0.05
-        }
-      ],
-      "description": "法术伤害提高5%。"
-    },
-    {
-      "id": "jiujie.passive.hongming",
-      "name": "轰鸣",
-      "description": "《混天雷法》等级达到或超过人物等级时，法术攻击提高60点。"
-    },
-    {
-      "id": "jiujie.passive.yuyi",
-      "name": "驭意",
-      "description": "每10点灵力增加0.5点速度和1点法术攻击，同时降低2.4点法术防御。"
-    },
-    {
-      "id": "jiujie.passive.gangwei",
-      "name": "罡威",
-      "description": "[[jiujie.status.guardian]]提供的法术攻击额外提高50%。"
-    },
-    {
-      "id": "jiujie.passive.six",
-      "name": "六霄雷劫",
-      "description": "万钧雷狱和敕雷有劫雷灌注时仍可多攻击3人，并保留灌注。获得神通六霄雷劫，消耗1层灌注，对最多6名敌人造成法术伤害，并留下[[jiujie.status.electric]]。"
-    },
-    {
-      "id": "jiujie.passive.chiji",
-      "name": "赤殛",
-      "description": "若你是队内唯一的九劫天宫修士，施加雷印时有10%概率改为[[jiujie.status.red]]。你对带有自己赤雷印的敌人造成的法术伤害提高70%，命中一次后赤雷印转为普通雷印。"
-    },
-    {
-      "id": "jiujie.passive.lingguang",
-      "name": "灵光",
-      "description": "所有装备的灵曜阵纹所提供的法攻额外提高25%。"
-    },
-    {
-      "id": "jiujie.passive.yulei",
-      "name": "驭雷",
-      "hooks": [
-        {
-          "on": "afterAction",
-          "effects": [
-            {
-              "type": "modifyResource",
-              "resourceId": "combat.resource.rage",
-              "amount": 10
-            }
-          ],
-          "when": {
-            "skillIds": [
-              "jiujie.skill.charge"
-            ],
-            "actionSucceeded": true
-          },
-          "sourceIsSelf": true
-        }
-      ],
-      "description": "成功施放引劫入体后，恢复10点战意。"
-    },
-    {
-      "id": "jiujie.passive.gongming",
-      "name": "共鸣",
       "hooks": [
         {
           "on": "onHitCalc",
+          "sourceIsSelf": true,
+          "useCurrentAction": true,
+          "when": {
+            "skillIds": [
+              "jiujie.skill.thunder_prison"
+            ],
+            "targetKind": "player"
+          },
           "effects": [
             {
               "type": "modifyStrike",
-              "factor": 1.12
+              "finalAdd": "0.5 * source.level"
             }
-          ],
-          "when": {
-            "skillIds": [
-              "beast.thunder",
-              "beast.thunderstorm"
-            ],
-            "requireKind": "spell"
-          },
-          "sourceIsOwnedPet": true
+          ]
         }
-      ],
-      "description": "自己的灵兽施放兽诀雷击或九霄神雷时，伤害提高12%。"
+      ]
     },
     {
-      "id": "jiujie.passive.xianyin",
-      "name": "仙音",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "dao_equipment.skill.sandie"
-            ],
-            "targetStatusKinds": [
-              "jiujie.status.electric",
-              "jiujie.status.red"
-            ]
-          },
-          "damageBonus": 0.2
-        }
-      ],
-      "description": "器诀三叠仙音攻击带有雷印或赤雷印的敌人时，伤害提高20%。"
-    },
-    {
-      "id": "jiujie.passive.leibo",
-      "name": "雷波",
+      "id": "jiujie.passive.thunder_rework.inhibit",
+      "name": "雷禁",
+      "description": "门派神通施加的劫痕上限提高至4层。万钧雷狱每个副目标有10%概率额外受到1层劫痕。",
+      "kind": "internal",
       "hooks": [
         {
-          "on": "onDeath",
+          "on": "afterStrike",
+          "sourceIsSelf": true,
+          "useCurrentAction": true,
+          "effectSkill": "eventSkill",
+          "when": {
+            "skillIds": [
+              "jiujie.skill.thunder_prison"
+            ],
+            "targetSlot": "secondary",
+            "targetStanding": true
+          },
           "effects": [
             {
               "type": "randomBranch",
-              "branchId": "jiujie.branch.red_mark",
-              "chance": "known.jiujie.passive.chiji * if(allyTagCount.sect.jiujie == 1, 0.1, 0)",
+              "branchId": "jiujie.inhibit.extra_mark",
+              "chance": 0.1,
               "successEffects": [
                 {
-                  "type": "removeStatus",
-                  "kinds": [
-                    "jiujie.status.electric"
-                  ],
-                  "ownedOnly": true
-                },
-                {
                   "type": "applyStatus",
-                  "statusId": "jiujie.status.red",
-                  "duration": 3
+                  "statusId": "jiujie.status.tribulation_mark",
+                  "duration": 3,
+                  "stackLimit": 4,
+                  "delivery": "attached"
                 }
               ],
-              "failureEffects": [
-                {
-                  "type": "applyStatus",
-                  "statusId": "jiujie.status.electric",
-                  "duration": 3,
-                  "when": {
-                    "expression": "1 - ownedTargetStatus.jiujie.status.red"
-                  }
-                }
-              ]
+              "failureEffects": []
             }
-          ],
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jiujie.passive.thunder_rework.brace",
+      "name": "卸劲",
+      "description": "受到出战灵兽的物理伤害结果降低5%。",
+      "kind": "internal",
+      "resultModifiers": [
+        {
+          "phase": "strike",
+          "holder": "target",
+          "factor": 0.95,
           "when": {
-            "targetEnemy": true,
-            "targetStatusKinds": [
-              "jiujie.status.electric",
-              "jiujie.status.red"
-            ],
-            "expression": 1
-          },
+            "sourceKind": "pet",
+            "requireKind": "physical"
+          }
+        }
+      ]
+    },
+    {
+      "id": "jiujie.passive.thunder_rework.clouds",
+      "name": "雷云覆野",
+      "description": "万钧雷狱有20%概率多攻击1名敌人。每过10回合再增加1名，最多额外3名。",
+      "kind": "internal",
+      "hooks": [
+        {
+          "on": "beforeSkillEffects",
           "sourceIsSelf": true,
-          "targeting": {
-            "side": "enemy",
-            "mode": "all"
+          "useCurrentAction": true,
+          "when": {
+            "skillIds": [
+              "jiujie.skill.thunder_prison"
+            ],
+            "expression": "enemyCount > actionTargetCount"
+          },
+          "effects": [
+            {
+              "type": "randomBranch",
+              "branchId": "jiujie.clouds.open",
+              "chance": 0.2,
+              "successEffects": [
+                {
+                  "type": "modifyFact",
+                  "key": "thundercloud_targets",
+                  "value": "min(3, 1 + floor((round - 1) / 10))",
+                  "valueType": "integer",
+                  "lifetime": "action",
+                  "scope": "action"
+                },
+                {
+                  "type": "emitMechanic",
+                  "mechanicId": "jiujie.clouds",
+                  "name": "雷云覆野"
+                }
+              ],
+              "failureEffects": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jiujie.passive.thunder_rework.clouds_repeat",
+      "name": "雷云覆野·连霆",
+      "description": "雷云覆野触发时，万钧雷狱本次法术连击概率额外提高30%。",
+      "kind": "internal",
+      "modifiers": [
+        {
+          "spellRepeatChanceAdd": 0.3,
+          "when": {
+            "skillIds": [
+              "jiujie.skill.thunder_prison"
+            ],
+            "expression": "actionFact.thundercloud_targets > 0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "jiujie.passive.thunder_rework.vigor",
+      "name": "霆威不息",
+      "description": "依据当前气血比例提高法术连击概率，最低3%、最高10%。法术连击时，万钧雷狱和五雷天罚分别额外增加境界等级125%和250%的法术伤害结果。",
+      "kind": "internal",
+      "modifiers": [
+        {
+          "spellRepeatChanceAdd": "max(0.03, 0.1 * hp / max(1, maxHp))"
+        }
+      ],
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "sourceIsSelf": true,
+          "useCurrentAction": true,
+          "when": {
+            "skillIds": [
+              "jiujie.skill.thunder_prison"
+            ],
+            "excludeSpellRepeat": false
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "finalAdd": "1.25 * source.level"
+            }
+          ]
+        },
+        {
+          "on": "onHitCalc",
+          "sourceIsSelf": true,
+          "useCurrentAction": true,
+          "when": {
+            "skillIds": [
+              "jiujie.skill.fivefold_judgment"
+            ],
+            "excludeSpellRepeat": false
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "finalAdd": "2.5 * source.level"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jiujie.passive.thunder_rework.control",
+      "name": "驭意",
+      "description": "速度提高境界等级的30%。震霄雷音的法力扣除量提高20%。",
+      "kind": "internal"
+    },
+    {
+      "id": "jiujie.passive.thunder_rework.speed",
+      "name": "疾雷",
+      "description": "万钧雷狱对速度低于自己的敌人提高5%伤害结果，击败该神通命中的敌人时扣除目标最大法力的5%。",
+      "kind": "internal",
+      "resultModifiers": [
+        {
+          "phase": "strike",
+          "holder": "source",
+          "factor": 1.05,
+          "when": {
+            "skillIds": [
+              "jiujie.skill.thunder_prison"
+            ],
+            "expression": "effective.speed > targetEffective.speed"
           }
         }
       ],
+      "hooks": [
+        {
+          "on": "onBeforeDown",
+          "sourceIsSelf": true,
+          "effectSkill": "eventSkill",
+          "useCurrentAction": true,
+          "when": {
+            "skillIds": [
+              "jiujie.skill.thunder_prison"
+            ],
+            "targetEnemy": true
+          },
+          "effects": [
+            {
+              "type": "damageMp",
+              "power": "0.05 * targetEffective.maxMp",
+              "allowDowned": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jiujie.passive.thunder_rework.resonance",
+      "name": "共鸣",
+      "description": "震霄雷音法术连击概率提高6%。成功施展后，每层共鸣额外增加境界等级10%的法术伤害结果。每回合最多1层，总计最多5层，倒地清空。",
+      "kind": "internal",
       "modifiers": [
         {
+          "spellRepeatChanceAdd": 0.06,
           "when": {
             "skillIds": [
-              "jiujie.skill.thunderstorm",
-              "jiujie.skill.edict",
-              "jiujie.skill.six_thunder"
+              "jiujie.skill.sky_rumble"
+            ]
+          }
+        }
+      ],
+      "hooks": [
+        {
+          "on": "afterAction",
+          "sourceIsSelf": true,
+          "aim": "self",
+          "when": {
+            "skillIds": [
+              "jiujie.skill.sky_rumble"
             ],
-            "targetSlot": "primary",
+            "actionSucceeded": true,
+            "oncePerRound": true,
+            "limitKey": "jiujie.jiujie_chant_stacks",
+            "expression": "fact.jiujie_chant_stacks < 5"
+          },
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": "jiujie_chant_stacks",
+              "value": "min(5, fact.jiujie_chant_stacks + 1)",
+              "valueType": "integer",
+              "lifetime": "battle"
+            }
+          ]
+        },
+        {
+          "on": "onDeath",
+          "targetIsSelf": true,
+          "aim": "self",
+          "synchronizeState": true,
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": "jiujie_chant_stacks",
+              "mode": "clear",
+              "lifetime": "battle"
+            }
+          ]
+        },
+        {
+          "on": "onHitCalc",
+          "sourceIsSelf": true,
+          "useCurrentAction": true,
+          "requireKind": "spell",
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "finalAdd": "0.1 * source.level * fact.jiujie_chant_stacks"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jiujie.passive.thunder_rework.eye",
+      "name": "劫眼",
+      "description": "目标剩余法力比例越低，万钧雷狱造成的法术伤害越高，最高增加6%。",
+      "kind": "internal",
+      "resultModifiers": [
+        {
+          "phase": "strike",
+          "holder": "source",
+          "factor": "1 + 0.06 * (1 - target.mp / max(1, targetEffective.maxMp))",
+          "when": {
+            "skillIds": [
+              "jiujie.skill.thunder_prison"
+            ],
+            "expression": "targetEffective.maxMp > 0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "jiujie.passive.thunder_rework.dampen",
+      "name": "敛雷",
+      "description": "受到出战灵兽的法术伤害结果降低5%。",
+      "kind": "internal",
+      "resultModifiers": [
+        {
+          "phase": "strike",
+          "holder": "target",
+          "factor": 0.95,
+          "when": {
+            "sourceKind": "pet",
             "requireKind": "spell"
-          },
-          "damageBonus": 0.08
+          }
         }
-      ],
-      "description": "万钧雷狱、敕雷和六霄雷劫对主目标的伤害提高8%。你击倒带有雷印或赤雷印的敌人时，会给所有仍存活的敌人施加[[jiujie.status.electric]]。"
+      ]
     },
     {
-      "id": "jiujie.passive.law.trait",
-      "name": "天罡辟邪",
-      "innate": {
-        "negativeSpellResistance": 0.15
-      },
-      "description": "有15%概率抵御敌方负面法术状态；同类概率相加，最高25%。不抵御直接伤害。"
-    },
-    {
-      "id": "jiujie.passive.thunder.trait",
-      "name": "天罡辟邪",
-      "innate": {
-        "negativeSpellResistance": 0.15
-      },
-      "description": "有15%概率抵御敌方负面法术状态；同类概率相加，最高25%。不抵御直接伤害。"
-    },
-    {
-      "id": "jiujie.passive.law.leixing",
-      "name": "雷醒",
+      "id": "jiujie.passive.thunder_rework.edict_follow",
+      "name": "应敕",
+      "description": "断脉雷敕成功施加断脉后，有50%概率对该目标追加1次五雷天罚。",
+      "kind": "internal",
       "hooks": [
         {
-          "on": "onRoundEnd",
-          "effects": [
-            {
-              "type": "dispel",
-              "categories": [
-                "control"
-              ]
-            },
-            {
-              "type": "removeStatus",
-              "statusIds": [
-                "youdu.status.soul_seal"
-              ]
-            }
-          ],
-          "when": {
-            "sourceStanding": true,
-            "expression": "roundHpDamage >= maxHp * 0.3"
-          },
-          "aim": "self"
-        }
-      ],
-      "description": "若本回合累计受到的气血伤害达到最大气血的30%，且回合结束时仍存活，解除自身的封印和幽都拘灵术。雷息的休息效果仍然持续。"
-    },
-    {
-      "id": "jiujie.passive.thunder.leixing",
-      "name": "雷醒",
-      "hooks": [
-        {
-          "on": "onRoundEnd",
-          "effects": [
-            {
-              "type": "dispel",
-              "categories": [
-                "control"
-              ]
-            },
-            {
-              "type": "removeStatus",
-              "statusIds": [
-                "youdu.status.soul_seal"
-              ]
-            }
-          ],
-          "when": {
-            "sourceStanding": true,
-            "expression": "roundHpDamage >= maxHp * 0.3"
-          },
-          "aim": "self"
-        }
-      ],
-      "description": "若本回合累计受到的气血伤害达到最大气血的30%，且回合结束时仍存活，解除自身的封印和幽都拘灵术。雷息的休息效果仍然持续。"
-    },
-    {
-      "id": "jiujie.passive.law.tianjie",
-      "name": "天劫",
-      "hooks": [
-        {
-          "on": "afterAction",
-          "effects": [
-            {
-              "type": "modifyResource",
-              "resourceId": "jiujie.resource.charge",
-              "amount": 1
-            }
-          ],
+          "on": "onStatusResolved",
+          "sourceIsSelf": true,
+          "aim": "hookTarget",
+          "followUpCommand": "invokedSkill",
+          "chance": 0.5,
           "when": {
             "skillIds": [
-              "jiujie.skill.divine_guardian"
+              "jiujie.skill.thunder_edict"
             ],
-            "actionSucceeded": true,
-            "oncePerBattle": true
+            "targetEnemy": true,
+            "targetStanding": true,
+            "resolvedStatusIds": [
+              "jiujie.status.severed_meridians"
+            ],
+            "statusResults": [
+              "applied"
+            ]
           },
-          "sourceIsSelf": true,
-          "aim": "self"
-        }
-      ],
-      "description": "每场战斗首次成功施放天罡护体时，额外获得1层劫雷灌注。"
-    },
-    {
-      "id": "jiujie.passive.thunder.tianjie",
-      "name": "天劫",
-      "hooks": [
-        {
-          "on": "afterAction",
           "effects": [
             {
-              "type": "modifyResource",
-              "resourceId": "jiujie.resource.charge",
-              "amount": 1
+              "type": "invokeSkill",
+              "skillId": "jiujie.skill.fivefold_judgment",
+              "waiveMpCost": true,
+              "initialActionFacts": {
+                "jiujie_edict_follow": 1
+              }
             }
           ],
+          "useCurrentAction": true
+        }
+      ]
+    },
+    {
+      "id": "jiujie.passive.thunder_rework.edict_repeat",
+      "name": "应敕·连霆",
+      "description": "应敕追加的五雷天罚法术连击概率额外提高50%。",
+      "kind": "internal",
+      "modifiers": [
+        {
+          "spellRepeatChanceAdd": 0.5,
           "when": {
             "skillIds": [
-              "jiujie.skill.divine_guardian"
+              "jiujie.skill.fivefold_judgment"
             ],
-            "actionSucceeded": true,
-            "oncePerBattle": true
-          },
-          "sourceIsSelf": true,
-          "aim": "self"
+            "expression": "actionFact.jiujie_edict_follow == 1"
+          }
         }
-      ],
-      "description": "每场战斗首次成功施放天罡护体时，额外获得1层劫雷灌注。"
+      ]
+    },
+    {
+      "id": "jiujie.passive.thunder_rework.edict",
+      "name": "断脉雷敕",
+      "description": "解锁断脉雷敕。断脉目标在施加当回合倒地时，额外失去15%最大法力，断脉雷敕冷却减少4回合。",
+      "kind": "internal",
+      "hooks": [
+        {
+          "on": "onBeHit",
+          "aim": "hookTarget",
+          "effectSkill": {
+            "skillId": "jiujie.skill.thunder_edict"
+          },
+          "when": {
+            "targetEnemy": true,
+            "targetOwnedStatus": {
+              "kind": "jiujie.status.severed_meridians"
+            }
+          },
+          "effects": [
+            {
+              "type": "damageMp",
+              "power": "0.15 * damage",
+              "allowDowned": true
+            }
+          ]
+        },
+        {
+          "on": "onBeforeDown",
+          "aim": "hookTarget",
+          "effectSkill": {
+            "skillId": "jiujie.skill.thunder_edict"
+          },
+          "when": {
+            "targetEnemy": true,
+            "targetOwnedStatus": {
+              "kind": "jiujie.status.severed_meridians",
+              "appliedThisRound": true
+            },
+            "oncePerRoundTarget": true
+          },
+          "effects": [
+            {
+              "type": "damageMp",
+              "power": "0.15 * targetEffective.maxMp",
+              "allowDowned": true
+            },
+            {
+              "type": "modifyCooldown",
+              "skillId": "jiujie.skill.thunder_edict",
+              "amount": -4,
+              "timing": "afterCommand"
+            },
+            {
+              "type": "emitMechanic",
+              "mechanicId": "jiujie.edict_defeat",
+              "name": "断脉雷敕·劫尽"
+            }
+          ]
+        }
+      ]
     }
   ],
   "paths": [
     {
       "id": "jiujie.path.law",
       "name": "霹雳真君",
-      "description": "震岳重击一人，掠霆横扫多名敌人。可以选择一至三重，用引劫入体获得的劫雷灌注还能提高重数。出手时达到二重及以上，下回合有概率需要休息。",
+      "description": "驾劫雷群攻，借雷云与法术连击持续压低敌方气血。",
       "requiresConnectedNodes": true,
+      "terminalRewardsOnSelection": true,
       "unitTags": [
-        "sect.jiujie"
-      ],
-      "foundationPassives": [
-        "jiujie.passive.law.trait",
-        "jiujie.passive.physical"
-      ],
-      "grantSkills": [
-        "jiujie.skill.strike_1",
-        "jiujie.skill.strike_2",
-        "jiujie.skill.strike_3",
-        "jiujie.skill.sweep_1",
-        "jiujie.skill.sweep_2",
-        "jiujie.skill.sweep_3"
-      ],
-      "resources": [
-        "jiujie.resource.charge"
+        "sect.jiujie",
+        "sect.jiujie.law"
       ],
       "nodes": [
         {
-          "id": "jiujie.node.law.1.1",
+          "id": "jiujie.node.thunder_rework.law.1.1",
+          "layer": 1,
+          "slot": 1,
           "name": "霆震",
-          "layer": 1,
-          "slot": 1,
-          "description": "掠霆攻击速度低于自己的目标时，伤害提高8%。",
+          "description": "法攻提高境界等级的30%。五雷天罚本场首次命中每个目标时，法术伤害结果提高10%。",
           "passives": [
-            "jiujie.passive.tingzhen"
+            "jiujie.passive.thunder_rework.first_thunder"
+          ],
+          "panel": [
+            {
+              "attr": "magicAtk",
+              "mode": "add",
+              "value": 0.3,
+              "perCharacterLevel": true
+            }
           ]
         },
         {
-          "id": "jiujie.node.law.1.2",
-          "name": "疾雷",
+          "id": "jiujie.node.thunder_rework.law.1.2",
           "layer": 1,
           "slot": 2,
-          "description": "在触发休息前累计两次以二重及以上使用震岳、掠霆或九劫归一后，二重及以上的震岳忽略10%物理防御，掠霆的基础休息概率从50%降到40%。效果持续到下次休息。",
+          "name": "护罡",
+          "description": "法防提高境界等级的30%。首目标有护盾时，对其造成的直接法术伤害结果提高20%。",
           "passives": [
-            "jiujie.passive.jilei"
+            "jiujie.passive.thunder_rework.guard"
+          ],
+          "panel": [
+            {
+              "attr": "magicDef",
+              "mode": "add",
+              "value": 0.3,
+              "perCharacterLevel": true
+            }
           ]
         },
         {
-          "id": "jiujie.node.law.1.3",
-          "name": "激越",
+          "id": "jiujie.node.thunder_rework.law.1.3",
           "layer": 1,
           "slot": 3,
-          "description": "震岳攻击当前气血值低于自己的目标时，伤害提高5%。",
+          "name": "独御",
+          "description": "队伍仅有1名九劫弟子时，万钧雷狱伤害结果提高6%，抗封提高境界等级的50%。",
           "passives": [
-            "jiujie.passive.jiyue"
+            "jiujie.passive.thunder_rework.alone"
           ]
         },
         {
-          "id": "jiujie.node.law.2.1",
-          "name": "存雄",
+          "id": "jiujie.node.thunder_rework.law.2.1",
           "layer": 2,
           "slot": 1,
-          "description": "成功使用器诀后获得3回合[[jiujie.status.cunxiong]]，使震岳、掠霆和九劫归一造成的物理伤害提高10%。",
+          "name": "伏魔",
+          "description": "物防提高境界等级的30%。万钧雷狱击中非人物单位时，额外增加境界等级60%的法术伤害结果。",
           "passives": [
-            "jiujie.passive.cunxiong"
+            "jiujie.passive.thunder_rework.subdue"
+          ],
+          "panel": [
+            {
+              "attr": "physicalDef",
+              "mode": "add",
+              "value": 0.3,
+              "perCharacterLevel": true
+            }
           ]
         },
         {
-          "id": "jiujie.node.law.2.2",
-          "name": "余韵",
+          "id": "jiujie.node.thunder_rework.law.2.2",
           "layer": 2,
           "slot": 2,
-          "description": "成功施放器诀双剑合璧或摧灵斩后，下一次震岳或掠霆提高一重。若用九劫归一，震岳和掠霆两种攻击各提高一重。",
+          "name": "聚雷",
+          "description": "万钧雷狱出手不足7个目标时，伤害结果提高12%，队中每多1名九劫弟子减4%。已能对首目标施加劫痕时，有10%概率多施加1层。",
           "passives": [
-            "jiujie.passive.yuyun"
+            "jiujie.passive.thunder_rework.gather"
           ]
         },
         {
-          "id": "jiujie.node.law.2.3",
-          "name": "摧灵",
+          "id": "jiujie.node.thunder_rework.law.2.3",
           "layer": 2,
           "slot": 3,
-          "description": "器诀摧灵斩造成的伤害提高42%。",
+          "name": "雷枢",
+          "description": "法攻提高境界等级的30%。五雷天罚对出战灵兽的法术伤害结果提高20%。",
           "passives": [
-            "jiujie.passive.cuiling"
+            "jiujie.passive.thunder_rework.focus"
+          ],
+          "panel": [
+            {
+              "attr": "magicAtk",
+              "mode": "add",
+              "value": 0.3,
+              "perCharacterLevel": true
+            }
           ]
         },
         {
-          "id": "jiujie.node.law.3.1",
+          "id": "jiujie.node.thunder_rework.law.3.1",
+          "layer": 3,
+          "slot": 1,
           "name": "惊霆",
-          "layer": 3,
-          "slot": 1,
-          "description": "掠霆强化后仍为一重或二重时，对主目标的伤害提高30%。",
+          "description": "五雷天罚的法术连击概率提高6%。击败敌人时，有30%概率追击其他敌人。后续追击的法术伤害和触发概率每次降至上次的50%。",
           "passives": [
-            "jiujie.passive.jingting"
+            "jiujie.passive.thunder_rework.pursue"
           ]
         },
         {
-          "id": "jiujie.node.law.3.2",
-          "name": "电掣",
+          "id": "jiujie.node.thunder_rework.law.3.2",
           "layer": 3,
           "slot": 2,
-          "description": "对灵兽忽略10%物防，造成的物理伤害提高20%。",
+          "name": "叠威",
+          "description": "万钧雷狱击败敌人后，每层叠威提高法术连击概率3%。每回合最多叠1层，最多5层，倒地清空。",
           "passives": [
-            "jiujie.passive.physical_pet"
+            "jiujie.passive.thunder_rework.stack_repeats"
           ]
         },
         {
-          "id": "jiujie.node.law.3.3",
-          "name": "电光",
+          "id": "jiujie.node.thunder_rework.law.3.3",
           "layer": 3,
           "slot": 3,
-          "description": "震岳经过其他强化后若为一重或二重，有18%概率再提高一重。九劫归一对主目标的震岳也能触发。",
+          "name": "余韵",
+          "description": "五雷天罚击败敌人后，每层余韵使法攻提高境界等级的30%。每回合最多叠1层，最多5层，倒地清空。",
           "passives": [
-            "jiujie.passive.dianguang"
+            "jiujie.passive.thunder_rework.stack_attack"
           ]
         },
         {
-          "id": "jiujie.node.law.4.1",
-          "name": "雷吞",
+          "id": "jiujie.node.thunder_rework.law.4.1",
           "layer": 4,
           "slot": 1,
-          "description": "武器和衣甲中，每装备一件金、风或雷属性道装，施放引劫入体时额外获得1层劫雷灌注。两件道装的属性可不同。",
+          "name": "乘霆",
+          "description": "引雷入体持续期间额外提高5%法术伤害结果。万钧雷狱击败首目标时，有15%概率获得引雷入体。",
           "passives": [
-            "jiujie.passive.leitun"
+            "jiujie.passive.thunder_rework.ride"
           ]
         },
         {
-          "id": "jiujie.node.law.4.2",
-          "name": "雷醒",
+          "id": "jiujie.node.thunder_rework.law.4.2",
           "layer": 4,
           "slot": 2,
-          "description": "若本回合累计受到的气血伤害达到最大气血的30%，且回合结束时仍存活，解除自身的封印和幽都拘灵术。雷息的休息效果仍然持续。",
+          "name": "赤殛",
+          "description": "万钧雷狱对气血低于30%或具有法术减伤效果的目标，分别提高10%伤害结果。",
           "passives": [
-            "jiujie.passive.law.leixing"
+            "jiujie.passive.thunder_rework.red"
           ]
         },
         {
-          "id": "jiujie.node.law.4.3",
-          "name": "天劫",
+          "id": "jiujie.node.thunder_rework.law.4.3",
           "layer": 4,
           "slot": 3,
-          "description": "每场战斗首次成功施放天罡护体时，额外获得1层劫雷灌注。",
+          "name": "清明",
+          "description": "澄心期间法攻和抗封各提高境界等级的30%。五雷天罚击败敌人时，有30%概率对本回合被封印的友方施展宁心诀。",
           "passives": [
-            "jiujie.passive.law.tianjie"
+            "jiujie.passive.thunder_rework.purify"
           ]
         },
         {
-          "id": "jiujie.node.law.5.1",
-          "name": "神采",
+          "id": "jiujie.node.thunder_rework.law.5.1",
           "layer": 5,
           "slot": 1,
-          "description": "强化后恰为三重的掠霆若击倒至少一名敌方修士或灵兽，有25%概率免除这次攻击带来的休息。每次攻击最多判定一次。",
+          "name": "双霆",
+          "description": "阴阳双霆每落下1道青霆，本次法术连击概率提高4%。攻击非人物单位，再提高8%。",
           "passives": [
-            "jiujie.passive.shencai"
+            "jiujie.passive.thunder_rework.double"
           ]
         },
         {
-          "id": "jiujie.node.law.5.2",
-          "name": "劲健",
+          "id": "jiujie.node.thunder_rework.law.5.2",
           "layer": 5,
           "slot": 2,
-          "description": "物攻提高50。",
+          "name": "守真",
+          "description": "法防提高境界等级的50%。",
           "panel": [
             {
-              "attr": "physicalAtk",
+              "attr": "magicDef",
               "mode": "add",
-              "value": 50
+              "value": 0.5,
+              "perCharacterLevel": true
             }
           ]
         },
         {
-          "id": "jiujie.node.law.5.3",
-          "name": "震魂",
+          "id": "jiujie.node.thunder_rework.law.5.3",
           "layer": 5,
           "slot": 3,
-          "description": "强化后恰为三重的震岳击倒敌方修士或灵兽时，有50%概率施加1回合[[jiujie.status.confuse]]。若目标在期限内复活，仍会受其影响。",
+          "name": "激化",
+          "description": "万钧雷狱按目标每层劫痕提高2%法术伤害结果。对人物单位额外提高境界等级50%的法术伤害结果。",
           "passives": [
-            "jiujie.passive.zhenhun"
+            "jiujie.passive.thunder_rework.intensify"
           ]
         },
         {
-          "id": "jiujie.node.law.6.1",
-          "name": "劫后逢生",
+          "id": "jiujie.node.thunder_rework.law.6.1",
           "layer": 6,
           "slot": 1,
-          "description": "在[[jiujie.status.guardian]]持续期间受到致命伤害时，气血恢复至最大气血的10%，每场战斗最多触发一次。",
+          "name": "雷禁",
+          "description": "门派神通施加的劫痕上限提高至4层。万钧雷狱每个副目标有10%概率额外受到1层劫痕。",
           "passives": [
-            "jiujie.passive.rebirth"
+            "jiujie.passive.thunder_rework.inhibit"
           ]
         },
         {
-          "id": "jiujie.node.law.6.2",
-          "name": "气势",
+          "id": "jiujie.node.thunder_rework.law.6.2",
           "layer": 6,
           "slot": 2,
-          "description": "每场战斗中，震岳、掠霆第一次以某一重数出手时，各有15%概率免除本次休息。按强化后的重数计算，两个招式分别记录。",
-          "passives": [
-            "jiujie.passive.qishi"
-          ]
-        },
-        {
-          "id": "jiujie.node.law.6.3",
-          "name": "破岳",
-          "layer": 6,
-          "slot": 3,
-          "description": "震岳忽略目标5%的物理防御。九劫归一对主目标的震岳也享受此效果。",
-          "passives": [
-            "jiujie.passive.poyue"
-          ]
-        },
-        {
-          "id": "jiujie.node.law.7.1",
-          "name": "额外能力",
-          "layer": 7,
-          "slot": 1,
-          "description": "物攻提高40。",
-          "automatic": true,
+          "name": "凝霆",
+          "description": "法攻提高境界等级的50%。",
           "panel": [
             {
-              "attr": "physicalAtk",
+              "attr": "magicAtk",
               "mode": "add",
-              "value": 40
+              "value": 0.5,
+              "perCharacterLevel": true
             }
           ]
         },
         {
-          "id": "jiujie.node.law.7.2",
-          "name": "九劫归一",
-          "layer": 7,
-          "slot": 2,
-          "description": "获得九劫归一。先承受2至9次劫雷，每次损失最大气血的8%，随机提高震岳或掠霆一重，最高五重，并缩短自身一个可解除的负面状态1回合。若仍存活，以震岳攻击主目标，以掠霆攻击其余目标。总人数为掠霆重数加1，《混天雷法》达到75级后再加1，最多7人。按两种攻击中较高的重数判断是否休息。每名实际攻击目标消耗80点法力，施放前须备足场上可能攻击的最多人数所需的法力。",
-          "grantSkills": [
-            "jiujie.skill.tribulation"
+          "id": "jiujie.node.thunder_rework.law.6.3",
+          "layer": 6,
+          "slot": 3,
+          "name": "卸劲",
+          "description": "受到出战灵兽的物理伤害结果降低5%。",
+          "passives": [
+            "jiujie.passive.thunder_rework.brace"
           ]
         },
         {
-          "id": "jiujie.node.law.7.3",
-          "name": "霹雳真君",
+          "id": "jiujie.node.thunder_rework.law.7.1",
+          "layer": 7,
+          "slot": 1,
+          "name": "雷云覆野",
+          "description": "万钧雷狱有20%概率多攻击1名敌人。每过10回合再增加1名，最多额外3名。",
+          "passives": [
+            "jiujie.passive.thunder_rework.clouds"
+          ],
+          "automatic": true
+        },
+        {
+          "id": "jiujie.node.thunder_rework.law.7.2",
+          "layer": 7,
+          "slot": 2,
+          "name": "霆威不息",
+          "description": "依据当前气血比例提高法术连击概率，最低3%、最高10%。法术连击时，万钧雷狱和五雷天罚分别额外增加境界等级125%和250%的法术伤害结果。",
+          "passives": [
+            "jiujie.passive.thunder_rework.vigor"
+          ]
+        },
+        {
+          "id": "jiujie.node.thunder_rework.law.7.3",
           "layer": 7,
           "slot": 3,
-          "description": "物攻提高40。",
-          "automatic": true,
-          "panel": [
-            {
-              "attr": "physicalAtk",
-              "mode": "add",
-              "value": 40
-            }
-          ]
+          "name": "雷云覆野·连霆",
+          "description": "雷云覆野触发时，万钧雷狱本次法术连击概率额外提高30%。",
+          "passives": [
+            "jiujie.passive.thunder_rework.clouds_repeat"
+          ],
+          "automatic": true
         }
       ]
     },
     {
       "id": "jiujie.path.thunder",
       "name": "踏雷天尊",
-      "description": "万钧雷狱命中多名敌人后会留下雷印，使你后续对这些敌人的法术伤害提高12%。用引劫入体获得劫雷灌注后，万钧雷狱和敕雷最多可攻击6人。",
+      "description": "以速度抢先降疗、耗损法力，并用断脉雷敕协助集中攻击。",
       "requiresConnectedNodes": true,
+      "terminalRewardsOnSelection": true,
       "unitTags": [
-        "sect.jiujie"
-      ],
-      "foundationPassives": [
-        "jiujie.passive.thunder.trait",
-        "jiujie.passive.magic"
-      ],
-      "grantSkills": [
-        "jiujie.skill.thunderstorm"
-      ],
-      "resources": [
-        "jiujie.resource.charge"
+        "sect.jiujie",
+        "sect.jiujie.thunder"
       ],
       "nodes": [
         {
-          "id": "jiujie.node.thunder.1.1",
-          "name": "敕雷",
+          "id": "jiujie.node.thunder_rework.thunder.1.1",
           "layer": 1,
           "slot": 1,
-          "description": "获得敕雷。可自行选定每个攻击目标，并为命中的敌人留下[[jiujie.status.electric]]。平时最多选择3人，有劫雷灌注时最多选择6人。冷却5回合。",
-          "grantSkills": [
-            "jiujie.skill.edict"
+          "name": "霆震",
+          "description": "法攻提高境界等级的30%。五雷天罚本场首次命中每个目标时，法术伤害结果提高10%。",
+          "passives": [
+            "jiujie.passive.thunder_rework.first_thunder"
+          ],
+          "panel": [
+            {
+              "attr": "magicAtk",
+              "mode": "add",
+              "value": 0.3,
+              "perCharacterLevel": true
+            }
           ]
         },
         {
-          "id": "jiujie.node.thunder.1.2",
-          "name": "感电",
+          "id": "jiujie.node.thunder_rework.thunder.1.2",
           "layer": 1,
           "slot": 2,
-          "description": "回合开始时，若你仍存活，且敌方的雷印和赤雷印合计不足3个，随机给一名可被攻击的敌人施加[[jiujie.status.electric]]。",
+          "name": "护罡",
+          "description": "法防提高境界等级的30%。首目标有护盾时，对其造成的直接法术伤害结果提高20%。",
           "passives": [
-            "jiujie.passive.gandian"
+            "jiujie.passive.thunder_rework.guard"
+          ],
+          "panel": [
+            {
+              "attr": "magicDef",
+              "mode": "add",
+              "value": 0.3,
+              "perCharacterLevel": true
+            }
           ]
         },
         {
-          "id": "jiujie.node.thunder.1.3",
-          "name": "乱流",
+          "id": "jiujie.node.thunder_rework.thunder.1.3",
           "layer": 1,
           "slot": 3,
-          "description": "万钧雷狱、敕雷或六霄雷劫命中出手前已带有雷印或赤雷印的敌人时，有10%概率随机给一名可被攻击的敌人施加[[jiujie.status.electric]]。",
+          "name": "独御",
+          "description": "队伍仅有1名九劫弟子时，万钧雷狱伤害结果提高6%，抗封提高境界等级的50%。",
           "passives": [
-            "jiujie.passive.luanliu"
+            "jiujie.passive.thunder_rework.alone"
           ]
         },
         {
-          "id": "jiujie.node.thunder.2.1",
-          "name": "霜雷",
+          "id": "jiujie.node.thunder_rework.thunder.2.1",
           "layer": 2,
           "slot": 1,
-          "description": "法术伤害提高5%。",
+          "name": "伏魔",
+          "description": "物防提高境界等级的30%。万钧雷狱击中非人物单位时，额外增加境界等级60%的法术伤害结果。",
           "passives": [
-            "jiujie.passive.shuang"
+            "jiujie.passive.thunder_rework.subdue"
+          ],
+          "panel": [
+            {
+              "attr": "physicalDef",
+              "mode": "add",
+              "value": 0.3,
+              "perCharacterLevel": true
+            }
           ]
         },
         {
-          "id": "jiujie.node.thunder.2.2",
-          "name": "轰鸣",
+          "id": "jiujie.node.thunder_rework.thunder.2.2",
           "layer": 2,
           "slot": 2,
-          "description": "《混天雷法》等级达到或超过人物等级时，法术攻击提高60点。",
+          "name": "聚雷",
+          "description": "万钧雷狱出手不足7个目标时，伤害结果提高12%，队中每多1名九劫弟子减4%。已能对首目标施加劫痕时，有10%概率多施加1层。",
           "passives": [
-            "jiujie.passive.hongming"
+            "jiujie.passive.thunder_rework.gather"
           ]
         },
         {
-          "id": "jiujie.node.thunder.2.3",
+          "id": "jiujie.node.thunder_rework.thunder.2.3",
+          "layer": 2,
+          "slot": 3,
           "name": "驭意",
-          "layer": 2,
-          "slot": 3,
-          "description": "每10点灵力增加0.5点速度和1点法术攻击，同时降低2.4点法术防御。",
+          "description": "速度提高境界等级的30%。震霄雷音的法力扣除量提高20%。",
           "passives": [
-            "jiujie.passive.yuyi"
+            "jiujie.passive.thunder_rework.control"
+          ],
+          "panel": [
+            {
+              "attr": "speed",
+              "mode": "add",
+              "value": 0.3,
+              "perCharacterLevel": true
+            }
           ]
         },
         {
-          "id": "jiujie.node.thunder.3.1",
-          "name": "电掣",
+          "id": "jiujie.node.thunder_rework.thunder.3.1",
           "layer": 3,
           "slot": 1,
-          "description": "对灵兽忽略10%法防，造成的法术伤害提高20%。",
+          "name": "疾雷",
+          "description": "万钧雷狱对速度低于自己的敌人提高5%伤害结果，击败该神通命中的敌人时扣除目标最大法力的5%。",
           "passives": [
-            "jiujie.passive.magic_pet"
+            "jiujie.passive.thunder_rework.speed"
           ]
         },
         {
-          "id": "jiujie.node.thunder.3.2",
-          "name": "驭雷",
+          "id": "jiujie.node.thunder_rework.thunder.3.2",
           "layer": 3,
           "slot": 2,
-          "description": "成功施放引劫入体后，恢复10点战意。",
+          "name": "共鸣",
+          "description": "震霄雷音法术连击概率提高6%。成功施展后，每层共鸣额外增加境界等级10%的法术伤害结果。每回合最多1层，总计最多5层，倒地清空。",
           "passives": [
-            "jiujie.passive.yulei"
+            "jiujie.passive.thunder_rework.resonance"
           ]
         },
         {
-          "id": "jiujie.node.thunder.3.3",
-          "name": "罡威",
+          "id": "jiujie.node.thunder_rework.thunder.3.3",
           "layer": 3,
           "slot": 3,
-          "description": "[[jiujie.status.guardian]]提供的法术攻击额外提高50%。",
+          "name": "惊霆",
+          "description": "五雷天罚的法术连击概率提高6%。击败敌人时，有30%概率追击其他敌人。后续追击的法术伤害和触发概率每次降至上次的50%。",
           "passives": [
-            "jiujie.passive.gangwei"
+            "jiujie.passive.thunder_rework.pursue"
           ]
         },
         {
-          "id": "jiujie.node.thunder.4.1",
-          "name": "六霄雷劫",
+          "id": "jiujie.node.thunder_rework.thunder.4.1",
           "layer": 4,
           "slot": 1,
-          "description": "万钧雷狱和敕雷有劫雷灌注时仍可多攻击3人，并保留灌注。获得神通六霄雷劫，消耗1层灌注，对最多6名敌人造成法术伤害，并留下[[jiujie.status.electric]]。",
+          "name": "劫眼",
+          "description": "目标剩余法力比例越低，万钧雷狱造成的法术伤害越高，最高增加6%。",
           "passives": [
-            "jiujie.passive.six"
+            "jiujie.passive.thunder_rework.eye"
+          ]
+        },
+        {
+          "id": "jiujie.node.thunder_rework.thunder.4.2",
+          "layer": 4,
+          "slot": 2,
+          "name": "清明",
+          "description": "澄心期间法攻和抗封各提高境界等级的30%。五雷天罚击败敌人时，有30%概率对本回合被封印的友方施展宁心诀。",
+          "passives": [
+            "jiujie.passive.thunder_rework.purify"
+          ]
+        },
+        {
+          "id": "jiujie.node.thunder_rework.thunder.4.3",
+          "layer": 4,
+          "slot": 3,
+          "name": "余韵",
+          "description": "五雷天罚击败敌人后，每层余韵使法攻提高境界等级的30%。每回合最多叠1层，最多5层，倒地清空。",
+          "passives": [
+            "jiujie.passive.thunder_rework.stack_attack"
+          ]
+        },
+        {
+          "id": "jiujie.node.thunder_rework.thunder.5.1",
+          "layer": 5,
+          "slot": 1,
+          "name": "雷禁",
+          "description": "门派神通施加的劫痕上限提高至4层。万钧雷狱每个副目标有10%概率额外受到1层劫痕。",
+          "passives": [
+            "jiujie.passive.thunder_rework.inhibit"
+          ]
+        },
+        {
+          "id": "jiujie.node.thunder_rework.thunder.5.2",
+          "layer": 5,
+          "slot": 2,
+          "name": "激化",
+          "description": "万钧雷狱按目标每层劫痕提高2%法术伤害结果。对人物单位额外提高境界等级50%的法术伤害结果。",
+          "passives": [
+            "jiujie.passive.thunder_rework.intensify"
+          ]
+        },
+        {
+          "id": "jiujie.node.thunder_rework.thunder.5.3",
+          "layer": 5,
+          "slot": 3,
+          "name": "雷枢",
+          "description": "法攻提高境界等级的30%。五雷天罚对出战灵兽的法术伤害结果提高20%。",
+          "passives": [
+            "jiujie.passive.thunder_rework.focus"
+          ],
+          "panel": [
+            {
+              "attr": "magicAtk",
+              "mode": "add",
+              "value": 0.3,
+              "perCharacterLevel": true
+            }
+          ]
+        },
+        {
+          "id": "jiujie.node.thunder_rework.thunder.6.1",
+          "layer": 6,
+          "slot": 1,
+          "name": "电掣",
+          "description": "速度提高境界等级的50%。",
+          "panel": [
+            {
+              "attr": "speed",
+              "mode": "add",
+              "value": 0.5,
+              "perCharacterLevel": true
+            }
+          ]
+        },
+        {
+          "id": "jiujie.node.thunder_rework.thunder.6.2",
+          "layer": 6,
+          "slot": 2,
+          "name": "坚罡",
+          "description": "物防提高境界等级的50%。",
+          "panel": [
+            {
+              "attr": "physicalDef",
+              "mode": "add",
+              "value": 0.5,
+              "perCharacterLevel": true
+            }
+          ]
+        },
+        {
+          "id": "jiujie.node.thunder_rework.thunder.6.3",
+          "layer": 6,
+          "slot": 3,
+          "name": "敛雷",
+          "description": "受到出战灵兽的法术伤害结果降低5%。",
+          "passives": [
+            "jiujie.passive.thunder_rework.dampen"
+          ]
+        },
+        {
+          "id": "jiujie.node.thunder_rework.thunder.7.1",
+          "layer": 7,
+          "slot": 1,
+          "name": "应敕",
+          "description": "断脉雷敕成功施加断脉后，有50%概率对该目标追加1次五雷天罚。",
+          "passives": [
+            "jiujie.passive.thunder_rework.edict_follow"
+          ],
+          "automatic": true
+        },
+        {
+          "id": "jiujie.node.thunder_rework.thunder.7.2",
+          "layer": 7,
+          "slot": 2,
+          "name": "断脉雷敕",
+          "description": "解锁断脉雷敕。断脉目标在施加当回合倒地时，额外失去15%最大法力，断脉雷敕冷却减少4回合。",
+          "passives": [
+            "jiujie.passive.thunder_rework.edict"
           ],
           "grantSkills": [
-            "jiujie.skill.six_thunder"
+            "jiujie.skill.thunder_edict"
           ]
         },
         {
-          "id": "jiujie.node.thunder.4.2",
-          "name": "雷醒",
-          "layer": 4,
-          "slot": 2,
-          "description": "若本回合累计受到的气血伤害达到最大气血的30%，且回合结束时仍存活，解除自身的封印和幽都拘灵术。雷息的休息效果仍然持续。",
-          "passives": [
-            "jiujie.passive.thunder.leixing"
-          ]
-        },
-        {
-          "id": "jiujie.node.thunder.4.3",
-          "name": "天劫",
-          "layer": 4,
-          "slot": 3,
-          "description": "每场战斗首次成功施放天罡护体时，额外获得1层劫雷灌注。",
-          "passives": [
-            "jiujie.passive.thunder.tianjie"
-          ]
-        },
-        {
-          "id": "jiujie.node.thunder.5.1",
-          "name": "共鸣",
-          "layer": 5,
-          "slot": 1,
-          "description": "自己的灵兽施放兽诀雷击或九霄神雷时，伤害提高12%。",
-          "passives": [
-            "jiujie.passive.gongming"
-          ]
-        },
-        {
-          "id": "jiujie.node.thunder.5.2",
-          "name": "赤殛",
-          "layer": 5,
-          "slot": 2,
-          "description": "若你是队内唯一的九劫天宫修士，施加雷印时有10%概率改为[[jiujie.status.red]]。你对带有自己赤雷印的敌人造成的法术伤害提高70%，命中一次后赤雷印转为普通雷印。",
-          "passives": [
-            "jiujie.passive.chiji"
-          ]
-        },
-        {
-          "id": "jiujie.node.thunder.5.3",
-          "name": "灵光",
-          "layer": 5,
-          "slot": 3,
-          "description": "所有装备的灵曜阵纹所提供的法攻额外提高25%。",
-          "passives": [
-            "jiujie.passive.lingguang"
-          ]
-        },
-        {
-          "id": "jiujie.node.thunder.6.1",
-          "name": "天目洞真",
-          "layer": 6,
-          "slot": 1,
-          "description": "获得天目洞真。使自己获得3回合[[jiujie.status.insight]]，提高物理攻击、物理防御、法术攻击、法术防御、封印命中和封印抵抗。再次施放会刷新持续时间。",
-          "grantSkills": [
-            "jiujie.skill.insight"
-          ]
-        },
-        {
-          "id": "jiujie.node.thunder.6.2",
-          "name": "仙音",
-          "layer": 6,
-          "slot": 2,
-          "description": "器诀三叠仙音攻击带有雷印或赤雷印的敌人时，伤害提高20%。",
-          "passives": [
-            "jiujie.passive.xianyin"
-          ]
-        },
-        {
-          "id": "jiujie.node.thunder.6.3",
-          "name": "雷波",
-          "layer": 6,
-          "slot": 3,
-          "description": "万钧雷狱、敕雷和六霄雷劫对主目标的伤害提高8%。你击倒带有雷印或赤雷印的敌人时，会给所有仍存活的敌人施加[[jiujie.status.electric]]。",
-          "passives": [
-            "jiujie.passive.leibo"
-          ]
-        },
-        {
-          "id": "jiujie.node.thunder.7.1",
-          "name": "额外能力",
-          "layer": 7,
-          "slot": 1,
-          "description": "法攻提高40。",
-          "automatic": true,
-          "panel": [
-            {
-              "attr": "magicAtk",
-              "mode": "add",
-              "value": 40
-            }
-          ]
-        },
-        {
-          "id": "jiujie.node.thunder.7.2",
-          "name": "摄雷归一",
-          "layer": 7,
-          "slot": 2,
-          "description": "获得摄雷归一，法术攻击一名敌人。若目标有你施加的雷印，则吸收印记并驱散目标1个增益。吸收[[jiujie.status.electric]]时伤害提高75%，吸收[[jiujie.status.red]]时伤害提高到三倍。吸收的增伤替代印记原本的增伤。",
-          "grantSkills": [
-            "jiujie.skill.absorb"
-          ]
-        },
-        {
-          "id": "jiujie.node.thunder.7.3",
-          "name": "踏雷天尊",
+          "id": "jiujie.node.thunder_rework.thunder.7.3",
           "layer": 7,
           "slot": 3,
-          "description": "法攻提高40。",
-          "automatic": true,
-          "panel": [
-            {
-              "attr": "magicAtk",
-              "mode": "add",
-              "value": 40
-            }
-          ]
+          "name": "应敕·连霆",
+          "description": "应敕追加的五雷天罚法术连击概率额外提高50%。",
+          "passives": [
+            "jiujie.passive.thunder_rework.edict_repeat"
+          ],
+          "automatic": true
         }
       ]
     }

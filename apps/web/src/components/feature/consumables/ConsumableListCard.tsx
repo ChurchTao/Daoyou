@@ -1,16 +1,16 @@
-import { InkBadge } from '@app/components/ui/InkBadge';
+import { Badge } from '@app/components/design-system/badge';
 import { ItemCard } from '@app/components/ui/ItemCard';
 import { ScoreMark } from '@app/components/ui/ScoreMark';
+import type { RealmType } from '@daoyou/constants/realms';
+import { CONSUMABLE_TYPE_DISPLAY_MAP } from '@daoyou/game-content/presentation/concepts';
+import type { Consumable } from '@daoyou/game-domain/character';
+import type { CultivatorCondition } from '@daoyou/game-domain/condition';
 import {
   isPillConsumable,
   isSpiritFruitConsumable,
   isTalismanConsumable,
 } from '@daoyou/game-domain/consumables';
-import { CONSUMABLE_TYPE_DISPLAY_MAP } from '@daoyou/game-content/presentation/concepts';
 import { calculatePillScore } from '@daoyou/game-rules/alchemy';
-import type { CultivatorCondition } from '@daoyou/game-domain/condition';
-import type { RealmType } from '@daoyou/constants/realms';
-import type { Consumable } from '@daoyou/game-domain/character';
 import type { ReactNode } from 'react';
 import { getConsumableListSummary } from './consumableListSummary';
 import { PillAppearanceMark, PillKeywordLine } from './pillDisplayComponents';
@@ -111,7 +111,7 @@ export function ConsumableListCard({
       }
       badgeExtra={
         <>
-          <InkBadge tone="default">{typeInfo.label}</InkBadge>
+          <Badge>{typeInfo.label}</Badge>
           {showQuantity ? (
             <span className="text-ink-secondary text-sm">
               x{consumable.quantity}

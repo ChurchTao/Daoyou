@@ -56,6 +56,7 @@ export const BeastSpeciesPackShape = z.strictObject({
 
 export const BeastSkillsPackShape = z.strictObject({
   ...identity,
+  formatVersion: z.literal(2),
   skills: z
     .array(
       z.strictObject({
@@ -65,255 +66,29 @@ export const BeastSkillsPackShape = z.strictObject({
         advanced: z.boolean(),
         flavorText: z.string().trim().min(1).max(200),
         icon: z.string().trim().min(1).max(64),
-        effect: z.discriminatedUnion('type', [
-          z.strictObject({ type: z.literal('flight'), hitFactor: number.positive(), dodgeFactor: number.positive(), evasionChance: probability }),
-          z.strictObject({ type: z.literal('fortune'), criticalExtraFactor: probability }),
-          z.strictObject({ type: z.literal('coordination'), levelDivisor: number.positive(), sealTakenFactor: number.positive() }),
-          z.strictObject({ type: z.literal('sweepingStrike'), hpRatio: probability, primaryFactor: number.positive(), secondaryFactor: number.positive() }),
-          z.strictObject({ type: z.literal('spiritSurge'), magicDivisor: number.positive(), costMpBase: integer, costMpLevelDivisor: integer.min(1), duration: integer.min(1).max(99) }),
-          z.strictObject({ type: z.literal('spiritConversion'), growthSubtract: number, manaContributionFactor: probability }),
-          z.strictObject({ type: z.literal('windPursuit'), factor: number.positive() }),
-          z.strictObject({ type: z.literal('goldenStrike'), chance: probability, factor: number.positive() }),
-          z.strictObject({ type: z.literal('eightfoldFlame'), costMp: integer, coefficient: number.positive(), powerBase: integer, powerPerLevel: number, maxTargets: integer.min(1).max(10), weakenChance: probability, weakenRatio: probability, duration: integer.min(1).max(99) }),
-          z.strictObject({
-            type: z.literal('groupSpell'),
-            costMp: integer,
-            coefficient: number.positive(),
-            powerBase: integer,
-            powerPerLevel: number,
-            levelsPerTarget: integer.min(1),
-            maxTargets: integer.min(1).max(10),
-          }),
-          z.strictObject({
-            type: z.literal('spellHit'),
-            costMp: integer,
-            coefficient: number.positive(),
-            powerBase: integer,
-            powerPerLevel: number,
-          }),
-          z.strictObject({
-            type: z.literal('barrier'),
-            costMp: integer,
-            barrierId: skillId,
-            kind: name,
-            name,
-            powerBase: integer,
-            powerPerLevel: number,
-            duration: integer.min(1).max(99),
-          }),
-          z.strictObject({
-            type: z.literal('physicalHit'),
-            costMp: integer,
-            coefficient: number.positive(),
-          }),
-          z.strictObject({
-            type: z.literal('allSeeing'),
-            cooldownRounds: integer.min(1),
-          }),
-          z.strictObject({
-            type: z.literal('mountainBreaker'),
-            costMpBase: integer,
-          }),
-          z.strictObject({
-            type: z.literal('karmicRetribution'),
-            costMpBase: integer,
-            evilChance: probability,
-            evilFactor: number.positive(),
-            goodFactor: number.positive(),
-          }),
-          z.strictObject({
-            type: z.literal('radiantBarrier'),
-            chance: probability,
-            ratio: probability.positive(),
-            maxHpRatio: probability.positive(),
-            decayRatio: probability.positive(),
-          }),
-          z.strictObject({
-            type: z.literal('constitutionGrowthHp'),
-            multiplier: number.positive(),
-          }),
-          z.strictObject({
-            type: z.literal('bloodthirstyPursuit'),
-            factor: probability.positive(),
-          }),
-          z.strictObject({
-            type: z.literal('surpriseSpell'),
-            factor: number.min(1),
-          }),
-          z.strictObject({
-            type: z.literal('magicAttributeBoost'),
-            multiplier: number.positive(),
-          }),
-          z.strictObject({
-            type: z.literal('strengthGrowthTradeoff'),
-            attackMultiplier: number.positive(),
-            defenseMultiplier: number.positive(),
-          }),
-          z.strictObject({
-            type: z.literal('spellDefense'),
-            costMpBase: integer,
-            costMpLevelDivisor: integer.min(1),
-            takenFactor: probability.positive(),
-            duration: integer.min(1).max(99),
-          }),
-          z.strictObject({
-            type: z.literal('swiftStrike'),
-            costMpBase: integer,
-            costMpLevelDivisor: integer.min(1),
-            strengthMultiplier: number.positive(),
-            speedDivisor: number.positive(),
-            playerFactor: probability.positive(),
-          }),
-          z.strictObject({
-            type: z.literal('barrierBreaker'),
-            costMpBase: integer,
-            defendFactor: number.min(1),
-            powerPerLevel: number,
-          }),
-          z.strictObject({
-            type: z.literal('mindShatter'),
-            costMpBase: integer,
-            costMpLevelDivisor: integer.min(1),
-            physicalFactor: probability.positive(),
-            mpDamageFactor: number.positive(),
-            mpDamageDivisor: number.positive(),
-            mpLevelDivisor: number.positive(),
-            periodicStrengthDivisor: number.positive(),
-            periodicBase: integer,
-          }),
-          z.strictObject({
-            type: z.literal('unanticipated'),
-            factor: number.min(1),
-          }),
-          z.strictObject({
-            type: z.literal('combo'),
-            chance: probability,
-            coefficient: number.positive(),
-            physicalFactor: probability.positive(),
-          }),
-          z.strictObject({
-            type: z.literal('counter'),
-            chance: probability,
-            coefficient: number.positive(),
-          }),
-          z.strictObject({
-            type: z.literal('regeneration'),
-            resource: z.enum(['hp', 'mp']),
-            levelDivisor: integer.min(1),
-          }),
-          z.strictObject({
-            type: z.literal('critical'),
-            kind: z.enum(['physical', 'spell']),
-            chance: probability,
-          }),
-          z.strictObject({
-            type: z.literal('spellBoost'),
-            factor: number.positive(),
-          }),
-          z.strictObject({
-            type: z.literal('speed'),
-            factor: number.positive(),
-          }),
-          z.strictObject({
-            type: z.literal('ghost'),
-            delay: integer.min(1).max(99),
-          }),
-          z.strictObject({
-            type: z.literal('exorcism'),
-            factor: number.min(1),
-          }),
-          z.strictObject({
-            type: z.literal('denial'),
-            ghostDamageFactor: number.min(1),
-            spellFactor: probability.positive(),
-          }),
-          z.strictObject({
-            type: z.literal('poison'),
-            chance: probability,
-            duration: integer.min(1).max(99),
-            hpRatio: probability,
-            mpRatio: probability,
-            immune: z.boolean(),
-          }),
-          z.strictObject({ type: z.literal('miracle'), immune: z.boolean() }),
-          z.strictObject({
-            type: z.literal('concentration'),
-            physicalFactor: probability.positive(),
-            dodgeBonus: integer,
-          }),
-          z.strictObject({
-            type: z.literal('eternity'),
-            factor: number.min(1),
-            maxExtra: integer.max(99),
-          }),
-          z.strictObject({
-            type: z.literal('stealth'),
-            minDuration: integer.min(1).max(99),
-            maxDuration: integer.min(1).max(99),
-            physicalFactor: probability.positive(),
-          }),
-          z.strictObject({
-            type: z.literal('perception'),
-            dodgeBonus: integer,
-          }),
-          z.strictObject({
-            type: z.literal('spellRepeat'),
-            chance: probability,
-            factor: probability.positive(),
-          }),
-          z.strictObject({
-            type: z.literal('spellFluctuation'),
-            min: number.positive(),
-            max: number.positive(),
-            suppressReflection: z.boolean(),
-          }),
-          z.strictObject({
-            type: z.literal('parry'),
-            factor: probability.positive(),
-          }),
-          z.strictObject({
-            type: z.literal('defenseTraining'),
-            perLevel: number,
-            spellFactor: probability.positive(),
-          }),
-          z.strictObject({
-            type: z.literal('strengthTraining'),
-            perLevel: number,
-            versusDefenseFactor: probability.positive(),
-          }),
-          z.strictObject({
-            type: z.literal('wisdom'),
-            factor: probability.positive(),
-          }),
-          z.strictObject({
-            type: z.literal('sneakAttack'),
-            factor: number.min(1),
-          }),
-          z.strictObject({
-            type: z.literal('spellResistance'),
-            takenFactor: probability.positive(),
-            physicalFactor: probability.positive(),
-          }),
-          z.strictObject({
-            type: z.literal('lifesteal'),
-            ratio: probability.positive(),
-          }),
-          z.strictObject({
-            type: z.literal('reflection'),
-            kind: z.enum(['physical', 'spell']),
-            chance: probability,
-            ratio: probability.positive(),
-          }),
-          z.strictObject({
-            type: z.literal('divineRevival'),
-            chance: probability,
-            hpRatio: probability.positive(),
-          }),
-        ]),
+        effectDescription: z.string().trim().min(1).max(400).optional(),
+        panel: z.strictObject({
+          hitFactor: number.positive().optional(),
+          dodgeFactor: number.positive().optional(),
+          speedFactor: number.positive().optional(),
+          magicConversion: z.strictObject({
+            growthSubtract: number,
+            manaContributionFactor: probability,
+          }).optional(),
+          bonuses: z.array(z.strictObject({
+            attr: z.enum(['maxHp', 'physicalAtk', 'physicalDef', 'magicAtk', 'dodge']),
+            basis: z.enum(['constant', 'level', 'constitution', 'strength', 'magic']),
+            factor: z.number().min(-100000).max(100000).multipleOf(0.000001),
+            growth: z.literal(true).optional(),
+            fact: z.string().regex(/^[a-z][a-zA-Z0-9_]*$/).optional(),
+          })).min(1).optional(),
+        }).optional(),
+        combat: z.record(z.string(), z.unknown()),
       }),
     )
     .min(1),
   families: z.array(z.strictObject({ normal: skillId, advanced: skillId })),
+  statuses: z.array(z.record(z.string(), z.unknown())),
 });
 
 const panelTerm = z.strictObject({
@@ -414,18 +189,6 @@ export function loadBeastPacks(
         issue(filename, `[${entry.id}].${i}.id`, 'ID 重复');
       seen.add(entry.id);
     });
-  }
-  for (const skill of skills.skills) {
-    if (
-      skill.effect.type === 'stealth' &&
-      skill.effect.minDuration > skill.effect.maxDuration
-    )
-      issue('skills.json', `[${skill.id}].effect`, '持续时间下界不得超过上界');
-    if (
-      skill.effect.type === 'spellFluctuation' &&
-      skill.effect.min > skill.effect.max
-    )
-      issue('skills.json', `[${skill.id}].effect`, '波动下界不得超过上界');
   }
   const ids = new Set(skills.skills.map((s) => s.id));
   if (species.generation.minBirthSkills > species.generation.maxBirthSkills)

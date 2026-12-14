@@ -1,0 +1,1489 @@
+{
+  "$schema": "./combat-pack.schema.json",
+  "formatVersion": 3,
+  "contentRevision": 5,
+  "baseSkillIds": [
+    "tianyan.skill.wood",
+    "tianyan.skill.fire",
+    "tianyan.skill.earth",
+    "tianyan.skill.metal",
+    "tianyan.skill.water",
+    "tianyan.skill.clarity",
+    "tianyan.skill.five_qi"
+  ],
+  "skills": [
+    {
+      "id": "tianyan.skill.wood",
+      "school": "tianyan",
+      "name": "森罗缚",
+      "description": "对1名敌人造成法术伤害，心法90级起增至2名。施加[[tianyan.status.bind]]。持水印触发滋荣，持土印触发裂土。",
+      "tags": ["spell"],
+      "formula": "spell",
+      "costMp": "ceil((70+25*max(0,targets-1))*(1-0.15*(1-hasStatus.tianyan.status.mark.wood-hasStatus.tianyan.status.mark.fire-hasStatus.tianyan.status.mark.earth-hasStatus.tianyan.status.mark.metal-hasStatus.tianyan.status.mark.water)*(1-fact.tianyan_started)))",
+      "targeting": {"side": "enemy", "mode": "fill", "count": "1+(skillLevel>=90)", "maxSelected": 1,"requireSelectedPrimary": true},
+      "effects": [
+        {
+          "type": "chooseEffects",
+          "choices": [
+            {
+              "when": {"invokedSkill": true},
+              "effects": [
+                {
+                  "type": "strike",
+                  "kind": "spell",
+                  "coeff": "if(actionTargetIndex == 0, 0.9, 0.7)",
+                  "power": "0.9 * skillLevel",
+                  "origin": "action-direct",
+                  "formulaTargets": 1,
+                  "completeAfterSourceDown": true
+                }
+              ]
+            },
+            {
+              "when": {"requireStatusIds": ["tianyan.status.mark.water"]},
+              "effects": [
+                {
+                  "type": "strike",
+                  "kind": "spell",
+                  "coeff": "if(actionTargetIndex == 0, 0.9, 0.7)",
+                  "power": "0.9 * skillLevel",
+                  "origin": "action-direct",
+                  "formulaTargets": 1,
+                  "completeAfterSourceDown": true,
+                  "beforeAttack": [
+                    {"type": "modifyFact", "key": "tianyan_started", "valueType": "flag", "lifetime": "battle", "value": 1},
+                    {"type": "emitMechanic", "mechanicId": "tianyan.reaction.generate", "name": "滋荣"}
+                  ],
+                  "afterStrike": [
+                    {
+                      "type": "withTargets",
+                      "when": {"targetStanding": true,"expression": "1 - combatEnded"},
+                      "effects": [
+                        {"use": "bindPrimaryEnhanced"},
+                        {"use": "bindPrimary"},
+                        {"use": "bindSecondary"},
+                        {"use": "heavenFollowUp"}
+                      ]
+                    }
+                  ],
+                  "afterAttack": [
+                    {"type": "modifyFact", "key": "tianyan_generate_round", "valueType": "integer", "lifetime": 2, "value": "round"},
+                    {
+                      "type": "withTargets",
+                      "select": {"side": "ally", "mode": "lowestHp", "count": 1,"recoveryTarget": "healable", "preferGreaterHpDeficit": true},
+                      "additional": {
+                        "side": "ally",
+                        "mode": "lowestHp",
+                        "count": "(round > 1) * (initialFact.tianyan_generate_round == round - 1) * known.tianyan.passive.mobile.regrow_extra",
+                        "recoveryTarget": "injured",
+                        "preferGreaterHpDeficit": true
+                      },
+                      "snapshots": {"heal": "floor((85 * skillLevel + 10 * initialSource.magicAtk) / 100)"},
+                      "effects": [
+                        {
+                          "type": "applyStatus",
+                          "statusId": "tianyan.status.regrowth",
+                          "duration": 2,
+                          "applicationLevel": "if(targetGroupIndex == 0, targetGroupValue.heal, floor(targetGroupValue.heal * 60 / 100))",
+                          "delivery": "attached"
+                        }
+                      ],
+                      "when": {"expression": "1 - combatEnded"}
+                    },
+                    {"use": "extendRampart"},
+                    {"use": "returnManaOnKill"}
+                  ],
+                  "afterAttempt": [
+                    {
+                      "type": "applyStatus",
+                      "duration": 1,
+                      "applicationLevel": 0,
+                      "self": true,
+                      "delivery": "attached",
+                      "when": {"expression": "1 - combatEnded", "sourceStanding": true},
+                      "statusId": "tianyan.status.mark.wood"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "when": {"requireStatusIds": ["tianyan.status.mark.earth"]},
+              "effects": [
+                {
+                  "type": "strike",
+                  "kind": "spell",
+                  "coeff": "if(actionTargetIndex == 0, 0.9, 0.7)",
+                  "power": "0.9 * skillLevel",
+                  "origin": "action-direct",
+                  "formulaTargets": 1,
+                  "completeAfterSourceDown": true,
+                  "beforeAttack": [
+                    {"type": "modifyFact", "key": "tianyan_started", "valueType": "flag", "lifetime": "battle", "value": 1},
+                    {"type": "emitMechanic", "mechanicId": "tianyan.reaction.overcome", "name": "裂土"}
+                  ],
+                  "afterStrike": [
+                    {
+                      "type": "withTargets",
+                      "when": {"targetStanding": true,"expression": "1 - combatEnded"},
+                      "effects": [
+                        {"use": "bindPrimaryEnhanced"},
+                        {"use": "bindPrimary"},
+                        {"use": "bindSecondary"},
+                        {
+                          "type": "applyStatus",
+                          "statusId": "tianyan.status.foundation_break",
+                          "duration": "1 + known.tianyan.passive.mobile.extend_crack",
+                          "applicationLevel": 0,
+                          "delivery": "attached",
+                          "refreshEqualPriority": true,
+                          "when": {"targetSlot": "primary"}
+                        }
+                      ]
+                    }
+                  ],
+                  "afterAttempt": [
+                    {
+                      "type": "withTargets",
+                      "select": "primary",
+                      "snapshots": {
+                        "retainOnKill": "attackPrimaryDefeated * known.tianyan.passive.mobile.retain * (1 - fact.tianyan_retain)",
+                        "retainLiving": "attackPrimaryHit * targetStanding * known.tianyan.passive.mobile.control * (fact.tianyan_control_ready <= round)"
+                      },
+                      "effects": [
+                        {"type": "modifyFact", "key": "tianyan_overcome_round", "valueType": "integer", "lifetime": 2, "value": "round", "when": {"expression": "attackPrimaryHit"}},
+                        {"type": "modifyFact", "key": "tianyan_retain", "valueType": "flag", "lifetime": "battle", "value": 1,"when": {"expression": "targetGroupValue.retainOnKill"}},
+                        {"use": "showRetainOnKill"},
+                        {"use": "setRetainCooldown"},
+                        {"use": "showRetainOnLiving"},
+                        {"use": "wardRefusal"},
+                        {"use": "lateHaste"},
+                        {"use": "stealRage"},
+                        {
+                          "type": "applyStatus",
+                          "duration": 1,
+                          "applicationLevel": 0,
+                          "self": true,
+                          "delivery": "attached",
+                          "when": {
+                            "expression": "(1 - combatEnded) * (1 - targetGroupValue.retainOnKill) * (1 - targetGroupValue.retainLiving)",
+                            "sourceStanding": true
+                          },
+                          "statusId": "tianyan.status.mark.wood"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "effects": [
+                {
+                  "type": "strike",
+                  "kind": "spell",
+                  "coeff": "if(actionTargetIndex == 0, 0.9, 0.7)",
+                  "power": "0.9 * skillLevel",
+                  "origin": "action-direct",
+                  "formulaTargets": 1,
+                  "completeAfterSourceDown": true,
+                  "beforeAttack": [{"type": "modifyFact", "key": "tianyan_started", "valueType": "flag", "lifetime": "battle", "value": 1}],
+                  "afterStrike": [
+                    {
+                      "type": "withTargets",
+                      "when": {"targetStanding": true,"expression": "1 - combatEnded"},
+                      "effects": [
+                        {"use": "bindPrimaryEnhanced"},
+                        {"use": "bindPrimary"},
+                        {"use": "bindSecondary"}
+                      ]
+                    }
+                  ],
+                  "afterAttempt": [
+                    {
+                      "type": "applyStatus",
+                      "duration": 1,
+                      "applicationLevel": 0,
+                      "self": true,
+                      "delivery": "attached",
+                      "when": {"expression": "1 - combatEnded", "sourceStanding": true},
+                      "statusId": "tianyan.status.mark.wood"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tianyan.skill.fire",
+      "school": "tianyan",
+      "name": "焚天流火",
+      "description": "对2名敌人造成法术伤害，心法35级起增至3名。持木印触发燎原，增加攻击目标。持金印触发熔锋，降低目标物攻和法攻。",
+      "tags": ["spell"],
+      "formula": "spell",
+      "costMp": "ceil((38*min(targets,2+(skillLevel>=35))+26*max(0,targets-(2+(skillLevel>=35)))-26*(max(0,targets-(2+(skillLevel>=35)))>0)*known.tianyan.passive.mobile.wind*(round>=2)*(fact.tianyan_generate_round==round-1))*(1-0.15*(1-hasStatus.tianyan.status.mark.wood-hasStatus.tianyan.status.mark.fire-hasStatus.tianyan.status.mark.earth-hasStatus.tianyan.status.mark.metal-hasStatus.tianyan.status.mark.water)*(1-fact.tianyan_started)))",
+      "targeting": {
+        "side": "enemy",
+        "mode": "fill",
+        "count": "2+(skillLevel>=35)+hasStatus.tianyan.status.mark.wood*(1+(skillLevel>=60))",
+        "maxSelected": 1,
+        "requireSelectedPrimary": true
+      },
+      "effects": [
+        {
+          "type": "chooseEffects",
+          "choices": [
+            {
+              "when": {"invokedSkill": true},
+              "effects": [
+                {
+                  "type": "strike",
+                  "kind": "spell",
+                  "coeff": "if(actionTargetIndex == 0, 0.9, 0.73)",
+                  "power": "0.8 * skillLevel",
+                  "origin": "action-direct",
+                  "formulaTargets": 1,
+                  "completeAfterSourceDown": true
+                }
+              ]
+            },
+            {
+              "when": {"requireStatusIds": ["tianyan.status.mark.wood"]},
+              "effects": [
+                {
+                  "type": "strike",
+                  "kind": "spell",
+                  "coeff": "if(actionTargetIndex == 0, 0.9, 0.73)",
+                  "power": "0.8 * skillLevel",
+                  "origin": "action-direct",
+                  "formulaTargets": 1,
+                  "completeAfterSourceDown": true,
+                  "strikeOverrides": [
+                    {
+                      "coeff": 0.48,
+                      "expression": "(actionTargetIndex >= 2 + (skillLevel >= 35)) * (1 - known.tianyan.passive.mobile.flare * (actionTargetIndex == 2 + (skillLevel >= 35)))"
+                    },
+                    {
+                      "resultFactor": "1 + if((targets >= 2) * known.tianyan.passive.mobile.field, 0.12, if(actionTargetIndex == 0, 0.18, 0))",
+                      "expression": "targets <= 2 + (skillLevel >= 35)"
+                    }
+                  ],
+                  "beforeAttack": [
+                    {"type": "modifyFact", "key": "tianyan_started", "valueType": "flag", "lifetime": "battle", "value": 1},
+                    {"type": "emitMechanic", "mechanicId": "tianyan.reaction.generate", "name": "燎原"}
+                  ],
+                  "afterStrike": [
+                    {
+                      "type": "withTargets",
+                      "when": {"targetStanding": true,"expression": "1 - combatEnded"},
+                      "effects": [
+                        {
+                          "type": "emitMechanic",
+                          "mechanicId": "tianyan.flare",
+                          "name": "飞燎",
+                          "when": {"expression": "known.tianyan.passive.mobile.flare * (actionTargetIndex == 2 + (skillLevel >= 35))"}
+                        },
+                        {"use": "heavenFollowUp"}
+                      ]
+                    }
+                  ],
+                  "afterAttack": [
+                    {"type": "modifyFact", "key": "tianyan_generate_round", "valueType": "integer", "lifetime": 2, "value": "round"},
+                    {"use": "extendRampart"},
+                    {"use": "returnManaOnKill"}
+                  ],
+                  "afterAttempt": [
+                    {
+                      "type": "applyStatus",
+                      "duration": 1,
+                      "applicationLevel": 0,
+                      "self": true,
+                      "delivery": "attached",
+                      "when": {"expression": "1 - combatEnded", "sourceStanding": true},
+                      "statusId": "tianyan.status.mark.fire"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "when": {"requireStatusIds": ["tianyan.status.mark.metal"]},
+              "effects": [
+                {
+                  "type": "strike",
+                  "kind": "spell",
+                  "coeff": "if(actionTargetIndex == 0, 0.9, 0.73)",
+                  "power": "0.8 * skillLevel",
+                  "origin": "action-direct",
+                  "formulaTargets": 1,
+                  "completeAfterSourceDown": true,
+                  "beforeAttack": [
+                    {"type": "modifyFact", "key": "tianyan_started", "valueType": "flag", "lifetime": "battle", "value": 1},
+                    {"type": "emitMechanic", "mechanicId": "tianyan.reaction.overcome", "name": "熔锋"}
+                  ],
+                  "afterStrike": [
+                    {
+                      "type": "withTargets",
+                      "when": {"targetStanding": true,"expression": "1 - combatEnded"},
+                      "effects": [
+                        {
+                          "type": "applyStatus",
+                          "statusId": "tianyan.status.melt",
+                          "duration": 1,
+                          "applicationLevel": "0.08 + 0.08 * known.tianyan.passive.mobile.melt_focus",
+                          "delivery": "attached",
+                          "refreshEqualPriority": true,
+                          "when": {"targetSlot": "primary"}
+                        },
+                        {
+                          "type": "applyStatus",
+                          "statusId": "tianyan.status.melt",
+                          "duration": 1,
+                          "applicationLevel": 0.08,
+                          "delivery": "attached",
+                          "refreshEqualPriority": true,
+                          "when": {"expression": "1 - known.tianyan.passive.mobile.melt_focus", "targetSlot": "secondary"}
+                        }
+                      ]
+                    }
+                  ],
+                  "afterAttempt": [
+                    {
+                      "type": "withTargets",
+                      "select": "primary",
+                      "snapshots": {
+                        "retainOnKill": "attackPrimaryDefeated * known.tianyan.passive.mobile.retain * (1 - fact.tianyan_retain)",
+                        "retainLiving": "attackPrimaryHit * targetStanding * known.tianyan.passive.mobile.control * (fact.tianyan_control_ready <= round)"
+                      },
+                      "effects": [
+                        {"type": "modifyFact", "key": "tianyan_overcome_round", "valueType": "integer", "lifetime": 2, "value": "round", "when": {"expression": "attackPrimaryHit"}},
+                        {"type": "modifyFact", "key": "tianyan_retain", "valueType": "flag", "lifetime": "battle", "value": 1,"when": {"expression": "targetGroupValue.retainOnKill"}},
+                        {"use": "showRetainOnKill"},
+                        {"use": "setRetainCooldown"},
+                        {"use": "showRetainOnLiving"},
+                        {"use": "wardRefusal"},
+                        {"use": "lateHaste"},
+                        {"use": "stealRage"},
+                        {
+                          "type": "applyStatus",
+                          "duration": 1,
+                          "applicationLevel": 0,
+                          "self": true,
+                          "delivery": "attached",
+                          "when": {
+                            "expression": "(1 - combatEnded) * (1 - targetGroupValue.retainOnKill) * (1 - targetGroupValue.retainLiving)",
+                            "sourceStanding": true
+                          },
+                          "statusId": "tianyan.status.mark.fire"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "effects": [
+                {
+                  "type": "strike",
+                  "kind": "spell",
+                  "coeff": "if(actionTargetIndex == 0, 0.9, 0.73)",
+                  "power": "0.8 * skillLevel",
+                  "origin": "action-direct",
+                  "formulaTargets": 1,
+                  "completeAfterSourceDown": true,
+                  "beforeAttack": [{"type": "modifyFact", "key": "tianyan_started", "valueType": "flag", "lifetime": "battle", "value": 1}],
+                  "afterAttempt": [
+                    {
+                      "type": "applyStatus",
+                      "duration": 1,
+                      "applicationLevel": 0,
+                      "self": true,
+                      "delivery": "attached",
+                      "when": {"expression": "1 - combatEnded", "sourceStanding": true},
+                      "statusId": "tianyan.status.mark.fire"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tianyan.skill.earth",
+      "school": "tianyan",
+      "name": "山河倾覆",
+      "description": "对1名敌人造成法术伤害，心法90级起增至2名。对首目标施加[[tianyan.status.weaken]]。持火印触发烬垒，持水印触发[[tianyan.status.seal]]。",
+      "tags": ["spell"],
+      "formula": "spell",
+      "costMp": "ceil((75+26*max(0,targets-1))*(1-0.15*(1-hasStatus.tianyan.status.mark.wood-hasStatus.tianyan.status.mark.fire-hasStatus.tianyan.status.mark.earth-hasStatus.tianyan.status.mark.metal-hasStatus.tianyan.status.mark.water)*(1-fact.tianyan_started)))",
+      "sealBase": 36,
+      "targeting": {"side": "enemy", "mode": "fill", "count": "1+(skillLevel>=90)", "maxSelected": 1,"requireSelectedPrimary": true},
+      "effects": [
+        {
+          "type": "chooseEffects",
+          "choices": [
+            {
+              "when": {"invokedSkill": true},
+              "effects": [
+                {
+                  "type": "strike",
+                  "kind": "spell",
+                  "coeff": "if(actionTargetIndex == 0, 0.88, 0.65)",
+                  "power": "0.95 * skillLevel",
+                  "origin": "action-direct",
+                  "formulaTargets": 1,
+                  "completeAfterSourceDown": true
+                }
+              ]
+            },
+            {
+              "when": {"requireStatusIds": ["tianyan.status.mark.fire"]},
+              "effects": [
+                {
+                  "type": "strike",
+                  "kind": "spell",
+                  "coeff": "if(actionTargetIndex == 0, 0.88, 0.65)",
+                  "power": "0.95 * skillLevel",
+                  "origin": "action-direct",
+                  "formulaTargets": 1,
+                  "completeAfterSourceDown": true,
+                  "beforeAttack": [
+                    {"type": "modifyFact", "key": "tianyan_started", "valueType": "flag", "lifetime": "battle", "value": 1},
+                    {"type": "emitMechanic", "mechanicId": "tianyan.reaction.generate", "name": "烬垒"}
+                  ],
+                  "afterStrike": [
+                    {
+                      "type": "withTargets",
+                      "when": {"targetStanding": true,"expression": "1 - combatEnded"},
+                      "effects": [
+                        {
+                          "type": "applyStatus",
+                          "statusId": "tianyan.status.weaken",
+                          "duration": 1,
+                          "applicationLevel": "if(known.tianyan.passive.mobile.hold_defense * ownedTargetStatus.tianyan.status.melt, 0.22, if(known.tianyan.passive.mobile.formation, 0.20, 0.12))",
+                          "delivery": "attached",
+                          "when": {"targetSlot": "primary"}
+                        },
+                        {
+                          "type": "applyStatus",
+                          "statusId": "tianyan.status.weaken",
+                          "duration": 1,
+                          "applicationLevel": 0.12,
+                          "delivery": "attached",
+                          "when": {
+                            "expression": "known.tianyan.passive.mobile.guard * (round > 1) * (fact.tianyan_generate_round == round - 1)",
+                            "targetSlot": "secondary"
+                          }
+                        },
+                        {"use": "heavenFollowUp"}
+                      ]
+                    }
+                  ],
+                  "afterAttack": [
+                    {"type": "modifyFact", "key": "tianyan_generate_round", "valueType": "integer", "lifetime": 2, "value": "round"},
+                    {
+                      "type": "withTargets",
+                      "select": {"side": "ally", "mode": "lowestHp", "count": 1,"excludeSelf": true,"preferGreaterHpDeficit": true},
+                      "fallback": "self",
+                      "snapshots": {
+                        "selfShield": "floor(3 * skillLevel + 0.15 * initialSource.magicAtk)",
+                        "mergeShields": "(1 - targetIsSelf) * (2 * target.hp < target.maxHp) * known.tianyan.passive.mobile.concentrate"
+                      },
+                      "effects": [
+                        {
+                          "type": "applyBarrier",
+                          "id": "tianyan.barrier.rampart",
+                          "kind": "tianyan.barrier.rampart",
+                          "name": "烬垒",
+                          "power": "targetGroupValue.selfShield",
+                          "duration": 1,
+                          "includeBarrierPower": false,
+                          "self": true,
+                          "refreshIfNotWeaker": true,
+                          "damageKinds": ["physical", "spell"],
+                          "when": {"expression": "1 - targetGroupValue.mergeShields"}
+                        },
+                        {
+                          "type": "applyBarrier",
+                          "id": "tianyan.barrier.rampart",
+                          "kind": "tianyan.barrier.rampart",
+                          "name": "烬垒",
+                          "power": "floor(skillLevel + 0.08 * initialSource.magicAtk) + targetGroupValue.mergeShields * targetGroupValue.selfShield",
+                          "duration": 1,
+                          "includeBarrierPower": false,
+                          "refreshIfNotWeaker": true,
+                          "damageKinds": ["physical", "spell"],
+                          "when": {"expression": "1 - targetIsSelf"},
+                          "afterAccepted": [
+                            {
+                              "type": "changeStatuses",
+                              "selection": {
+                                "match": { "dispellable": true, "categories": ["dot"] },
+                                "order": "longest",
+                                "maxCount": 1
+                              },
+                              "change": { "operation": "remove", "matchReplacement": true },
+                              "guard": "group",
+                              "fallbackSelf": true,
+                              "when": { "expression": "known.tianyan.passive.mobile.shield_cleanse" }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {"use": "extendRampart"},
+                    {"use": "returnManaOnKill"}
+                  ],
+                  "afterAttempt": [
+                    {
+                      "type": "applyStatus",
+                      "duration": 1,
+                      "applicationLevel": 0,
+                      "self": true,
+                      "delivery": "attached",
+                      "when": {"expression": "1 - combatEnded", "sourceStanding": true},
+                      "statusId": "tianyan.status.mark.earth"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "when": {"requireStatusIds": ["tianyan.status.mark.water"]},
+              "effects": [
+                {
+                  "type": "strike",
+                  "kind": "spell",
+                  "coeff": "if(actionTargetIndex == 0, 0.88, 0.65)",
+                  "power": "0.95 * skillLevel",
+                  "origin": "action-direct",
+                  "formulaTargets": 1,
+                  "completeAfterSourceDown": true,
+                  "beforeAttack": [
+                    {"type": "modifyFact", "key": "tianyan_started", "valueType": "flag", "lifetime": "battle", "value": 1},
+                    {"type": "emitMechanic", "mechanicId": "tianyan.reaction.overcome", "name": "截流"}
+                  ],
+                  "afterStrike": [
+                    {
+                      "type": "withTargets",
+                      "when": {"targetStanding": true,"expression": "1 - combatEnded"},
+                      "effects": [
+                        {
+                          "type": "applyStatus",
+                          "statusId": "tianyan.status.weaken",
+                          "duration": 1,
+                          "applicationLevel": "if(known.tianyan.passive.mobile.heavy_weaken, 0.24, if(known.tianyan.passive.mobile.formation, 0.20, 0.12))",
+                          "delivery": "attached",
+                          "when": {"targetSlot": "primary"}
+                        },
+                        {
+                          "type": "applyStatus",
+                          "statusId": "tianyan.status.seal",
+                          "duration": 1,
+                          "hit": "seal",
+                          "when": {"expression": "1 - known.tianyan.passive.mobile.heavy_weaken", "targetSlot": "primary"},
+                          "afterApplied": [
+                            {
+                              "type": "applyStatus",
+                              "statusId": "tianyan.status.bind",
+                              "duration": 1,
+                              "applicationLevel": 0.12,
+                              "delivery": "attached",
+                              "refreshEqualPriority": true,
+                              "when": {"expression": "known.tianyan.passive.mobile.seal_slow"}
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "afterAttempt": [
+                    {
+                      "type": "withTargets",
+                      "select": "primary",
+                      "snapshots": {
+                        "retainOnKill": "attackPrimaryDefeated * known.tianyan.passive.mobile.retain * (1 - fact.tianyan_retain)",
+                        "retainLiving": "attackPrimaryHit * targetStanding * known.tianyan.passive.mobile.control * (fact.tianyan_control_ready <= round)"
+                      },
+                      "effects": [
+                        {"type": "modifyFact", "key": "tianyan_overcome_round", "valueType": "integer", "lifetime": 2, "value": "round", "when": {"expression": "attackPrimaryHit"}},
+                        {"type": "modifyFact", "key": "tianyan_retain", "valueType": "flag", "lifetime": "battle", "value": 1,"when": {"expression": "targetGroupValue.retainOnKill"}},
+                        {"use": "showRetainOnKill"},
+                        {"use": "setRetainCooldown"},
+                        {"use": "showRetainOnLiving"},
+                        {"use": "wardRefusal"},
+                        {"use": "lateHaste"},
+                        {"use": "stealRage"},
+                        {
+                          "type": "applyStatus",
+                          "duration": 1,
+                          "applicationLevel": 0,
+                          "self": true,
+                          "delivery": "attached",
+                          "when": {
+                            "expression": "(1 - combatEnded) * (1 - targetGroupValue.retainOnKill) * (1 - targetGroupValue.retainLiving)",
+                            "sourceStanding": true
+                          },
+                          "statusId": "tianyan.status.mark.earth"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "effects": [
+                {
+                  "type": "strike",
+                  "kind": "spell",
+                  "coeff": "if(actionTargetIndex == 0, 0.88, 0.65)",
+                  "power": "0.95 * skillLevel",
+                  "origin": "action-direct",
+                  "formulaTargets": 1,
+                  "completeAfterSourceDown": true,
+                  "beforeAttack": [{"type": "modifyFact", "key": "tianyan_started", "valueType": "flag", "lifetime": "battle", "value": 1}],
+                  "afterStrike": [
+                    {
+                      "type": "withTargets",
+                      "when": {"targetStanding": true,"expression": "1 - combatEnded"},
+                      "effects": [
+                        {
+                          "type": "applyStatus",
+                          "statusId": "tianyan.status.weaken",
+                          "duration": 1,
+                          "applicationLevel": "if(known.tianyan.passive.mobile.formation, 0.20, 0.12)",
+                          "delivery": "attached",
+                          "when": {"targetSlot": "primary"}
+                        }
+                      ]
+                    }
+                  ],
+                  "afterAttempt": [
+                    {
+                      "type": "applyStatus",
+                      "duration": 1,
+                      "applicationLevel": 0,
+                      "self": true,
+                      "delivery": "attached",
+                      "when": {"expression": "1 - combatEnded", "sourceStanding": true},
+                      "statusId": "tianyan.status.mark.earth"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tianyan.skill.metal",
+      "school": "tianyan",
+      "name": "天锋一线",
+      "description": "对1名敌人造成法术伤害，额外损毁护盾。持土印触发淬锋，持木印触发断枝。",
+      "tags": ["spell"],
+      "formula": "spell",
+      "costMp": "ceil((90+30*max(0,targets-1))*(1-0.15*(1-hasStatus.tianyan.status.mark.wood-hasStatus.tianyan.status.mark.fire-hasStatus.tianyan.status.mark.earth-hasStatus.tianyan.status.mark.metal-hasStatus.tianyan.status.mark.water)*(1-fact.tianyan_started)))",
+      "targeting": {
+        "side": "enemy",
+        "mode": "fill",
+        "count": "1+hasStatus.tianyan.status.mark.earth*known.tianyan.passive.mobile.split",
+        "maxSelected": 1,
+        "requireSelectedPrimary": true
+      },
+      "modifiers": [
+        {
+          "barrierDrainBonus": "0.30+0.20*known.tianyan.passive.mobile.break_wall",
+          "when": {"damageOrigins": ["action-direct"]}
+        }
+      ],
+      "effects": [
+        {
+          "type": "chooseEffects",
+          "choices": [
+            {
+              "when": {"invokedSkill": true},
+              "effects": [
+                {
+                  "type": "strike",
+                  "kind": "spell",
+                  "coeff": "if(actionTargetIndex == 0, 0.98, 0.52)",
+                  "power": "1.45 * skillLevel",
+                  "origin": "action-direct",
+                  "formulaTargets": 1,
+                  "completeAfterSourceDown": true
+                }
+              ]
+            },
+            {
+              "when": {"requireStatusIds": ["tianyan.status.mark.earth"]},
+              "effects": [
+                {
+                  "type": "strike",
+                  "kind": "spell",
+                  "coeff": "if(actionTargetIndex == 0, 0.98, 0.52)",
+                  "power": "1.45 * skillLevel",
+                  "origin": "action-direct",
+                  "formulaTargets": 1,
+                  "completeAfterSourceDown": true,
+                  "strikeOverrides": [{"defenseIgnore": 0.12}],
+                  "beforeAttack": [
+                    {"type": "modifyFact", "key": "tianyan_started", "valueType": "flag", "lifetime": "battle", "value": 1},
+                    {"type": "emitMechanic", "mechanicId": "tianyan.reaction.generate", "name": "淬锋"}
+                  ],
+                  "afterStrike": [
+                    {
+                      "type": "withTargets",
+                      "when": {"targetStanding": true,"expression": "1 - combatEnded"},
+                      "effects": [{"use": "heavenFollowUp"}]
+                    }
+                  ],
+                  "afterAttack": [
+                    {"type": "modifyFact", "key": "tianyan_generate_round", "valueType": "integer", "lifetime": 2, "value": "round"},
+                    {"use": "extendRampart"},
+                    {"use": "returnManaOnKill"}
+                  ],
+                  "afterAttempt": [
+                    {
+                      "type": "applyStatus",
+                      "duration": 1,
+                      "applicationLevel": 0,
+                      "self": true,
+                      "delivery": "attached",
+                      "when": {"expression": "1 - combatEnded", "sourceStanding": true},
+                      "statusId": "tianyan.status.mark.metal"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "when": {"requireStatusIds": ["tianyan.status.mark.wood"]},
+              "effects": [
+                {
+                  "type": "strike",
+                  "kind": "spell",
+                  "coeff": "if(actionTargetIndex == 0, 0.98, 0.52)",
+                  "power": "1.45 * skillLevel",
+                  "origin": "action-direct",
+                  "formulaTargets": 1,
+                  "completeAfterSourceDown": true,
+                  "beforeImpact": {
+                    "primaryOnly": true,
+                    "changes": [
+                      {
+                        "selection": {
+                          "match": {
+                            "categories": ["buff"],
+                            "dispellable": true,
+                            "temporary": true,
+                            "excludeClasses": ["art"],
+                            "excludePrefixes": ["dao_equipment."],
+                            "unlinked": true
+                          },
+                          "order": "defense",
+                          "maxCount": "1 + (1 - fact.tianyan_extra_strip) * known.tianyan.passive.mobile.strip_hard"
+                        },
+                        "change": { "operation": "remove", "matchReplacement": true },
+                        "report": true,
+                        "defensiveResultAdd": "0.1 * known.tianyan.passive.mobile.exposed",
+                        "resultFactorCeil": 1.24
+                      }
+                    ]
+                  },
+                  "beforeAttack": [
+                    {"type": "modifyFact", "key": "tianyan_started", "valueType": "flag", "lifetime": "battle", "value": 1},
+                    {"type": "emitMechanic", "mechanicId": "tianyan.reaction.overcome", "name": "断枝"}
+                  ],
+                  "afterStrike": [
+                    {
+                      "type": "modifyFact",
+                      "key": "tianyan_extra_strip", "valueType": "flag", "lifetime": "battle",
+                      "value": 1,
+                      "when": {"expression": "(strikeDispelLimit > 1) * (strikeDispelCount > 0)", "targetSlot": "primary"}
+                    },
+                    {
+                      "type": "damageBarrier",
+                      "power": "floor(1.4 * skillLevel)",
+                      "damageKind": "spell",
+                      "when": {
+                        "expression": "(1 - combatEnded) * (strikeDispelCount == 0) * known.tianyan.passive.mobile.strip_shield",
+                        "targetSlot": "primary",
+                        "targetStanding": true
+                      }
+                    }
+                  ],
+                  "afterAttempt": [
+                    {
+                      "type": "withTargets",
+                      "select": "primary",
+                      "snapshots": {
+                        "retainOnKill": "attackPrimaryDefeated * known.tianyan.passive.mobile.retain * (1 - fact.tianyan_retain)",
+                        "retainLiving": "attackPrimaryHit * targetStanding * known.tianyan.passive.mobile.control * (fact.tianyan_control_ready <= round)"
+                      },
+                      "effects": [
+                        {"type": "modifyFact", "key": "tianyan_overcome_round", "valueType": "integer", "lifetime": 2, "value": "round", "when": {"expression": "attackPrimaryHit"}},
+                        {"type": "modifyFact", "key": "tianyan_retain", "valueType": "flag", "lifetime": "battle", "value": 1,"when": {"expression": "targetGroupValue.retainOnKill"}},
+                        {"use": "showRetainOnKill"},
+                        {"use": "setRetainCooldown"},
+                        {"use": "showRetainOnLiving"},
+                        {"use": "wardRefusal"},
+                        {"use": "lateHaste"},
+                        {"use": "stealRage"},
+                        {
+                          "type": "applyStatus",
+                          "duration": 1,
+                          "applicationLevel": 0,
+                          "self": true,
+                          "delivery": "attached",
+                          "when": {
+                            "expression": "(1 - combatEnded) * (1 - targetGroupValue.retainOnKill) * (1 - targetGroupValue.retainLiving)",
+                            "sourceStanding": true
+                          },
+                          "statusId": "tianyan.status.mark.metal"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "effects": [
+                {
+                  "type": "strike",
+                  "kind": "spell",
+                  "coeff": "if(actionTargetIndex == 0, 0.98, 0.52)",
+                  "power": "1.45 * skillLevel",
+                  "origin": "action-direct",
+                  "formulaTargets": 1,
+                  "completeAfterSourceDown": true,
+                  "beforeAttack": [{"type": "modifyFact", "key": "tianyan_started", "valueType": "flag", "lifetime": "battle", "value": 1}],
+                  "afterAttempt": [
+                    {
+                      "type": "applyStatus",
+                      "duration": 1,
+                      "applicationLevel": 0,
+                      "self": true,
+                      "delivery": "attached",
+                      "when": {"expression": "1 - combatEnded", "sourceStanding": true},
+                      "statusId": "tianyan.status.mark.metal"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tianyan.skill.water",
+      "school": "tianyan",
+      "name": "沧海横流",
+      "description": "对2名敌人造成法术伤害，心法35级起增至3名。持金印触发凝露，持火印触发蒸腾。",
+      "tags": ["spell"],
+      "formula": "spell",
+      "costMp": "ceil((34*targets*(1-(hasStatus.tianyan.status.mark.fire*known.tianyan.passive.mobile.focus))+100*(hasStatus.tianyan.status.mark.fire*known.tianyan.passive.mobile.focus))*(1-0.15*(1-hasStatus.tianyan.status.mark.wood-hasStatus.tianyan.status.mark.fire-hasStatus.tianyan.status.mark.earth-hasStatus.tianyan.status.mark.metal-hasStatus.tianyan.status.mark.water)*(1-fact.tianyan_started)))",
+      "targeting": {
+        "side": "enemy",
+        "mode": "fill",
+        "count": "(2+(skillLevel>=35))*(1-(hasStatus.tianyan.status.mark.fire*known.tianyan.passive.mobile.focus))+(hasStatus.tianyan.status.mark.fire*known.tianyan.passive.mobile.focus)",
+        "maxSelected": 1,
+        "requireSelectedPrimary": true
+      },
+      "effects": [
+        {
+          "type": "chooseEffects",
+          "choices": [
+            {
+              "when": {"invokedSkill": true},
+              "effects": [
+                {
+                  "type": "strike",
+                  "kind": "spell",
+                  "coeff": "if(actionTargetIndex == 0, 0.86, 0.68)",
+                  "power": "0.65 * skillLevel",
+                  "origin": "action-direct",
+                  "formulaTargets": 1,
+                  "completeAfterSourceDown": true
+                }
+              ]
+            },
+            {
+              "when": {"requireStatusIds": ["tianyan.status.mark.metal"]},
+              "effects": [
+                {
+                  "type": "strike",
+                  "kind": "spell",
+                  "coeff": "if(actionTargetIndex == 0, 0.86, 0.68)",
+                  "power": "0.65 * skillLevel",
+                  "origin": "action-direct",
+                  "formulaTargets": 1,
+                  "completeAfterSourceDown": true,
+                  "beforeAttack": [
+                    {"type": "modifyFact", "key": "tianyan_started", "valueType": "flag", "lifetime": "battle", "value": 1},
+                    {"type": "emitMechanic", "mechanicId": "tianyan.reaction.generate", "name": "凝露"}
+                  ],
+                  "afterStrike": [
+                    {
+                      "type": "withTargets",
+                      "when": {"targetStanding": true,"expression": "1 - combatEnded"},
+                      "effects": [{"use": "heavenFollowUp"}]
+                    }
+                  ],
+                  "afterAttack": [
+                    {"type": "modifyFact", "key": "tianyan_generate_round", "valueType": "integer", "lifetime": 2, "value": "round"},
+                    {
+                      "type": "heal",
+                      "power": "if(targets == 2, floor(healBase * 75 / 100), healBase)",
+                      "includeHealPower": false,
+                      "origin": "hook-derived",
+                      "basePower": "floor((160 * skillLevel + 16 * initialSource.magicAtk) / 100)",
+                      "targeting": {
+                        "side": "ally",
+                        "mode": "lowestHp",
+                        "count": "1 + known.tianyan.passive.mobile.divided",
+                        "recoveryTarget": "injured",
+                        "preferGreaterHpDeficit": true
+                      }
+                    },
+                    {"use": "extendRampart"},
+                    {"use": "returnManaOnKill"}
+                  ],
+                  "afterAttempt": [
+                    {
+                      "type": "applyStatus",
+                      "duration": 1,
+                      "applicationLevel": 0,
+                      "self": true,
+                      "delivery": "attached",
+                      "when": {"expression": "1 - combatEnded", "sourceStanding": true},
+                      "statusId": "tianyan.status.mark.water"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "when": {"requireStatusIds": ["tianyan.status.mark.fire"]},
+              "effects": [
+                {
+                  "type": "strike",
+                  "kind": "spell",
+                  "coeff": "if(actionTargetIndex == 0, 0.86, 0.68)",
+                  "power": "0.65 * skillLevel",
+                  "origin": "action-direct",
+                  "formulaTargets": 1,
+                  "completeAfterSourceDown": true,
+                  "strikeOverrides": [{"resultFactor": "1 + 0.18"},{"coeff": 1.15,"expression": "known.tianyan.passive.mobile.focus"}],
+                  "beforeAttack": [
+                    {"type": "modifyFact", "key": "tianyan_started", "valueType": "flag", "lifetime": "battle", "value": 1},
+                    {"type": "emitMechanic", "mechanicId": "tianyan.reaction.overcome", "name": "蒸腾"}
+                  ],
+                  "afterAttempt": [
+                    {
+                      "type": "withTargets",
+                      "select": "primary",
+                      "snapshots": {
+                        "retainOnKill": "attackPrimaryDefeated * known.tianyan.passive.mobile.retain * (1 - fact.tianyan_retain)",
+                        "retainLiving": "attackPrimaryHit * targetStanding * known.tianyan.passive.mobile.control * (fact.tianyan_control_ready <= round)"
+                      },
+                      "effects": [
+                        {"type": "modifyFact", "key": "tianyan_overcome_round", "valueType": "integer", "lifetime": 2, "value": "round", "when": {"expression": "attackPrimaryHit"}},
+                        {"type": "modifyFact", "key": "tianyan_retain", "valueType": "flag", "lifetime": "battle", "value": 1,"when": {"expression": "targetGroupValue.retainOnKill"}},
+                        {"use": "showRetainOnKill"},
+                        {"use": "setRetainCooldown"},
+                        {"use": "showRetainOnLiving"},
+                        {"use": "wardRefusal"},
+                        {"use": "lateHaste"},
+                        {"use": "stealRage"},
+                        {
+                          "type": "applyStatus",
+                          "duration": 1,
+                          "applicationLevel": 0,
+                          "self": true,
+                          "delivery": "attached",
+                          "when": {
+                            "expression": "(1 - combatEnded) * (1 - targetGroupValue.retainOnKill) * (1 - targetGroupValue.retainLiving)",
+                            "sourceStanding": true
+                          },
+                          "statusId": "tianyan.status.mark.water"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "effects": [
+                {
+                  "type": "strike",
+                  "kind": "spell",
+                  "coeff": "if(actionTargetIndex == 0, 0.86, 0.68)",
+                  "power": "0.65 * skillLevel",
+                  "origin": "action-direct",
+                  "formulaTargets": 1,
+                  "completeAfterSourceDown": true,
+                  "beforeAttack": [{"type": "modifyFact", "key": "tianyan_started", "valueType": "flag", "lifetime": "battle", "value": 1}],
+                  "afterAttempt": [
+                    {
+                      "type": "applyStatus",
+                      "duration": 1,
+                      "applicationLevel": 0,
+                      "self": true,
+                      "delivery": "attached",
+                      "when": {"expression": "1 - combatEnded", "sourceStanding": true},
+                      "statusId": "tianyan.status.mark.water"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tianyan.skill.clarity",
+      "school": "tianyan",
+      "name": "澄灵诀",
+      "description": "为1名存活友方解除1项持续伤害或普通减益，优先解除持续伤害。",
+      "tags": ["spell"],
+      "costMp": 76,
+      "cooldownRounds": 2,
+      "failWithoutFallback": true,
+      "targeting": {"side": "ally", "mode": "explicit", "maxSelected": 1,"requireSelectedPrimary": true},
+      "effects": [
+        {
+          "type": "changeStatuses",
+          "selection": {
+            "maxCount": 2,
+            "choices": [
+              {
+                "targetCondition": "targetIsSelf * known.tianyan.passive.mobile.self_cleanse * (1 - fact.tianyan_self_cleanse)",
+                "take": [{ "match": { "sealScope": "skills", "dispellable": true, "excludeStatusFlags": ["blocksRevive"] } }],
+                "afterChanged": [
+                  { "type": "modifyFact", "key": "tianyan_self_cleanse", "valueType": "flag", "lifetime": "battle", "value": 1 }
+                ]
+              },
+              {
+                "targetCondition": "(1 - targetIsSelf) * targetPendingAction * known.tianyan.passive.mobile.rescue * (1 - fact.tianyan_rescue)",
+                "take": [{ "match": { "sealScope": "skills", "dispellable": true, "excludeStatusFlags": ["blocksRevive"] } }],
+                "afterChanged": [
+                  { "type": "modifyFact", "key": "tianyan_rescue", "valueType": "flag", "lifetime": "battle", "value": 1 }
+                ]
+              },
+              {
+                "targetCondition": "(1 - targetIsSelf) * known.tianyan.passive.mobile.clean_pair",
+                "take": [
+                  {
+                    "match": { "categories": ["dot"], "dispellable": true, "excludeStatusFlags": ["isSeal", "sealScope"] },
+                    "order": "longest"
+                  },
+                  {
+                    "match": { "categories": ["debuff"], "dispellable": true, "excludeStatusFlags": ["isSeal", "sealScope"] },
+                    "order": "longest"
+                  }
+                ]
+              },
+              {
+                "take": [
+                  {
+                    "match": { "categories": ["dot"], "dispellable": true, "excludeStatusFlags": ["isSeal", "sealScope"] },
+                    "order": "longest"
+                  }
+                ]
+              },
+              {
+                "take": [
+                  {
+                    "match": { "categories": ["debuff"], "dispellable": true, "excludeStatusFlags": ["isSeal", "sealScope"] },
+                    "order": "longest"
+                  }
+                ]
+              }
+            ]
+          },
+          "requireCandidates": true,
+          "selfCleanseWhen": "known.tianyan.passive.mobile.self_cleanse * (1 - fact.tianyan_self_cleanse)"
+        }
+      ]
+    },
+    {
+      "id": "tianyan.skill.five_qi",
+      "school": "tianyan",
+      "name": "五气归元",
+      "description": "上回合有效相生后，对至多5名敌人造成法术伤害，命中后立即给气血比例最低的至多2名伤员回血。上回合有效相克后，只对首目标造成法术伤害，忽视40%法防并额外损毁护盾。施放后休息1回合。",
+      "tags": ["spell"],
+      "formula": "spell",
+      "costMp": 0,
+      "failWithoutFallback": true,
+      "countsAsAttack": false,
+      "resourceCosts": [{"resourceId": "combat.resource.rage", "amount": 130}],
+      "requirement": "(round>=2)*(fact.tianyan_generate_round==round-1)+(round>=2)*(fact.tianyan_overcome_round==round-1)",
+      "targeting": {
+        "side": "enemy",
+        "mode": "fill",
+        "count": "1+4*(round>=2)*(fact.tianyan_generate_round==round-1)",
+        "maxSelected": 1,
+        "requireSelectedPrimary": true
+      },
+      "modifiers": [{"barrierDrainBonus": 0.75,"when": {"expression": "(round>=2)*(fact.tianyan_overcome_round==round-1)"}}],
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "power": "1.1 * skillLevel",
+          "coeff": "if(actionTargetIndex == 0, 1.5, 0.96)",
+          "origin": "action-direct",
+          "completeAfterSourceDown": true,
+          "formulaTargets": 1,
+          "when": {"expression": "(round >= 2) * (initialFact.tianyan_generate_round == round - 1)"},
+          "beforeAttack": [{"type": "emitMechanic", "mechanicId": "tianyan.ultimate.generate", "name": "五气归元·生"}],
+          "afterAttack": [
+            {
+              "type": "heal",
+              "power": "floor(1.6 * skillLevel + 0.24 * initialSource.magicAtk)",
+              "includeHealPower": false,
+              "origin": "hook-derived",
+              "targeting": {"side": "ally", "mode": "lowestHp", "count": 2,"recoveryTarget": "injured"}
+            }
+          ]
+        },
+        {
+          "type": "strike",
+          "kind": "spell",
+          "power": "1.1 * skillLevel",
+          "coeff": 1.65,
+          "defenseIgnore": 0.4,
+          "origin": "action-direct",
+          "completeAfterSourceDown": true,
+          "formulaTargets": 1,
+          "when": {
+            "expression": "(round >= 2) * (1 - (initialFact.tianyan_generate_round == round - 1)) * (initialFact.tianyan_overcome_round == round - 1)"
+          },
+          "beforeAttack": [{"type": "emitMechanic", "mechanicId": "tianyan.ultimate.overcome", "name": "五气归元·克"}]
+        },
+        {"type": "skipNextAction", "when": {"sourceStanding": true}},
+        {
+          "type": "applyStatus",
+          "statusId": "tianyan.status.rest",
+          "duration": 1,
+          "applicationLevel": 0,
+          "self": true,
+          "delivery": "attached",
+          "when": {"sourceStanding": true}
+        }
+      ]
+    }
+  ],
+  "statuses": [
+    {
+      "id": "tianyan.status.mark.wood",
+      "kind": "tianyan.status.mark",
+      "name": "木行法印",
+      "school": "tianyan",
+      "category": "buff",
+      "untilBattleEnd": true,
+      "persistWhenDowned": true,
+      "dispellable": false,
+      "extendable": false,
+      "description": "由普通五行神通留下，决定下次施放的五行神通的生克。"
+    },
+    {
+      "id": "tianyan.status.mark.fire",
+      "kind": "tianyan.status.mark",
+      "name": "火行法印",
+      "school": "tianyan",
+      "category": "buff",
+      "untilBattleEnd": true,
+      "persistWhenDowned": true,
+      "dispellable": false,
+      "extendable": false,
+      "description": "由普通五行神通留下，决定下次施放的五行神通的生克。"
+    },
+    {
+      "id": "tianyan.status.mark.earth",
+      "kind": "tianyan.status.mark",
+      "name": "土行法印",
+      "school": "tianyan",
+      "category": "buff",
+      "untilBattleEnd": true,
+      "persistWhenDowned": true,
+      "dispellable": false,
+      "extendable": false,
+      "description": "由普通五行神通留下，决定下次施放的五行神通的生克。"
+    },
+    {
+      "id": "tianyan.status.mark.metal",
+      "kind": "tianyan.status.mark",
+      "name": "金行法印",
+      "school": "tianyan",
+      "category": "buff",
+      "untilBattleEnd": true,
+      "persistWhenDowned": true,
+      "dispellable": false,
+      "extendable": false,
+      "description": "由普通五行神通留下，决定下次施放的五行神通的生克。"
+    },
+    {
+      "id": "tianyan.status.mark.water",
+      "kind": "tianyan.status.mark",
+      "name": "水行法印",
+      "school": "tianyan",
+      "category": "buff",
+      "untilBattleEnd": true,
+      "persistWhenDowned": true,
+      "dispellable": false,
+      "extendable": false,
+      "description": "由普通五行神通留下，决定下次施放的五行神通的生克。"
+    },
+    {
+      "id": "tianyan.status.bind",
+      "kind": "tianyan.status.bind",
+      "name": "森罗缚",
+      "school": "tianyan",
+      "category": "debuff",
+      "priority": "floor(target.speed * skillLevel)",
+      "speedMod": "-floor(target.speed * skillLevel)",
+      "description": "降低速度，影响下回合出手顺序。"
+    },
+    {
+      "id": "tianyan.status.weaken",
+      "kind": "tianyan.status.weaken",
+      "name": "山河压伤",
+      "school": "tianyan",
+      "category": "debuff",
+      "description": "降低下次符合条件的直接物理或法术伤害。",
+      "priority": "skillLevel",
+      "priorityTie": "replace",
+      "directStrikeFactor": {"factor": "1 - skillLevel", "minTargets": "1 + (skillLevel == 0.20)", "consumeAfterAction": true}
+    },
+    {
+      "id": "tianyan.status.seal",
+      "kind": "tianyan.status.seal",
+      "name": "截流",
+      "school": "tianyan",
+      "category": "debuff",
+      "dispelClass": "seal",
+      "isSeal": true,
+      "sealScope": "skills",
+      "expireSameRound": true,
+      "description": "封印神通，持续至施加当回合末。"
+    },
+    {
+      "id": "tianyan.status.foundation_break",
+      "kind": "tianyan.status.foundation_break",
+      "name": "裂土",
+      "description": "降低目标10%法防。激活对应经脉后，额外降低8%物防。",
+      "school": "tianyan",
+      "category": "debuff",
+      "attrMods": {
+        "magicDef": "-floor(target.magicDef * 0.10)",
+        "physicalDef": "-floor(target.physicalDef * 0.08) * known.tianyan.passive.mobile.fracture"
+      },
+      "priority": "floor(target.magicDef * 0.10) + floor(target.physicalDef * 0.08) * known.tianyan.passive.mobile.fracture"
+    },
+    {
+      "id": "tianyan.status.melt",
+      "kind": "tianyan.status.melt",
+      "name": "熔锋",
+      "description": "同时降低目标的物攻和法攻。",
+      "school": "tianyan",
+      "category": "debuff",
+      "attrMods": {"physicalAtk": "-floor(target.physicalAtk * skillLevel)", "magicAtk": "-floor(target.magicAtk * skillLevel)"},
+      "priority": "floor(target.physicalAtk * skillLevel) + floor(target.magicAtk * skillLevel)"
+    },
+    {
+      "id": "tianyan.status.regrowth",
+      "kind": "tianyan.status.regrowth",
+      "name": "滋荣",
+      "school": "tianyan",
+      "category": "buff",
+      "extendable": false,
+      "priority": "skillLevel",
+      "priorityTie": "replace",
+      "periodicHeal": {
+        "power": "skillLevel",
+        "immediateWhen": "known.tianyan.passive.mobile.first_tick",
+        "redirectOnFullWhen": "known.tianyan.passive.mobile.transfer_tick",
+        "preferGreaterHpDeficit": true,
+        "origin": "hook-derived"
+      },
+      "description": "在指定回合恢复气血。"
+    },
+    {
+      "id": "tianyan.status.refuse",
+      "kind": "tianyan.status.refuse",
+      "name": "拒护",
+      "school": "tianyan",
+      "category": "debuff",
+      "description": "降低下次获得的普通物理和法术护盾值。",
+      "reduceNewBarrier": {"percent": 35,"cap": 240,"damageKinds": ["physical", "spell"],"excludeHealingAbsorption": true,"consume": true}
+    },
+    {
+      "id": "tianyan.status.haste",
+      "kind": "tianyan.status.haste",
+      "name": "后着",
+      "description": "速度提高25点。",
+      "school": "tianyan",
+      "category": "buff",
+      "speedMod": 25
+    },
+    {
+      "id": "tianyan.status.rest",
+      "kind": "tianyan.status.rest",
+      "name": "归元调息",
+      "description": "下次行动时休息，无法驱散。",
+      "school": "tianyan",
+      "category": "control",
+      "dispellable": false,
+      "selfRestriction": "rest"
+    }
+  ],
+  "effectBlocks": {
+    "bindPrimaryEnhanced": {
+      "type": "applyStatus",
+      "statusId": "tianyan.status.bind",
+      "duration": 1,
+      "applicationLevel": 0.16,
+      "delivery": "attached",
+      "refreshEqualPriority": true,
+      "when": {
+        "expression": "known.tianyan.passive.mobile.slow",
+        "targetSlot": "primary"
+      }
+    },
+    "bindPrimary": {
+      "type": "applyStatus",
+      "statusId": "tianyan.status.bind",
+      "duration": 1,
+      "applicationLevel": 0.08,
+      "delivery": "attached",
+      "refreshEqualPriority": true,
+      "when": {
+        "expression": "1 - known.tianyan.passive.mobile.slow",
+        "targetSlot": "primary"
+      }
+    },
+    "bindSecondary": {
+      "type": "applyStatus",
+      "statusId": "tianyan.status.bind",
+      "duration": 1,
+      "applicationLevel": 0.08,
+      "delivery": "attached",
+      "refreshEqualPriority": true,
+      "when": {
+        "targetSlot": "secondary"
+      }
+    },
+    "returnManaOnKill": {
+      "type": "restoreMp",
+      "power": "min(30, floor(paidMpCost * 0.2))",
+      "when": {
+        "expression": "(attackDefeatCount > 0) * known.tianyan.passive.mobile.kill_mana"
+      },
+      "self": true
+    },
+    "showRetainOnKill": {
+      "type": "emitMechanic",
+      "mechanicId": "tianyan.retain",
+      "name": "回印",
+      "when": {
+        "expression": "targetGroupValue.retainOnKill"
+      }
+    },
+    "setRetainCooldown": {
+      "type": "modifyFact",
+      "key": "tianyan_control_ready", "valueType": "integer", "lifetime": 4,
+      "value": "round + 3",
+      "when": {
+        "expression": "(1 - targetGroupValue.retainOnKill) * targetGroupValue.retainLiving"
+      }
+    },
+    "showRetainOnLiving": {
+      "type": "emitMechanic",
+      "mechanicId": "tianyan.control",
+      "name": "镇世·保印",
+      "when": {
+        "expression": "(1 - targetGroupValue.retainOnKill) * targetGroupValue.retainLiving"
+      }
+    },
+    "heavenFollowUp": {
+      "type": "withTargets",
+      "effects": [
+        {"type": "modifyFact", "key": "tianyan_heaven_round", "valueType": "integer", "lifetime": 1, "value": "round"},
+        {"type": "emitMechanic", "mechanicId": "tianyan.heaven", "name": "天人·追加"},
+        {
+          "type": "strike",
+          "kind": "spell",
+          "power": "0.85 * skillLevel",
+          "coeff": 0.4,
+          "origin": "hook-derived",
+          "completeAfterSourceDown": true,
+          "formulaTargets": 1
+        }
+      ],
+      "when": {
+        "expression": "(round > 1) * (initialFact.tianyan_generate_round == round - 1) * known.tianyan.passive.mobile.heaven * (1 - (fact.tianyan_heaven_round == round))",
+        "targetSlot": "primary",
+        "targetStanding": true
+      }
+    },
+    "extendRampart": {
+      "type": "extendBarrier",
+      "kind": "tianyan.barrier.rampart",
+      "amount": 1,
+      "appliedRoundsAgo": 1,
+      "ownedOnly": true,
+      "allUnits": true,
+      "when": {
+        "expression": "(round > 1) * (initialFact.tianyan_generate_round == round - 1) * known.tianyan.passive.mobile.extend_shield"
+      }
+    },
+    "wardRefusal": {
+      "type": "applyStatus",
+      "statusId": "tianyan.status.refuse",
+      "duration": 1,
+      "applicationLevel": 0,
+      "delivery": "attached",
+      "when": {
+        "expression": "attackPrimaryHit * (1 - combatEnded) * known.tianyan.passive.mobile.refuse",
+        "targetStanding": true
+      }
+    },
+    "lateHaste": {
+      "type": "applyStatus",
+      "statusId": "tianyan.status.haste",
+      "duration": 1,
+      "applicationLevel": 0,
+      "self": true,
+      "delivery": "attached",
+      "when": {
+        "expression": "attackPrimaryHit * (1 - combatEnded) * targetAlreadyActed * known.tianyan.passive.mobile.late_speed",
+        "targetStanding": true
+      }
+    },
+    "stealRage": {
+      "type": "withTargets",
+      "effects": [
+        {"type": "modifyFact", "key": "tianyan_take_rage", "valueType": "flag", "lifetime": "battle", "value": 1},
+        {"type": "modifyFact", "key": "tianyan_take_rage_round", "valueType": "integer", "lifetime": 1, "value": "round", "affectTarget": true},
+        {"type": "modifyResource", "resourceId": "combat.resource.rage", "amount": -20,"affectTarget": true}
+      ],
+      "when": {
+        "expression": "attackPrimaryHit * (1 - combatEnded) * known.tianyan.passive.mobile.take_rage * targetIsPlayer * targetPendingAction * (targetResource.combat.resource.rage >= 120) * (1 - fact.tianyan_take_rage) * (1 - (targetFact.tianyan_take_rage_round == round))",
+        "targetStanding": true
+      }
+    }
+  }
+}

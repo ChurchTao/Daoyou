@@ -3,14 +3,22 @@
  */
 import { cancelDefensiveWindow, prepareDefensiveCommands, resolveAction, turnOrder } from "./action.js"
 import type { BattleContext } from "./context.js"
-import { EventType } from "./enums.js"
+import { EventType, UnitKind } from "./enums.js"
+import { isStanding } from './units.js';
 
 export function resolveRoundActions(ctx: BattleContext, afterAction?: () => void): void {
   const order = turnOrder(ctx)
-  ctx.emit({ type: EventType.TurnOrder, unitIds: order.map((u) => u.id) })
+  const unitIds = order.map(unit => unit.id)
+  ctx.turnOrderIds = unitIds
+  ctx.pendingActionIds = new Set(unitIds)
+  ctx.firstStandingPlayerId = order.find(unit => unit.kind === UnitKind.Player && isStanding(unit))?.id;
+  ctx.emit({ type: EventType.TurnOrder, unitIds: [...unitIds] })
   const defensiveCommands = prepareDefensiveCommands(ctx, order, afterAction)
+  for (const [id, preparation] of defensiveCommands)
+    if (preparation === 'completed') ctx.pendingActionIds.delete(id)
   for (const unit of order) {
     if (ctx.state.result) break
+    ctx.pendingActionIds.delete(unit.id)
     resolveAction(ctx, unit, defensiveCommands.get(unit.id))
     defensiveCommands.delete(unit.id)
     afterAction?.()
@@ -21,4 +29,6 @@ export function resolveRoundActions(ctx: BattleContext, afterAction?: () => void
     if (!defensiveCommands.has(unit.id)) continue
     cancelDefensiveWindow(ctx, unit)
   }
+  ctx.pendingActionIds = undefined
+  ctx.turnOrderIds = undefined
 }

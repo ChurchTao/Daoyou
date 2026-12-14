@@ -1,6 +1,6 @@
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkChoiceButton } from '@app/components/ui/InkChoiceButton';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
+import { Button, ButtonLink } from '@app/components/design-system/button';
+import { Drawer } from '@app/components/design-system/drawer';
+
 import { cn } from '@app/lib/cn';
 import type {
   MysteryAction,
@@ -126,6 +126,14 @@ export function DungeonMystery({
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [notebookOpen, setNotebookOpen] = useState(false);
 
+  const notebook = (
+    <MysteryNotebook
+      text={notes.notebook}
+      open={notebookOpen}
+      onOpenChange={setNotebookOpen}
+      onChange={setNotebook}
+    />
+  );
   const exhausted = view.actionsLeft <= 0;
   const operatingMechanism =
     view.objects.find((o) => o.mechanism?.id === operating)?.mechanism ?? null;
@@ -242,13 +250,13 @@ export function DungeonMystery({
     null,
   );
 
-  const COST = '耗 1 行动力';
+  const actionCost = { note: '耗 1 行动力', cost: true };
   const itemUseMenu = (id: string, name: string): ProseMenuItem[] =>
     view.items.length > 0
       ? [
           {
             label: '对其使用物品…',
-            note: COST,
+            ...actionCost,
             disabled: busy,
             onSelect: () =>
               setPicker({ kind: 'useOn', targetId: id, targetName: name }),
@@ -272,7 +280,7 @@ export function DungeonMystery({
             }
           : {
               label: '调查',
-              note: COST,
+              ...actionCost,
               disabled: busy,
               onSelect: () => act({ type: 'search', objectId: id }),
             },
@@ -285,6 +293,7 @@ export function DungeonMystery({
                   : {
                       label: '解开机关',
                       note: '按错多耗 1 点',
+                      cost: true,
                       disabled: busy,
                       onSelect: () => setOperating(m.id),
                     },
@@ -300,12 +309,13 @@ export function DungeonMystery({
         {
           label: '交谈',
           note: npc.firstTalkFree ? '第一问不耗行动力' : '每问一句耗 1 点',
+          cost: !npc.firstTalkFree,
           disabled: busy,
           onSelect: () => startTalk(npc),
         },
         {
           label: '出示线索…',
-          note: COST,
+          ...actionCost,
           disabled: busy || view.clues.length + view.items.length === 0,
           onSelect: () => startPresent(npc),
         },
@@ -316,15 +326,16 @@ export function DungeonMystery({
     const exit = view.exits.find((e) => e.id === id);
     if (!exit) return [];
     if (exit.locked) return [{ label: exit.hint ?? '暂时进不去' }];
+    const visited = visitedRoom(id);
     return [
       {
         label: `前往${exit.name}`,
-        note: exit.guard
-          ? `${exit.guard.name}拦路`
-          : visitedRoom(id)
-            ? '不耗行动力'
-            : COST,
-        disabled: processing || (exhausted && !visitedRoom(id)),
+        ...(exit.guard
+          ? { note: `${exit.guard.name}拦路` }
+          : visited
+            ? { note: '不耗行动力' }
+            : actionCost),
+        disabled: processing || (exhausted && !visited),
         onSelect: () => goTo(id),
       },
     ];
@@ -389,19 +400,12 @@ export function DungeonMystery({
               >
                 此行
               </button>
-              <button
-                type="button"
-                aria-label={
-                  notes.notebook ? '打开笔记（已有内容）' : '打开笔记'
-                }
-                className="hover:text-ink underline decoration-dotted underline-offset-4"
-                onClick={() => setNotebookOpen(true)}
-              >
-                笔记
-              </button>
             </span>
           )}
           <div className="relative flex items-center gap-3">
+            <Button variant="secondary" onClick={() => setNotebookOpen(true)}>
+              笔记
+            </Button>
             {soonest !== null ? (
               <button
                 type="button"
@@ -440,12 +444,12 @@ export function DungeonMystery({
           </div>
           {/* 顶部返回条在剧本进行中隐去：返回洞府保留进度，结束探索则就此结算。窄屏单独一行。 */}
           <div className="flex w-full justify-end sm:w-auto">
-            <InkButton variant="ghost" href="/game">
+            <ButtonLink variant="ghost" href="/game">
               返回洞府
-            </InkButton>
-            <InkButton variant="ghost" disabled={processing} onClick={onQuit}>
+            </ButtonLink>
+            <Button variant="ghost" disabled={processing} onClick={onQuit}>
               结束探索
-            </InkButton>
+            </Button>
           </div>
         </div>
 
@@ -471,13 +475,13 @@ export function DungeonMystery({
                 ? '拿到的线索会自动记进右侧的案情板。想到什么，可以记在屏幕右缘的笔记里。'
                 : guide.step.text}
             </span>
-            <InkButton
+            <Button
               variant="secondary"
               className="shrink-0"
               onClick={() => guide.dismiss(guide.step!.id)}
             >
               知道了
-            </InkButton>
+            </Button>
           </p>
         ) : null}
 
@@ -504,13 +508,13 @@ export function DungeonMystery({
         ) : null}
 
         {segmentStart > 0 ? (
-          <InkButton
+          <Button
             variant="secondary"
             className="self-start"
             onClick={() => openBoard('log')}
           >
             回看之前的经过
-          </InkButton>
+          </Button>
         ) : null}
 
         <div className="w-full max-w-2xl self-center text-[1.0625rem]">
@@ -532,9 +536,9 @@ export function DungeonMystery({
                   <p>
                     行动力已用完，不会再有新收获。还可以回到去过的地方查证，想好了就提交推理。
                   </p>
-                  <InkButton variant="primary" onClick={() => openDeduction()}>
+                  <Button variant="primary" onClick={() => openDeduction()}>
                     提交推理
-                  </InkButton>
+                  </Button>
                 </div>
               ) : null
             }
@@ -543,7 +547,7 @@ export function DungeonMystery({
 
         <div className="bg-paper border-ink/15 sticky bottom-0 z-10 -mx-3 mt-auto flex justify-between gap-1 border-t px-3 py-2 lg:static lg:mx-0 lg:justify-end lg:gap-4 lg:border-0 lg:bg-transparent lg:px-0">
           {wide ? null : (
-            <InkButton variant="ghost" onClick={() => openBoard('clues')}>
+            <Button variant="ghost" onClick={() => openBoard('clues')}>
               线索与人物
               {unread.length > 0 ? (
                 <span
@@ -551,9 +555,9 @@ export function DungeonMystery({
                   className="bg-crimson ml-1 inline-block size-1.5 rounded-full align-super"
                 />
               ) : null}
-            </InkButton>
+            </Button>
           )}
-          <InkButton
+          <Button
             variant="secondary"
             disabled={busy || view.hintsLeft <= 0}
             onClick={() => act({ type: 'reflect' })}
@@ -566,14 +570,14 @@ export function DungeonMystery({
             ) : (
               '提示已用完'
             )}
-          </InkButton>
-          <InkButton
+          </Button>
+          <Button
             variant="primary"
             disabled={processing}
             onClick={() => openDeduction()}
           >
             提交推理
-          </InkButton>
+          </Button>
         </div>
       </div>
 
@@ -614,15 +618,21 @@ export function DungeonMystery({
         </aside>
       ) : null}
 
-      <InkDetailDrawer
-        isOpen={boardOpen}
-        onClose={() => setBoardOpen(false)}
-        size="md"
-        title="案情板"
-        description="此行目标、线索、人物、地点与调查经过都记在这里。"
+      <Drawer.Root
+        open={boardOpen}
+        onOpenChange={(open) => {
+          if (!open) (() => setBoardOpen(false))();
+        }}
       >
-        {board}
-      </InkDetailDrawer>
+        <Drawer.Surface
+          layout="workspace"
+          size="md"
+          title="案情板"
+          description="此行目标、线索、人物、地点与调查经过都记在这里。"
+        >
+          {board}
+        </Drawer.Surface>
+      </Drawer.Root>
 
       <DungeonMysteryDeduction
         view={view}
@@ -630,6 +640,7 @@ export function DungeonMystery({
         initialQuestion={deduceFrom}
         onAnswer={setAnswer}
         onToggleEvidence={toggleEvidence}
+        notebook={notebook}
         onOpenNotebook={() => setNotebookOpen(true)}
         isOpen={deducing}
         processing={processing}
@@ -649,12 +660,7 @@ export function DungeonMystery({
         />
       ) : null}
 
-      <MysteryNotebook
-        text={notes.notebook}
-        open={notebookOpen}
-        onOpenChange={setNotebookOpen}
-        onChange={setNotebook}
-      />
+      {!deducing && notebook}
 
       <MysteryEventFlash
         turn={view.turn}
@@ -696,84 +702,93 @@ export function DungeonMystery({
         />
       ) : null}
 
-      <InkDetailDrawer
-        isOpen={picker !== null}
-        onClose={() => setPicker(null)}
-        size="sm"
-        title={
-          picker?.kind === 'present'
-            ? `向${picker.npcName}出示哪条线索`
-            : picker?.kind === 'useOn'
-              ? `对${picker.targetName}使用哪件物品`
-              : picker
-                ? `把${picker.itemName}用在哪里`
-                : ''
-        }
-        description="耗 1 点行动力。"
+      <Drawer.Root
+        open={picker !== null}
+        onOpenChange={(open) => {
+          if (!open) (() => setPicker(null))();
+        }}
       >
-        <div className="space-y-2">
-          {picker?.kind === 'present'
-            ? evidenceFor(picker.npcId).map((evidence) => (
-                <InkChoiceButton
-                  key={evidence.id}
-                  layout="card"
-                  disabled={processing}
-                  onClick={() =>
-                    act({
-                      type: 'present',
-                      npcId: picker.npcId,
-                      evidenceId: evidence.id,
-                    })
-                  }
-                >
-                  <div className="font-semibold">{evidence.name}</div>
-                  <div className="text-ink-secondary mt-1 text-sm">
-                    {evidence.text}
-                  </div>
-                </InkChoiceButton>
-              ))
-            : null}
-          {picker?.kind === 'use'
-            ? [...view.objects, ...view.npcsHere].map((target) => (
-                <InkChoiceButton
-                  key={target.id}
-                  layout="card"
-                  disabled={processing}
-                  onClick={() =>
-                    act({
-                      type: 'use',
-                      itemId: picker.itemId,
-                      targetId: target.id,
-                    })
-                  }
-                >
-                  {target.name}
-                </InkChoiceButton>
-              ))
-            : null}
-          {picker?.kind === 'useOn'
-            ? view.items.map((item) => (
-                <InkChoiceButton
-                  key={item.id}
-                  layout="card"
-                  disabled={processing}
-                  onClick={() =>
-                    act({
-                      type: 'use',
-                      itemId: item.id,
-                      targetId: picker.targetId,
-                    })
-                  }
-                >
-                  <div className="font-semibold">{item.name}</div>
-                  <div className="text-ink-secondary mt-1 text-sm">
-                    {item.text}
-                  </div>
-                </InkChoiceButton>
-              ))
-            : null}
-        </div>
-      </InkDetailDrawer>
+        <Drawer.Surface
+          layout="workspace"
+          size="sm"
+          title={
+            picker?.kind === 'present'
+              ? `向${picker.npcName}出示哪条线索`
+              : picker?.kind === 'useOn'
+                ? `对${picker.targetName}使用哪件物品`
+                : picker
+                  ? `把${picker.itemName}用在哪里`
+                  : ''
+          }
+          description="耗 1 点行动力。"
+        >
+          <div className="space-y-2">
+            {picker?.kind === 'present'
+              ? evidenceFor(picker.npcId).map((evidence) => (
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left whitespace-normal"
+                    key={evidence.id}
+                    disabled={processing}
+                    onClick={() =>
+                      act({
+                        type: 'present',
+                        npcId: picker.npcId,
+                        evidenceId: evidence.id,
+                      })
+                    }
+                  >
+                    <div className="font-semibold">{evidence.name}</div>
+                    <div className="text-ink-secondary mt-1 text-sm">
+                      {evidence.text}
+                    </div>
+                  </Button>
+                ))
+              : null}
+            {picker?.kind === 'use'
+              ? [...view.objects, ...view.npcsHere].map((target) => (
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left whitespace-normal"
+                    key={target.id}
+                    disabled={processing}
+                    onClick={() =>
+                      act({
+                        type: 'use',
+                        itemId: picker.itemId,
+                        targetId: target.id,
+                      })
+                    }
+                  >
+                    {target.name}
+                  </Button>
+                ))
+              : null}
+            {picker?.kind === 'useOn'
+              ? view.items.map((item) => (
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left whitespace-normal"
+                    key={item.id}
+                    disabled={processing}
+                    onClick={() =>
+                      act({
+                        type: 'use',
+                        itemId: item.id,
+                        targetId: picker.targetId,
+                      })
+                    }
+                  >
+                    <div className="font-semibold">{item.name}</div>
+                    <div className="text-ink-secondary mt-1 text-sm">
+                      {item.text}
+                    </div>
+                  </Button>
+                ))
+              : null}
+          </div>
+        </Drawer.Surface>
+      </Drawer.Root>
     </div>
   );
 }

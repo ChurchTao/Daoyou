@@ -1,5 +1,6 @@
 import { createBattle } from '@daoyou/combat-core/session';
 import { LINGXIAO_V6_DEFINITION } from '@daoyou/game-content/sects/lingxiao';
+import { JIUJIE_SKILL_ID } from '@daoyou/game-content/sects/jiujie';
 import { getRealmStageNaturalAttributeValue, getRealmStageUnallocatedAttributeBudget } from '../progression/attributes.js';
 import { daoyouRulesetV6 } from '../combat/daoyou/index.js';
 import { type TowerBlessings } from '@daoyou/game-domain/tower';
@@ -61,7 +62,7 @@ it('代表楼层给玩家留出行动窗口并在三十回合内结束', () => {
       );
       const command = commands.find((entry) => entry.unitId === host.playerId);
       const choice = host.preselectCommands(host.playerId).skills.find(
-        (skill) => skill.skillId === 'jiujie.skill.thunderstorm' && skill.canExecuteNow,
+        (skill) => skill.skillId === JIUJIE_SKILL_ID.ThunderPrison && skill.canExecuteNow,
       );
       if (command && choice?.selectableTargetIds.length) {
         command.command = {

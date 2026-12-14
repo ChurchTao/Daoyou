@@ -1,3 +1,4 @@
+import { TRADE_RESET_TALISMAN_SCENARIO } from '@daoyou/game-content/social/config';
 import { getOrInitCultivationProgress } from '@daoyou/game-rules/cultivation';
 import {
   isAttributeResetTalismanScenario,
@@ -45,6 +46,10 @@ export function conditionChangesAfterConsumable(args: {
       operation: 'invalidate',
     },
   ];
+  if (
+    isTalismanConsumable(args.consumable) &&
+    args.consumable.spec.scenario === TRADE_RESET_TALISMAN_SCENARIO
+  ) return changes;
   if (
     isTalismanConsumable(args.consumable) &&
     isAttributeResetTalismanScenario(args.consumable.spec.scenario)

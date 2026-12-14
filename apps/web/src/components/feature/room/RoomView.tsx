@@ -1,3 +1,7 @@
+import {
+  StatusLabel,
+  type BadgeTone,
+} from '@app/components/design-system/badge';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { cn } from '@app/lib/cn';
 import { useContext, useEffect, useRef, type ReactNode } from 'react';
@@ -33,11 +37,11 @@ export interface RoomViewProps {
   promptDetail?: string;
 }
 
-const statusToneClass: Record<RoomActorStatusTone, string> = {
-  neutral: 'text-ink-secondary',
-  active: 'text-ink',
-  attention: 'text-crimson',
-  muted: 'text-ink-secondary/60',
+const statusBadgeTone: Record<RoomActorStatusTone, BadgeTone> = {
+  neutral: 'neutral',
+  active: 'info',
+  attention: 'accent',
+  muted: 'neutral',
 };
 
 export function RoomView({
@@ -206,19 +210,12 @@ export function RoomView({
                     {actor.responsibility}
                   </span>
                   {actor.status ? (
-                    <span
-                      className={cn(
-                        'flex items-center gap-2 text-xs md:text-sm',
-                        immersive ? 'mt-1' : 'mt-3',
-                        statusToneClass[tone],
-                      )}
+                    <StatusLabel
+                      tone={statusBadgeTone[tone]}
+                      className={immersive ? 'mt-1' : 'mt-3'}
                     >
-                      <span
-                        aria-hidden="true"
-                        className="size-1.5 rounded-full bg-current"
-                      />
                       {actor.status.label}
-                    </span>
+                    </StatusLabel>
                   ) : null}
                 </button>
               );

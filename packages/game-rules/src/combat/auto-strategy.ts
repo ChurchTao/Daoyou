@@ -1,6 +1,8 @@
+import { barriersOf, statusesOf } from '@daoyou/combat-core/units';
 import { type AutoStrategy, type AutoComparison } from '@daoyou/game-domain/combat/auto';
-import { injuredAllyTargets, selectableAllyTargets } from '@daoyou/combat-core';
+import { injuredAllyTargets, matchesStatus, resourceBalance, resourceOf, selectableAllyTargets } from '@daoyou/combat-core';
 import type { CombatV6SkillCommandOption, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
+import { iceBarrierByKind, iceKinds } from './auto-guanghan.js';
 
 
 
@@ -68,6 +70,7 @@ export function chooseStrategyCandidate(
     skillOptions: readonly CombatV6SkillCommandOption[];
     skills: readonly SkillDef[];
     statusDefs: readonly StatusDef[];
+    attackableEnemyCount?: number;
   },
 ): AutoCandidate | undefined {
   const source = observation.units.find((unit) => unit.id === sourceId);
@@ -97,18 +100,22 @@ export function chooseStrategyCandidate(
     ? selectableAllyTargets(recoveryContext.source, recoveryContext.allies, recoverySkills, recoveryStatuses)
         .sort((a, b) => hpPercent(a) - hpPercent(b) || a.slot - b.slot)[0]
     : undefined;
-  const matchesStatus = (
+  const matchesStatusRule = (
     unit: typeof source,
     condition: Extract<
       AutoStrategy['rules'][number]['conditions'][number],
       { type: 'selfStatus' | 'targetStatus' | 'allyStatus' }
     >,
-  ) =>
-    unit.statuses.some(
+  ) => {
+    const kinds = condition.kind === 'guanghan.status.ice' ? iceKinds : [condition.kind];
+    const match = { kinds, statusIds: condition.statusId ? [condition.statusId] : undefined,
+      source: 'ownedBySelf' in condition && condition.ownedBySelf ? 'caster' as const : undefined };
+    return statusesOf(unit).some(
       (status) =>
-        status.kind === condition.kind &&
-        (!condition.statusId || status.id === condition.statusId) &&
-        (!('ownedBySelf' in condition) || !condition.ownedBySelf || status.sourceId === sourceId) &&
+        matchesStatus({}, unit, status, match, source) &&
+        (!condition.iceAmount || barriersOf(unit).some(barrier =>
+          barrier.id === iceBarrierByKind.get(status.kind) &&
+          compareNumber(barrier.current, condition.iceAmount!.amount, condition.iceAmount!.comparison))) &&
         (!condition.stacks || compareNumber(status.stacks, condition.stacks.amount, condition.stacks.comparison)) &&
         (!condition.remainingRounds || compareNumber(
           recoveryContext?.statusDefs.find(definition => definition.id === status.id)?.untilBattleEnd
@@ -117,6 +124,7 @@ export function chooseStrategyCandidate(
           condition.remainingRounds.comparison,
         )),
     );
+  };
   for (const rule of strategy.rules) {
     const targetConditions = rule.conditions.filter(
       (condition) =>
@@ -167,25 +175,23 @@ export function chooseStrategyCandidate(
         case 'allyStatus':
           return (
             allies.some(
-              (unit) => standing(unit) && matchesStatus(unit, condition),
+              (unit) => standing(unit) && matchesStatusRule(unit, condition),
             ) === condition.present
           );
         case 'enemyCountAtLeast':
           return compareNumber(
-            enemies.filter(standing).length,
+            recoveryContext?.attackableEnemyCount ?? enemies.filter(standing).length,
             condition.count,
             autoComparison(condition),
           );
         case 'selfResourceAtLeast':
           return compareNumber(
-            source.resources.find(
-              (resource) => resource.id === condition.resourceId,
-            )?.current ?? 0,
+            resourceBalance(resourceOf(source, condition.resourceId)),
             condition.amount,
             autoComparison(condition),
           );
         case 'selfStatus':
-          return matchesStatus(source, condition) === condition.present;
+          return matchesStatusRule(source, condition) === condition.present;
         case 'targetStatus':
         case 'targetHpBelow':
           return true;
@@ -235,6 +241,7 @@ export function chooseStrategyCandidate(
           targetIds.some((id) => {
             const target = observation.units.find((unit) => unit.id === id);
             if (!target || target.side !== source.side) return true;
+            if (rule.targetScope === 'self') return id !== sourceId;
             if (rule.targetScope === 'allyPet') return target.kind !== 'pet';
             if (rule.targetScope === 'ownPet')
               return target.kind !== 'pet' || target.ownerId !== sourceId;
@@ -254,7 +261,7 @@ export function chooseStrategyCandidate(
                       condition.percent,
                       autoComparison(condition),
                     )
-                  : matchesStatus(target, condition) === condition.present,
+                  : matchesStatusRule(target, condition) === condition.present,
               )
             );
           })

@@ -12,6 +12,10 @@ export const TALISMAN_SCENARIO_OPTIONS = [
     label: '洗脉符·流派节点重置',
   },
   {
+    value: 'trade_reset',
+    label: '通商符·恢复主动交易次数',
+  },
+  {
     value: 'fate_reshape',
     label: '天机逆命·命格重塑',
   },

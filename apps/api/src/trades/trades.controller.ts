@@ -75,7 +75,12 @@ export class TradesController {
     )
     body: z.infer<typeof TradeInviteSchema>,
   ) {
-    return this.trades.invite(actor, body.targetId, body.requestId);
+    return this.trades.invite(
+      actor,
+      body.targetId,
+      body.requestId,
+      body.useTradeTalisman,
+    );
   }
   @Post(':id/actions')
   @HttpCode(200)

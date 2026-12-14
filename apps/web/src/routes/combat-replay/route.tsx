@@ -1,5 +1,5 @@
+import { PaperSurface } from '@app/components/design-system/paper-surface';
 import { CombatV6Page } from '@app/components/feature/combat-v6/CombatV6Page';
-import { PaperSurface } from '@app/components/ui/PaperSurface';
 import { CombatV6ReplayPlayer } from '@app/components/feature/combat-v6/CombatV6ReplayPlayer';
 import { combatV6Request } from '@app/components/feature/combat-v6/request';
 import type { CombatV6ReplayView } from '@daoyou/game-rules/combat/replay';

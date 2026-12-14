@@ -1,14 +1,24 @@
+import type { BadgeText } from '@app/components/design-system/badge';
+import { Button } from '@app/components/design-system/button';
+import { Radio, RadioGroup } from '@app/components/design-system/choices';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+import { Drawer } from '@app/components/design-system/drawer';
+import { QuantityInput } from '@app/components/design-system/quantity-input';
 import {
   inventoryFilterActive,
   matchesInventoryFilters,
   type InventoryFilter,
 } from '@app/components/feature/items/inventoryFilterModel';
 import { GameSceneFrame } from '@app/components/game-shell/GameSceneFrame';
-import { InkModal } from '@app/components/layout/InkModal';
 import { GameImage } from '@app/components/ui/GameImage';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
-import { InkQuantityInput } from '@app/components/ui/InkQuantityInput';
+
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { useCraftStorage } from '@app/lib/resources/craftStorage';
 import {
@@ -19,8 +29,19 @@ import type { InscriptionRequest } from '@daoyou/contracts/inscriptions';
 import type { InventoryView } from '@daoyou/contracts/inventory';
 import { daoFormationInscriptionOf } from '@daoyou/game-content/equipment/base';
 import { daoFormationMaxLevel } from '@daoyou/game-rules/equipment/projection';
-import { type InscriptionDrawPreview, type InscriptionMaterialRef, type InscriptionRef } from '@daoyou/game-domain/inscriptions';
-import { inscriptionMaterialProblem, MAX_INSCRIPTION_STRENGTHEN_TIMES, prepareInscriptionDraw, prepareInscriptionSockets, prepareInscriptionStrengthen, type InscriptionSocketStep } from '@daoyou/game-rules/inscriptions/rules';
+import {
+  type InscriptionDrawPreview,
+  type InscriptionMaterialRef,
+  type InscriptionRef,
+} from '@daoyou/game-domain/inscriptions';
+import {
+  inscriptionMaterialProblem,
+  MAX_INSCRIPTION_STRENGTHEN_TIMES,
+  prepareInscriptionDraw,
+  prepareInscriptionSockets,
+  prepareInscriptionStrengthen,
+  type InscriptionSocketStep,
+} from '@daoyou/game-rules/inscriptions/rules';
 import { itemDefinition } from '@daoyou/game-rules/inventory';
 import { InventoryEquipmentSchema } from '@daoyou/game-rules/inventory/equipment';
 import {
@@ -152,10 +173,7 @@ function MaterialDoseForm({
   const [quantity, setQuantity] = useState(String(placed ?? 1));
   const amount = Number(quantity);
   const valid =
-    quantity !== '' &&
-    Number.isInteger(amount) &&
-    amount >= 1 &&
-    amount <= max;
+    quantity !== '' && Number.isInteger(amount) && amount >= 1 && amount <= max;
   return (
     <form
       className="space-y-3"
@@ -167,17 +185,17 @@ function MaterialDoseForm({
     >
       <div className="flex flex-wrap items-center gap-2">
         <span>投入份量</span>
-        <InkQuantityInput
+        <QuantityInput
           label={`${name}投入份量`}
           value={quantity}
-          onChange={setQuantity}
+          onValueChange={setQuantity}
           max={max}
           disabled={disabled}
         />
       </div>
-      <InkButton type="submit" disabled={disabled || !valid}>
+      <Button type="submit" disabled={disabled || !valid}>
         {placed ? '调整份量' : '投入绘阵'}
-      </InkButton>
+      </Button>
     </form>
   );
 }
@@ -277,10 +295,7 @@ export function InscriptionRoom({ ownerId }: { ownerId: string }) {
       const fresh = freshById.get(chosen.item.id);
       if (fresh) return [];
       if (!inventory) return [chosen.item];
-      if (
-        chosen.item.location === 'bag' ||
-        chosen.item.location === 'equipped'
-      )
+      if (chosen.item.location === 'bag' || chosen.item.location === 'equipped')
         return [];
       // 储藏室按页加载。不在当前页不等于已消耗，沿用放入时记下的那一份。
       if (
@@ -308,7 +323,8 @@ export function InscriptionRoom({ ownerId }: { ownerId: string }) {
   const live = (ref: InscriptionRef | null | undefined) =>
     ref ? byId.get(ref.id) : undefined;
   let draw: InscriptionDrawPreview | undefined;
-  let strengthenGrant: { name: string; level: number; quantity: number } | undefined;
+  let strengthenGrant:
+    { name: string; level: number; quantity: number } | undefined;
   const socketLines: string[] = [];
   let nextEquipment: Item | null = null;
   let input: InscriptionRequest | undefined;
@@ -394,8 +410,7 @@ export function InscriptionRoom({ ownerId }: { ownerId: string }) {
         const inscription = live(draft.inscription);
         if (!inscription) return [];
         const definition = itemDefinition(inscription.definitionId);
-        const level =
-          definition.kind === 'inscription' ? definition.level! : 0;
+        const level = definition.kind === 'inscription' ? definition.level! : 0;
         const inscriptionRef = {
           id: inscription.id,
           revision: inscription.revision,
@@ -568,7 +583,9 @@ export function InscriptionRoom({ ownerId }: { ownerId: string }) {
     }
     setSelectionError('');
     setMaterials((old) =>
-      old.map((ref, i) => (i === index ? { ...refOf(item), quantity: amount } : ref)),
+      old.map((ref, i) =>
+        i === index ? { ...refOf(item), quantity: amount } : ref,
+      ),
     );
     remember(item);
     if (closeDrawer) setBagOpen(false);
@@ -607,10 +624,11 @@ export function InscriptionRoom({ ownerId }: { ownerId: string }) {
       setFilter({ kind: 'inscription' });
     } else {
       const index = activeSlot === 1 ? 1 : 0;
-      setSockets((old) =>
-        old.map((slot, i) =>
-          i === index ? { ...slot, inscription: refOf(item) } : slot,
-        ) as [SocketDraft, SocketDraft],
+      setSockets(
+        (old) =>
+          old.map((slot, i) =>
+            i === index ? { ...slot, inscription: refOf(item) } : slot,
+          ) as [SocketDraft, SocketDraft],
       );
     }
     remember(item);
@@ -662,8 +680,7 @@ export function InscriptionRoom({ ownerId }: { ownerId: string }) {
         return [`返还 ${pattern.name} · ${old.level}级`];
       });
       lines.push(...returned);
-      if (returned.length)
-        lines.push('返还的阵纹优先入袋，满时存入储藏室。');
+      if (returned.length) lines.push('返还的阵纹优先入袋，满时存入储藏室。');
     } else {
       lines.push(
         `${equipmentItem!.location === 'storage' ? '储藏室' : equipmentItem!.location === 'equipped' ? '已穿戴' : '储物袋'} · ${equipmentItem!.name}`,
@@ -729,7 +746,7 @@ export function InscriptionRoom({ ownerId }: { ownerId: string }) {
                   quickOnTouch
                 >
                   {(close) => (
-                    <InkButton
+                    <Button
                       disabled={pickerLocked}
                       onClick={() => {
                         choose(item);
@@ -737,7 +754,7 @@ export function InscriptionRoom({ ownerId }: { ownerId: string }) {
                       }}
                     >
                       选择道装
-                    </InkButton>
+                    </Button>
                   )}
                 </ItemSlot>
               ))}
@@ -767,9 +784,9 @@ export function InscriptionRoom({ ownerId }: { ownerId: string }) {
             quickOnTouch: true,
             slotMark: inscriptionSlotMark(item),
             badge: placed
-              ? `已投${placed}`
+              ? { text: `已投${placed}`, tone: 'accent' as const }
               : item && !reason
-                ? '可选'
+                ? { text: '可选' }
                 : undefined,
             onQuickAction: item ? () => choose(item) : undefined,
             children: item
@@ -792,7 +809,7 @@ export function InscriptionRoom({ ownerId }: { ownerId: string }) {
                         }}
                       />
                     ) : (
-                      <InkButton
+                      <Button
                         disabled={pickerLocked || !!reason}
                         onClick={() => {
                           choose(item);
@@ -800,7 +817,7 @@ export function InscriptionRoom({ ownerId }: { ownerId: string }) {
                         }}
                       >
                         选择
-                      </InkButton>
+                      </Button>
                     )}
                   </>
                 )
@@ -836,7 +853,7 @@ export function InscriptionRoom({ ownerId }: { ownerId: string }) {
     item?: DisplayItem;
     selected?: boolean;
     disabled?: boolean;
-    badge?: string;
+    badge?: BadgeText;
     actionLabel?: string;
     choose: () => void;
     merge?: () => void;
@@ -844,14 +861,15 @@ export function InscriptionRoom({ ownerId }: { ownerId: string }) {
   };
   function selectSocket(index: 0 | 1, action: 'engrave' | 'strengthen_socket') {
     setActiveSlot(index);
-    setSockets((old) =>
-      old.map((slot, i) =>
-        i === index
-          ? slot.action === action
-            ? slot
-            : { action, inscription: undefined }
-          : slot,
-      ) as [SocketDraft, SocketDraft],
+    setSockets(
+      (old) =>
+        old.map((slot, i) =>
+          i === index
+            ? slot.action === action
+              ? slot
+              : { action, inscription: undefined }
+            : slot,
+        ) as [SocketDraft, SocketDraft],
     );
     setSelectionError('');
     openBag('inscription');
@@ -932,13 +950,13 @@ export function InscriptionRoom({ ownerId }: { ownerId: string }) {
                   draft.action !== 'remove',
                 badge:
                   draft.action === 'remove'
-                    ? '待取下'
+                    ? { text: '待取下', tone: 'accent' as const }
                     : incoming
                       ? draft.action === 'strengthen_socket'
-                        ? '待合成'
+                        ? { text: '待合成', tone: 'accent' as const }
                         : old
-                          ? '待替换'
-                          : '待烙印'
+                          ? { text: '待替换', tone: 'accent' as const }
+                          : { text: '待烙印', tone: 'accent' as const }
                       : undefined,
                 actionLabel:
                   draft.action === 'remove'
@@ -948,12 +966,13 @@ export function InscriptionRoom({ ownerId }: { ownerId: string }) {
                       : '放入阵纹',
                 choose: () => {
                   if (draft.action === 'remove' || incoming) {
-                    setSockets((current) =>
-                      current.map((slot, i) =>
-                        i === index
-                          ? { action: 'engrave', inscription: undefined }
-                          : slot,
-                      ) as [SocketDraft, SocketDraft],
+                    setSockets(
+                      (current) =>
+                        current.map((slot, i) =>
+                          i === index
+                            ? { action: 'engrave', inscription: undefined }
+                            : slot,
+                        ) as [SocketDraft, SocketDraft],
                     );
                     return;
                   }
@@ -971,10 +990,11 @@ export function InscriptionRoom({ ownerId }: { ownerId: string }) {
                     ? () => {
                         setActiveSlot(index);
                         setSelectionError('');
-                        setSockets((current) =>
-                          current.map((slot, i) =>
-                            i === index ? { action: 'remove' } : slot,
-                          ) as [SocketDraft, SocketDraft],
+                        setSockets(
+                          (current) =>
+                            current.map((slot, i) =>
+                              i === index ? { action: 'remove' } : slot,
+                            ) as [SocketDraft, SocketDraft],
                         );
                       }
                     : undefined,
@@ -990,7 +1010,7 @@ export function InscriptionRoom({ ownerId }: { ownerId: string }) {
         {(session.error || selectionError) && (
           <p role="alert" className="text-crimson">
             {selectionError || session.error}{' '}
-            <InkButton
+            <Button
               disabled={session.pending}
               onClick={() => {
                 setSelectionError('');
@@ -998,15 +1018,13 @@ export function InscriptionRoom({ ownerId }: { ownerId: string }) {
               }}
             >
               重新核对
-            </InkButton>
+            </Button>
           </p>
         )}
         {session.unresolved && !session.pending && (
           <div role="status" className="space-y-2">
             <p>有一次操作尚待核对，请先确认本次结果。</p>
-            <InkButton onClick={() => void session.submit()}>
-              核对本次结果
-            </InkButton>
+            <Button onClick={() => void session.submit()}>核对本次结果</Button>
           </div>
         )}
         <div className="grid gap-6 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
@@ -1036,227 +1054,219 @@ export function InscriptionRoom({ ownerId }: { ownerId: string }) {
                   天地灵气 ·{' '}
                   <SpiritStones amount={session.result.cost.spiritStones} />
                 </p>
-                <InkButton onClick={dismissResult}>知道了</InkButton>
+                <Button onClick={dismissResult}>知道了</Button>
               </div>
             )}
             <>
-                <fieldset
-                  className="mx-auto flex w-fit gap-1"
-                  aria-label="阵纹操作方式"
-                >
-                  <legend className="sr-only">阵纹操作方式</legend>
-                  {modes.map((mode) => (
-                    <label key={mode.value} className="cursor-pointer">
-                      <input
-                        className="peer sr-only"
-                        type="radio"
-                        name="inscription-mode"
-                        value={mode.value}
-                        checked={tab === mode.value}
-                        disabled={session.locked}
-                        onChange={() => {
-                          setTab(mode.value as Tab);
-                          setFilter({
-                            kind:
-                              mode.value === 'draw'
-                                ? 'material'
-                                : mode.value === 'strengthen'
-                                  ? 'inscription'
-                                  : 'equipment',
-                          });
-                          setActiveSlot(0);
-                          setSelectionError('');
-                        }}
-                      />
-                      <span className="border-ink/20 text-ink-secondary peer-checked:border-crimson/50 peer-checked:text-crimson peer-checked:bg-crimson/5 peer-focus-visible:outline-ink block rounded border px-5 py-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-disabled:opacity-50">
-                        {mode.label}
-                      </span>
-                    </label>
-                  ))}
-                </fieldset>
-                <div
-                  className="relative mx-auto aspect-square w-full max-w-lg"
-                  aria-label={`${modes.find((mode) => mode.value === tab)!.label}操作台`}
-                >
-                  <GameImage
-                    src="/assets/inscriptions/drawing-board.webp"
-                    alt="笔砚与水墨绘阵盘"
-                    width={960}
-                    height={960}
-                    className="pointer-events-none absolute inset-[6%] size-[88%] object-contain"
-                    draggable={false}
-                  />
-                  {boardSlots.map((slot, index) => (
-                    <div
-                      key={`${tab}-${index}`}
-                      className={cn(
-                        'absolute w-[23%] -translate-x-1/2 -translate-y-1/2',
-                        slot.position,
-                      )}
-                      role="group"
-                      aria-label={slot.label}
+              <RadioGroup name="inscription-mode" disabled={session.locked} value={tab} onValueChange={(value: Tab) => {
+                        setTab(value as Tab);
+                        setFilter({
+                          kind:
+                            value === 'draw'
+                              ? 'material'
+                              : value === 'strengthen'
+                                ? 'inscription'
+                                : 'equipment',
+                        });
+                        setActiveSlot(0);
+                        setSelectionError('');
+                      }}
+                className="mx-auto flex w-fit gap-1"
+                aria-label="阵纹操作方式"
+              >
+                {modes.map((mode) => (
+                  <label key={mode.value} className="cursor-pointer">
+                    <Radio className="peer sr-only" value={mode.value} />
+                    <span className="border-ink/20 text-ink-secondary peer-data-checked:border-crimson/50 peer-data-checked:text-crimson peer-data-checked:bg-crimson/5 peer-focus-visible:outline-ink block rounded border px-5 py-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-data-disabled:opacity-50">
+                      {mode.label}
+                    </span>
+                  </label>
+                ))}
+              </RadioGroup>
+              <div
+                className="relative mx-auto aspect-square w-full max-w-lg"
+                aria-label={`${modes.find((mode) => mode.value === tab)!.label}操作台`}
+              >
+                <GameImage
+                  src="/assets/inscriptions/drawing-board.webp"
+                  alt="笔砚与水墨绘阵盘"
+                  width={960}
+                  height={960}
+                  className="pointer-events-none absolute inset-[6%] size-[88%] object-contain"
+                  draggable={false}
+                />
+                {boardSlots.map((slot, index) => (
+                  <div
+                    key={`${tab}-${index}`}
+                    className={cn(
+                      'absolute w-[23%] -translate-x-1/2 -translate-y-1/2',
+                      slot.position,
+                    )}
+                    role="group"
+                    aria-label={slot.label}
+                  >
+                    <ItemSlot
+                      item={slot.item}
+                      className="w-full"
+                      quantityLabel="投入"
+                      emptyLabel={slot.label}
+                      emptyIcon="＋"
+                      selected={slot.selected}
+                      badge={slot.badge}
+                      slotMark={inscriptionSlotMark(slot.item)}
+                      disabled={session.locked || slot.disabled}
+                      onQuickAction={slot.choose}
+                      quickOnTouch
                     >
-                      <ItemSlot
-                        item={slot.item}
-                        className="w-full"
-                        quantityLabel="投入"
-                        emptyLabel={slot.label}
-                        emptyIcon="＋"
-                        selected={slot.selected}
-                        badge={slot.badge}
-                        slotMark={inscriptionSlotMark(slot.item)}
-                        disabled={session.locked || slot.disabled}
-                        onQuickAction={slot.choose}
-                        quickOnTouch
-                      >
-                        {slot.item
-                          ? (close) => (
-                              <div className="flex flex-wrap gap-3">
-                                {tab === 'draw' && (
-                                  <div className="flex w-full flex-wrap items-center gap-2 text-sm">
-                                    <span>投入数量</span>
-                                    <InkQuantityInput
-                                      label={`第${index + 1}格投入数量`}
-                                      max={Math.min(
-                                        byId.get(materials[index]!.id)!.quantity,
-                                        MAX_CRAFT_MATERIAL_QUANTITY,
-                                      )}
-                                      value={materials[index]!.quantity}
-                                      disabled={session.locked}
-                                      onChange={(value) => {
-                                        const quantity = Number(value);
-                                        if (!Number.isInteger(quantity) || quantity < 1)
-                                          return;
-                                        setMaterials((old) =>
-                                          old.map((ref, i) =>
-                                            i === index && ref
-                                              ? { ...ref, quantity }
-                                              : ref,
-                                          ),
-                                        );
-                                      }}
-                                    />
-                                  </div>
-                                )}
-                                <InkButton
-                                  disabled={session.locked || slot.disabled}
+                      {slot.item
+                        ? (close) => (
+                            <div className="flex flex-wrap gap-3">
+                              {tab === 'draw' && (
+                                <div className="flex w-full flex-wrap items-center gap-2 text-sm">
+                                  <span>投入数量</span>
+                                  <QuantityInput
+                                    label={`第${index + 1}格投入数量`}
+                                    max={Math.min(
+                                      byId.get(materials[index]!.id)!.quantity,
+                                      MAX_CRAFT_MATERIAL_QUANTITY,
+                                    )}
+                                    value={materials[index]!.quantity}
+                                    disabled={session.locked}
+                                    onValueChange={(value) => {
+                                      const quantity = Number(value);
+                                      if (
+                                        !Number.isInteger(quantity) ||
+                                        quantity < 1
+                                      )
+                                        return;
+                                      setMaterials((old) =>
+                                        old.map((ref, i) =>
+                                          i === index && ref
+                                            ? { ...ref, quantity }
+                                            : ref,
+                                        ),
+                                      );
+                                    }}
+                                  />
+                                </div>
+                              )}
+                              <Button
+                                disabled={session.locked || slot.disabled}
+                                onClick={() => {
+                                  slot.choose();
+                                  close();
+                                }}
+                              >
+                                {slot.actionLabel ?? '移出'}
+                              </Button>
+                              {slot.merge && (
+                                <Button
+                                  disabled={session.locked}
                                   onClick={() => {
-                                    slot.choose();
+                                    slot.merge!();
                                     close();
                                   }}
                                 >
-                                  {slot.actionLabel ?? '移出'}
-                                </InkButton>
-                                {slot.merge && (
-                                  <InkButton
-                                    disabled={session.locked}
-                                    onClick={() => {
-                                      slot.merge!();
-                                      close();
-                                    }}
-                                  >
-                                    孔内合成
-                                  </InkButton>
-                                )}
-                                {slot.detach && (
-                                  <InkButton
-                                    disabled={session.locked}
-                                    onClick={() => {
-                                      slot.detach!();
-                                      close();
-                                    }}
-                                  >
-                                    取下
-                                  </InkButton>
-                                )}
-                              </div>
-                            )
-                          : undefined}
-                      </ItemSlot>
-                      {tab === 'engrave' && index > 0 && slot.item && (
-                        <p className="bg-paper/90 mt-1 text-center text-xs">
-                          第{index}孔
-                        </p>
-                      )}
-                    </div>
-                  ))}
-                  {session.pending && (
-                    <p
-                      role="status"
-                      className="absolute inset-x-[29%] top-[45%] text-center"
-                    >
-                      运转阵盘……
+                                  孔内合成
+                                </Button>
+                              )}
+                              {slot.detach && (
+                                <Button
+                                  disabled={session.locked}
+                                  onClick={() => {
+                                    slot.detach!();
+                                    close();
+                                  }}
+                                >
+                                  取下
+                                </Button>
+                              )}
+                            </div>
+                          )
+                        : undefined}
+                    </ItemSlot>
+                    {tab === 'engrave' && index > 0 && slot.item && (
+                      <p className="bg-paper/90 mt-1 text-center text-xs">
+                        第{index}孔
+                      </p>
+                    )}
+                  </div>
+                ))}
+                {session.pending && (
+                  <p
+                    role="status"
+                    className="absolute inset-x-[29%] top-[45%] text-center"
+                  >
+                    运转阵盘……
+                  </p>
+                )}
+              </div>
+              <footer className="border-ink/10 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+                <div className="space-y-1 text-xs">
+                  {draw && (
+                    <p>
+                      {drawOutputText(draw)}
+                      {draw.remainderTenths > 0 ? '。余料会一并消耗' : ''}
                     </p>
                   )}
-                </div>
-                <footer className="border-ink/10 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-                  <div className="space-y-1 text-xs">
-                    {draw && (
-                      <p>
-                        {drawOutputText(draw)}
-                        {draw.remainderTenths > 0 ? '。余料会一并消耗' : ''}
-                      </p>
-                    )}
-                    {strengthenGrant && (
-                      <p>
-                        合成后得到 {strengthenGrant.name} · {strengthenGrant.level}
-                        级 ×
-                        <span className="font-mono">
-                          {strengthenGrant.quantity}
-                        </span>
-                      </p>
-                    )}
-                    {tab === 'strengthen' && maxTimes > 1 && (
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span>合成次数</span>
-                        <InkQuantityInput
-                          label="合成次数"
-                          max={maxTimes}
-                          value={times}
-                          disabled={session.locked}
-                          onChange={(value) => {
-                            const next = Number(value);
-                            if (Number.isInteger(next)) setStrengthenTimes(next);
-                          }}
-                        />
-                      </div>
-                    )}
-                    {!!socketLines.length && <p>{socketLines.join('；')}</p>}
-                    {input && (
-                      <p>
-                        <span className="font-mono">
-                          {input.expectedCost.qi}
-                        </span>{' '}
-                        天地灵气 ·{' '}
-                        <SpiritStones amount={input.expectedCost.spiritStones} />
-                      </p>
-                    )}
-                    <p className="text-ink-secondary" role="status">
-                      {session.pending
-                        ? '正在处理……'
-                        : !session.view
-                          ? '正在核对资源……'
-                          : problem}
+                  {strengthenGrant && (
+                    <p>
+                      合成后得到 {strengthenGrant.name} ·{' '}
+                      {strengthenGrant.level}级 ×
+                      <span className="font-mono">
+                        {strengthenGrant.quantity}
+                      </span>
                     </p>
-                  </div>
-                  <div className="flex gap-3">
-                    <InkButton
-                      className="md:hidden"
-                      disabled={session.locked}
-                      onClick={() => openBag()}
-                    >
-                      选择物品
-                    </InkButton>
-                    <InkButton
-                      variant="primary"
-                      pending={session.pending}
-                      disabled={session.locked || !!problem || !input}
-                      onClick={confirm}
-                    >
-                      {operationLabel}
-                    </InkButton>
-                  </div>
-                </footer>
+                  )}
+                  {tab === 'strengthen' && maxTimes > 1 && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span>合成次数</span>
+                      <QuantityInput
+                        label="合成次数"
+                        max={maxTimes}
+                        value={times}
+                        disabled={session.locked}
+                        onValueChange={(value) => {
+                          const next = Number(value);
+                          if (Number.isInteger(next)) setStrengthenTimes(next);
+                        }}
+                      />
+                    </div>
+                  )}
+                  {!!socketLines.length && <p>{socketLines.join('；')}</p>}
+                  {input && (
+                    <p>
+                      <span className="font-mono">{input.expectedCost.qi}</span>{' '}
+                      天地灵气 ·{' '}
+                      <SpiritStones amount={input.expectedCost.spiritStones} />
+                    </p>
+                  )}
+                  <p className="text-ink-secondary" role="status">
+                    {session.pending
+                      ? '正在处理……'
+                      : !session.view
+                        ? '正在核对资源……'
+                        : problem}
+                  </p>
+                </div>
+                <div className="flex gap-3">
+                  <Button
+                    className="md:hidden"
+                    disabled={session.locked}
+                    onClick={() => openBag()}
+                  >
+                    选择物品
+                  </Button>
+                  <Button
+                    variant="primary"
+                    loading={session.pending}
+                    disabled={session.locked || !!problem || !input}
+                    onClick={confirm}
+                  >
+                    {operationLabel}
+                  </Button>
+                </div>
+              </footer>
             </>
           </section>
           <aside
@@ -1267,73 +1277,91 @@ export function InscriptionRoom({ ownerId }: { ownerId: string }) {
             {materialPicker}
           </aside>
         </div>
-        <details className="border-ink/10 border-t pt-3 text-xs leading-6">
-          <summary className="text-ink-secondary cursor-pointer">
+        <Disclosure className="border-ink/10 border-t pt-3 text-xs leading-6">
+          <DisclosureSummary>
             绘阵之理
-          </summary>
+          </DisclosureSummary>
           <div className="text-ink-secondary mt-3 space-y-2">
             <p>
-              矿石、妖兽材料、辅助材料、天材地宝均可入墨。每4份绘成一级阵纹，高一级所需份数变为三倍，优先绘成高等级阵纹，最高{INSCRIPTION_DRAW_MAX_LEVEL}级。天地灵气和灵石都按投入份数开方计，最少1点。四件神品天材地宝正好30点灵气，再投入时增加变少。余料也计入费用。只产出主产物和副产物两个等级，其余材料溢散。
+              矿石、妖兽材料、辅助材料、天材地宝均可入墨。每4份绘成一级阵纹，高一级所需份数变为三倍，优先绘成高等级阵纹，最高
+              {INSCRIPTION_DRAW_MAX_LEVEL}
+              级。天地灵气和灵石都按投入份数开方计，最少1点。四件神品天材地宝正好30点灵气，再投入时增加变少。余料也计入费用。只产出主产物和副产物两个等级，其余材料溢散。
             </p>
             <p>
-              九种阵纹等概率独立生成。同种同级按两枚一组合成，单次最多{MAX_INSCRIPTION_STRENGTHEN_TIMES}次，绘制与合成均必定成功，最高{INSCRIPTION_MAX_LEVEL}级，合成费用仍逐级翻倍。两个孔可以一次烙印。阵纹适用部位及等级须符合道装孔上限。
+              九种阵纹等概率独立生成。同种同级按两枚一组合成，单次最多
+              {MAX_INSCRIPTION_STRENGTHEN_TIMES}次，绘制与合成均必定成功，最高
+              {INSCRIPTION_MAX_LEVEL}
+              级，合成费用仍逐级翻倍。两个孔可以一次烙印。阵纹适用部位及等级须符合道装孔上限。
             </p>
             <p>
               已烙印阵纹可以无损取下。孔位已有阵纹时再次烙印为替换，旧阵纹返还储物袋，满时存入储藏室。孔内合成仍消耗一枚同种同级阵纹。产出优先入袋，满时存入储藏室。
             </p>
           </div>
-        </details>
-        <InkDetailDrawer
-          isOpen={bagOpen}
-          title="选择物品"
-          onClose={() => setBagOpen(false)}
-          size="md"
+        </Disclosure>
+        <Drawer.Root
+          open={bagOpen}
+          onOpenChange={(open) => {
+            if (!open) (() => setBagOpen(false))();
+          }}
         >
-          {materialPicker}
-        </InkDetailDrawer>
-        <InkModal
-          isOpen={!!confirmation}
-          title="确认操作"
-          onClose={() => setConfirmation(undefined)}
-          footer={
-            <div className="flex justify-end gap-3">
-              <InkButton onClick={() => setConfirmation(undefined)}>
-                取消
-              </InkButton>
-              <InkButton
-                disabled={session.locked}
-                onClick={() => {
-                  if (confirmation) {
-                    setPlannedEquipment(confirmation.plannedEquipment);
-                    void session.submit(confirmation.input);
-                    setConfirmation(undefined);
-                  }
-                }}
-              >
-                确认
-              </InkButton>
-            </div>
-          }
+          <Drawer.Surface layout="workspace" title="选择物品" size="md">
+            {materialPicker}
+          </Drawer.Surface>
+        </Drawer.Root>
+        <AlertDialog.Root
+          open={!!confirmation}
+          onOpenChange={(open) => {
+            if (!open) (() => setConfirmation(undefined))();
+          }}
         >
-          {confirmation && (
-            <div className="space-y-3 text-sm">
-              {confirmation.lines.map((line, index) => (
-                <p key={index}>{line}</p>
-              ))}
-              <p>
-                消耗{' '}
-                <span className="font-mono">
-                  {confirmation.input.expectedCost.qi}
-                </span>{' '}
-                天地灵气 ·{' '}
-                <SpiritStones amount={confirmation.input.expectedCost.spiritStones} />
-              </p>
-              {confirmation.warning && (
-                <p className="text-crimson">{confirmation.warning}</p>
-              )}
-            </div>
-          )}
-        </InkModal>
+          <AlertDialog.Surface
+            title={operationLabel}
+            footer={
+              <DialogActions>
+                <Button
+                  variant="secondary"
+                  onClick={() => setConfirmation(undefined)}
+                >
+                  取消
+                </Button>
+                <Button
+                  variant="primary"
+                  disabled={session.locked}
+                  onClick={() => {
+                    if (confirmation) {
+                      setPlannedEquipment(confirmation.plannedEquipment);
+                      void session.submit(confirmation.input);
+                      setConfirmation(undefined);
+                    }
+                  }}
+                >
+                  确认{operationLabel}
+                </Button>
+              </DialogActions>
+            }
+          >
+            {confirmation && (
+              <div className="space-y-3">
+                {confirmation.lines.map((line, index) => (
+                  <p key={index}>{line}</p>
+                ))}
+                <p>
+                  消耗{' '}
+                  <span className="font-mono">
+                    {confirmation.input.expectedCost.qi}
+                  </span>{' '}
+                  天地灵气 ·{' '}
+                  <SpiritStones
+                    amount={confirmation.input.expectedCost.spiritStones}
+                  />
+                </p>
+                {confirmation.warning && (
+                  <p className="text-crimson">{confirmation.warning}</p>
+                )}
+              </div>
+            )}
+          </AlertDialog.Surface>
+        </AlertDialog.Root>
       </div>
     </GameSceneFrame>
   );

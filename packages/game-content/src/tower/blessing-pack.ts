@@ -3,6 +3,8 @@ import { formatContentPackErrors } from '@daoyou/game-domain/content-pack-errors
 
 import { z } from 'zod';
 
+import { bindCombatParameters, loadCombatDefinitions } from '../sects/asset-combat.js';
+import strike from './data/blessing-strike.json' with { type: 'json' };
 import raw from './data/blessings.json' with { type: 'json' };
 
 const rate = z.number().positive().max(0.5);
@@ -90,6 +92,11 @@ export function loadTowerBlessingsPack(data: unknown) {
 }
 
 export const TOWER_BLESSINGS_PACK = loadTowerBlessingsPack(raw);
+
+export function compileTowerBlessingStrike(id: string, name: string, incoming: boolean, factor: number) {
+  const data = bindCombatParameters(strike, { id, name, incoming, outgoing: !incoming, factor });
+  return loadCombatDefinitions(data, 'tower/data/blessing-strike.json', 'tower').skills[0]!;
+}
 
 export function towerBlessingRule(
   id: TowerBlessingId,

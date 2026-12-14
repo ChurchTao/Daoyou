@@ -1,3 +1,5 @@
+import { Button, ButtonLink } from '@app/components/design-system/button';
+import { InputField } from '@app/components/design-system/input';
 import {
   AuthPageShell,
   toErrorMessage,
@@ -5,8 +7,7 @@ import {
   validatePasswordConfirmation,
   validateRequiredField,
 } from '@app/components/auth';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkInput } from '@app/components/ui/InkInput';
+
 import { useAuth, type AuthActionError } from '@app/lib/auth/authContext';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
@@ -31,12 +32,12 @@ function InvalidResetLinkPage() {
       backHref="/login"
       footer={
         <div className="flex flex-wrap items-center justify-center gap-2">
-          <InkButton href="/forgot-password" variant="primary">
+          <ButtonLink href="/forgot-password" variant="primary">
             重新发送
-          </InkButton>
-          <InkButton href="/login/password" variant="ghost">
+          </ButtonLink>
+          <ButtonLink href="/login/password" variant="ghost">
             返回密码登录
-          </InkButton>
+          </ButtonLink>
         </div>
       }
     >
@@ -50,7 +51,7 @@ function InvalidResetLinkPage() {
 function ResetPasswordPage({ resetToken }: { resetToken: string }) {
   const navigate = useNavigate();
   const { resetPassword } = useAuth();
-  const { showDialog, showErrorDialog } = useAuthFeedback();
+  const { dialogOutlet, showDialog, showErrorDialog } = useAuthFeedback();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -96,64 +97,67 @@ function ResetPasswordPage({ resetToken }: { resetToken: string }) {
   };
 
   return (
-    <AuthPageShell
-      title="【重设密码】"
-      lead="设置新密码。"
-      backHref="/login/password"
-      footer={
-        <div className="flex items-center justify-center">
-          <InkButton href="/login/password" variant="ghost">
-            返回密码登录
-          </InkButton>
-        </div>
-      }
-    >
-      <form
-        className="space-y-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void handleSubmit();
-        }}
+    <>
+      <AuthPageShell
+        title="【重设密码】"
+        lead="设置新密码。"
+        backHref="/login/password"
+        footer={
+          <div className="flex items-center justify-center">
+            <ButtonLink href="/login/password" variant="ghost">
+              返回密码登录
+            </ButtonLink>
+          </div>
+        }
       >
-        <InkInput
-          label="新密码"
-          type="password"
-          autoComplete="new-password"
-          value={password}
-          onChange={(value) => {
-            setPassword(value);
-            setErrors((current) => ({ ...current, password: undefined }));
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleSubmit();
           }}
-          placeholder="请输入新密码"
-          error={errors.password}
-          disabled={loading}
-        />
-        <InkInput
-          label="确认新密码"
-          type="password"
-          autoComplete="new-password"
-          value={confirmPassword}
-          onChange={(value) => {
-            setConfirmPassword(value);
-            setErrors((current) => ({
-              ...current,
-              confirmPassword: undefined,
-            }));
-          }}
-          placeholder="请再次输入新密码"
-          error={errors.confirmPassword}
-          disabled={loading}
-        />
-        <InkButton
-          type="submit"
-          variant="primary"
-          pending={loading}
-          pendingLabel="重设中……"
-          className="w-full text-center"
         >
-          确认重设
-        </InkButton>
-      </form>
-    </AuthPageShell>
+          <InputField
+            label="新密码"
+            type="password"
+            autoComplete="new-password"
+            value={password}
+            onValueChange={(value) => {
+              setPassword(value);
+              setErrors((current) => ({ ...current, password: undefined }));
+            }}
+            placeholder="请输入新密码"
+            error={errors.password}
+            disabled={loading}
+          />
+          <InputField
+            label="确认新密码"
+            type="password"
+            autoComplete="new-password"
+            value={confirmPassword}
+            onValueChange={(value) => {
+              setConfirmPassword(value);
+              setErrors((current) => ({
+                ...current,
+                confirmPassword: undefined,
+              }));
+            }}
+            placeholder="请再次输入新密码"
+            error={errors.confirmPassword}
+            disabled={loading}
+          />
+          <Button
+            type="submit"
+            variant="primary"
+            loading={loading}
+            loadingLabel="重设中……"
+            className="w-full text-center"
+          >
+            确认重设
+          </Button>
+        </form>
+      </AuthPageShell>
+      {dialogOutlet}
+    </>
   );
 }

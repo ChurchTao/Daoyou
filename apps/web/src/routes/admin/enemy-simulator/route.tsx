@@ -1,7 +1,16 @@
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkInput } from '@app/components/ui/InkInput';
-import { InkNotice } from '@app/components/ui/InkNotice';
-import { InkSelect } from '@app/components/ui/InkSelect';
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+import { InputField, TextareaField } from '@app/components/design-system/input';
+import { Notice } from '@app/components/design-system/notice';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
+
 import { apiFetch } from '@app/lib/api/fetch';
 import { REALM_VALUES, type RealmType } from '@daoyou/constants/realms';
 import {
@@ -201,17 +210,21 @@ export default function EnemySimulatorRoute() {
         description="检查模板的面板上下界、技能池和行动优先级，或查看指定境界与波次的古魔敌阵。"
       />
       {catalogError ? (
-        <div role="alert">
-          <InkNotice tone="danger">{catalogError}</InkNotice>
-          <InkButton
-            onClick={() => {
-              setCatalogError('');
-              setReload((value) => value + 1);
-            }}
-          >
-            重试加载
-          </InkButton>
-        </div>
+        <ContentState
+          kind="error"
+          action={
+            <Button
+              onClick={() => {
+                setCatalogError('');
+                setReload((value) => value + 1);
+              }}
+            >
+              重试加载
+            </Button>
+          }
+        >
+          {catalogError}
+        </ContentState>
       ) : catalog ? (
         <form
           onSubmit={(event) => void run(event)}
@@ -220,20 +233,20 @@ export default function EnemySimulatorRoute() {
           <fieldset disabled={pending} className="min-w-0 space-y-4">
             <legend className="font-heading mb-3 text-lg">生成条件</legend>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <InkSelect
+              <SelectField
                 label="模拟方式"
                 value={mode}
-                onChange={(value) => changeMode(value as Mode)}
+                onValueChange={(value) => changeMode(value as Mode)}
               >
-                <option value="template">已登记模板</option>
-                <option value="custom">自定义模板 JSON</option>
-                <option value="invasion">古魔敌阵</option>
-              </InkSelect>
+                <SelectOption value="template">已登记模板</SelectOption>
+                <SelectOption value="custom">自定义模板 JSON</SelectOption>
+                <SelectOption value="invasion">古魔敌阵</SelectOption>
+              </SelectField>
               {mode === 'template' ? (
-                <InkSelect
+                <SelectField
                   label="怪物模板"
                   value={template?.id ?? ''}
-                  onChange={(value) => {
+                  onValueChange={(value) => {
                     setTemplateId(value);
                     setMinLevel('');
                     setMaxLevel('');
@@ -241,16 +254,16 @@ export default function EnemySimulatorRoute() {
                   }}
                 >
                   {catalog.templates.map((entry) => (
-                    <option key={entry.id} value={entry.id}>
+                    <SelectOption key={entry.id} value={entry.id}>
                       {entry.name} · {entry.id}
-                    </option>
+                    </SelectOption>
                   ))}
-                </InkSelect>
+                </SelectField>
               ) : null}
-              <InkInput
+              <InputField
                 label="随机种子"
                 value={seed}
-                onChange={setSeed}
+                onValueChange={setSeed}
                 type="number"
                 required
                 min={0}
@@ -259,30 +272,30 @@ export default function EnemySimulatorRoute() {
               />
               {mode === 'invasion' ? (
                 <>
-                  <InkSelect
+                  <SelectField
                     label="挑战境界"
                     value={realm}
-                    onChange={(value) => setRealm(value as RealmType)}
+                    onValueChange={(value) => setRealm(value as RealmType)}
                   >
                     {REALM_VALUES.map((value) => (
-                      <option key={value} value={value}>
+                      <SelectOption key={value} value={value}>
                         {value}
-                      </option>
+                      </SelectOption>
                     ))}
-                  </InkSelect>
-                  <InkInput
+                  </SelectField>
+                  <InputField
                     label="波次"
                     value={wave}
-                    onChange={setWave}
+                    onValueChange={setWave}
                     type="number"
                     required
                     min={1}
                     step={1}
                   />
-                  <InkInput
+                  <InputField
                     label="敌阵样本数"
                     value={samples}
-                    onChange={setSamples}
+                    onValueChange={setSamples}
                     type="number"
                     required
                     min={1}
@@ -292,76 +305,75 @@ export default function EnemySimulatorRoute() {
                 </>
               ) : (
                 <>
-                  <InkInput
+                  <InputField
                     label="最低等级"
                     value={startLevel}
-                    onChange={setMinLevel}
+                    onValueChange={setMinLevel}
                     type="number"
                     required
                     min={0}
                     max={180}
                     step={1}
                   />
-                  <InkInput
+                  <InputField
                     label="最高等级"
                     value={maxLevel}
                     placeholder={startLevel}
-                    onChange={setMaxLevel}
+                    onValueChange={setMaxLevel}
                     type="number"
                     min={Number(startLevel)}
                     max={180}
                     step={1}
                   />
-                  <InkInput
+                  <InputField
                     label="样本数"
                     value={samples}
-                    onChange={setSamples}
+                    onValueChange={setSamples}
                     type="number"
                     required
                     min={1}
                     max={ADMIN_ENEMY_SAMPLE_LIMIT}
                     step={1}
                   />
-                  <InkSelect
+                  <SelectField
                     label="敌人身份"
                     value={rank}
-                    onChange={(value) => {
+                    onValueChange={(value) => {
                       setRank(value);
                       setVariantId('');
                     }}
                   >
-                    <option value="">模板基础强度</option>
+                    <SelectOption value="">模板基础强度</SelectOption>
                     {Object.entries(catalog.ranks).map(([id, profile]) => (
-                      <option key={id} value={id}>
+                      <SelectOption key={id} value={id}>
                         {profile.name}
-                      </option>
+                      </SelectOption>
                     ))}
-                  </InkSelect>
-                  <InkSelect
+                  </SelectField>
+                  <SelectField
                     label="修炼档位"
                     value={trainingProfile}
-                    onChange={setTrainingProfile}
+                    onValueChange={setTrainingProfile}
                   >
-                    <option value="">按身份或模板配置</option>
+                    <SelectOption value="">按身份或模板配置</SelectOption>
                     {Object.entries(catalog.trainingProfiles).map(
                       ([id, profile]) => (
-                        <option key={id} value={id}>
+                        <SelectOption key={id} value={id}>
                           {profile.name} · {id}
-                        </option>
+                        </SelectOption>
                       ),
                     )}
-                  </InkSelect>
+                  </SelectField>
                 </>
               )}
             </div>
             {mode === 'custom' ? (
-              <InkInput
+              <TextareaField
                 label="模板 JSON"
                 hint="可直接修改示例。技能包 ID 可在下方目录中查阅。"
-                className="font-mono text-sm"
                 value={templateJson}
-                onChange={setTemplateJson}
-                multiline
+                onChange={(event) => setTemplateJson(event.currentTarget.value)}
+
                 rows={12}
                 maxLength={ADMIN_ENEMY_JSON_LIMIT}
                 required
@@ -369,64 +381,65 @@ export default function EnemySimulatorRoute() {
               />
             ) : null}
             {mode !== 'invasion' ? (
-              <details className="border-ink/15 border-t pt-3">
-                <summary className="cursor-pointer text-sm font-semibold">
+              <Disclosure className="border-ink/15 border-t pt-3">
+                <DisclosureSummary>
                   锁定变体与属性覆盖
-                </summary>
+                </DisclosureSummary>
                 <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
                   {mode === 'template' ? (
-                    <InkSelect
+                    <SelectField
                       label="锁定变体"
                       value={variantId}
-                      onChange={setVariantId}
+                      onValueChange={setVariantId}
                     >
-                      <option value="">按模板权重抽取</option>
+                      <SelectOption value="">按模板权重抽取</SelectOption>
                       {template?.variants
                         ?.filter(
                           (entry) => !entry.ranks || entry.ranks.includes(rank),
                         )
                         .map((entry) => (
-                          <option key={entry.id} value={entry.id}>
+                          <SelectOption key={entry.id} value={entry.id}>
                             {entry.id} · 权重 {entry.weight}
-                          </option>
+                          </SelectOption>
                         ))}
-                    </InkSelect>
+                    </SelectField>
                   ) : (
-                    <InkInput
+                    <InputField
                       label="锁定变体 ID"
                       value={variantId}
-                      onChange={setVariantId}
+                      onValueChange={setVariantId}
                       placeholder="可留空"
                     />
                   )}
-                  <InkInput
+                  <TextareaField
                     label="属性覆盖 JSON"
                     value={attributeOverrides}
-                    onChange={setAttributeOverrides}
-                    multiline
+                    onChange={(event) =>
+                      setAttributeOverrides(event.currentTarget.value)
+                    }
+
                     rows={2}
-                    className="font-mono text-sm"
                     maxLength={4096}
                     spellCheck={false}
                     placeholder={'{"scale":{"maxHp":1.2},"set":{"speed":100}}'}
                   />
                 </div>
-              </details>
+              </Disclosure>
             ) : null}
             <div className="flex flex-wrap items-center gap-2">
-              <InkButton type="submit" variant="primary">
+              <Button type="submit" variant="primary">
                 {pending ? '生成中…' : '运行模拟'}
-              </InkButton>
-              <InkButton
+              </Button>
+              <Button
                 type="button"
                 onClick={() =>
                   setSeed(String(crypto.getRandomValues(new Uint32Array(1))[0]))
                 }
               >
                 换种子
-              </InkButton>
+              </Button>
               {mode === 'template' && template ? (
-                <InkButton
+                <Button
                   type="button"
                   onClick={() => {
                     changeMode('custom');
@@ -434,7 +447,7 @@ export default function EnemySimulatorRoute() {
                   }}
                 >
                   用此模板起草
-                </InkButton>
+                </Button>
               ) : null}
             </div>
           </fieldset>
@@ -448,7 +461,7 @@ export default function EnemySimulatorRoute() {
           ) : null}
         </form>
       ) : (
-        <InkNotice>正在加载模板目录…</InkNotice>
+        <Notice>正在加载模板目录…</Notice>
       )}
       {result ? (
         <EnemySimulationResults
@@ -460,10 +473,10 @@ export default function EnemySimulatorRoute() {
         />
       ) : null}
       {catalog && Object.keys(catalog.statTraits).length ? (
-        <details className="border-ink/15 border-t py-3">
-          <summary className="cursor-pointer text-sm font-semibold">
+        <Disclosure className="border-ink/15 border-t py-3">
+          <DisclosureSummary>
             已登记面板特色
-          </summary>
+          </DisclosureSummary>
           <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
             {Object.entries(catalog.statTraits).map(([id, trait]) => (
               <div className="min-w-0" key={id}>
@@ -481,13 +494,13 @@ export default function EnemySimulatorRoute() {
               </div>
             ))}
           </dl>
-        </details>
+        </Disclosure>
       ) : null}
       {catalog ? (
-        <details className="border-ink/15 border-t py-3">
-          <summary className="cursor-pointer text-sm font-semibold">
+        <Disclosure className="border-ink/15 border-t py-3">
+          <DisclosureSummary>
             已登记技能包（{catalog.kits.length}）
-          </summary>
+          </DisclosureSummary>
           <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
             {catalog.kits.map((kit) => (
               <div className="min-w-0" key={kit.id}>
@@ -505,7 +518,7 @@ export default function EnemySimulatorRoute() {
               </div>
             ))}
           </dl>
-        </details>
+        </Disclosure>
       ) : null}
     </section>
   );

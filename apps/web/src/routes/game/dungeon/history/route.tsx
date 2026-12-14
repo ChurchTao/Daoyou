@@ -1,6 +1,8 @@
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Pagination } from '@app/components/design-system/pagination';
 import { GameLoadingState, GameSceneFrame } from '@app/components/game-shell';
 import Link from '@app/components/router/AppLink';
-import { InkButton, InkNotice } from '@app/components/ui';
 import { usePlayerSession } from '@app/lib/resources/player';
 import type { DungeonHistoryPage } from '@daoyou/contracts/dungeon/history';
 import { useSearchParams } from 'react-router';
@@ -39,10 +41,12 @@ function HistoryList({
   );
   if (error)
     return (
-      <div role="alert">
-        <InkNotice tone="danger">{error}</InkNotice>
-        <InkButton onClick={retry}>重新翻阅</InkButton>
-      </div>
+      <ContentState
+        kind="error"
+        action={<Button onClick={retry}>重新翻阅</Button>}
+      >
+        {error}
+      </ContentState>
     );
   if (!data)
     return <GameLoadingState message="正在翻阅札记……" variant="inline" />;
@@ -52,11 +56,11 @@ function HistoryList({
         共 <span className="font-mono">{data.pagination.total}</span> 次探险
       </p>
       {!data.records.length ? (
-        <InkNotice>
+        <ContentState kind={page > 1 ? 'no-results' : 'empty'}>
           {page > 1
             ? '这一页没有札记，请翻回前页。'
             : '尚无探险记录，结束探索后可在此回顾。'}
-        </InkNotice>
+        </ContentState>
       ) : (
         <ol className="divide-ink/15 divide-y divide-dashed">
           {data.records.map((record) => (
@@ -103,23 +107,19 @@ function HistoryList({
         </ol>
       )}
       {data.pagination.totalPages > 1 || page > 1 ? (
-        <nav
-          aria-label="札记分页"
-          className="flex items-center justify-between gap-3 pt-3 text-sm"
-        >
-          <InkButton disabled={page <= 1} onClick={() => onPage(page - 1)}>
-            上一页
-          </InkButton>
-          <span className="text-ink-secondary font-mono">
+        <Pagination.Root aria-label="札记分页" className="pt-3">
+          <Pagination.Previous
+            disabled={page <= 1}
+            onClick={() => onPage(page - 1)}
+          />
+          <Pagination.Count>
             {page} / {Math.max(1, data.pagination.totalPages)}
-          </span>
-          <InkButton
+          </Pagination.Count>
+          <Pagination.Next
             disabled={page >= data.pagination.totalPages}
             onClick={() => onPage(page + 1)}
-          >
-            下一页
-          </InkButton>
-        </nav>
+          />
+        </Pagination.Root>
       ) : null}
     </>
   );

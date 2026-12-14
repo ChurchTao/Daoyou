@@ -1,4 +1,4 @@
-import { cn } from '@app/lib/cn';
+import { Avatar } from '@app/components/design-system/avatar';
 import type { CultivatorPortraitRef } from '@daoyou/contracts/player/avatar';
 import { CultivatorAvatar } from '../cultivator/CultivatorAvatar';
 
@@ -12,18 +12,12 @@ export function ChatAvatar({
   className?: string;
 }) {
   return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        'bg-ink/5 text-ink-secondary inline-flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm',
-        className,
-      )}
-    >
+    <Avatar.Root aria-hidden="true" className={className}>
       {portrait ? (
         <CultivatorAvatar {...portrait} name={name} size="96" lazy decorative />
       ) : (
-        Array.from(name)[0]
+        <Avatar.Fallback>{Array.from(name)[0]}</Avatar.Fallback>
       )}
-    </span>
+    </Avatar.Root>
   );
 }

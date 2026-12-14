@@ -1,5 +1,5 @@
+import { Toast } from '@app/components/design-system/toast';
 import { notifyHuntTeamChanged } from '@app/components/feature/hunts/huntTeamView';
-import { useInkUI } from '@app/components/providers/useInkUI';
 import { realtimeClient } from '@app/lib/realtime/realtimeClient';
 import type { CurrentParty, PartyCommand } from '@daoyou/contracts/party';
 import {
@@ -28,7 +28,7 @@ export function PartyProvider({
   actorId: string;
   children: ReactNode;
 }) {
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const [value, setValue] = useState<CurrentParty>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -73,7 +73,7 @@ export function PartyProvider({
             ),
         )
       )
-        pushToast({ message: '入队申请已通过', tone: 'success' });
+        addToast({ title: '入队申请已通过', type: 'success' });
       if (
         previous &&
         (previous.party?.id !== next.party?.id ||
@@ -81,7 +81,7 @@ export function PartyProvider({
       )
         notifyHuntTeamChanged();
     },
-    [pushToast],
+    [addToast],
   );
 
   const refresh = useCallback(

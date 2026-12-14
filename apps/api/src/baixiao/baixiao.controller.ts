@@ -34,10 +34,6 @@ import type { Request } from 'express';
 import { z, ZodError } from 'zod';
 import { BaixiaoMeetService } from './application/BaixiaoMeetService.js';
 import { BaixiaoStandings } from './application/BaixiaoStandings.js';
-import {
-  BaixiaoDeviceGuard,
-  canPlayBaixiaoOnDevice,
-} from './baixiao-device.guard.js';
 
 const CapTurnParams = BaixiaoWeekCommandSchema.extend({
   position: z
@@ -77,13 +73,8 @@ export class BaixiaoController {
 
   @Get()
   @Header('Cache-Control', 'no-store')
-  status(
-    @CurrentCultivator() actor: ActiveCultivatorRef,
-    @Req() request: Request,
-  ) {
-    return timedStatus(() =>
-      this.meet.status(actor, canPlayBaixiaoOnDevice(request)),
-    );
+  status(@CurrentCultivator() actor: ActiveCultivatorRef) {
+    return timedStatus(() => this.meet.status(actor));
   }
 
   @Get('ranking')
@@ -96,7 +87,6 @@ export class BaixiaoController {
   }
 
   @Post('start')
-  @UseGuards(BaixiaoDeviceGuard)
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   start(
@@ -108,7 +98,6 @@ export class BaixiaoController {
   }
 
   @Post('next')
-  @UseGuards(BaixiaoDeviceGuard)
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   next(
@@ -122,7 +111,7 @@ export class BaixiaoController {
   }
 
   @Post('verification/:week/:position/challenge')
-  @UseGuards(BaixiaoDeviceGuard, ThrottlerGuard)
+  @UseGuards(ThrottlerGuard)
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   verificationChallenge(
@@ -134,7 +123,7 @@ export class BaixiaoController {
   }
 
   @Post('verification/:week/:position/redeem')
-  @UseGuards(BaixiaoDeviceGuard, ThrottlerGuard)
+  @UseGuards(ThrottlerGuard)
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   verificationRedeem(
@@ -157,7 +146,6 @@ export class BaixiaoController {
   }
 
   @Post('resolve')
-  @UseGuards(BaixiaoDeviceGuard)
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   resolve(

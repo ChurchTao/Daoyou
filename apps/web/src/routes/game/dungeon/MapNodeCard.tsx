@@ -1,7 +1,7 @@
 import {
   dungeonDifficultyColorMap,
   tierColorMap,
-} from '@app/components/ui/InkBadge';
+} from '@app/components/design-system/badge-colors';
 import { cn } from '@app/lib/cn';
 import type { RealmType } from '@daoyou/constants/realms';
 import { MYSTERY_CASE_KINDS } from '@daoyou/game-content/dungeon/case-kinds';

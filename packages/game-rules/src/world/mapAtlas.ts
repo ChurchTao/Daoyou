@@ -94,6 +94,8 @@ export const TIANNAN_ANCHORS: Readonly<Record<string, AtlasPoint>> = {
   WILD_ZMG_VINES: [0.92, 0.31],
   SECT_LINGXIAO: [0.715, 0.285],
   SECT_WANQIAO: [0.27, 0.57],
+  SECT_GUANGHAN: [0.215, 0.205],
+  SECT_DALEIYIN: [0.475, 0.733],
 };
 
 export const LUANXINGHAI_ANCHORS: Readonly<Record<string, AtlasPoint>> = {

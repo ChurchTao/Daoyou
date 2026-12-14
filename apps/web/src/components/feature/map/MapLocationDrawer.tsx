@@ -1,10 +1,31 @@
+import { Drawer } from '@app/components/design-system/drawer';
 import {
   NpcConversationPresentationProvider,
   type RoomActorView,
 } from '@app/components/feature/room';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
-import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  Suspense,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+
+// 地图和宗门的自定义地点由路由渲染，沿组件树保留名录来源。
+const FromDirectory = createContext(false);
+
+export function MapDirectoryLocation({
+  children,
+  active = true,
+}: {
+  children: ReactNode;
+  active?: boolean;
+}) {
+  return <FromDirectory value={active}>{children}</FromDirectory>;
+}
 
 export function MapLocationDrawer({
   title,
@@ -23,105 +44,132 @@ export function MapLocationDrawer({
   onClose(): void;
   renderConversation(actorId: string, onExit: () => void): ReactNode;
 }) {
+  const fromDirectory = useContext(FromDirectory);
   const [actorId, setActorId] = useState<string>();
   const activeActor = actors.find((actor) => actor.id === actorId);
   const activeActorId = activeActor?.id;
-  const previousActorId = useRef<string>(undefined);
   const roster = useRef<HTMLDivElement>(null);
   const conversation = useRef<HTMLDivElement>(null);
+  const origin = useRef<{ id: string; top: number } | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (activeActorId) {
-      previousActorId.current = activeActorId;
       conversation.current?.focus({ preventScroll: true });
-    } else if (previousActorId.current) {
-      const selector = `[data-map-actor="${CSS.escape(previousActorId.current)}"]`;
-      roster.current?.querySelector<HTMLButtonElement>(selector)?.focus();
+    } else if (origin.current && roster.current) {
+      const { id, top } = origin.current;
+      origin.current = null;
+      roster.current.scrollTop = top;
+      const trigger = roster.current.querySelector<HTMLButtonElement>(
+        `[data-map-actor="${CSS.escape(id)}"]`,
+      );
+      (trigger ?? roster.current).focus({ preventScroll: true });
     }
   }, [activeActorId]);
 
   const leaveConversation = () => setActorId(undefined);
   return (
-    <InkDetailDrawer
-      isOpen
-      onClose={activeActor ? leaveConversation : onClose}
-      closeLabel={activeActor ? '返回地点' : '收起'}
-      title={title}
-      description={activeActor ? undefined : description}
-      footer={activeActor ? undefined : footer}
-      size={activeActor ? 'md' : 'sm'}
-      className={
-        activeActor
-          ? 'max-h-[calc(var(--overlay-viewport-height,100dvh)*0.74)] md:max-h-full'
-          : 'max-h-[calc(var(--overlay-viewport-height,100dvh)*0.58)] md:max-h-full'
-      }
-      overlayClassName="bg-ink/20"
+    <Drawer.Root
+      open={true}
+      onOpenChange={(open, details) => {
+        if (open) return;
+        if (activeActor) {
+          details.cancel();
+          leaveConversation();
+        } else onClose();
+      }}
     >
-      {activeActor ? (
-        <div ref={conversation} tabIndex={-1}>
-          <NpcConversationPresentationProvider presentation="immersive">
-            <Suspense
-              fallback={
-                <p role="status" className="text-ink-secondary py-5 text-sm">
-                  正在等候回应……
-                </p>
-              }
-            >
-              {renderConversation(activeActor.id, leaveConversation)}
-            </Suspense>
-          </NpcConversationPresentationProvider>
-        </div>
-      ) : (
-        <div ref={roster} className="divide-ink/15 divide-y divide-dashed">
-          {actors.map((actor) => (
-            <button
-              key={actor.id}
-              type="button"
-              data-map-actor={actor.id}
-              onClick={() => {
-                if (!onActivate?.(actor.id)) setActorId(actor.id);
-              }}
-              className="hover:text-crimson focus-visible:outline-crimson flex min-h-16 w-full items-center gap-3 px-1 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
-            >
-              {actor.portrait || actor.appearance === 'facility' ? (
-                <GameIcon
-                  value={actor.portrait ?? actor.sigil}
-                  purpose="artwork"
-                  className="size-12 text-2xl"
-                />
-              ) : (
-                <span
-                  aria-hidden="true"
-                  className="text-ink-secondary flex size-12 shrink-0 items-center justify-center text-2xl"
-                >
-                  {actor.sigil}
-                </span>
-              )}
-              <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-baseline gap-x-2">
-                  <span className="text-base font-semibold">{actor.name}</span>
-                  {actor.status ? (
-                    <span className="text-crimson text-xs font-normal">
-                      {actor.status.label}
+      <Drawer.Surface
+        closeLabel={activeActor || fromDirectory ? '返回' : '收起'}
+        title={title}
+        description={activeActor ? undefined : description}
+        footer={activeActor ? undefined : footer}
+        size={activeActor ? 'md' : 'sm'}
+        backdrop="map"
+        bodyLayout="contained"
+      >
+        {activeActor ? (
+          <div
+            key="conversation"
+            ref={conversation}
+            tabIndex={-1}
+            className="battle-scroll min-h-0 overflow-y-auto overscroll-contain"
+          >
+            <NpcConversationPresentationProvider presentation="immersive">
+              <Suspense
+                fallback={
+                  <p role="status" className="text-ink-secondary py-5 text-sm">
+                    正在等候回应……
+                  </p>
+                }
+              >
+                {renderConversation(activeActor.id, leaveConversation)}
+              </Suspense>
+            </NpcConversationPresentationProvider>
+          </div>
+        ) : (
+          <div
+            key="roster"
+            ref={roster}
+            tabIndex={-1}
+            className="battle-scroll divide-ink/15 min-h-0 divide-y divide-dashed overflow-y-auto overscroll-contain"
+          >
+            {actors.map((actor) => (
+              <button
+                key={actor.id}
+                type="button"
+                data-map-actor={actor.id}
+                onClick={() => {
+                  if (onActivate?.(actor.id)) return;
+                  origin.current = {
+                    id: actor.id,
+                    top: roster.current?.scrollTop ?? 0,
+                  };
+                  setActorId(actor.id);
+                }}
+                className="hover:text-crimson focus-visible:outline-crimson flex min-h-16 w-full items-center gap-3 px-1 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
+              >
+                {actor.portrait || actor.appearance === 'facility' ? (
+                  <GameIcon
+                    value={actor.portrait ?? actor.sigil}
+                    purpose="artwork"
+                    className="size-12 text-2xl"
+                  />
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="text-ink-secondary flex size-12 shrink-0 items-center justify-center text-2xl"
+                  >
+                    {actor.sigil}
+                  </span>
+                )}
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="text-base font-semibold">
+                      {actor.name}
+                    </span>
+                    {actor.status ? (
+                      <span className="text-crimson text-xs font-normal">
+                        {actor.status.label}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="text-ink-secondary block text-xs leading-5">
+                    {actor.identity}
+                  </span>
+                  {actor.responsibility ? (
+                    <span className="text-ink-secondary block text-xs leading-5">
+                      {actor.responsibility}
                     </span>
                   ) : null}
                 </span>
-                <span className="text-ink-secondary block text-xs leading-5">
-                  {actor.identity}
+                <span aria-hidden="true" className="text-ink-secondary text-xs">
+                  {actor.appearance === 'facility' ? '查看' : '交谈'}
                 </span>
-                {actor.responsibility ? (
-                  <span className="text-ink-secondary block text-xs leading-5">
-                    {actor.responsibility}
-                  </span>
-                ) : null}
-              </span>
-              <span aria-hidden="true" className="text-ink-secondary text-xs">
-                {actor.appearance === 'facility' ? '查看' : '交谈'}
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-    </InkDetailDrawer>
+              </button>
+            ))}
+          </div>
+        )}
+      </Drawer.Surface>
+    </Drawer.Root>
   );
 }
