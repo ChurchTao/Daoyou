@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 6,
+  "contentRevision": 7,
   "baseSkillIds": [
     "daleiyin.skill.rain_heal",
     "daleiyin.skill.bell_strike",
@@ -69,7 +69,7 @@
     {
       "id": "daleiyin.skill.bell_strike",
       "name": "寂灭雷音",
-      "description": "对至多2名敌人造成法术伤害，心法达到60、90级时增至3、4名。首目标损失气血且存活时，本回合造成的直接物理伤害降低8%。",
+      "description": "对至多3名敌人造成法术伤害，心法达到60、70、90级时增至4、5、6名。首目标损失气血且存活时，本回合造成的直接物理伤害降低8%。",
       "school": "daleiyin",
       "effects": [
         {
@@ -108,7 +108,7 @@
         "side": "enemy",
         "mode": "fill",
         "maxSelected": 1,
-        "count": "2+(skillLevel >= 60) * 1+(skillLevel >= 90) * 1",
+        "count": "3 + (skillLevel >= 60) + (skillLevel >= 70) + (skillLevel >= 90)",
         "requireSelectedPrimary": true
       }
     },
