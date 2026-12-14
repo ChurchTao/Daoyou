@@ -111,14 +111,14 @@ describe('Daoyou formulas', () => {
       50,
     );
 
-    expect(daoyouFormulas.physicalHitChance(source, target)).toBe(0.9);
+    expect(daoyouFormulas.normalAttackHitChance(source, target)).toBe(0.9);
     expect(daoyouFormulas.sealHitChance(source, target, 50)).toBeCloseTo(
       (75 + 20 * (1 - Math.exp(-1.5))) / 100,
     );
     source.attrs.hit = -1000;
-    expect(daoyouFormulas.physicalHitChance(source, target)).toBe(0.45);
+    expect(daoyouFormulas.normalAttackHitChance(source, target)).toBe(0.45);
     source.attrs.hit = 1000;
-    expect(daoyouFormulas.physicalHitChance(source, target)).toBe(1);
+    expect(daoyouFormulas.normalAttackHitChance(source, target)).toBe(1);
     source.attrs.spellCultivate = 0;
     target.attrs.resistSpellCultivate = 60;
     expect(daoyouFormulas.sealHitChance(source, target, 50)).toBeCloseTo(

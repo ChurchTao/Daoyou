@@ -2639,9 +2639,6 @@
               "type": "string",
               "const": "physical"
             },
-            "checkHit": {
-              "type": "boolean"
-            },
             "origin": {
               "type": "string",
               "enum": [

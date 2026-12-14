@@ -9,7 +9,7 @@ const rules: Ruleset = {
     fluctuationMin: 1, fluctuationMax: 1, physicalFluctuationMin: 1, physicalFluctuationMax: 1,
     critMultiplier: 2, furyAtkMultiplier: 1, defendPhysicalFactor: 1,
     baseDamage: ({ source, target, coeff, power }) => Math.max(1, (source.attrs.physicalAtk - target.attrs.physicalDef) * coeff + power),
-    physicalHitChance: () => 1, sealHitChance: () => 1, fleeChance: () => 0,
+    normalAttackHitChance: () => 1, sealHitChance: () => 1, fleeChance: () => 0,
   },
   hpZeroOutcome: unit => unit.kind === 'player' ? 'downed' : 'dead',
   decideCommand: () => ({ type: 'defend' }),

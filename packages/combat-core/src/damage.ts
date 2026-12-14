@@ -55,8 +55,6 @@ export type StrikeInput = {
   defendFactor?: number
   skillId?: string
   isPrimary?: boolean
-  /** The ordinary attack command rolls against the target's dodge. */
-  checkHit?: boolean
   cannotKill?: boolean
   origin?: DamageOriginType
   /** 同一次多段里的序号。贤影只拦截第 0 段。 */
@@ -89,14 +87,15 @@ export type StrikeResult = {
   /** Present only when the caller asks for the net effect across reactions. */
   targetBalanceLoss?: number;
 } & (
-  | { outcome: 'missed' | 'intercepted' | 'guarded' | 'converted-to-healing' }
+  | { outcome: 'intercepted' | 'guarded' | 'converted-to-healing' }
   | (StrikeFacts & { outcome: 'hit' })
 );
 
 /** Settle a segment and report its selected target’s result. */
 export function resolveStrike(ctx: BattleContext, input: StrikeInput): StrikeResult {
   const balance = input.trackTargetBalance ? targetBalance(input.target) : undefined;
-  const result = strike(ctx, input);
+  const prepared = prepareStrike(ctx, input);
+  const result: StrikeResult = prepared ? settleStrike(ctx, input, prepared) : { outcome: 'intercepted' };
   if (balance !== undefined) result.targetBalanceLoss = Math.max(0, balance - targetBalance(input.target));
   return result;
 }
@@ -105,8 +104,30 @@ function targetBalance(target: Unit): number {
   return barriersOf(target).reduce((total, barrier) => total + (barrier.absorbsHealing ? barrier.current : 0), target.attrs.hp);
 }
 
-function strike(ctx: BattleContext, input: StrikeInput): StrikeResult {
-  // 物理才会触发保护；法术不拦。危机保护未实现。
+/** Only the attack command rolls after interception and protection, before guards. */
+export function resolveNormalAttack(ctx: BattleContext, input: StrikeInput): void {
+  const prepared = prepareStrike(ctx, input);
+  if (!prepared) return;
+  const { source, target } = input;
+  const { src, dst, modifiers, skill } = prepared;
+  src.hit += modifierValue(modifiers, 'hitAdd', source, target, skill, ctx);
+  const chance = ctx.rules.formulas.normalAttackHitChance(withAttrs(source, src), withAttrs(target, dst))
+  const hitRoll = ctx.hooks.emit(HookName.OnHitRoll, {
+    source,
+    target,
+    kind: DamageKind.Physical,
+    skillId: BUILTIN_SKILL_ID.Attack,
+    chance,
+    origin: effectOrigin(ctx),
+  })
+  if (!ctx.rng.chance(Math.min(1, Math.max(0, hitRoll.chance ?? chance)))) {
+    ctx.emit({ type: EventType.Miss, sourceId: source.id, targetId: target.id, kind: DamageKind.Physical });
+    return;
+  }
+  settleStrike(ctx, input, prepared);
+}
+
+function prepareStrike(ctx: BattleContext, input: StrikeInput) {
   const { source, target, kind } = input;
   const defaultOrigin = effectOrigin(ctx);
   const origin = input.origin ?? defaultOrigin;
@@ -121,13 +142,12 @@ function strike(ctx: BattleContext, input: StrikeInput): StrikeResult {
     skill?.tags.includes(SkillTag.Spell) && !skill.tags.includes(SkillTag.Physical);
   if (spellAttack) storeMemory(target, 'spellAttackedRound', ctx.state.round, ctx.state.round, 2, source.id);
   if (!input.healInstead && (input.segmentIndex ?? 0) === 0 && interceptHostileAction(ctx, source, target, skillId, origin, kind))
-    return { outcome: 'intercepted' };
+    return;
   let dispelledBeforeImpact: number | undefined;
   let impactDispelLimit: number | undefined;
   let resultFactor = input.resultFactor ?? 1;
   const isPrimary = input.isPrimary ?? (ctx.currentAction?.primaryTargetId !== undefined && target.id === ctx.currentAction.primaryTargetId)
-  const strikeContext = { source, target, kind, skillId, isPrimary, origin };
-  if (!input.checkHit && kind === DamageKind.Spell && input.beforeSpellImpact && (!input.beforeSpellImpact.primaryOnly || isPrimary)) {
+  if (kind === DamageKind.Spell && input.beforeSpellImpact && (!input.beforeSpellImpact.primaryOnly || isPrimary)) {
     const env = { ...envFor(source, skillId ?? '', 1, target), skillLevel: input.skillLevel ?? source.level, state: ctx.state };
     for (const change of input.beforeSpellImpact.changes) {
       const result = resolveSelectedStatuses(ctx, target, change, {
@@ -143,7 +163,6 @@ function strike(ctx: BattleContext, input: StrikeInput): StrikeResult {
   const dst = effectiveAttrs(target)
   const modifiers = combatModifiers(ctx, source, { target, skill, skillId, kind, origin, percentageDamage: input.percentageDamage })
   const defenseModifiers = combatModifiers(ctx, target, { target: source, skill, skillId, kind, origin, percentageDamage: input.percentageDamage })
-  if (input.checkHit) src.hit += modifierValue(modifiers, 'hitAdd', source, target, skill, ctx)
   src.magicAtk += (input.magicAttackAdd ?? 0) + modifierValue(modifiers, 'magicAttackAdd', source, target, skill, ctx)
   src.physicalAtk += modifierValue(modifiers, 'physicalAttackAdd', source, target, skill, ctx)
   dst.physicalDef += modifierValue(defenseModifiers, 'physicalDefenseAdd', target, source, skill, ctx)
@@ -153,7 +172,15 @@ function strike(ctx: BattleContext, input: StrikeInput): StrikeResult {
     : undefined;
   if (protector) ctx.emit({ type: EventType.ProtectTrigger, protectorId: protector.id, originalTargetId: target.id })
 
-  if (input.checkHit && !rollAttackHit(ctx, source, target, src, dst, skillId)) return { outcome: 'missed' }
+  return { origin, silent, skillId, skill, spellAttack, isPrimary, resultFactor, dispelledBeforeImpact,
+    impactDispelLimit, src, dst, modifiers, defenseModifiers, protector };
+}
+
+function settleStrike(ctx: BattleContext, input: StrikeInput, prepared: NonNullable<ReturnType<typeof prepareStrike>>): StrikeResult {
+  const { source, target, kind } = input;
+  const { origin, silent, skillId, skill, spellAttack, isPrimary, resultFactor, dispelledBeforeImpact,
+    impactDispelLimit, src, dst, modifiers, defenseModifiers, protector } = prepared;
+  const strikeContext = { source, target, kind, skillId, isPrimary, origin };
   if (kind === DamageKind.Physical && !input.healInstead && !input.percentageDamage && !silent &&
       !ctx.invocations?.length && source.side !== target.side &&
       guardPhysicalSegment(ctx, input)) return { outcome: 'guarded' }
@@ -348,7 +375,7 @@ function guardPhysicalSegment(ctx: BattleContext, input: StrikeInput): boolean {
       const bonus = guard.barrierId ? modifierValue(modifiers, 'physicalGuardCounterAdd', defender, attacker, undefined, ctx) : 0;
       resolveStrike(ctx, { source: defender, target: attacker, kind: DamageKind.Physical,
         skillId: BUILTIN_SKILL_ID.Attack, coeff: NORMAL_ATTACK_COEFF, power: 0,
-        resultFactor: 1 + bonus, checkHit: true, origin: DamageOrigin.HookDerived });
+        resultFactor: 1 + bonus, origin: DamageOrigin.HookDerived });
     }
     return true;
   }
@@ -376,7 +403,7 @@ export function finishPhysicalKillFollowUp(ctx: BattleContext, source: Unit, ski
     sourceId: source.id, targetId: target.id });
   for (const segment of action.physicalSegments) {
     if (!isStanding(source) || !isStanding(target) || ctx.state.result) break;
-    resolveStrike(ctx, { ...segment, target, isPrimary: false, checkHit: true,
+    resolveStrike(ctx, { ...segment, target, isPrimary: false,
       resultFactor: (segment.resultFactor ?? 1) * followUp.factor, origin: DamageOrigin.HookDerived });
   }
 }
@@ -400,28 +427,6 @@ function tryOwnedPetProtection(ctx: BattleContext, target: Unit): Unit | undefin
 
 function withAttrs(unit: Unit, attrs: ReturnType<typeof effectiveAttrs>): Unit {
   return { ...unit, attrs }
-}
-
-function rollAttackHit(
-  ctx: BattleContext,
-  source: Unit,
-  target: Unit,
-  src: ReturnType<typeof effectiveAttrs>,
-  dst: ReturnType<typeof effectiveAttrs>,
-  skillId: string | undefined,
-): boolean {
-  const chance = ctx.rules.formulas.physicalHitChance(withAttrs(source, src), withAttrs(target, dst))
-  const hitRoll = ctx.hooks.emit(HookName.OnHitRoll, {
-    source,
-    target,
-    kind: DamageKind.Physical,
-    skillId,
-    chance,
-    origin: effectOrigin(ctx),
-  })
-  if (ctx.rng.chance(Math.min(1, Math.max(0, hitRoll.chance ?? chance)))) return true
-  ctx.emit({ type: EventType.Miss, sourceId: source.id, targetId: target.id, kind: DamageKind.Physical })
-  return false
 }
 
 function computeBase(

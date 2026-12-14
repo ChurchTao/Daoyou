@@ -52,7 +52,7 @@ function setup(ids: string[], level = 9, skill = attack) {
     ruleset: createDaoyouRuleset({
       formulas: {
         baseDamage: () => 1000,
-        physicalHitChance: () => 1,
+        normalAttackHitChance: () => 1,
         fluctuationMin: 1,
         fluctuationMax: 1,
         defendPhysicalFactor: 1,

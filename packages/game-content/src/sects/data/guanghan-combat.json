@@ -229,7 +229,6 @@
         {
           "type": "strike",
           "kind": "physical",
-          "checkHit": true,
           "hits": 2,
           "coeff": 0.72,
           "power": "0.7 * skillLevel",
@@ -273,7 +272,6 @@
         {
           "type": "strike",
           "kind": "physical",
-          "checkHit": true,
           "coeff": 0.9,
           "power": "0.7 * skillLevel",
           "resultFactor": "if(hasStatus.guanghan.status.new, 0.86, if(hasStatus.guanghan.status.full, if(level < 70, 1.08, if(level < 90, 1.15, 1.25)), 1))",
@@ -389,7 +387,6 @@
         {
           "type": "strike",
           "kind": "physical",
-          "checkHit": true,
           "power": "skillLevel",
           "attackAdd": "2 * skillLevel * (targetStatusRounds.guanghan.status.ice + targetStatusRounds.wuxiang.ice > 0)",
           "resultFactor": "if(hasStatus.guanghan.status.full, 1.22, if(hasStatus.guanghan.status.new, 0.9, 1))",
@@ -435,7 +432,6 @@
         {
           "type": "strike",
           "kind": "physical",
-          "checkHit": true,
           "afterStrike": [
             {
               "type": "randomBranch",

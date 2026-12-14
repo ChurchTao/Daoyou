@@ -40,6 +40,8 @@ Arena rules project an `ArenaSnapshot`; the API's `combat/arena-view.ts` adds AP
 
 ## Engine Boundary
 
+- Only the normal attack command rolls against dodge. Skill strikes, combo extras, counters and follow-ups skip the roll even when they reuse normal attack damage or change damage kind. Keep interception and protection before the normal attack roll, guards after it, and seal rolls independent. Never expose a skill-level dodge switch.
+
 - Keep Daoyou rules, projection and sect-specific behavior outside the pure we-go engine. Use the current V6 types and content pack validators for combat and items.
 - Preserve seeded RNG and deterministic command/round behavior. Keep clocks, DB, Redis, network and LLM calls out of shared engine logic; pass required inputs from the host.
 - Content packs have schemas, loaders and compilation tests. Update the owning pack and validator together; see `docs/sect-authoring-guide.md` when authoring sect content.

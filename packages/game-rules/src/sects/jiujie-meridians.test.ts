@@ -40,7 +40,7 @@ function setup(pathId: string, level = 120, nodes: Record<number, number> = {}, 
   const input: CreateBattleInput = {
     seed, versions: { ...versions, autoPolicyVersion: AUTO_POLICY_VERSION },
     ruleset: { ...daoyouRulesetV6, formulas: {
-      ...daoyouRulesetV6.formulas, physicalHitChance: () => 1,
+      ...daoyouRulesetV6.formulas,
       fluctuationMin: 1, fluctuationMax: 1,
     }, decideCommand: () => defend },
     skills: p.skills,

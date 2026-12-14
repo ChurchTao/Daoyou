@@ -15,7 +15,7 @@ import { baseDamage, createDaoyouRuleset } from '../combat/daoyou/index.js';
 const ruleset = createDaoyouRuleset({
   maxRounds: 200,
   formulas: {
-    physicalHitChance: () => 1,
+    normalAttackHitChance: () => 1,
     fluctuationMin: 1,
     fluctuationMax: 1,
   },

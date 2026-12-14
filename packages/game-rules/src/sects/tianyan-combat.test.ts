@@ -27,7 +27,7 @@ const deterministicRuleset = {
   ...daoyouRulesetV6,
   formulas: {
     ...daoyouRulesetV6.formulas,
-    physicalHitChance: () => 1,
+    normalAttackHitChance: () => 1,
     sealHitChance: () => 1,
     fluctuationMin: 1,
     fluctuationMax: 1,

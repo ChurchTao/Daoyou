@@ -424,7 +424,7 @@ const spellStrikeOverrides = spellDamage.pick({ coeff: true, power: true, result
   .extend({ expression: expression.optional(), resultFactorMultiplier: expression.optional() });
 
 const physicalDamage = spellDamage.pick({ power: true, coeff: true, hits: true, resultFactor: true, finalDamageAdd: true, defenseIgnore: true, when: true })
-  .extend({ type: z.literal(EffectType.Strike), kind: z.literal(DamageKind.Physical), checkHit: z.boolean().optional(),
+  .extend({ type: z.literal(EffectType.Strike), kind: z.literal(DamageKind.Physical),
     origin: z.enum(DamageOrigin).optional(), attackAdd: expression.optional(),
     critMultiplier: z.number().positive().optional(),
     defendFactor: z.number().nonnegative().optional(),

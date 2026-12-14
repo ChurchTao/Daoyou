@@ -2,7 +2,7 @@ import { DamageOrigin, FormulaFamily } from '@daoyou/combat-core/enums';
 import type { DamageOrigin as DamageOriginType } from '@daoyou/combat-core/enums';
 import type { SchoolTerm, SplashSpec, Unit } from '@daoyou/combat-core/types';
 import { DaoyouRule } from '@daoyou/game-content/combat/tuning';
-import { applyCultivate, attackDifferenceBase, resolveFormulaFamily, spellDamage } from './daoyou/formulas.js';
+import { applyCultivate, attackDifferenceBase, normalAttackChanceFromDelta, resolveFormulaFamily, spellDamage } from './daoyou/formulas.js';
 import { cultivationModifiers } from './daoyou/cultivation.js';
 
 /** 公开气血比例低于此值时，给自动估分一小段收尾加分。 */
@@ -92,18 +92,8 @@ export function visibleOutgoingDamage(input: {
 }
 
 /** 命中只保留自己的命中和双方可见等级，不减对方闪避。 */
-export function visiblePhysicalHitChance(source: Unit, targetLevel: number): number {
-  const scale = Math.max(
-    DaoyouRule.hitChanceScale,
-    Math.max(source.level, targetLevel) * DaoyouRule.physicalHitScalePerLevel,
-  );
-  return clamp(
-    DaoyouRule.hitChanceFloor,
-    DaoyouRule.hitChanceCeil,
-    DaoyouRule.hitChanceBase +
-      DaoyouRule.physicalHitBaselineGap / DaoyouRule.hitChanceScale +
-      (source.attrs.hit - DaoyouRule.physicalHitBaselineGap) / scale,
-  );
+export function visibleNormalAttackHitChance(source: Unit, targetLevel: number): number {
+  return normalAttackChanceFromDelta(source.attrs.hit, Math.max(source.level, targetLevel));
 }
 
 /** 封印只保留自己的命中、修为和双方可见等级，不减对方抵抗。 */

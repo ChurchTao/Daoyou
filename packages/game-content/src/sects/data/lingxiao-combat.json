@@ -31,8 +31,7 @@
             1.1,
             1.2
           ],
-          "power": "skillLevel",
-          "checkHit": true
+          "power": "skillLevel"
         },
         {
           "type": "skipNextAction"
@@ -113,8 +112,7 @@
             0.85,
             0.6,
             0.5
-          ],
-          "checkHit": true
+          ]
         }
       ],
       "costMp": "40 * targets",
@@ -133,8 +131,7 @@
       },
       "effects": [
         {
-          "type": "strike", "kind": "physical",
-          "checkHit": true
+          "type": "strike", "kind": "physical"
         },
         {
           "type": "applyStatus",
@@ -185,8 +182,7 @@
           "attackFactors": [
             1.2
           ],
-          "power": "skillLevel",
-          "checkHit": true
+          "power": "skillLevel"
         },
         {
           "type": "applyStatus",
@@ -215,8 +211,7 @@
         {
           "type": "strike", "kind": "physical",
           "hits": "5 + (hp * 5 <= maxHp * 4) + (hp * 5 <= maxHp * 3) + (hp * 5 <= maxHp * 2) + (hp * 5 <= maxHp)",
-          "resultFactor": 0.6,
-          "checkHit": true
+          "resultFactor": 0.6
         },
         {
           "type": "applyStatus",

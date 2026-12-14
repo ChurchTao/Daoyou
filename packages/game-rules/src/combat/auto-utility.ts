@@ -18,7 +18,7 @@ import {
   estimateVisibleResources,
   expressionReadsHiddenTarget,
   visibleOutgoingDamage,
-  visiblePhysicalHitChance,
+  visibleNormalAttackHitChance,
   visibleSealHitChance,
 } from './auto-scoring.js';
 
@@ -405,9 +405,6 @@ export function rankAutoActions(
             const index = selected.indexOf(target);
             const targetFactor = Math.min(1, (physical?.targetResultFactors?.[index] ?? 1) +
               (index > 0 ? declared.reduce((sum, m) => sum + (m.secondaryResultFactorAdd ?? 0), 0) : 0));
-            const hitChance = physical?.checkHit ? (friendly
-              ? formulas.physicalHitChance(source, target)
-              : visiblePhysicalHitChance(source, target.level)) : 1;
             const modifier = (key: 'damageBonus' | 'defenseIgnoreAdd' | 'barrierDamageBonus' | 'barrierDrainBonus' | 'magicAttackAdd') => declared.reduce((sum, m) => sum + value(m[key]), 0);
             const family =
               effect.formula ??
@@ -483,7 +480,7 @@ export function rankAutoActions(
                     schoolTerm: skill.schoolTerm,
                     splash: skill.splash,
                     targetCount: formulaTargets,
-                  })) * resultFactor * hitChance + finalSpellDamage + finalPhysicalDamage * hitChance;
+                  })) * resultFactor + finalSpellDamage + finalPhysicalDamage;
               damage += amount;
               strikeDamage.push(amount);
             }
@@ -534,8 +531,8 @@ export function rankAutoActions(
             wakingPenalties.set(target.id, Math.max(wakingPenalties.get(target.id) ?? 0,
               wakePenalty(target, largestHpHit) * probability));
             intent.damage = hpDamage * probability;
-            const defeated = hitChance > 0 && !effect.cannotKill && hpDamage >= target.attrs.hp;
-            if (outcome && hitChance > 0) {
+            const defeated = !effect.cannotKill && hpDamage >= target.attrs.hp;
+            if (outcome) {
               const primaryId = spell?.primaryInGroup ? targets[0]?.id : action.primaryTargetId;
               recordAttackHits(outcome, target.id, target.id === primaryId, { defeated, hpDamage }, hits);
             }
@@ -837,8 +834,8 @@ export function rankAutoActions(
     const target = observation.units.find((u) => u.id === id);
     if (!target) continue;
     const chance = target.side === source.side
-      ? formulas.physicalHitChance(source, target)
-      : visiblePhysicalHitChance(source, target.level);
+      ? formulas.normalAttackHitChance(source, target)
+      : visibleNormalAttackHitChance(source, target.level);
     const damage =
       (target.side === source.side
         ? formulas.baseDamage({

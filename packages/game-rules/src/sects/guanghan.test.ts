@@ -62,7 +62,7 @@ function fixture(path = attack, picks: number[] = [], damage = 500, seed = 31) {
     ruleset: { ...daoyouRulesetV6, formulas: { ...daoyouRulesetV6.formulas,
       fluctuationMin: 1, fluctuationMax: 1, physicalFluctuationMin: 1, physicalFluctuationMax: 1,
       sealHitChance: (_source, _target, _level, base) => { bases.push(base ?? 0); return 1; },
-      physicalHitChance: () => 1 } },
+    } },
     seed, skills, statusDefs,
     versions: { ...COMBAT_V6_CHARACTER_BUILD_VERSIONS, autoPolicyVersion: AUTO_POLICY_VERSION },
     units: [actor, { ...actor, id: 'a', slot: 1, skills: [strike.id], passives: [], tags: [], attrs: { speed: 200, hp: 2000, maxHp: 2000 } }, ...enemies],

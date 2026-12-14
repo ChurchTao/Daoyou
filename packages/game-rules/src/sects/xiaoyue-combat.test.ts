@@ -225,7 +225,7 @@ it('固定种子保留护主先于命中判定、并击整招、入伤倍率与�
     owner.passives = [...owner.passives ?? [], passive.id];
     input.skills.push(passive,
       { id: 'test.multihit', name: '两段物理', tags: ['physical'], targeting: { side: 'enemy' },
-        effects: [{ type: 'strike', kind: 'physical', hits: 2, power: 200, checkHit: true }] },
+        effects: [{ type: 'strike', kind: 'physical', hits: 2, power: 200 }] },
       { id: 'test.magic', name: '法术', tags: ['spell'], targeting: { side: 'enemy' },
         effects: [{ type: 'strike', kind: 'spell', power: 500 }] },
       { id: 'test.heal', name: '治疗', tags: ['support'], targeting: { side: 'ally' },
@@ -234,7 +234,7 @@ it('固定种子保留护主先于命中判定、并击整招、入伤倍率与�
     input.units.find(unit => unit.id === 'pet')!.skills = ['test.multihit'];
     input.units.find(unit => unit.id === 'foe-pet')!.skills = ['test.magic'];
     input.units.find(unit => unit.id === 'ally')!.skills = ['test.heal'];
-    if (mode === 'miss') input.ruleset.formulas = { ...input.ruleset.formulas, physicalHitChance: () => 0 };
+    if (mode === 'miss') input.ruleset.formulas = { ...input.ruleset.formulas, normalAttackHitChance: () => 0 };
     let battle = createBattle(input);
     if (mode === 'heal') {
       battle.unit('s').attrs.hp = 3000;
@@ -255,7 +255,8 @@ it('固定种子保留护主先于命中判定、并击整招、入伤倍率与�
     };
     if (mode === 'protect' || mode === 'miss') {
       if (mode === 'protect') play({ ally: { type: 'protect', target: 's' }, attacker: cast('test.multihit', 's') });
-      play({ attacker: cast('test.multihit', 's') });
+      play({ attacker: mode === 'miss' ? { type: 'attack', target: 's' } : cast('test.multihit', 's') });
+      if (mode === 'miss') expect(battle.log()).toContainEqual(expect.objectContaining({ type: 'miss', sourceId: 'attacker' }));
       expect(battle.log().filter(event => event.type === 'chanceResolved' && event.branchId === 'xiaoyue.protect')).toHaveLength(1);
     } else if (mode === 'petStrike') {
       play({ pet: cast('test.multihit') });
@@ -282,10 +283,10 @@ it('固定种子保留护主先于命中判定、并击整招、入伤倍率与�
         "state": "8cd77ee0dc4936533a8a4e8c8b71989cdc5c35aa903c11fd03f40ddd26582de8",
       },
       {
-        "events": "26df8a8d560795adc88801ba216af9eb4d5ffbf309ecff087c1580cd1271d462",
+        "events": "03090f7243afc85aba97ed0ae272ccdc97644897ed95638d8783e10d4ba1683d",
         "mode": "miss",
-        "replay": "fb222b0fb21445d296f4a1a398aee023ec0da35ea6355c73d682b53004359435",
-        "state": "d61bf4da9097eb7cb72cf86fc856548383306922245fafca837a3d0ff0430f26",
+        "replay": "57d98f68b1ef795e8c8a61b14f1fe07bd0c0393c69b013209dab81ec438b9ce1",
+        "state": "e449dfbd6c30d87ac9b05317a40accb8b20e4926f141d175dd6c9838e94220bf",
       },
       {
         "events": "df09059f9e4e38fe4f841f5baa4ca6c9f51495981f8e5f816f224af9e78ce1a7",
@@ -440,6 +441,27 @@ it('一级免费进兽形，耗尽后同一神通报价和实际动作都改为6
   expect(battle.log().filter(event => event.type === 'actionStart' && event.unitId === 's').at(-1)).toMatchObject({
     command: { skillId: SKILL.Transform, targets: ['s'] },
   });
+});
+
+it('人物、灵兽和敌人仅在普攻时判定闪避，鹏击、连环击和灵兽技能不消耗命中判定', () => {
+  const { input } = xiaoyueBattle({ enemyCount: 6 });
+  const roll = vi.fn(() => 0);
+  input.ruleset.formulas = { ...input.ruleset.formulas, normalAttackHitChance: roll };
+  const pet = input.units.find(unit => unit.id === 'pet')!;
+  pet.skills = ['beast.barrier-breaker', 'beast.wind-strike'];
+  Object.assign(pet.attrs!, { mp: 1000, maxMp: 1000 });
+  const battle = createBattle(input);
+  const attack = { type: 'attack', target: 't0' } as const;
+  playRound(battle, attack, { pet: attack, t0: { type: 'attack', target: 's' } });
+  expect(roll).toHaveBeenCalledTimes(3);
+  expect(battle.log().flatMap(e => e.type === 'miss' ? [e.sourceId] : []).sort()).toEqual(['pet', 's', 't0']);
+  roll.mockClear();
+  playRound(battle, cast(SKILL.EagleStrike), { pet: cast('beast.barrier-breaker') });
+  playRound(battle, { type: 'defend' }, { pet: cast('beast.wind-strike') });
+  playRound(battle, cast(SKILL.ChainStrike));
+  expect(roll).not.toHaveBeenCalled();
+  expect(battle.log().filter(e => e.type === 'damage' && e.sourceId === 's')).toHaveLength(12);
+  expect(battle.log().flatMap(e => e.type === 'damage' && e.sourceId === 'pet' ? [e.kind] : [])).toEqual(['physical', 'fixed']);
 });
 
 it('鹏击按合法目标收费，连环击分档，休息只限制人物并且连环击耗尽兽形', () => {

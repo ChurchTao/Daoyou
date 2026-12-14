@@ -33,7 +33,7 @@ const ruleset: Ruleset = {
           power) *
           coeff,
       ),
-    physicalHitChance: () => 1,
+    normalAttackHitChance: () => 1,
     sealHitChance: () => 1,
     fleeChance: () => 0,
   },

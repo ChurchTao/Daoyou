@@ -2711,7 +2711,7 @@
       "advanced": false,
       "icon": "🪽",
       "flavorText": "身形腾起，借空中之势扑击，也更易避开袭来的锋芒。",
-      "effectDescription": "命中提高 20%，躲避提高 20%。对手判定物理攻击命中时，最终命中率按原值的 95% 计算。",
+      "effectDescription": "命中提高 20%，躲避提高 20%。对手判定普通攻击命中时，最终命中率按原值的 95% 计算。",
       "panel": {
         "hitFactor": 1.2,
         "dodgeFactor": 1.2
@@ -2746,7 +2746,7 @@
       "advanced": true,
       "icon": "🪽",
       "flavorText": "身形腾起，扑击更稳，也更易避开袭来的锋芒。",
-      "effectDescription": "命中提高 20%，躲避提高 30%。对手判定物理攻击命中时，最终命中率按原值的 90% 计算。",
+      "effectDescription": "命中提高 20%，躲避提高 30%。对手判定普通攻击命中时，最终命中率按原值的 90% 计算。",
       "panel": {
         "hitFactor": 1.2,
         "dodgeFactor": 1.3

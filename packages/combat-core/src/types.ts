@@ -649,7 +649,6 @@ type StrikeEffectCore = {
       /** Flat physical attack added after the attack multiplier, before defense. */
       attackAdd?: Expr;
       targetResultFactors?: number[];
-      checkHit?: boolean;
       critMultiplier?: number;
       /** Adds to the default multiplier and applies the critical hit in the damage-result stage. */
       lateCritMultiplierAdd?: Expr;
@@ -1419,7 +1418,7 @@ export type FormulaSet = {
   /** 按 family 分发；未知 family 回退到 physical/spell */
   baseDamage(input: StrikeFormulaInput): number;
   /** Used by ordinary attacks. */
-  physicalHitChance(source: Unit, target: Unit): number;
+  normalAttackHitChance(source: Unit, target: Unit): number;
   /** Final seal chance ceiling after skill and target multipliers; defaults to 1. */
   sealChanceCeil?: number;
   sealHitChance(

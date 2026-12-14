@@ -7,6 +7,20 @@ function clamp(min: number, max: number, value: number): number {
   return Math.min(max, Math.max(min, value))
 }
 
+export function normalAttackChanceFromDelta(delta: number, higherLevel: number): number {
+  const scale = Math.max(
+    DaoyouRule.hitChanceScale,
+    higherLevel * DaoyouRule.normalAttackHitScalePerLevel,
+  )
+  return clamp(
+    DaoyouRule.hitChanceFloor,
+    DaoyouRule.hitChanceCeil,
+    DaoyouRule.hitChanceBase +
+      DaoyouRule.normalAttackHitBaselineGap / DaoyouRule.hitChanceScale +
+      (delta - DaoyouRule.normalAttackHitBaselineGap) / scale,
+  )
+}
+
 function finish(raw: number): number {
   return Math.max(DaoyouRule.minDamage, Math.floor(raw))
 }
@@ -124,19 +138,9 @@ export const daoyouFormulas: FormulaSet = {
   defendPhysicalFactor: DaoyouRule.defendPhysicalFactor,
   sealChanceCeil: DaoyouRule.sealChanceCeil,
   baseDamage,
-  physicalHitChance(source, target) {
+  normalAttackHitChance(source, target) {
     const delta = source.attrs.hit - target.attrs.dodge
-    const scale = Math.max(
-      DaoyouRule.hitChanceScale,
-      Math.max(source.level, target.level) * DaoyouRule.physicalHitScalePerLevel,
-    )
-    return clamp(
-      DaoyouRule.hitChanceFloor,
-      DaoyouRule.hitChanceCeil,
-      DaoyouRule.hitChanceBase +
-        DaoyouRule.physicalHitBaselineGap / DaoyouRule.hitChanceScale +
-        (delta - DaoyouRule.physicalHitBaselineGap) / scale,
-    )
+    return normalAttackChanceFromDelta(delta, Math.max(source.level, target.level))
   },
   sealHitChance(source, target, skillLevel, sealBase, additiveChance = 0, ceiling = DaoyouRule.sealChanceCeil) {
     const level = skillLevel ?? source.level

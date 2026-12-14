@@ -36,7 +36,6 @@
               "effects": [
                 {
                   "type": "strike", "kind": "physical",
-                  "checkHit": true,
                   "coeff": "if(actionTargetIndex == 0, 0.95, 0.75)",
                   "power": "floor(skillLevel * 0.75)",
                   "afterStrike": [

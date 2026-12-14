@@ -40,7 +40,7 @@ function fixture(pathIndex = 0, slots: number[] = [], enemyCount = 2, level = 12
   return {
     versions, seed: 21,
     ruleset: { ...daoyouRulesetV6, hpRecoveryMultiplier: () => 1, formulas: {
-      ...daoyouRulesetV6.formulas, physicalHitChance: () => 1,
+      ...daoyouRulesetV6.formulas, normalAttackHitChance: () => 1,
       fluctuationMin: 1, fluctuationMax: 1, physicalFluctuationMin: 1, physicalFluctuationMax: 1,
       spellFluctuationMin: 1, spellFluctuationMax: 1,
     } },

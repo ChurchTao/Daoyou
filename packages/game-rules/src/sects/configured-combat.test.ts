@@ -355,7 +355,7 @@ describe('宗门效果配置迁移', () => {
         [
           "damage",
           "enemy",
-          440,
+          814,
         ],
         [
           "statusApplied",
@@ -374,7 +374,7 @@ describe('宗门效果配置迁移', () => {
       ]
     `);
 
-    expect(snapshot.rngState).toMatchInlineSnapshot(`3031296272`);
+    expect(snapshot.rngState).toMatchInlineSnapshot(`1199730459`);
     expect(statusesOf(battle.unit('beast')).find(status => status.id === XIAOYUE_STATUS_ID.Slow)?.attrMods.speed).toBe(-70);
     expect(replaySeeker(timeline)(timeline.frames.length)).toMatchObject({
       units: combatV6Units(snapshot, statusDefs),

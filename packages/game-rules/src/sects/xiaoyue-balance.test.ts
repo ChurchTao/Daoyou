@@ -29,7 +29,7 @@ function makeBattle(path: Path, scenario: Scenario, level: number, seed: number,
     seed,
     versions,
     ruleset: { ...daoyouRulesetV6, formulas: createDaoyouRuleset({ formulas: {
-      physicalHitChance: () => 1,
+      normalAttackHitChance: () => 1,
       fluctuationMin: 1, fluctuationMax: 1,
       physicalFluctuationMin: 1, physicalFluctuationMax: 1,
     } }).formulas },

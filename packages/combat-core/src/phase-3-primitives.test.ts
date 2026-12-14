@@ -25,7 +25,7 @@ const ruleset: Ruleset = {
     defendPhysicalFactor: 0.5,
     baseDamage: ({ source, target, coeff, power }) =>
       Math.max(1, (source.attrs.physicalAtk - target.attrs.physicalDef) * coeff + power),
-    physicalHitChance: () => 1,
+    normalAttackHitChance: () => 1,
     sealHitChance: () => 1,
     fleeChance: () => 0,
   },

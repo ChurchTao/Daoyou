@@ -108,7 +108,7 @@ it('满血第 20 层候选首领扛得住断尘三剑与无敌四剑的开局暴
       const max = daoyouRulesetV6.formulas.physicalFluctuationMax!;
       const battle = createBattle({ ...input, ruleset: {
         ...daoyouRulesetV6,
-        formulas: { ...daoyouRulesetV6.formulas, physicalHitChance: () => 1,
+        formulas: { ...daoyouRulesetV6.formulas, normalAttackHitChance: () => 1,
           physicalFluctuationMin: max, physicalFluctuationMax: max },
       } });
       const bossId = 'tower.enemy.0';

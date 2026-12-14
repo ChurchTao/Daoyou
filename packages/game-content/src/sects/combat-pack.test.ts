@@ -27,6 +27,12 @@ function pack(effect: unknown, effectBlocks: Record<string, unknown> = {}) {
   };
 }
 
+it('技能配置不能开启普攻闪避判定', () => {
+  const strike = { type: 'strike', kind: 'physical', power: 10 };
+  expect(() => parseCombatPack(pack(strike), 'practice', learning)).not.toThrow();
+  expect(() => parseCombatPack(pack({ ...strike, checkHit: true }), 'practice', learning)).toThrow();
+});
+
 it.each(['physical', 'spell', 'fixed'])('为 %s 打击展开共享效果块并按位置校验打击时点', kind => {
   const applied = { type: 'applyStatus', statusId, duration: '1 + (hpDamage > 0)' };
   const notice = { type: 'emitMechanic', mechanicId: 'practice.mark', name: '试式', when: { expression: 'attackHitCount > 0' } };

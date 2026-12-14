@@ -30,7 +30,7 @@ const ruleset: Ruleset = {
         1,
         (source.attrs.physicalAtk - target.attrs.physicalDef) * coeff + power,
       ),
-    physicalHitChance: () => 1,
+    normalAttackHitChance: () => 1,
     sealHitChance: () => 1,
     fleeChance: () => 0,
   },

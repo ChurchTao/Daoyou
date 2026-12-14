@@ -75,6 +75,9 @@ describe('幽都手游神通', () => {
         actor.skillOverrides = [{ ...edict, tags: ['physical'], targeting: { ...edict.targeting, count: 3 } }];
       }
       if (mode === 'fallback') delete actor.skillLevels![Skill.Siphon];
+      input.ruleset = { ...input.ruleset, formulas: { ...input.ruleset.formulas,
+        normalAttackHitChance: () => { throw new Error('裂魂咒两种形态均不应判定闪避'); },
+      } };
       const battle = createBattle(input);
       const timeline = startReplayTimeline(battle.state, input.statusDefs, battle.log().length - 1);
       const play = (skill: string) => {
@@ -109,9 +112,9 @@ describe('幽都手游神通', () => {
         ],
         [
           "physical",
-          "7fdbd6f3df43645e39b0edc69bf2ee0e3c5f611fd43f7838e88b59a13d40c347",
-          "d9e372fdda0c8e0d283410757eac1c6ad23997c2406825acba5809f420ed5137",
-          "1d4df18641e2c0e84b384372beb152e1d54965431e631189e83973d2755dae9b",
+          "0b1badc9cffa5d4bad3f1b61ae381e4d103bef46905da2e6bfefdec71b2bb9c5",
+          "e71505c55007c636fd43e6bac941ebcc955a1d954833b4163fcf0a297382854f",
+          "18ab62b71128fbca45f95a6b2766676be67338fb70958cf91c9cd4e88fa2d244",
         ],
         [
           "npc",

@@ -345,7 +345,6 @@
                           "type": "strike", "kind": "physical",
                           "coeff": 1,
                           "power": 0,
-                          "checkHit": true,
                           "attackFactors": [
                             1.15
                           ],
@@ -535,7 +534,6 @@
       "effects": [
         {
           "type": "strike", "kind": "physical",
-          "checkHit": true,
           "coeff": 1,
           "attackAdd": "skillLevel + known.xiaoyue.passive.mobile.lion_power * floor(1.5 * level)",
           "attackFactors": [
@@ -602,7 +600,6 @@
       "effects": [
         {
           "type": "strike", "kind": "physical",
-          "checkHit": true,
           "coeff": 1,
           "targetResultFactors": [
             1,
@@ -654,7 +651,6 @@
       "effects": [
         {
           "type": "strike", "kind": "physical",
-          "checkHit": true,
           "hits": "5 + (skillLevel >= 60)",
           "resultFactors": [
             1,
@@ -696,7 +692,6 @@
       "effects": [
         {
           "type": "strike", "kind": "physical",
-          "checkHit": true,
           "coeff": 1,
           "attackAdd": "skillLevel",
           "attackFactors": [
@@ -898,7 +893,6 @@
       "effects": [
         {
           "type": "strike", "kind": "physical",
-          "checkHit": true,
           "coeff": 1,
           "targetResultFactors": [
             1,

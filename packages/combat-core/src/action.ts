@@ -14,7 +14,7 @@ import {
 } from './commands.js';
 import { BUILTIN_SKILL_ID, MIN_HP, NORMAL_ATTACK_COEFF } from './constants.js';
 import { actionDefeatIds, failAction, hasActionDefeat, type BattleContext, type InvokedSkillOptions } from './context.js';
-import { finishPhysicalKillFollowUp, resolveAliveTarget, resolveStrike, settleDeferredRetaliationFatal } from './damage.js';
+import { finishPhysicalKillFollowUp, resolveAliveTarget, resolveNormalAttack, settleDeferredRetaliationFatal } from './damage.js';
 import { snapshotUnitMemory, storeMemory } from './memory.js';
 import { changeResource } from './resources.js';
 import { executeEffects, makeEnv } from './effects.js';
@@ -876,9 +876,9 @@ function resolveOffensiveAction(
       executeSkillCast(ctx, unit, cast!, targets, normalTargetIds, command, kind);
     } else {
       const strike = { source: unit, target: targets[0]!, kind: DamageKind.Physical, coeff: NORMAL_ATTACK_COEFF, power: 0,
-        skillId: BUILTIN_SKILL_ID.Attack, isPrimary: true, checkHit: true };
+        skillId: BUILTIN_SKILL_ID.Attack, isPrimary: true };
       action.physicalSegments = [strike];
-      resolveStrike(ctx, strike);
+      resolveNormalAttack(ctx, strike);
     }
     return finishOffensiveAction(ctx, unit, targets[0], kind, skill);
   } finally {

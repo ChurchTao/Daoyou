@@ -887,7 +887,6 @@ function handleHit(
         critChanceAdd: evalExpr(profile?.critChanceAdd, strikeEnv),
         attackFactor: attackFactors?.[i],
         attackAdd: physical?.attackAdd === undefined ? undefined : evalExpr(physical.attackAdd, targetEnv),
-        checkHit: physical?.checkHit,
         critMultiplier: lateCrit ? (physical?.critMultiplier ?? ctx.rules.formulas.critMultiplier) + lateCrit : physical?.critMultiplier,
         healInstead: physical?.healInstead,
         mpDamageRatio: physical?.mpDamageRatio,

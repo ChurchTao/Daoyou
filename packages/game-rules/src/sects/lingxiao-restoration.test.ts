@@ -15,7 +15,7 @@ const S = (id: string) => 'lingxiao.skill.' + id;
 const T = (id: string) => 'lingxiao.status.' + id;
 const rage = 'combat.resource.rage';
 const ruleset = { ...createDaoyouRuleset({ formulas: {
-  physicalHitChance: () => 1, sealHitChance: () => 1, sealChanceCeil: 1,
+  normalAttackHitChance: () => 1, sealHitChance: () => 1, sealChanceCeil: 1,
   physicalFluctuationMin: 1, physicalFluctuationMax: 1,
   fluctuationMin: 1, fluctuationMax: 1, defendPhysicalFactor: 1,
   baseDamage: ({ source, target, coeff, power, kind }) => kind === 'fixed' || kind === 'spell' ? power
@@ -218,6 +218,21 @@ describe('红尘剑宗手游机制', () => {
     expect(b.unit('s').attrs.hp).toBe(1);
     expect(barriersOf(b.unit('s'))).toEqual([]);
     expect(status(b, 's', 'waiting_break')).toBeUndefined();
+  });
+
+  it('断尘、破极追击和惊雷反击均跳过普攻命中判定', () => {
+    const { input } = setup();
+    const b = createBattle({ ...input, ruleset: { ...ruleset, formulas: { ...ruleset.formulas,
+      normalAttackHitChance: () => { throw new Error('技能不应判定闪避'); },
+    } } });
+    b.unit('t0').skills.push(S('triple'));
+    round(b, cast('waiting', 's'), { t0: { type: 'skill', skillId: S('triple'), targets: ['s'] } });
+    expect(damage(b, 's', 't0')).toHaveLength(1);
+    round(b, cast('sword_aura', 's'));
+    b.unit('t0').attrs.hp = 1;
+    b.unit('t1').attrs.hp = 5000;
+    round(b, cast('triple'));
+    expect(damage(b, 's', 't1')).toHaveLength(3);
   });
 
   it('破极只为主动直接击倒主目标重放原招攻击段，衍生击倒不延后长驱', () => {
