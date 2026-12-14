@@ -1,25 +1,28 @@
+import { DAILY_TRADE_LIMIT } from '@daoyou/contracts/trades';
 import {
-  AVATAR_TALISMAN_SCENARIO,
   ATTRIBUTE_RESET_TALISMAN_NAME,
   ATTRIBUTE_RESET_TALISMAN_SCENARIO,
+  AVATAR_TALISMAN_SCENARIO,
+  CHEAT_HEAVEN_TALISMAN_SCENARIO,
   isAttributeResetTalismanScenario,
+  isSectMeridianResetTalismanScenario,
+  isSectTransferTalismanScenario,
   SECT_MERIDIAN_RESET_TALISMAN_NAME,
   SECT_MERIDIAN_RESET_TALISMAN_SCENARIO,
-  isSectMeridianResetTalismanScenario,
-  CHEAT_HEAVEN_TALISMAN_SCENARIO,
-  isSectTransferTalismanScenario,
 } from '@daoyou/game-content/consumables';
 import { IDENTITY_RESHAPE_SCENARIO } from '@daoyou/game-content/identity-reshape';
-import { isQiRestoreTalismanScenario } from '@daoyou/game-rules/qi';
 import { QI_RESTORE_TALISMAN_SCENARIOS } from '@daoyou/game-content/qi/config';
 import {
   AUCTION_PRIVATE_LISTING_TALISMAN_SCENARIO,
   FRIEND_MAIL_TALISMAN_SCENARIO,
+  TRADE_RESET_TALISMAN_SCENARIO,
 } from '@daoyou/game-content/social/config';
-import { isTalismanConsumable } from '@daoyou/game-domain/consumables';
 import type { Consumable } from '@daoyou/game-domain/character';
+import { isTalismanConsumable } from '@daoyou/game-domain/consumables';
+import { isQiRestoreTalismanScenario } from '@daoyou/game-rules/qi';
 
 const TALISMAN_SCENARIO_LABELS: Record<string, string> = {
+  [TRADE_RESET_TALISMAN_SCENARIO]: '恢复主动交易次数',
   [AVATAR_TALISMAN_SCENARIO]: '绘制头像',
   [ATTRIBUTE_RESET_TALISMAN_SCENARIO]: '根基属性重洗',
   [CHEAT_HEAVEN_TALISMAN_SCENARIO]: '欺天符·无损转宗',
@@ -41,6 +44,7 @@ const TALISMAN_SCENARIO_HREFS: Record<string, string> = {
 
 const TALISMAN_SCENARIO_ACTION_LABELS: Record<string, string> = {
   [AVATAR_TALISMAN_SCENARIO]: '绘制头像',
+  [TRADE_RESET_TALISMAN_SCENARIO]: '使用',
   [ATTRIBUTE_RESET_TALISMAN_SCENARIO]: '使用',
   [SECT_MERIDIAN_RESET_TALISMAN_SCENARIO]: '使用',
   [CHEAT_HEAVEN_TALISMAN_SCENARIO]: '前往欺天台转宗',
@@ -49,6 +53,8 @@ const TALISMAN_SCENARIO_ACTION_LABELS: Record<string, string> = {
 };
 
 const TALISMAN_USAGE_HINTS: Record<string, string> = {
+  [TRADE_RESET_TALISMAN_SCENARIO]:
+    '【主动交易次数用尽后，可在背包或发起交易时使用】',
   [ATTRIBUTE_RESET_TALISMAN_SCENARIO]: `【可在背包中直接使用，重置六维自由分配并返还属性点】`,
   [SECT_MERIDIAN_RESET_TALISMAN_SCENARIO]:
     '【战斗外使用，清空新版宗门两流派节点，保留共用深度】',
@@ -58,10 +64,8 @@ const TALISMAN_USAGE_HINTS: Record<string, string> = {
   [IDENTITY_RESHAPE_SCENARIO]: '【前往身份重塑文戏启封，开启时立即扣除】',
   draw_gongfa: '【旧版抽取已停用，符箓暂存，后续玩法另行设计】',
   draw_skill: '【旧版抽取已停用，符箓暂存，后续玩法另行设计】',
-  [FRIEND_MAIL_TALISMAN_SCENARIO]:
-    '【好友赠物已停用】',
-  [AUCTION_PRIVATE_LISTING_TALISMAN_SCENARIO]:
-    '【专属寄售已停用】',
+  [FRIEND_MAIL_TALISMAN_SCENARIO]: '【好友赠物已停用】',
+  [AUCTION_PRIVATE_LISTING_TALISMAN_SCENARIO]: '【专属寄售已停用】',
 };
 
 function getQiRestoreEffectText(scenario: string): string | null {
@@ -151,6 +155,16 @@ export function talismanDetailRows(
 ): TalismanDetailRow[] {
   if (!isTalismanConsumable(consumable)) return [];
   const scenario = consumable.spec.scenario;
+  if (scenario === TRADE_RESET_TALISMAN_SCENARIO) {
+    return [
+      {
+        label: '效果',
+        value: `消耗 1 张，恢复今日主动交易次数至 ${DAILY_TRADE_LIMIT} 次`,
+      },
+      { label: '使用', value: '次数用尽后可再次使用，每日不限张数' },
+      { label: '计次', value: '仅自己发起且成交时扣次，北京时间零点刷新' },
+    ];
+  }
   if (scenario === AVATAR_TALISMAN_SCENARIO) {
     return [
       { value: '生成的头像永久收入账号收藏' },
@@ -212,6 +226,7 @@ export function buildTalismanDetailText(consumable: Consumable): string {
   const retired = ['draw_gongfa', 'draw_skill'].includes(scenario);
   const genericScenario =
     !retired &&
+    scenario !== TRADE_RESET_TALISMAN_SCENARIO &&
     !isAttributeResetTalismanScenario(scenario) &&
     !isSectMeridianResetTalismanScenario(scenario) &&
     !getQiRestoreEffectText(scenario);

@@ -354,14 +354,18 @@ function TradePage({ id, owner }: { id: string; owner: string }) {
             </div>
             <footer className="trade-foot" aria-label="交易操作">
               <div className="min-w-0">
-                {query.data && (
-                  <p className="text-ink-secondary text-sm">
-                    今日可成交{' '}
-                    <span className="font-mono">
-                      {query.data.dailyRemaining}/{DAILY_TRADE_LIMIT}
-                    </span>{' '}
-                    次
-                  </p>
+                {mine !== trade.sender ? (
+                  <p className="text-ink-secondary text-sm">应邀交易不扣次数</p>
+                ) : (
+                  query.data && (
+                    <p className="text-ink-secondary text-sm">
+                      今日主动交易剩余{' '}
+                      <span className="font-mono">
+                        {query.data.dailyRemaining}/{DAILY_TRADE_LIMIT}
+                      </span>{' '}
+                      次
+                    </p>
+                  )
                 )}
                 {problem && (
                   <p role="alert" className="text-crimson">
@@ -513,7 +517,7 @@ function TradePage({ id, owner }: { id: string; owner: string }) {
                 <p>
                   {mine === trade.sender
                     ? '等待' + peer.name + '应答'
-                    : peer.name + ' 邀请你交易'}
+                    : peer.name + ' 邀请你交易，应邀成交不扣次数'}
                 </p>
                 {mine === trade.sender ? (
                   <Button disabled={busy} onClick={() => void act('cancel')}>

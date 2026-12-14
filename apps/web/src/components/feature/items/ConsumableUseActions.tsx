@@ -14,6 +14,7 @@ import {
 } from '@app/components/feature/consumables';
 
 import { useCultivatorCondition } from '@app/lib/resources/player';
+import { TRADE_RESET_TALISMAN_SCENARIO } from '@daoyou/game-content/social/config';
 import type { InventoryView } from '@daoyou/contracts/inventory';
 import { isCharacterEdible } from '@daoyou/game-domain/consumables';
 import { ConsumableFactsSchema } from '@daoyou/game-domain/inventory';
@@ -100,6 +101,7 @@ export function ConsumableUseActions({
   const directUse =
     !beastFood &&
     (consumable.spec.kind !== 'talisman' ||
+      consumable.spec.scenario === TRADE_RESET_TALISMAN_SCENARIO ||
       isQiRestoreTalisman(consumable) ||
       isAttributeResetTalisman(consumable) ||
       isSectMeridianResetTalisman(consumable));
