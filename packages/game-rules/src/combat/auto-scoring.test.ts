@@ -93,12 +93,12 @@ it('对敌物攻不减防御，人物法攻保留自身放大', () => {
   ).toBe(180);
 });
 
-it.each(['spell', 'dragon'])('法术标识 %s 的估分等于零防零抗目标的基础伤害', family => {
+it('法术估分等于零防零抗目标的基础伤害', () => {
   const source = unit({ kind: 'player' });
   const target = unit({ kind: 'npc' });
   target.attrs.magicDef = target.attrs.resistSpellCultivate = 0;
   const input = {
-    source, family, coeff: 0.8, power: 30, skillLevel: 60,
+    source, family: 'spell', coeff: 0.8, power: 30, skillLevel: 60,
     targetCount: 5, splash: { perTarget: 0.1, floor: 0.5 },
   };
   expect(visibleOutgoingDamage(input)).toBe(80);

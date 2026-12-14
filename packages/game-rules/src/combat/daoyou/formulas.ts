@@ -115,13 +115,8 @@ const families: Record<string, (input: StrikeFormulaInput) => number> = {
   ),
 }
 
-/** 仅旧战局可能携带此标识，新技能根据打击类型选用普通公式。 */
-export function resolveFormulaFamily(family: string): string {
-  return family === 'dragon' ? FormulaFamily.Spell : family
-}
-
 export function baseDamage(input: StrikeFormulaInput): number {
-  const compute = families[resolveFormulaFamily(input.family)]
+  const compute = families[input.family]
   if (compute) return compute(input)
   return families[
     input.kind === DamageKind.Physical ? FormulaFamily.Physical : FormulaFamily.Spell
