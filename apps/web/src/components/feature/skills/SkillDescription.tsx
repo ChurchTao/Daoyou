@@ -1,18 +1,11 @@
 import { Button } from '@app/components/design-system/button';
 import { InfoPopover } from '@app/components/design-system/popover';
-import { STANDARD_ENEMY_STATUSES } from '@daoyou/game-content/combat/enemies';
-import { EXORCISM_STATUS_DEFS } from '@daoyou/game-content/dungeon/exorcism';
-import { sectStatusDetails } from '@daoyou/game-content/sects';
+import {
+  combatStatusTerm,
+  parseCombatDescription,
+  type CombatTerm,
+} from '@daoyou/game-content/combat/terms';
 import { useState, type ReactNode } from 'react';
-import { skillTerms, skillToken } from './skillTerms';
-
-const statuses = sectStatusDetails();
-for (const { id, name, description } of [
-  ...EXORCISM_STATUS_DEFS,
-  ...STANDARD_ENEMY_STATUSES,
-]) {
-  if (description) statuses[id] = { name, description };
-}
 
 const statusTriggerClass =
   'inline cursor-help border-0 bg-transparent p-0 align-baseline font-[inherit] text-inherit underline decoration-dashed decoration-current/70 underline-offset-4 focus-visible:outline-ink focus-visible:outline-2 focus-visible:outline-offset-2';
@@ -27,7 +20,9 @@ export function StatusMention({
   name: string;
   description?: string;
 }) {
-  const status = description ? { name, description } : id && statuses[id];
+  const status = description
+    ? { name, description }
+    : id && combatStatusTerm(id);
   if (!status) return <>{name}</>;
   return (
     <InfoPopover
@@ -44,11 +39,9 @@ export function StatusMention({
   );
 }
 
-type Term = { name: string; description: string };
-
 // 同时只打开1个浮层，释义中的术语在原浮层内展开。
 function TermExplanation({ name, text }: { name: string; text: string }) {
-  const [selected, setSelected] = useState<Term>();
+  const [selected, setSelected] = useState<CombatTerm>();
   return (
     <>
       {renderDescription(text, (term, key) =>
@@ -70,10 +63,7 @@ function TermExplanation({ name, text }: { name: string; text: string }) {
       {selected && (
         <p aria-live="polite" className="text-ink-secondary mt-2">
           <strong>{selected.name}</strong> ·{' '}
-          {selected.description.replace(
-            /\[\[([a-z0-9_.]+)\]\]/g,
-            (token, id) => statuses[id]?.name ?? token,
-          )}
+          {renderDescription(selected.description, (term) => term.name)}
         </p>
       )}
     </>
@@ -82,31 +72,18 @@ function TermExplanation({ name, text }: { name: string; text: string }) {
 
 function renderDescription(
   text: string,
-  mention: (term: Term, key: number) => ReactNode,
+  mention: (term: CombatTerm, key: number) => ReactNode,
 ) {
-  const nodes: ReactNode[] = [];
-  let last = 0;
-  for (const match of text.matchAll(skillToken)) {
-    const [token, id] = match;
-    if (match.index > last) nodes.push(text.slice(last, match.index));
-    const description = skillTerms.get(token);
-    const term = id
-      ? statuses[id]
-      : description
-        ? { name: token, description }
-        : undefined;
-    if (term) nodes.push(mention(term, match.index));
-    else if (id) nodes.push(token);
-    else
-      nodes.push(
-        <span key={match.index} className="font-mono">
-          {token}
-        </span>,
+  return parseCombatDescription(text).map((part, index) => {
+    if (part.kind === 'term') return mention(part.term, index);
+    if (part.kind === 'number')
+      return (
+        <span key={index} className="font-mono">
+          {part.text}
+        </span>
       );
-    last = match.index + token.length;
-  }
-  if (last < text.length) nodes.push(text.slice(last));
-  return nodes;
+    return part.text;
+  });
 }
 
 export function SkillDescription({ text }: { text: string }) {

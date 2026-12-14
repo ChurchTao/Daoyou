@@ -1,3 +1,4 @@
+import { combatTerm } from '@daoyou/game-content/combat/terms';
 import { effectiveAttrs, statusesOf } from '@daoyou/combat-core/units';
 import { readMemory } from '@daoyou/combat-core/memory';
 import { passiveIds, passiveSkills, queueCapacity, resourceBalance, resourceOf, resourceQueue, skillOf } from '@daoyou/combat-core';
@@ -13,7 +14,7 @@ import type {
 } from '@daoyou/combat-core/types';
 import {
   TIANYAN_FACT, TIANYAN_SKILL_ID, TIANYAN_V6_ID,
-  tianyanElementOf, tianyanMarkId, tianyanMarkOf, tianyanReactionOf,
+  tianyanElementOf, tianyanMarkId, tianyanMarkOf, tianyanNodePassive, tianyanReactionOf,
 } from '@daoyou/game-content/sects/tianyan';
 import type {
   CombatV6CommandOptionsView,
@@ -262,18 +263,8 @@ function previewWanqiao(actor: Unit, skill: SkillDef, model: SkillReadModel, opt
   }
 }
 
-const tianyanReactionDetails: Record<string, string> = {
-  燎原: '增加攻击席位，补不到额外目标时提高首目标伤害。',
-  烬垒: '有效命中后，给自身和气血比例最低的1名其他友方施加物理和法术护盾。',
-  凝露: '有效命中后，立即为气血比例最低的伤员回血。',
-  断枝: '命中首目标后，先驱散其1项普通增益，再结算伤害。',
-  裂土: '首目标命中且存活时，降低其法防。',
-  截流: '首目标命中且存活时，尝试封印神通至当回合末。',
-  熔锋: '对命中且存活的目标降低物攻和法攻。',
-};
-
 function previewTianyan(actor: Unit, skill: SkillDef, model: SkillReadModel, option: CombatV6SkillCommandOption,
-  round: number, statusDefs: Map<string, StatusDef>): CombatV6SkillPreview {
+  round: number, statusDefs: Map<string, StatusDef>, skills: ReadonlyMap<string, SkillDef>): CombatV6SkillPreview {
   const mark = tianyanMarkOf(actor);
   const currentMark = mark && statusDefs.get(tianyanMarkId(mark))?.name;
   const effects: string[] = [];
@@ -302,7 +293,17 @@ function previewTianyan(actor: Unit, skill: SkillDef, model: SkillReadModel, opt
       const group = model.list(attack.afterAttack).first('withTargets');
       const heal = model.list(group?.effects).first('applyStatus', effect => !!statusDefs.get(effect.statusId)?.periodicHeal);
       if (heal) effects.push(`有效命中后，为气血比例最低的可治疗友方附上持续${model.number(heal.duration, env)}回合的恢复。`);
-    } else if (tianyanReactionDetails[reaction.name]) effects.push(tianyanReactionDetails[reaction.name]);
+    } else {
+      const detail = combatTerm(reaction.name)?.description;
+      if (detail) {
+        if (reaction.name === '截流') {
+          const replacement = passiveSkills(skills, actor).find(entry => entry.id === tianyanNodePassive('heavy_weaken'));
+          effects.push(replacement?.description ?? `首目标被命中且存活时，尝试施加截流。${detail}`);
+        } else if (reaction.name === '裂土') effects.push(`首目标被命中且存活时，${detail}`);
+        else if (reaction.name === '熔锋') effects.push(`目标被命中且存活时，${detail}`);
+        else effects.push(detail);
+      }
+    }
   }
   if (element === 'fire' && reaction?.kind === 'generate' && option.targetCount >= 3)
     effects.push('下回合若战意充足，可用五气归元对至多5名敌人造成法术伤害并立即治疗伤员，随后休息1回合。');
@@ -370,7 +371,7 @@ export function withCombatV6SkillPreviews(
       return [
         [
           option.skillId,
-          previewTianyan(actor, skill, model, option, state.round, statusDefs),
+          previewTianyan(actor, skill, model, option, state.round, statusDefs, skills),
         ],
       ];
     }),

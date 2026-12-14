@@ -1,10 +1,19 @@
 # 宗门内容数据包
 
-九宗的战斗包与经脉包使用 `formatVersion: 3`。战斗包声明主动神通、状态和资源，经脉包声明节点、被动和神通补丁。两者共用 `strike` 和效果块。 [战斗包 Schema](combat-pack.schema.json) · [经脉包 Schema](path-pack.schema.json)
+10个宗门的战斗包与经脉包使用 `formatVersion: 3`。战斗包声明主动神通、状态和资源，经脉包声明节点、被动和神通补丁。两者共用 `strike` 和效果块。 [战斗包 Schema](combat-pack.schema.json) · [经脉包 Schema](path-pack.schema.json)
 
 - 当前流派须提供已授予技能所需的队列和标量资源。把队列和依赖它的技能交给同一个流派或节点，且在流派中列全队列成员。队列成员通过队列操作写入。
 - 在主动技能的战意费用旁声明 `equipmentRageDiscount: true`，让该技能使用道装战意费用倍率。
 - 在 `methods.json` 的心法上声明 `levelFact` 可将当前心法等级暴露为 `fact.<名称>`。名称须以本宗门 ID 加下划线开头，并在宗门内唯一。
+
+## 战斗术语
+
+前端和战斗预览共用 `@daoyou/game-content/combat/terms`。新增解释时按来源维护，避免复制说明。
+
+- 通用概念在 [commonTerms](../../combat/terms.ts) 维护。境界换算使用领域函数。
+- 神通和状态沿用各宗战斗包的 `description`。同名状态有不同效果时，用 `[[状态ID]]` 指定具体版本，例如 `[[tianyan.status.seal]]`。
+- [terms.json](terms.json) 按宗门 ID 分组。`mechanics` 只填写独立机制或同名状态的通用解释。`statusAliases` 将简称指向本宗状态 ID。`nodeIds` 只收录在其他说明中被引用的经脉，名称和效果从经脉包读取。
+- 显式状态 ID 优先。普通文本优先匹配最长名称，明确配置的通用解释优先于同名状态，唯一的状态说明优先于同名神通和经脉。动态预览通过 `combatTerm` 读取解释，再补充当前战斗的条件和数值。
 
 ## 法力定价与 PvP 久战衰减
 

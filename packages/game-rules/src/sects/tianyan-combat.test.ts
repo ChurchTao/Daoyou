@@ -7,6 +7,8 @@ import {
   type SkillDef,
 } from '@daoyou/combat-core/types';
 import { barriersOf, effectiveAttrs, effectiveSpeed, isStanding, placeBarrierInstance, resourceOf, statusesOf } from '@daoyou/combat-core/units';
+import { combatTerm } from '@daoyou/game-content/combat/terms';
+import { withCombatV6SkillPreviews } from '../combat/skill-previews.js';
 import { CHARACTER_MANUALS_V1 } from '@daoyou/game-content/manuals';
 import { DAO_RAGE_RESOURCE_ID } from '@daoyou/game-domain/equipment';
 import { TIANYAN_FACT, TIANYAN_SKILL_ID, tianyanMarkOf } from '@daoyou/game-content/sects/tianyan';
@@ -172,6 +174,19 @@ const damage = (events: ReturnType<typeof round>) => events.filter(event => even
 const use = (skillId: string, ...targets: string[]): Command => ({ type: 'skill', skillId, targets });
 
 describe('天衍手游构筑', () => {
+  it('战斗预览复用生克释义，并按已激活的止戈替换截流效果', () => {
+    const preview = (nodes: string[], mark: string, skill: string) => {
+      const { b, input } = setup('luoshu', nodes);
+      b.applyStatus('s', T('mark.' + mark), 1);
+      return withCombatV6SkillPreviews(b.snapshot(), input.skills!, input.statusDefs!,
+        b.queryCommands('s')).skillPreviews?.[S(skill)];
+    };
+    expect(preview([], 'wood', 'fire')?.effects).toContain(combatTerm('燎原')!.description);
+    expect(preview([], 'water', 'earth')?.effects[0]).toContain(combatTerm('截流')!.description);
+    const node = definition.paths.flatMap(path => path.nodes).find(n => n.id.endsWith('.heavy_weaken'))!;
+    expect(preview(['heavy_weaken'], 'water', 'earth')?.effects).toEqual([node.description]);
+  });
+
   it('固定种子保留山河压伤在相生、相克与普通命中后的顺序', () => {
     const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
     const configurations = [

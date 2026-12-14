@@ -34,6 +34,7 @@
     "./combat/early-baselines": "./dist/combat/early-baselines.js",
     "./combat/enemies": "./dist/public/combat/enemies.js",
     "./combat/sect-npc": "./dist/combat/sect-npc.js",
+    "./combat/terms": "./dist/public/combat/terms.js",
     "./combat/training": "./dist/combat/training/content.js",
     "./combat/tuning": "./dist/combat/tuning.js",
     "./combat/wild": "./dist/public/combat/wild.js",
