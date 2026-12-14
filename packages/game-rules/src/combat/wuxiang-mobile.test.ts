@@ -97,8 +97,8 @@ describe('无相禅宗手游规则', () => {
       `);
     expect([hash(battle.log()), hash(timeline), battle.snapshot().rngState]).toMatchInlineSnapshot(`
       [
-        "36e48f4eaaeb0a97999713289dee28e75bcfa131cf68ea9e3a4b3d58eee11702",
-        "9d3ece0725046b28a9f6520a125afdff7cf9b6fc2e881b192e0b347ab1ad9bcf",
+        "41711dbb917b6c3db21931503bc92b975edd26acd7bbd68c01a6f6106789a2ae",
+        "d8034b456927e3f5d5b4a2e8ad01ac868bf95fe7d6abc255ebd897a9ce3ae5fa",
         1199730214,
       ]
     `);
@@ -213,10 +213,10 @@ describe('无相禅宗手游规则', () => {
   it('固定种子保留魔临无间在单色和混色分配下的攻击顺序', () => {
     const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
     const results = [
-      { seed: 29, level: 69, targets: ['e', 'f', 'g', 'h', 'i', 'j'] },
-      { seed: 71, level: 70, targets: ['e', 'f', 'g', 'h', 'i', 'e', 'e', 'e', 'e'] },
-      { seed: 2046, level: 90, targets: Array<string>(10).fill('e') },
-    ].map(({ seed, level, targets }) => {
+      { seed: 29, level: 69, targets: ['e', 'f', 'g', 'h', 'i', 'j'], amounts: Array(6).fill(245) },
+      { seed: 71, level: 70, targets: ['e', 'f', 'g', 'h', 'i', 'e', 'e', 'e', 'e'], amounts: [...Array(5).fill(246), ...Array(4).fill(167)] },
+      { seed: 2046, level: 90, targets: Array<string>(10).fill('e'), amounts: Array(10).fill(171) },
+    ].map(({ seed, level, targets, amounts }) => {
       const input = setup(seed, PATH.Compassion, [], level);
       const battle = createBattle(input);
       const timeline = startReplayTimeline(battle.state, input.statusDefs, battle.log().length - 1);
@@ -227,6 +227,7 @@ describe('无相禅宗手游规则', () => {
       const snapshot = battle.snapshot();
       trace.finish(snapshot, battle.log().length - 1);
       expect(battle.log().flatMap(event => event.type === 'damage' && event.sourceId === 's' ? [event.targetId] : [])).toEqual(targets);
+      expect(battle.log().flatMap(event => event.type === 'damage' && event.sourceId === 's' ? [event.amount] : [])).toEqual(amounts);
       expect(replaySeeker(timeline)(timeline.frames.length).units).toEqual(combatV6Units(snapshot, input.statusDefs));
       return [hash(battle.log()), hash(timeline), snapshot.rngState];
     });
@@ -302,14 +303,50 @@ describe('无相禅宗手游规则', () => {
     expect(round(battle, { type: 'defend' })).toContainEqual(expect.objectContaining({ type: 'actionStart', unitId: 'e' }));
   });
 
-  it('按两枚寂念扣五个目标的法力，并保留另一色', () => {
+  it.each([
+    [59, 427, 218], [60, 438, 218], [69, 445, 221], [70, 456, 221], [89, 469, 226], [90, 484, 248],
+  ])('心法 %i 级的群法忽防与单法逐段附伤按各自阈值生效', (level, stars, burn) => {
+    for (const [skill, amount] of [[SKILL.Stars, stars], [SKILL.Burn, burn]] as const) {
+      const battle = createBattle(setup(1, PATH.Compassion, [], level));
+      const events = round(battle, cast(skill, 'e'));
+      expect(events.flatMap(event => event.type === 'damage' && event.sourceId === 's' ? [event.amount] : []))
+        .toEqual([amount, amount, amount]);
+    }
+  });
+
+  it.each([
+    // 三念需要开藏，额外忽视 12% 法防。
+    [0, 506, 264], [1, 561, 293], [2, 616, 321], [3, 725, 378],
+  ])('消耗 %i 枚同色念，群法各靶不分灵，单法各段等倍率', (stacks, stars, burn) => {
+    for (const [builder, spender, amount] of [
+      [SKILL.Pierce, SKILL.Stars, stars], [SKILL.Strike, SKILL.Burn, burn],
+    ] as const) {
+      const battle = createBattle(setup());
+      if (stacks === 3) round(battle, cast(SKILL.Open, 's'));
+      for (let i = 0; i < stacks; i++) round(battle, cast(builder, 'j'));
+      const events = round(battle, cast(spender, 'e'));
+      expect(events.flatMap(event => event.type === 'damage' && event.sourceId === 's' ? [event.amount] : []))
+        .toEqual(Array(3 + stacks).fill(amount));
+    }
+  });
+
+  it.each([[SKILL.Pierce, SKILL.Stars, 702], [SKILL.Strike, SKILL.Burn, 375]] as const)(
+    '%s 蓄两念后，耗念倍率先于修炼结算，修炼平值不随念数放大', (builder, spender, amount) => {
+      const battle = createBattle(setup());
+      battle.unit('s').attrs.spellCultivate = 12;
+      for (let i = 0; i < 2; i++) round(battle, cast(builder, 'j'));
+      const events = round(battle, cast(spender, 'e'));
+      expect(events.find(event => event.type === 'damage' && event.sourceId === 's')).toMatchObject({ amount });
+    });
+
+  it('按两枚寂念扣五个目标的法力，并清空寂念', () => {
     const battle = createBattle(setup());
     round(battle, cast(SKILL.Pierce, 'e'));
     round(battle, cast(SKILL.Pierce, 'e'));
     const quote = battle.queryCommands('s').skills.find(option => option.skillId === SKILL.Stars)!;
     expect([quote.targetCount, quote.costs.mp]).toEqual([5, 250]);
     const events = round(battle, cast(SKILL.Stars, 'e'));
-    expect(events.filter(e => e.type === 'damage' && e.sourceId === 's').map(e => e.amount)).toEqual([606, 606, 606, 606, 606]);
+    expect(events.filter(e => e.type === 'damage' && e.sourceId === 's').map(e => e.amount)).toEqual([616, 616, 616, 616, 616]);
     expect(count(battle, RESOURCE.Still).current).toBe(0);
   });
 
