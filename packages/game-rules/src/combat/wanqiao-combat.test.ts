@@ -98,6 +98,57 @@ const option = (battle: Battle, skill: string) => battle.queryCommands('s').skil
 afterEach(() => vi.restoreAllMocks());
 
 describe('万窍山手游神通与经脉', () => {
+  it.each([
+    [60, 773, 970, 1221, 1850, 2301],
+    [120, 806, 1043, 1255, 1990, 2512],
+    [180, 839, 1117, 1288, 2131, 2723],
+  ])('心法 %i 级的四项直接法术在无回响时按相同攻防差结算', (level, empty, charged, pierce, resonate, ultimate) => {
+    roll();
+    for (const [skill, q, amount] of [
+      [skillId.Chorus, 0, empty], [skillId.Chorus, 6, charged], [skillId.Pierce, 0, pierce],
+      [skillId.Resonate, 7, resonate], [skillId.Ultimate, 7, ultimate],
+    ] as const) {
+      const battle = createBattle(setup().input);
+      battle.unit('s').skillLevels[skill] = level;
+      chime(battle).current = q;
+      round(battle, { s: cast(skill) });
+      expect(spellDamage(battle)[0]).toMatchObject({ targetId: 't0', amount });
+    }
+  });
+
+  it.each([
+    [0, 948, 0.05], [1, 996, 0.07], [2, 1045, 0.09], [3, 1096, 0.11],
+    [4, 1147, 0.14], [5, 1200, 0.18], [6, 1254, 0.22],
+  ])('出手前 %i 息决定万壑倍率和裂云暴击，产息不影响本次打击', (q, amount, crit) => {
+    const chance = roll();
+    const chorus = createBattle(setup().input);
+    chime(chorus).current = q;
+    // 修炼差 12 对应倍率 1.10 和平值 25，窍息只放大修炼前的技能伤害。
+    chorus.unit('s').attrs.spellCultivate = 12;
+    round(chorus, { s: cast(skillId.Chorus) });
+    expect(spellDamage(chorus)).toMatchObject(Array(4).fill({ amount }));
+    expect(chime(chorus).current).toBe(q + 1);
+
+    const pierce = createBattle(setup().input);
+    chime(pierce).current = q;
+    chance.mockClear();
+    round(pierce, { s: cast(skillId.Pierce) });
+    expect(chance).toHaveBeenCalledWith(crit);
+    expect(spellDamage(pierce)).toMatchObject([{ amount: 1288 }]);
+  });
+
+  it('潮势只对修炼后的万壑结果加成，回响平值最后加入', () => {
+    roll();
+    const battle = createBattle(setup().input);
+    const source = battle.unit('s');
+    source.passives.push('wanqiao.passive.resonance.tide');
+    source.attrs.spellCultivate = 12;
+    chime(battle).current = 6;
+    battle.applyStatus('s', statusId.Echo, 1);
+    round(battle, { s: cast(skillId.Chorus) });
+    expect(spellDamage(battle)).toMatchObject(Array(4).fill({ amount: Math.floor(1254 * 1.12 + 54) }));
+  });
+
   it('固定种子保留越过满息门槛与余量回血的全量战报和回放', () => {
     const { input } = setup('resonance', ['6.3'], { seed: 149 });
     input.units[0].attrs.hp = 3500;
@@ -436,7 +487,7 @@ describe('万窍山手游神通与经脉', () => {
     round(ordinary, { s: cast(skillId.Pierce) });
     const ordinaryCursor = ordinary.log().length;
     round(ordinary, { s: cast(skillId.Chorus) });
-    expect(spellDamage(ordinary, ordinaryCursor)[0]).toMatchObject({ amount: 882 });
+    expect(spellDamage(ordinary, ordinaryCursor)[0]).toMatchObject({ amount: 883 });
 
     for (const skill of [skillId.Resonate, skillId.Ultimate]) {
       const battle = createBattle(setup('resonance', positions).input);
@@ -451,7 +502,7 @@ describe('万窍山手游神通与经脉', () => {
       ]);
       const second = battle.log().length;
       round(battle, { s: cast(skillId.Chorus) });
-      expect(spellDamage(battle, second)[1]).toMatchObject({ amount: 882 });
+      expect(spellDamage(battle, second)[1]).toMatchObject({ amount: 883 });
     }
   });
 

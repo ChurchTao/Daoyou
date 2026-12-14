@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 12,
+  "contentRevision": 13,
   "baseSkillIds": [
     "wanqiao.skill.chorus",
     "wanqiao.skill.pierce",
@@ -64,7 +64,7 @@
               "type": "strike",
               "kind": "spell",
               "power": "(0.70+0.10*targetGroupValue.q)*skillLevel",
-              "coeff": 0.78,
+              "coeff": "0.78 * (1 + 0.035 * targetGroupValue.q)",
               "afterStrike": [{"use": "gatheredOverflow"}],
               "afterAttempt": [{"use": "pierceFollowUp"},{"use": "finishAttack"}]
             }
@@ -607,7 +607,7 @@
     "saveAttackProfile": {
       "type": "modifyFact",
       "key": "wanqiao_cast_result", "valueType": "number", "lifetime": "action",
-      "value": "if(targetGroupValue.chorus, (1 + 0.035 * targetGroupValue.q) * (1 + 0.02 * targetGroupValue.q * known.wanqiao.passive.resonance.tide) * if(known.wanqiao.passive.resonance.solo * (allyStandingPassiveCount.wanqiao.passive.gathering == 1), 1.03, 1), 1) * if((1 - targetGroupValue.gathered) * known.wanqiao.passive.resonance.hold, 1.04, 1) * if(hasStatus.wanqiao.status.flow_self * fact.wanqiao_flow_slow_ally * known.wanqiao.passive.resonance.crossing, 1.05, 1)",
+      "value": "if(targetGroupValue.chorus, (1 + 0.02 * targetGroupValue.q * known.wanqiao.passive.resonance.tide) * if(known.wanqiao.passive.resonance.solo * (allyStandingPassiveCount.wanqiao.passive.gathering == 1), 1.03, 1), 1) * if((1 - targetGroupValue.gathered) * known.wanqiao.passive.resonance.hold, 1.04, 1) * if(hasStatus.wanqiao.status.flow_self * fact.wanqiao_flow_slow_ally * known.wanqiao.passive.resonance.crossing, 1.05, 1)",
       "scope": "action"
     },
     "gatheredOverflow": {
