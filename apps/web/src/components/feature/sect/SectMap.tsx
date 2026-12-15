@@ -1,5 +1,6 @@
 import { Button } from '@app/components/design-system/button';
 import { Drawer } from '@app/components/design-system/drawer';
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import { LocalMapCanvas } from '@app/components/feature/map/LocalMapCanvas';
 import {
   LocalMapText,
@@ -365,7 +366,7 @@ export function SectMap({
             backdrop="map"
             bodyLayout="contained"
           >
-            <div
+            <VerticalScroll
               ref={(list) => {
                 directoryList.current = list;
                 const origin = directoryOrigin.current;
@@ -381,10 +382,11 @@ export function SectMap({
                 return () => window.cancelAnimationFrame(frame);
               }}
               tabIndex={-1}
-              className="battle-scroll min-h-0 overflow-y-auto overscroll-contain"
+              label="设施名录"
+              contentClassName="pr-2"
             >
               {directory}
-            </div>
+            </VerticalScroll>
           </Drawer.Surface>
         </Drawer.Root>
       ) : null}

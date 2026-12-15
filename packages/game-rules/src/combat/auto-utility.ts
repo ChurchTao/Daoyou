@@ -1,14 +1,14 @@
 import { clearMemory, copyMemory, expireMemory, memoryValue, snapshotUnitMemory, storeMemory } from '@daoyou/combat-core/memory';
-import { barriersOf, statusesOf } from '@daoyou/combat-core/units';
+import { barriersOf, healingAmounts, type HealingPolicy, revivalPower, statusesOf } from '@daoyou/combat-core/units';
 import { combatSkillLabel } from './seal-description.js';
 import type { ActionImpact, CombatV6CommandOptions, Command, ExprEnv, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
-import { captureTargetGroup, evalExpr, fixedHitPower, healingBase, resolveSpellStrike, sampleCountEnv, sampleCountParameters, skillLevelOf, strikeCoefficient } from '@daoyou/combat-core/expr';
+import { captureTargetGroup, evalExpr, fixedHitPower, healingBase, resolveSpellStrike, sampleCountEnv, sampleCountParameters, skillLevelOf, strikeCoefficient, strikeFactors, strikeFormula } from '@daoyou/combat-core/expr';
 import { emptyAttackOutcome, recordAttackHits, skillReadModel } from '@daoyou/combat-core/read-model';
 import { passiveIds, expandTargetSelection, isActiveAttackSkill, isInvokableAttackSkill, isStrikeEffect,
   poolFor, quoteEffectTargets, selectEffectBranch, statusCandidates } from '@daoyou/combat-core';
-import { FailReason, HookName } from '@daoyou/combat-core/enums';
+import { DamageOrigin, FailReason, HookName } from '@daoyou/combat-core/enums';
 import { matchesWhen, targetStatusStacks } from '@daoyou/combat-core/when';
-import { daoyouFormulasV3 } from './daoyou/formulas.js';
+import { daoyouFormulas } from './daoyou/formulas.js';
 import { linkedBarrierEffect, linkedBarrierProfile } from './barrier-estimates.js';
 import { pvpRecoveryMultiplier } from './pvp.js';
 import type { AutoObservation } from './auto-observation.js';
@@ -18,7 +18,7 @@ import {
   estimateVisibleResources,
   expressionReadsHiddenTarget,
   visibleOutgoingDamage,
-  visiblePhysicalHitChance,
+  visibleNormalAttackHitChance,
   visibleSealHitChance,
 } from './auto-scoring.js';
 
@@ -79,7 +79,7 @@ export function rankAutoActions(
   };
   const weights = { offense: 1, survival: 1.2, control: 1, economy: 0.5 };
   const candidates: AutoCandidate[] = [];
-  const formulas = daoyouFormulasV3;
+  const formulas = daoyouFormulas;
   const recoveryFactor = pvpRecoveryMultiplier(observation);
   // matchesWhen only reads the round, visible units and definitions; never a live context.
   const context = {
@@ -102,7 +102,7 @@ export function rankAutoActions(
   }
   const taken = (
     target: Unit,
-    key: 'damageTakenPhysical' | 'damageTakenSpell' | 'healTaken' | 'healDealt',
+    key: 'damageTakenPhysical' | 'damageTakenSpell',
   ) =>
     statusesOf(target).reduce(
       (factor, status) => factor * (definitions.get(status.id)?.[key] ?? 1),
@@ -133,6 +133,8 @@ export function rankAutoActions(
     // Evaluate preparatory facts on a private actor copy, never on the observation.
     const actor = observation.units.find(unit => unit.id === sourceId)!;
     const source = { ...actor, memory: copyMemory(actor.memory) };
+    const estimatedHeal = (target: Unit, power: number, policy?: HealingPolicy) =>
+      Math.max(0, Math.floor(healingAmounts(skillDefinitions, source, target, power, policy).heal * recoveryFactor));
     const skillLevel = skillLevelOf(source, skill.id);
     const initialSourceFacts = snapshotUnitMemory(actor);
     const nativeSpell = {
@@ -405,18 +407,13 @@ export function rankAutoActions(
             const index = selected.indexOf(target);
             const targetFactor = Math.min(1, (physical?.targetResultFactors?.[index] ?? 1) +
               (index > 0 ? declared.reduce((sum, m) => sum + (m.secondaryResultFactorAdd ?? 0), 0) : 0));
-            const hitChance = physical?.checkHit ? (friendly
-              ? formulas.physicalHitChance(source, target)
-              : visiblePhysicalHitChance(source, target.level)) : 1;
             const modifier = (key: 'damageBonus' | 'defenseIgnoreAdd' | 'barrierDamageBonus' | 'barrierDrainBonus' | 'magicAttackAdd') => declared.reduce((sum, m) => sum + value(m[key]), 0);
-            const family =
-              effect.formula ??
-              skill.formula ??
-              ('trueDamage' in effect && effect.trueDamage ? 'fixed' : kind);
+            const { family, percentageDamage } = strikeFormula(effect, skill);
             const fraction = effect.kind === 'fixed' && effect.targetHpFraction;
             const formulaTargets = effect.kind === 'spell' && effect.formulaTargets !== undefined
               ? Math.max(1, Math.floor(value(effect.formulaTargets))) : selected.length;
-            const percentageDamage = effect.kind === 'fixed' ? Boolean(fraction || effect.percentageDamage) : undefined;
+            const spellCultivationCap = effect.kind === 'fixed' && effect.spellCultivationCap !== undefined
+              ? value(effect.spellCultivationCap) : undefined;
             const powerExpr = profile ? profile.power : effect.power;
             const power = effect.kind === 'fixed' && fraction
               ? fixedHitPower(effect, { ...env, target: friendly ? target : estimateVisibleResources(source, target) })
@@ -425,7 +422,7 @@ export function rankAutoActions(
               expressionReadsHiddenTarget(powerExpr)
                 ? 0
                 : value(powerExpr);
-            if (fraction && power <= 0) continue;
+            if (effect.kind === 'fixed' && spellCultivationCap === undefined && power <= 0) continue;
             const ignore = friendly
               ? Math.max(0, Math.min(1, value(profile?.defenseIgnore ?? physical?.defenseIgnore) + modifier('defenseIgnoreAdd')))
               : 0;
@@ -436,7 +433,7 @@ export function rankAutoActions(
             } };
             let damage = 0;
             const strikeDamage: number[] = [];
-            const coeffExpr = profile ? profile.coeff : effect.coeff;
+            const coeffExpr = profile?.coeff ?? physical?.coeff;
             const perStrikeFactor = value(physical?.resultFactor ?? profile?.resultFactor ?? 1);
             const resultPercentFactor = value(profile?.resultPercent ?? 100) / 100;
             const groupFactor = skill.school === 'wuxiang' ? declared.reduce((factor, modifier) =>
@@ -444,54 +441,41 @@ export function rankAutoActions(
             const adjustsAttack = attackFactors || attackAdd || spell;
             const magicAttack = adjustsAttack ? source.attrs.magicAtk + value(profile?.magicAttackAdd) + modifier('magicAttackAdd') : source.attrs.magicAtk;
             const postSplashPower = value(profile?.postSplashPower);
-            const finalSpellDamage = value(spell?.finalDamageAdd);
-            const finalPhysicalDamage = value(physical?.finalDamageAdd);
+            const resultAddBeforeMitigation = value(effect.resultAddBeforeMitigation);
             for (let hit = 0; hit < hits; hit++) {
-              const coeff = strikeCoefficient(coeffExpr, hit, env);
-              const resultFactor = (effect.resultFactors?.[hit] ?? 1) *
-                perStrikeFactor * resultPercentFactor * targetFactor * groupFactor;
+              const { coeff, attackFactor, resultFactor } = strikeFactors(source, family,
+                strikeCoefficient(coeffExpr, hit, env), attackFactors?.[hit], effect.resultFactors?.[hit] ?? 1,
+                targetFactor, perStrikeFactor * resultPercentFactor * groupFactor);
               const attacker = adjustsAttack ? {
-                ...source, attrs: { ...source.attrs, physicalAtk: source.attrs.physicalAtk * (attackFactors?.[hit] ?? 1) + attackAdd,
+                ...source, attrs: { ...source.attrs, physicalAtk: source.attrs.physicalAtk * (attackFactor ?? 1) + attackAdd,
                   magicAtk: magicAttack },
               } : source;
+              const input = {
+                spellCultivationCap,
+                percentageDamage,
+                origin: effect.kind === 'fixed' ? effect.origin : undefined,
+                source: attacker,
+                family,
+                coeff,
+                power,
+                postSplashPower,
+                skillLevel: env.skillLevel,
+                schoolTerm: skill.schoolTerm,
+                splash: skill.splash,
+                targetCount: formulaTargets,
+              };
               const amount = (friendly
-                ? formulas.baseDamage({
-                    percentageDamage,
-                    origin: effect.kind === 'fixed' ? effect.origin : undefined,
-                    source: attacker,
-                    target: defender,
-                    kind,
-                    family,
-                    coeff,
-                    power,
-                    postSplashPower,
-                    fury: false,
-                    skillLevel: env.skillLevel,
-                    schoolTerm: skill.schoolTerm,
-                    splash: skill.splash,
-                    targetCount: formulaTargets,
-                  })
-                : visibleOutgoingDamage({
-                    percentageDamage,
-                    origin: effect.kind === 'fixed' ? effect.origin : undefined,
-                    source: attacker,
-                    family,
-                    coeff,
-                    power,
-                    postSplashPower,
-                    skillLevel: env.skillLevel,
-                    schoolTerm: skill.schoolTerm,
-                    splash: skill.splash,
-                    targetCount: formulaTargets,
-                  })) * resultFactor * hitChance + finalSpellDamage + finalPhysicalDamage * hitChance;
+                ? formulas.baseDamage({ ...input, kind, target: defender, fury: false })
+                : visibleOutgoingDamage(input)) * resultFactor + resultAddBeforeMitigation;
               damage += amount;
               strikeDamage.push(amount);
             }
             if (effect.kind === 'physical' && effect.healInstead) {
               const pool = friendly ? target.attrs.maxHp : source.attrs.maxHp;
+              const converted = estimatedHeal(target, damage, { fixedBase: true });
               const healing = friendly
-                ? Math.min(Math.max(0, target.attrs.maxHp - target.wound - target.attrs.hp), damage * recoveryFactor)
-                : damage * recoveryFactor;
+                ? Math.min(Math.max(0, target.attrs.maxHp - target.wound - target.attrs.hp), converted)
+                : converted;
               benefits.survival += probability * (friendly ? 1 : -1) * healing / Math.max(1, pool) * 100;
               intentions.push({ ...intent, healing: healing * probability });
               continue;
@@ -534,8 +518,8 @@ export function rankAutoActions(
             wakingPenalties.set(target.id, Math.max(wakingPenalties.get(target.id) ?? 0,
               wakePenalty(target, largestHpHit) * probability));
             intent.damage = hpDamage * probability;
-            const defeated = hitChance > 0 && !effect.cannotKill && hpDamage >= target.attrs.hp;
-            if (outcome && hitChance > 0) {
+            const defeated = !effect.cannotKill && hpDamage >= target.attrs.hp;
+            if (outcome) {
               const primaryId = spell?.primaryInGroup ? targets[0]?.id : action.primaryTargetId;
               recordAttackHits(outcome, target.id, target.id === primaryId, { defeated, hpDamage }, hits);
             }
@@ -562,7 +546,7 @@ export function rankAutoActions(
             offense = (friendly ? -1 : 1) * damageValue(target, hpDamage);
             intent.damage = hpDamage * probability;
           } else if (
-            effect.type === 'revive' ||
+            (effect.type === 'revive' && (!alive(target) || effect.standingHeal === undefined)) ||
             (effect.type === 'restoreHp' && effect.revive && !alive(target))
           ) {
             if (
@@ -570,19 +554,17 @@ export function rankAutoActions(
               !target.flags.escaped &&
               !statusesOf(target).some((s) => definitions.get(s.id)?.blocksRevive)
             ) {
-              const hp =
-                effect.type === 'restoreHp'
-                  ? value(effect.power) / Math.max(1, target.attrs.maxHp)
-                  : effect.hpRatio === undefined
-                    ? value(effect.hp) / Math.max(1, target.attrs.maxHp)
-                    : value(effect.hpRatio);
+              const maxHp = Math.max(1, target.attrs.maxHp);
+              const hp = (effect.type === 'restoreHp' ? value(effect.power)
+                : revivalPower(target, effect.hpRatio === undefined ? value(effect.hp) : maxHp * value(effect.hpRatio),
+                  effect.respectHealTaken)) / maxHp;
               survival =
                 (friendly ? 1 : -1) *
                 (25 + Math.min(1, Math.max(0, hp * recoveryFactor)) * 60) *
                 (planned(target).some((i) => i.revive) ? 0.25 : 1);
               intent.revive = probability >= 0.5;
             }
-          } else if (effect.type === 'heal' || effect.type === 'restoreHp') {
+          } else if (effect.type === 'heal' || effect.type === 'restoreHp' || effect.type === 'revive') {
             if (alive(target)) {
               const incoming = planned(target).reduce(
                 (n, i) => n + i.healing * 0.5,
@@ -592,15 +574,9 @@ export function rankAutoActions(
                 0,
                 target.attrs.maxHp - target.wound - target.attrs.hp - incoming,
               );
-              const power =
-                value(effect.power) +
-                (effect.type === 'heal' && effect.includeHealPower !== false ? source.attrs.healPower : 0);
-              const adjustedPower = recoveryFactor * (
-                effect.type === 'heal'
-                  ? power *
-                    taken(target, 'healTaken') *
-                    taken(source, 'healDealt')
-                  : power);
+              const adjustedPower = effect.type === 'restoreHp' ? Math.floor(value(effect.power) * recoveryFactor)
+                : effect.type === 'revive' ? estimatedHeal(target, value(effect.standingHeal))
+                : estimatedHeal(target, value(effect.power), effect);
               const healing = friendly
                 ? Math.min(available, Math.max(0, adjustedPower))
                 : Math.max(0, adjustedPower);
@@ -649,8 +625,9 @@ export function rankAutoActions(
               // A small panel buff is not worth the same as a full control turn.
               // Estimate its relative contribution using the recipient's panel.
               if (def?.periodicHeal) {
-                const amount = evalExpr(def.periodicHeal.power, { ...env, skillLevel: effect.applicationLevel === undefined ? env.skillLevel : value(effect.applicationLevel) }) *
-                  duration * taken(source, 'healDealt') * taken(target, 'healTaken') * recoveryFactor;
+                const power = evalExpr(def.periodicHeal.power, { ...env,
+                  skillLevel: effect.applicationLevel === undefined ? env.skillLevel : value(effect.applicationLevel) });
+                const amount = duration * estimatedHeal(target, power, { origin: def.periodicHeal.origin ?? DamageOrigin.Status });
                 const healing = friendly
                   ? Math.min(Math.max(0, target.attrs.maxHp - target.wound - target.attrs.hp), amount)
                   : amount;
@@ -837,8 +814,8 @@ export function rankAutoActions(
     const target = observation.units.find((u) => u.id === id);
     if (!target) continue;
     const chance = target.side === source.side
-      ? formulas.physicalHitChance(source, target)
-      : visiblePhysicalHitChance(source, target.level);
+      ? formulas.normalAttackHitChance(source, target)
+      : visibleNormalAttackHitChance(source, target.level);
     const damage =
       (target.side === source.side
         ? formulas.baseDamage({

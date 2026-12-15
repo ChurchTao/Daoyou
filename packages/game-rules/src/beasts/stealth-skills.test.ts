@@ -8,7 +8,7 @@ import { expect, it } from 'vitest';
 import { createDaoyouRuleset } from '../combat/daoyou/index.js';
 const ruleset = createDaoyouRuleset({
   formulas: {
-    physicalHitChance: () => 1,
+    normalAttackHitChance: () => 1,
     physicalFluctuationMin: 1,
     physicalFluctuationMax: 1,
     fluctuationMin: 1,

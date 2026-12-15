@@ -29,7 +29,7 @@ export function xiaoyueBattle({ level = 180, branch = 0, slots = [], enemyCount 
   if (!compiled.ok) throw new Error(JSON.stringify(compiled.diagnostics));
   const content = compiled.projection;
   const rules = createDaoyouRuleset({ formulas: {
-    physicalHitChance: () => 1, physicalFluctuationMin: 1, physicalFluctuationMax: 1,
+    normalAttackHitChance: () => 1, physicalFluctuationMin: 1, physicalFluctuationMax: 1,
   } });
   const input = {
     seed,

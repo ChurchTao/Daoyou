@@ -27,9 +27,13 @@
 
 战斗包用 `*-combat.json`，经脉包用 `*-paths.json`，均为 `formatVersion: 3`。九宗使用同一对编译入口和 Schema，按实际解锁方式把战斗定义加入基础技能列表或经脉节点。新增状态由效果或钩子引用其 ID。队列及其成员资源须在授予使用技能的流派中可用。心法等级绑定和道装战意折扣的配置见宗门数据说明。 [战斗包 Schema](../packages/game-content/src/sects/data/combat-pack.schema.json) · [经脉包 Schema](../packages/game-content/src/sects/data/path-pack.schema.json) · [宗门数据说明](../packages/game-content/src/sects/data/README.md)
 
-- 物理、法术和固定伤害统一写 `type: "strike"`，用 `kind: "physical"`、`"spell"` 或 `"fixed"` 选择求值方式。普通群法的伤害系数可用实际目标数计算。比例固定伤害用 `targetHpFraction` 指定当前或最大气血、比例及上限，`cannotKill` 表示保留至少 1 点气血。比例结果为 0 时跳过打击。五雷天罚的预览和托管读取同一个比例伤害声明。
+- 物理、法术和固定伤害统一写 `type: "strike"`，用 `kind: "physical"`、`"spell"` 或 `"fixed"` 选择求值方式。技能级 `formula` 只允许物理打击的 `guardBreak` 和 `attackDifference` 覆盖。独立固伤使用 `kind: "fixed"`，必须在 `power` 和 `targetHpFraction` 中二选一，不能设置 `coeff`。固伤默认不吃修炼，仅主动点数打击可用 `spellCultivationCap` 显式启用法修差点数并指定加算后的上限。无修炼的固伤基础值非正时跳过打击。普通法术用 `power` 配附伤、`coeff` 配倍率、`splash` 配分灵。比例固定伤害用 `targetHpFraction` 指定当前或最大气血、比例及上限，`cannotKill` 表示保留至少 1 点气血。比例结果为 0 时跳过打击。五雷天罚的固定附伤通过 `onHitCalc` 的 `modifyStrike.finalAdd` 结算，保留法术打击类型。
+- 普通物理用有效物攻 × 1.12 减去有效物防，保底为有效物攻的 11.2%，最低 1 点。人物再加技能附伤 `power`。和式再乘 `coeff`、逐段倍率与目标分伤，之后统一结算修炼。单次倍率写 `coeff`，如需以数组长度确定段数用 `attackFactors`，独立指定段数时用 `hits` 和 `resultFactors`。经脉可用 `physicalAttackFactors` 替换段数与整组倍率。目标序位用 `targetResultFactors`，副目标加成上限为 100%。这些段倍率只对人物普通物理进入技能系数，灵兽、敌人和特殊公式保留原结算顺序。
+- 持续扣血的 `onTick` 必须显式设置 `affectsBarriers`。施放时固定点数用 `snapshot` 指定 `hp` 或 `mp`，读取对应的 `hpPower` 或 `mpPower`。技能等级独立保存，不用等级字段传递攻击属性。
+- 明确增加物攻的效果（如碎玉击对冰冻目标）用 `attackAdd`，在狂暴和扣防前生效。月相、追击等条件结果修正用 `resultFactor`。参与技能基础计算的附伤用 `power`。随原打击接受对应减免的平值用 `resultAddBeforeMitigation`，主要减免后加入的平值用 `modifyStrike.finalAdd`。两者都不新增打击，仍经过后续通用承伤与护盾。详见[物理公式](../packages/game-rules/src/combat/daoyou/formulas.ts)和[逐段倍率](../packages/combat-core/src/expr.ts)。
 - 在同一份战斗包或经脉包的 `effectBlocks` 中定义可复用效果，用 `{ "use": "效果块名" }` 引用。参数化效果块用 `params` 声明每个参数的类型，用 `effect` 声明效果。在效果字段中用 `{ "param": "参数名" }` 绑定完整值，在引用的 `args` 中传入实参。参数类型包括 `number`、`string`、`boolean` 和 `expression`，表达式参数接受数值或公式文本。编译器按实际引用位置校验字段、引用和阶段。
 - 战斗包、经脉包、灵兽技能和器诀共用效果库。用 `"effectImports": ["common"]` 导入库，再在效果列表中写 `{ "use": "common.restoreMp", "args": { "power": 12 } }`。共享库用命名空间访问，实参在编译时展开。 [效果库定义](../packages/game-content/src/combat/data/effect-libraries.json)
+- 只有普通攻击指令判定命中与闪避。技能的所有目标和段数、连击追加段、追击、反击均跳过属性闪避。按普攻倍率计伤、改变伤害类型或经脉替换不会改变这一规则。特殊拦截、格挡、判封及附效概率独立结算。
 - 三类打击共用结算时点。`beforeAttack` 在整组打击前执行一次。`afterStrike` 在每段确认命中后执行，条件与公式可读该段的实际扣血 `hpDamage`。全盾吸收仍可命中，寂灭雷音用 `hpDamage > 0` 加首目标及存活筛选施加压制。`afterHits` 在一名目标的全部段结束后执行，可读该目标的 `resolvedHits`。
 - `afterAttack` 和 `afterAttempt` 都在所有目标结算完成后读取整组结果。前者要求至少一段确认命中，后者涵盖整组跳过或拦截的情况。击破最后一名敌人后仍会结清该组的治疗。`completeAfterSourceDown` 让已发动的打击在施术者倒地后继续，战斗结束时停止继续打击。法术可通过 `formulaTargets` 为公式指定分灵人数，实际目标来自选靶结果。
 - `chooseEffects` 按声明顺序选第一个满足条件的分支。`invokedSkill` 区分派生施放与正常指令，`skillTags` 匹配经脉补丁生效后的神通标签。五行反应在选定分支内用 `strikeOverrides` 按席位调整公式，裂魂咒用标签选择法术或物理打击。
@@ -44,12 +48,16 @@
 - `applyStatus.delivery: "attached"` 用于已经确认接触后的附效，状态自身的免疫规则仍然生效。`refreshInPlace` 只更新同来源的现有状态期限，可用 `updateLevel` 同步施加等级，或用 `emit: false` 静默刷新。天罡护体在 `afterApplied` 用 `statusDuration` 读取实际状态时长，护盾、指令预览和托管估值共用这一声明。
 - `refreshInPlace.preserveAppliedRound` 保留原施加回合，`maxDuration` 限制施加和刷新时长。状态移除时，`removeLinkedStatuses` 同步移除同一持有者的关联状态。兽形据此续期，并在解除时卸除裂甲狂身。裂甲狂身施加时读取扣除旧状态后冻结的物防。
 - `roundEndEffects` 使用状态施加者与施加等级，在回合结束事件后按单位顺序执行。`expireSameRound` 让状态在最后一跳结算后扣时和移除。养息用普通回复法力与调整资源附效实现每跳收益。
-- `targetMatchesRequestedPrimary` 校验实际目标是否为指令原选首目标，无指定目标时以实际首目标为准。`paidBarrier.<护盾 ID>` 检查本次行动实际消耗的护盾。`modifyFact.scope: "targetFromSource"` 在目标身上分来源保存记录，通过 `targetFactFromSource.<名称>` 读取。
+- 普攻和点选技能在出手时检查目标。目标倒地、死亡、离场或隐身导致不可选时，先保留仍有效的已选目标，再按站位从合法目标中补缺。出手前已复活或能被识破的目标仍可选时，保留原指令。复活类技能按自身可选的生死状态判定。群攻随后按技能规则补位，附加效果沿用本次实际选定的目标。出手后击杀不自动转移剩余攻击段。
+- `requireSelectedPrimary` 在转火后校验主目标资格。若仍在场的主目标因技能限制失去资格，该检查会阻止直接用其他单位补位。普通单体点选无需重复声明。转火事件由引擎记录，技能无需自行监听目标消失。
+- `paidBarrier.<护盾 ID>` 检查本次行动实际消耗的护盾。`modifyFact.scope: "targetFromSource"` 在目标身上分来源保存记录，通过 `targetFactFromSource.<名称>` 读取。
 - `modifyFact.valueType` 可声明数值、整数或旗标，旗标用于公式时读作 0 或 1。`lifetime` 支持 `"action"`、`"battle"` 或包含写入当轮的存续回合数。行动记忆用 `scope: "action"`，轮内及跨轮记忆由回合时钟在期限后清除。只检查当前回合的计数写 `lifetime: 1`，需要读取上一回合结果写 `lifetime: 2`。同一作用域的同名槽使用一致的类型及期限。
 - `countsAsAttack: false` 适用于能直接造成伤害、同时需要独立施放的神通。它仍可按原指令条件施放，从普通攻击记录和调用已学攻击神通的候选池中排除。五气归元的两式各自配置伤害、战报和命中组附效，调息沿用 `skipNextAction` 和状态原语。
 - `applyStatus.applicationLevel` 把公式算出的量作为状态快照的 `skillLevel`，持续时间和命中仍按原神通求值。洞幽法眼据此按目标位置计算抗封。摄魂用 `targetBeforeRefresh.<属性>` 跳过将被替换的同类状态，避免旧降防压低本次计算基准。`sourceSkillLevel.<技能 ID>` 可引用另一项神通的等级，没有独立等级时取施术者等级。
 - 状态的 `reduceNewBarrier` 在新盾创建并有实际扣减时结算，配置可限制伤害种类、排除控制盾并消耗状态。天衍拒护使用这个入口。
 - `applyStatus.duration` 可以逐目标计算。九龙驭风用 `ownedTargetStatus` 校验护持来源，决定该目标的时长。`applyBarrier.fixedBase` 直接采用配置算出的基础量，随后走共用的护盾创建与减量流程。舍命渡魂用血线条件限制该盾。
+- `heal.power` 写完整治疗量，治疗强度收益显式写为系数乘 `effective.healPower`，引擎不再自动相加。基础量取整后依次计算常驻施疗加成、施疗和受疗状态、治疗钩子、久战衰减，再取整消磨控疗盾并按可恢复气血封顶。同类受疗状态取最低系数，不同类相乘。
+- `fixedBase: true` 保留常驻加成及受疗，跳过施疗状态和钩子对本次治疗量的改写。`origin: "hook-derived"` 跳过常驻加成。`restoreHp` 直接恢复，复活按 `respectHealTaken` 决定是否计入受疗，两者都受久战衰减。存活目标的 `standingHeal` 走普通治疗。持续治疗将每跳公式写入 `periodicHeal.power`，可用 `targetGroupIndex` 区分主副目标，勿用 `applicationLevel` 传治疗量。
 - 治疗可用 `targeting.recoveryTarget: "injured"` 严格选择有可恢复缺口的伤员。`lowestHp` 按气血比例排序，`preferGreaterHpDeficit` 在比例相同时先选可恢复缺口较大的人。`targets` 读取本次实际选中的人数，`basePower` 先算基础量，再由 `power` 通过 `healBase` 计算分摊。`initialSource.<属性>` 读取付费和出手前状态处理完成时的有效面板。凝露与五气归元生式在命中组结束后才选伤员，包括完成终结一击后的治疗。
 - `withTargets` 一次选出目标供多个附效使用。`fallback: "self"` 在没有合格目标时以施法者为目标。`snapshots` 在第一项附效之前求值，后续附效通过 `targetGroupValue.<名称>` 读取。`applyBarrier.refreshIfNotWeaker` 仅在新盾量不少于同类旧盾时刷新。`afterAccepted` 响应通过该判定的正值护盾，受减盾状态扣减后也会结算。烬垒用这些原语冻结并盾条件，护周用 `selection.order: "longest"` 净化剩余时间最长的持续伤害。
 - `withTargets.additional` 从另一套筛选条件补足目标，已经选中的成员会跳过。`recoveryTarget: "healable"` 可选择能受疗的满血友方，`injured` 则要求存在可恢复气血缺口。`targetGroupIndex` 是目标在合并后的队列中的序号，从 0 起算。滋荣用 `initialFact.<名称>` 读取出手前的相生记录，再决定是否补选第二名伤员。

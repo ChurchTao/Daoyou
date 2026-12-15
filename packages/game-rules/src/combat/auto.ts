@@ -6,7 +6,8 @@ import type { CombatV6CommandGroup } from '@daoyou/game-domain/combat';
 import type { BattleState, CombatV6CommandOptions, CommandPolicyView, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
 import { passiveIds, isActiveAttackSkill, isStanding, isUntargetableBy } from '@daoyou/combat-core';
 import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
-import { XIAOYUE_GATHER_PASSIVE_ID, XIAOYUE_PATH_ID } from '@daoyou/game-content/sects/xiaoyue';
+import { LINGXIAO_PATH_ID, LINGXIAO_SKILL_ID } from '@daoyou/game-content/sects/lingxiao';
+import { XIAOYUE_GATHER_PASSIVE_ID, XIAOYUE_PATH_ID, XIAOYUE_SKILL_ID } from '@daoyou/game-content/sects/xiaoyue';
 
 import { observeAutoBattle } from './auto-observation.js';
 
@@ -28,6 +29,7 @@ import {
 import { controlledUnits } from './controlled-commands.js';
 import { chooseGuanghanDefault, guanghanDefaultPolicy, isGuanghanPolicy } from './auto-guanghan.js';
 import { chooseJiujieDefault, jiujieDefaultPolicy } from './auto-jiujie.js';
+import { isSpellPolicy, refineSpellCommand, spellDefaultPolicy, spellRetargetSkills } from './auto-spell.js';
 import { JIUJIE_PATH_ID } from '@daoyou/game-content/sects/jiujie';
 import { chooseYouduDefault, youduDefaultPolicy } from './auto-youdu.js';
 import { chooseDaleiyinDefault, daleiyinDefaultPolicy } from './auto-daleiyin.js';
@@ -61,6 +63,38 @@ function xiaoyueDefaultPolicy(unit: Unit, strategy: AutoStrategy | undefined): s
     JSON.stringify(defaultAutoStrategy(pathId, passiveIds(unit).includes(XIAOYUE_GATHER_PASSIVE_ID))) === normalized);
 }
 
+// 仅调整默认战术的收割顺序，保留绝技、护盾和补兽形的优先级。
+function prioritizeNpcSweep(
+  state: BattleState, unit: Unit, options: CombatV6CommandOptions,
+  strategy: AutoStrategy | undefined, policy: string | undefined,
+): AutoStrategy | undefined {
+  if (!strategy || unit.kind !== 'player') return strategy;
+  const bond = policy === XIAOYUE_PATH_ID.Bond;
+  if (!bond && !unit.tags.includes('sect.lingxiao')) return strategy;
+  const skillId = bond ? XIAOYUE_SKILL_ID.EagleStrike : LINGXIAO_SKILL_ID.Formation;
+  const sweep = options.skills.find(s => s.skillId === skillId);
+  if (!sweep?.canExecuteNow || sweep.selectableTargetIds.length < 3 ||
+      state.units.some(u => u.side !== unit.side && u.kind !== 'npc' && isStanding(u))) return strategy;
+  if (!bond) {
+    const saved = JSON.stringify(AutoStrategySchema.parse(strategy));
+    if (!Object.values(LINGXIAO_PATH_ID).some(id => JSON.stringify(defaultAutoStrategy(id)) === saved))
+      return strategy;
+  }
+  const rules = [...strategy.rules];
+  const index = rules.findIndex(r => r.action.type === 'skill' &&
+    (bond ? r.action.skillId === XIAOYUE_SKILL_ID.ChainStrike :
+      r.action.skillId === LINGXIAO_SKILL_ID.Triple || r.action.skillId === LINGXIAO_SKILL_ID.LongDrive));
+  if (index < 0) return strategy;
+  const sweepIndex = rules.findIndex((r, i) => i > index && r.action.type === 'skill' && r.action.skillId === skillId);
+  if (sweepIndex < 0) return strategy;
+  const [rule] = rules.splice(sweepIndex, 1);
+  rules.splice(index, 0, {
+    ...rule,
+    conditions: rule.conditions.map(c => c.type === 'enemyCountAtLeast' ? { ...c, count: 3 } : c),
+  });
+  return { ...strategy, rules };
+}
+
 function attackableEnemyCount(
   state: BattleState,
   source: Unit,
@@ -75,7 +109,7 @@ export function reselectSectDefaultCommand(view: CommandPolicyView, policy: stri
   if (isGuanghanPolicy(policy))
     return chooseGuanghanDefault(state, source, policy, options, [...statusDefs.values()], view.pendingActionIds);
   if (policy === JIUJIE_PATH_ID.Law || policy === JIUJIE_PATH_ID.Thunder)
-    return chooseJiujieDefault(state, source, policy, options, statusDefs, skills);
+    return chooseJiujieDefault(state, source, policy, options, statusDefs, skills, view.pendingActionIds);
   if (policy === DALEIYIN_PATH_ID.Mercy || policy === DALEIYIN_PATH_ID.Vigil)
     return chooseDaleiyinDefault(state, source, policy, options, statusDefs, view.pendingActionIds,
       view.statusChangeCounts.get(DALEIYIN_SKILL_ID.Transfer) ?? new Map(), view.turnOrderIds);
@@ -83,8 +117,15 @@ export function reselectSectDefaultCommand(view: CommandPolicyView, policy: stri
     return chooseYouduDefault(state, source, policy, options, skills, statusDefs);
   if (policy === TIANYAN_PATH_ID.Hetu || policy === TIANYAN_PATH_ID.Luoshu)
     return chooseTianyanDefault(state, source, options, skills, statusDefs);
+  if (isSpellPolicy(policy)) {
+    const planned = source.command;
+    if (planned?.type !== 'skill') return;
+    const observation = observeAutoBattle(state, source.id, [...statusDefs.values()]);
+    return refineSpellCommand(observation, source.id, policy, options, planned, view);
+  }
   if (policy !== XIAOYUE_PATH_ID.Blood && policy !== XIAOYUE_PATH_ID.Bond) return;
-  const strategy = defaultAutoStrategy(policy, passiveIds(source).includes(XIAOYUE_GATHER_PASSIVE_ID));
+  const strategy = prioritizeNpcSweep(state, source, options,
+    defaultAutoStrategy(policy, passiveIds(source).includes(XIAOYUE_GATHER_PASSIVE_ID)), policy);
   const skillList = [...skills.values()];
   const statuses = [...statusDefs.values()];
   const observation = observeAutoBattle(state, source.id, statuses);
@@ -205,6 +246,7 @@ export function automaticCommands(
         ),
       );
     });
+    const spellPolicy = spellDefaultPolicy(unit, strategy);
     const reselectPolicy = xiaoyueDefaultPolicy(unit, strategy);
     // Reserve eligibility is private to this owner and only used by explicit
     // summon rules. It must never alter ordinary utility or NPC decisions.
@@ -228,9 +270,10 @@ export function automaticCommands(
       version: AUTO_POLICY_VERSION,
       candidates,
     });
+    const activeStrategy = prioritizeNpcSweep(state, unit, commandOptions, strategy, reselectPolicy);
     const selected = unit.kind === 'pet'
       ? chooseBeastCandidate(candidates, skills, unit.skillOverrides, options.statusDefs ?? [], unit, commandOptions)
-      : chooseStrategyCandidate(observation, unit.id, candidates, strategy, strategy && {
+      : chooseStrategyCandidate(observation, unit.id, candidates, activeStrategy, activeStrategy && {
         source: unit,
         allies: state.units.filter(ally => ally.side === unit.side),
         skillOptions: commandOptions.skills,
@@ -243,6 +286,11 @@ export function automaticCommands(
       });
     if (selected) intents.push(...selected.intents);
     const command = (selected?.command ?? { type: 'defend' }) as CombatV6CommandGroup[number]['command'];
+    if (spellPolicy && command.type === 'skill') {
+      const planned = refineSpellCommand(observation, unit.id, spellPolicy, commandOptions, command);
+      return { unitId: unit.id, command: spellRetargetSkills.has(planned.skillId)
+        ? { ...planned, reselectPolicy: spellPolicy } : planned };
+    }
     return { unitId: unit.id, command: reselectPolicy ? { ...command, reselectPolicy } : command };
   });
 }

@@ -49,22 +49,22 @@ it('固定种子保留合息抽取、借用被动触发及到期移除的回放'
   expect(actual).toMatchInlineSnapshot(`
     [
       {
-        "events": "4f3aab23687e09753b2ebadf4c8106cd7377596d1294126cb47058ddd0db61e3",
-        "replay": "c96bd452110e2c35cae224c644fb22c64fe9fce840f0dfcbbf66f21ef5e91e48",
+        "events": "fde574f9e126b99d5fff73247efe22fabb43649c4f9768eb77baa779503e1f92",
+        "replay": "86eb8ae677f5cabfba4bc6447443ebb465390c623f1eae620a0beb95449480d1",
         "seed": 25,
-        "state": "a218553e56c15ef84609bdebc1e7be2da216409e836caea3643043e012dfa7b0",
+        "state": "5330a6867f17877f325649f740d9e53f492c3b0bc7062f13777a8f5480d675f1",
       },
       {
-        "events": "abb7ff8113c39503bdebcee8d8c3c9bbf10f1b494a6becc6eafcd9631700eab2",
-        "replay": "cf3808407751d3a2712bc794a326a73d054fb4d7c7f3ed9527a25d8e309c7b7c",
+        "events": "58829a94219a7c3758ef29b0a2314d315084e71f549a0523443f65985396ea4a",
+        "replay": "47f7364643b78628173fb0d4fd06cb503b3b3907b10f362a1963e4a3f88bfac6",
         "seed": 34,
-        "state": "8f4b6ee74857f881e007829554c4d9e84f68e55436a26a5373416f7b68b1fc9e",
+        "state": "ad2501ddbb2fb29e672024e985558d622cce391bc54fedec10122423bd3a5135",
       },
       {
-        "events": "d5c1773c4df2398e5ea923af4ecbb5d11c5c1a28cdcc82641246fbb193e3650e",
-        "replay": "5aea5388ef8393ccbe43c6c8eb6ec3f16077ad30ed0551c14e2a0efad73f1a9a",
+        "events": "456afeb2b4cc06c904d70370a4da37aa6ababb5023162a8dfea15fb0e6c278e3",
+        "replay": "9c7defffa5b3657bad2a6435165bb88ebbf8154556f7b1c03bfa90ac9bc48b2a",
         "seed": 91,
-        "state": "228c6abbc8f8157a3249704a54f51a0aad2ac06a86aa0bc59df975f0a5394a5f",
+        "state": "289eefe230572788befc892c8ca0f1cd48cdb8ac644e67b6c8243dad6c57c84c",
       },
     ]
   `);
@@ -83,6 +83,24 @@ it('两派第六层的每一列都可进入中央终点，末层两侧自动取�
         : result.projection.passiveSkillIds.includes('xiaoyue.passive.mobile.gather')).toBe(true);
     }
   }
+});
+
+it.each([
+  { petPassives: ['beast.advanced-poison'], eligible: ['beast.poison'] },
+  { petPassives: ['beast.poison', 'beast.advanced-poison', 'beast.meditation'], eligible: ['beast.poison', 'beast.meditation'] },
+  { petPassives: ['beast.defense', 'beast.eternity'], eligible: [] },
+])('合息逐项判定全失败时，仅从可借技能中保底借一项 $petPassives', ({ petPassives, eligible }) => {
+  const { battle, input } = xiaoyueBattle({ slots: [2, 2, 2, 2, 2, 2, 2], petPassives });
+  vi.spyOn(SeededRng.prototype, 'chance').mockImplementation(rate => rate >= 1);
+  playRound(battle, cast(SKILL.BeastUnion, 's'));
+  const borrowed = passiveIds(battle.unit('s')).filter(id => id.startsWith('beast.'));
+  expect(borrowed).toHaveLength(eligible.length ? 1 : 0);
+  if (eligible.length) expect(eligible).toContain(borrowed[0]);
+  expect(effectiveAttrs(battle.unit('s')).physicalAtk).toBe(1020);
+  const restored = restoreBattle(input, battle.snapshot(), [...battle.log()]);
+  expect(passiveIds(restored.unit('s'))).toEqual(passiveIds(battle.unit('s')));
+  for (let i = 0; i < 8; i++) playRound(restored);
+  expect(passiveIds(restored.unit('s')).filter(id => id.startsWith('beast.'))).toEqual([]);
 });
 
 it('合息只借同族普通版，超过五项抽样，快照续载后如期移除且灵兽独立行动', () => {

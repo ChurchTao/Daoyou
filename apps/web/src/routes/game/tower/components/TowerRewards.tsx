@@ -1,3 +1,4 @@
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
 import {
   itemPresentation,
@@ -98,7 +99,11 @@ function RewardSlots({
               收起
             </button>
           </div>
-          <div className="grid max-h-72 auto-rows-max grid-cols-3 content-start gap-2 overflow-y-auto overscroll-contain p-1">
+          <VerticalScroll
+            label="奖励预览"
+            viewportClassName="max-h-72"
+            contentClassName="grid auto-rows-max grid-cols-3 content-start gap-2 py-1 pr-2 pl-1"
+          >
             {pool.definitionIds.map((id) => (
               <ItemSlot
                 key={id}
@@ -107,7 +112,7 @@ function RewardSlots({
                 quantityLabel="奖励"
               />
             ))}
-          </div>
+          </VerticalScroll>
         </div>
       ) : null}
     </div>

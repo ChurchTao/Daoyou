@@ -140,25 +140,22 @@ export function InventoryFilters({
           ) : null}
           {draft.kind === 'material' ? (
             <>
-              <fieldset className="space-y-2">
-                <legend>品质范围</legend>
-                <RangeSlider
-                  label="品质"
-                  options={QUALITY_VALUES}
-                  min={min}
-                  max={max}
-                  onValueChange={(nextMin, nextMax) =>
-                    setDraft((current) => ({
-                      ...current,
-                      minRank: nextMin ? QUALITY_VALUES[nextMin] : undefined,
-                      maxRank:
-                        nextMax === QUALITY_VALUES.length - 1
-                          ? undefined
-                          : QUALITY_VALUES[nextMax],
-                    }))
-                  }
-                />
-              </fieldset>
+              <RangeSlider
+                label="品质"
+                options={QUALITY_VALUES}
+                min={min}
+                max={max}
+                onValueChange={(nextMin, nextMax) =>
+                  setDraft((current) => ({
+                    ...current,
+                    minRank: nextMin ? QUALITY_VALUES[nextMin] : undefined,
+                    maxRank:
+                      nextMax === QUALITY_VALUES.length - 1
+                        ? undefined
+                        : QUALITY_VALUES[nextMax],
+                  }))
+                }
+              />
               <label className="block space-y-2">
                 <span>材料类型</span>
                 <SelectField

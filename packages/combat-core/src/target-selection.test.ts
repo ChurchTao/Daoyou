@@ -9,8 +9,8 @@ const rules: Ruleset = {
   formulas: {
     fluctuationMin: 1, fluctuationMax: 1, physicalFluctuationMin: 1, physicalFluctuationMax: 1,
     critMultiplier: 2, furyAtkMultiplier: 1, defendPhysicalFactor: 1,
-    physicalBase: () => 1, spellBase: () => 10, baseDamage: () => 10,
-    physicalHitChance: () => 1, sealHitChance: () => 1, fleeChance: () => 0,
+    baseDamage: () => 10,
+    normalAttackHitChance: () => 1, sealHitChance: () => 1, fleeChance: () => 0,
   },
   hpZeroOutcome: () => 'dead', decideCommand: () => ({ type: 'defend' }),
 };
@@ -35,6 +35,171 @@ function fixture(skill = strike, mp = 150, enemies: Partial<LineupUnit>[] = []) 
   }
   return { b, mark, cast };
 }
+
+describe('command targets at the start of an action', () => {
+  const single: SkillDef = { ...strike, targeting: { side: 'enemy' }, failWithoutFallback: true };
+  const revive: SkillDef = { id: 'revive', name: 'revive', tags: ['spell'],
+    targeting: { side: 'ally', includeDowned: true, onlyDowned: true }, effects: [{ type: 'revive', hpRatio: 0.5 }] };
+  const hide: SkillDef = { id: 'hide', name: 'hide', tags: ['spell'], targeting: { side: 'self' },
+    effects: [{ type: 'applyStatus', statusId: 'hidden', duration: 2 }] };
+
+  function battle(skill: SkillDef, outcome: 'dead' | 'downed' = 'dead') {
+    const b = createBattle({ seed: 1, versions, ruleset: { ...rules, hpZeroOutcome: () => outcome },
+      skills: [skill, revive, hide, { id: 'reveal', name: 'reveal', tags: ['passive'], targeting: { side: 'self' },
+        effects: [], innate: { revealStealth: true } }],
+      statusDefs: [{ id: 'hidden', name: 'hidden', kind: 'hidden', untargetable: true }],
+      units: [
+        { id: 'fast', name: 'fast', kind: 'player', side: 0, attrs: { hp: 100, speed: 500 } },
+        { id: 'slow', name: 'slow', kind: 'player', side: 0, skills: [skill.id], attrs: { hp: 100, mp: 100, maxMp: 100, speed: 100 } },
+        { id: 'a', name: 'a', kind: 'player', side: 1, slot: 2, skills: [hide.id], attrs: { hp: 1, maxHp: 100, speed: 400 } },
+        { id: 'c', name: 'c', kind: 'player', side: 1, slot: 1, skills: [revive.id], attrs: { hp: 100, speed: 200 } },
+        { id: 'b', name: 'b', kind: 'player', side: 1, slot: 0, attrs: { hp: 100, speed: 10 } },
+      ] });
+    b.submit('slow', { type: 'skill', skillId: skill.id, targets: [skill.targeting.side === 'ally' ? 'fast' : 'a'] });
+    return b;
+  }
+
+  it.each(['attack', 'skill'] as const)('uses the same visible slot order for %s after a kill', type => {
+    const b = battle(single);
+    if (type === 'attack') b.submit('slow', { type, target: 'a' });
+    b.submit('fast', { type: 'attack', target: 'a' });
+    b.lockAndResolve();
+    expect(b.log().filter(event => event.type === 'retarget')).toEqual([
+      { type: 'retarget', unitId: 'slow', from: 'a', to: 'b' },
+    ]);
+    expect(b.unit('b').attrs.hp).toBe(90);
+    expect(b.unit('c').attrs.hp).toBe(100);
+  });
+
+  it('excludes a captured unit from both command previews and attack resolution', () => {
+    const { b } = fixture(single);
+    b.submit('source', { type: 'attack', target: 'enemy0' });
+    b.unit('enemy0').flags.capturedBy = 'source';
+    const options = b.queryCommands('source');
+    expect(options.attackTargetIds).toEqual(['enemy1', 'enemy2', 'enemy3', 'enemy4']);
+    expect(options.skills[0].selectableTargetIds).toEqual(options.attackTargetIds);
+    b.lockAndResolve();
+    expect(b.unit('enemy0').attrs.hp).toBe(1000);
+    expect(b.unit('enemy1').attrs.hp).toBe(990);
+  });
+
+  it('keeps strict fill eligibility when a visible primary acquires an excluded status', () => {
+    const { b, mark } = fixture({ ...strike, failWithoutFallback: true,
+      targeting: { ...strike.targeting, excludeStatusKinds: ['marker'], requireSelectedPrimary: true } });
+    b.submit('source', { type: 'skill', skillId: strike.id, targets: ['enemy1'] });
+    mark(1);
+    b.lockAndResolve();
+    expect(b.log()).toContainEqual(expect.objectContaining({ type: 'actionFailed', reason: 'no-target' }));
+    expect(b.unit('source').attrs.mp).toBe(150);
+    expect(b.log().some(event => event.type === 'retarget')).toBe(false);
+  });
+
+  it('chooses the replacement by slot before ranking secondary targets', () => {
+    const { b } = fixture({ ...strike, targeting: { ...strike.targeting, fillPriority: 'speed' } });
+    b.submit('source', { type: 'skill', skillId: strike.id, targets: ['enemy1'] });
+    b.unit('enemy1').flags.dead = true;
+    b.lockAndResolve();
+    expect(b.log()).toContainEqual(expect.objectContaining({ type: 'actionStart', unitId: 'source',
+      command: { type: 'skill', skillId: strike.id, targets: ['enemy0', 'enemy4'] } }));
+  });
+
+  it.each(['dead', 'downed'] as const)('keeps the skill and redirects attached effects when the primary is %s', outcome => {
+    const b = battle({ ...single, effects: [...strike.effects,
+      { type: 'strike', kind: 'spell', coeff: 1, targeting: { side: 'enemy', requireSelectedPrimary: true } }] }, outcome);
+    b.submit('fast', { type: 'attack', target: 'a' });
+    b.lockAndResolve();
+    expect(b.log().filter(e => e.type === 'retarget')).toEqual([{ type: 'retarget', unitId: 'slow', from: 'a', to: 'b' }]);
+    expect(b.unit('b').attrs.hp).toBe(80);
+    expect(b.unit('slow').attrs.mp).toBe(70);
+    expect(b.unit('slow').actionHistory?.lastAttackTargetId).toBe('b');
+  });
+
+  it('retains the original primary if revived before the caster acts', () => {
+    const b = battle(single, 'downed');
+    b.submit('fast', { type: 'attack', target: 'a' });
+    b.submit('c', { type: 'skill', skillId: revive.id, targets: ['a'] });
+    b.lockAndResolve();
+    expect(b.log().some(e => e.type === 'unitRevived')).toBe(true);
+    expect(b.log().some(e => e.type === 'retarget')).toBe(false);
+    expect(b.unit('a').attrs.hp).toBe(40);
+  });
+
+  it('replaces a hidden required primary before filling and charging the group once', () => {
+    const b = battle({ ...strike, targeting: { ...strike.targeting, requireSelectedPrimary: true } });
+    b.submit('a', { type: 'skill', skillId: hide.id, targets: [] });
+    b.lockAndResolve();
+    expect(b.log()).toContainEqual(expect.objectContaining({ type: 'actionStart', unitId: 'slow',
+      command: { type: 'skill', skillId: strike.id, targets: ['b', 'c'] } }));
+    expect(b.unit('slow').attrs.mp).toBe(40);
+    expect(b.unit('a').attrs.hp).toBe(1);
+  });
+
+  it.each(['escaped', 'benched'] as const)('replaces an %s target without changing the submitted command', flag => {
+    const { b } = fixture(single);
+    const command = { type: 'skill' as const, skillId: single.id, targets: ['enemy2'] };
+    b.submit('source', command);
+    b.unit('enemy2').flags[flag] = true;
+    b.lockAndResolve();
+    expect(command.targets).toEqual(['enemy2']);
+    expect(b.unit('enemy0').attrs.hp).toBe(990);
+  });
+
+  it('promotes a surviving selected target and replaces only the lost seat', () => {
+    const { b } = fixture({ ...single, targeting: { side: 'enemy', count: 3, maxSelected: 3 } });
+    b.submit('source', { type: 'skill', skillId: single.id, targets: ['enemy2', 'enemy4', 'enemy0'] });
+    b.unit('enemy2').flags.dead = true;
+    b.lockAndResolve();
+    expect(b.log()).toContainEqual(expect.objectContaining({ type: 'actionStart', unitId: 'source',
+      command: { type: 'skill', skillId: single.id, targets: ['enemy4', 'enemy0', 'enemy1'] } }));
+    expect(b.unit('source').attrs.mp).toBe(60);
+  });
+
+  it('keeps a visible stealth target when the caster has reveal', () => {
+    const b = battle(single);
+    b.unit('slow').passives = ['reveal'];
+    b.submit('a', { type: 'skill', skillId: hide.id, targets: [] });
+    b.lockAndResolve();
+    expect(b.unit('a').flags.dead).toBe(true);
+    expect(b.log().some(e => e.type === 'retarget')).toBe(false);
+  });
+
+  it('does not bypass eligibility or charge for a lost target with no legal replacement', () => {
+    const { b } = fixture({ ...single, targeting: { side: 'enemy', requireKind: 'player' } }, 150, [{ kind: 'player' }]);
+    b.submit('source', { type: 'skill', skillId: single.id, targets: ['enemy0'] });
+    b.unit('enemy0').flags.downed = true;
+    b.lockAndResolve();
+    expect(b.log()).toContainEqual(expect.objectContaining({ type: 'actionFailed', reason: 'no-target' }));
+    expect(b.unit('source').attrs.mp).toBe(150);
+    expect(b.log().some(e => e.type === 'retarget')).toBe(false);
+  });
+
+  it('redirects a heal within the allied pool when the ally goes down', () => {
+    const heal: SkillDef = { ...single, targeting: { side: 'ally' }, effects: [{ type: 'heal', power: 10 }] };
+    const b = battle(heal);
+    b.unit('slow').attrs.hp = 50;
+    b.unit('slow').attrs.maxHp = 100;
+    b.unit('fast').flags.downed = true;
+    b.lockAndResolve();
+    expect(b.unit('slow').attrs.hp).toBe(60);
+  });
+
+  it('does not treat a newly applied status exclusion as disappearance', () => {
+    const { b, mark } = fixture({ ...single, targeting: { side: 'enemy', excludeStatusKinds: ['marker'] } });
+    b.submit('source', { type: 'skill', skillId: single.id, targets: ['enemy1'] });
+    mark(1);
+    b.lockAndResolve();
+    expect(b.log()).toContainEqual(expect.objectContaining({ type: 'actionFailed', reason: 'no-target' }));
+    expect(b.log().some(e => e.type === 'retarget')).toBe(false);
+  });
+
+  it('does not move later hits after the first hit kills the target', () => {
+    const b = battle({ ...single, effects: [...strike.effects, ...strike.effects] });
+    b.lockAndResolve();
+    expect(b.unit('a').flags.dead).toBe(true);
+    expect(b.unit('b').attrs.hp).toBe(100);
+    expect(b.log().some(e => e.type === 'retarget')).toBe(false);
+  });
+});
 
 describe('source-bound secondary target selection', () => {
   it('never borrows another source mark or strikes the marked primary twice', () => {
@@ -88,8 +253,8 @@ describe('attached recovery targeting', () => {
   const recover: SkillDef = {
     id: 'recover', name: 'recover', tags: ['spell'], targeting: { side: 'enemy', count: 1 },
     effects: [{ type: 'randomBranch', branchId: 'recovery-share', chance: 'injuredAllyCount==1',
-      successEffects: [{ type: 'heal', power: 100, includeHealPower: false, targeting: { side: 'ally', mode: 'lowestHp', count: 1, preferInjured: true } }],
-      failureEffects: [{ type: 'heal', power: 70, includeHealPower: false, targeting: { side: 'ally', mode: 'lowestHp', count: 2, preferInjured: true } }],
+      successEffects: [{ type: 'heal', power: 100, targeting: { side: 'ally', mode: 'lowestHp', count: 1, preferInjured: true } }],
+      failureEffects: [{ type: 'heal', power: 70, targeting: { side: 'ally', mode: 'lowestHp', count: 2, preferInjured: true } }],
     }],
   };
   function healingBattle(allies: LineupUnit[], skill = recover) {
@@ -128,7 +293,7 @@ describe('attached recovery targeting', () => {
       effects: [
         { type: 'strike', kind: 'fixed', power: 10 },
         { type: 'modifyFact', key: 'injured_snapshot', value: 'injuredAllyCount' },
-        { type: 'heal', power: 60, includeHealPower: false, targeting: { side: 'self' }, when: { expression: 'fact.injured_snapshot==1' } },
+        { type: 'heal', power: 60, targeting: { side: 'self' }, when: { expression: 'fact.injured_snapshot==1' } },
         { type: 'applyStatus', statusId: 'regrowth', duration: 2, targeting: { side: 'self' } },
       ],
     };

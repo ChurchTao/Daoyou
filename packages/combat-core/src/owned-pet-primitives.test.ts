@@ -14,11 +14,9 @@ const rules: Ruleset = {
     critMultiplier: 2,
     furyAtkMultiplier: 1,
     defendPhysicalFactor: 1,
-    physicalBase: (attack, defense) => Math.max(1, attack - defense),
-    spellBase: (attack, defense) => Math.max(1, attack - defense),
     baseDamage: ({ source, target, coeff, power }) =>
       Math.max(1, (source.attrs.physicalAtk - target.attrs.physicalDef) * coeff + power),
-    physicalHitChance: () => 1,
+    normalAttackHitChance: () => 1,
     sealHitChance: () => 1,
     fleeChance: () => 0,
   },

@@ -1,3 +1,4 @@
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import { Button, ButtonLink } from '@app/components/design-system/button';
 import { GameImage } from '@app/components/ui/GameImage';
 
@@ -30,7 +31,11 @@ export function SectImmersiveFrame({
       )}
     >
       <title>{formatDocumentTitle(title)}</title>
-      <div className="relative h-full overflow-x-hidden overflow-y-auto overscroll-contain">
+      <VerticalScroll
+        label="宗门场景"
+        className="h-full"
+        contentClassName="relative min-h-full"
+      >
         {image ? (
           <div
             aria-hidden
@@ -79,7 +84,7 @@ export function SectImmersiveFrame({
           ) : null}
           <div className="mt-5 space-y-5 sm:mt-7">{children}</div>
         </div>
-      </div>
+      </VerticalScroll>
     </section>
   );
 }

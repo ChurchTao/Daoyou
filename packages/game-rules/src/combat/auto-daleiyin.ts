@@ -15,6 +15,9 @@ import type {
   Unit,
 } from '@daoyou/combat-core/types';
 import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
+import { JIUJIE_STATUS_ID } from '@daoyou/game-content/sects/jiujie';
+import { WANQIAO_STATUS_ID } from '@daoyou/game-content/sects/wanqiao';
+import { WUXIANG_STATUS_ID } from '@daoyou/game-content/sects/wuxiang';
 import { publicHpRatio } from './auto-observation.js';
 import { PVP_FATIGUE_RULESET_VERSION } from './pvp.js';
 import {
@@ -27,6 +30,11 @@ import {
   AutoStrategySchema,
   type AutoStrategy,
 } from '@daoyou/game-domain/combat/auto';
+
+const castingBuffs = new Set<string>([
+  JIUJIE_STATUS_ID.Lightning, WUXIANG_STATUS_ID.Open, WANQIAO_STATUS_ID.Harmony,
+  WANQIAO_STATUS_ID.FlowSelf, WANQIAO_STATUS_ID.WindSelf,
+]);
 
 export function daleiyinDefaultPolicy(
   unit: Unit,
@@ -139,16 +147,6 @@ export function chooseDaleiyinDefault(
     selectable(Skill.Rain).length
   )
     return cast(Skill.Rain);
-  if (
-    path === Path.Vigil &&
-    enemies.some(
-      (unit) =>
-        unit.kind === UnitKind.Player || unit.tags.includes('enemy.boss'),
-    )
-  ) {
-    const guard = guardTargets().find((target) => ratio(target) <= 0.7);
-    if (guard) return cast(Skill.Guard, guard);
-  }
   const isMercy = path === Path.Mercy;
   if (
     lowAllies(isMercy ? 0.45 : 0.4).length ||
@@ -159,10 +157,16 @@ export function chooseDaleiyinDefault(
       .sort(sortHp)[0];
     if (heal) return cast(Skill.Heal, heal);
   }
-  if (isMercy) {
+  // 先救低血队友。只有敌方全员都公开展示法系增益时，才跳过预防性物防。
+  const guardUseful = enemies.some(unit => !statusesOf(unit).some(s => castingBuffs.has(s.id)));
+  if (isMercy && guardUseful) {
     const guard = guardTargets().filter((target) => ratio(target) <= 0.8);
     if (guard.length >= 2) return cast(Skill.Guard, guard[0]);
-  } else {
+  } else if (!isMercy) {
+    if (guardUseful && enemies.some(unit => unit.kind === UnitKind.Player || unit.tags.includes('enemy.boss'))) {
+      const guard = guardTargets().find(target => ratio(target) <= 0.7);
+      if (guard) return cast(Skill.Guard, guard);
+    }
     const order = turnOrderIds ?? [];
     const fastestEnemy = order.findIndex((id) =>
       enemies.some((unit) => unit.id === id && unit.kind === UnitKind.Player),

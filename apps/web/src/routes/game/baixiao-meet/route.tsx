@@ -1,5 +1,6 @@
 import { Button } from '@app/components/design-system/button';
 import { Drawer } from '@app/components/design-system/drawer';
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import { Toast } from '@app/components/design-system/toast';
 import {
   BaixiaoFeedbackToast,
@@ -469,11 +470,13 @@ function QuestionSeat({
       <div className="baixiao-seat">
         <Timer session={session} now={meet.now} verifying={verify} />
         <BaixiaoConnectionError meet={meet} />
-        <section
-          className="baixiao-paper"
-          aria-label="作答区"
+        <VerticalScroll
           aria-busy={meet.busy || undefined}
           ref={scroll}
+          role="region"
+          label="作答区"
+          className="flex-1"
+          contentClassName="baixiao-paper"
         >
           {question ? (
             <div className="baixiao-question" key={position}>
@@ -506,7 +509,7 @@ function QuestionSeat({
               {!meet.error && <p role="status">返回作答窗口后继续。</p>}
             </div>
           )}
-        </section>
+        </VerticalScroll>
         {!verify &&
           (review ? (
             <footer className="baixiao-review-footer">

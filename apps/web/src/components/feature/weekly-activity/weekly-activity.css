@@ -41,7 +41,6 @@
   isolation: isolate;
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
   touch-action: pan-y;
   background: var(--color-sheet);
 }

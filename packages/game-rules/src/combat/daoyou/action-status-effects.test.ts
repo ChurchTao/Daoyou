@@ -24,7 +24,7 @@ function setup(
     ruleset: createDaoyouRuleset({
       formulas: {
         baseDamage: () => 100,
-        physicalHitChance: () => hit,
+        normalAttackHitChance: () => hit,
         fluctuationMin: 1,
         fluctuationMax: 1,
         physicalFluctuationMin: 1,

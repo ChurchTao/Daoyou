@@ -1,3 +1,4 @@
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import { Notice } from '@app/components/design-system/notice';
 import { Textarea } from '@app/components/design-system/input';
 import { Drawer } from '@app/components/design-system/drawer';
@@ -47,19 +48,25 @@ function GenesisPaper({
   return (
     <div
       className={cn(
-        'bg-paper text-ink fixed inset-0 z-30 overflow-y-auto transition-opacity ease-out',
+        'bg-paper text-ink fixed inset-0 z-30 transition-opacity ease-out',
         leaving ? 'opacity-0' : 'opacity-100',
       )}
       style={{ transitionDuration: `${LEAVE_MS}ms` }}
     >
-      <div className="absolute top-[calc(var(--app-safe-top)+0.15rem)] right-[calc(env(safe-area-inset-right)+0.35rem)] z-10">
-        <ButtonLink href="/game" className="text-ink/35 text-sm">
-          返回主界
-        </ButtonLink>
-      </div>
-      <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col px-5 pt-[max(var(--app-safe-top),3rem)] pb-[max(env(safe-area-inset-bottom),2rem)] lg:px-12">
-        {children}
-      </div>
+      <VerticalScroll
+        label="创角内容"
+        className="h-full"
+        contentClassName="relative grid min-h-full grid-cols-1"
+      >
+        <div className="absolute top-[calc(var(--app-safe-top)+0.15rem)] right-[calc(env(safe-area-inset-right)+0.35rem)] z-10">
+          <ButtonLink href="/game" className="text-ink/35 text-sm">
+            返回主界
+          </ButtonLink>
+        </div>
+        <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col px-5 pt-[max(var(--app-safe-top),3rem)] pb-[max(env(safe-area-inset-bottom),2rem)] lg:px-12">
+          {children}
+        </div>
+      </VerticalScroll>
     </div>
   );
 }

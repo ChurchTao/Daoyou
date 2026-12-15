@@ -264,18 +264,13 @@
       "tags": [
         "spell"
       ],
-      "formula": "fixed",
       "targeting": {
         "side": "enemy",
         "count": 1
       },
       "effects": [
         {
-          "type": "strike",
-          "kind": "fixed",
-          "formula": "fixed",
-          "power": "target.maxHp",
-          "origin": "action-direct"
+          "type": "depleteHp"
         }
       ]
     },
@@ -323,6 +318,7 @@
       "ticks": "roundEnd",
       "onTick": {
         "type": "dot",
+        "affectsBarriers": false,
         "ratioOfMaxHp": 0.02
       }
     }

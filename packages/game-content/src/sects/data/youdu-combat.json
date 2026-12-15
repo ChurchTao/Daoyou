@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 18,
+  "contentRevision": 20,
   "baseSkillIds": [
     "youdu.skill.edict",
     "youdu.skill.wither",
@@ -36,7 +36,6 @@
               "effects": [
                 {
                   "type": "strike", "kind": "physical",
-                  "checkHit": true,
                   "coeff": "if(actionTargetIndex == 0, 0.95, 0.75)",
                   "power": "floor(skillLevel * 0.75)",
                   "afterStrike": [
@@ -77,7 +76,7 @@
       "id": "youdu.skill.wither",
       "name": "销魂蚀骨",
       "school": "youdu",
-      "description": "对1名敌人造成固定伤害并施加5回合魂毒，每回合末造成固定伤害并扣除法力。施放时回复包括自己在内的存活友方人物；敌方目标当前气血越高，回复越多。",
+      "description": "对1名敌人造成固定伤害，初伤计入法修差点数后最多为心法等级的15倍。施加5回合魂毒，每回合末造成固定伤害并扣除法力。施放时回复包括自己在内的存活友方人物；敌方目标当前气血越高、友方自身气血比例越低，回复越多。回复量也受法修与治疗强度影响。",
       "tags": [
         "spell",
         "support"
@@ -92,10 +91,11 @@
           "when": { "targetStanding": true },
           "select": { "side": "ally", "mode": "all", "requireKind": "player", "includeUntargetable": true, "order": "lineup" },
           "snapshots": {
-            "damage": "min(15 * skillLevel, floor(0.10 * primaryTarget.hp + 0.10 * effective.magicAtk + 1.37 * skillLevel) + known.youdu.passive.poison_master.poison_power * floor(0.4 * skillLevel))",
+            "cap": "15 * skillLevel",
+            "rawDamage": "floor(0.10 * primaryTarget.hp + 0.10 * effective.magicAtk + 1.37 * skillLevel) + known.youdu.passive.poison_master.poison_power * floor(0.4 * skillLevel)",
             "healPower": "effective.healPower"
           },
-          "memberSnapshots": { "triage": "target.hp < 0.40 * max(1, target.maxHp)" },
+          "memberSnapshots": { "hpRatio": "target.hp / max(1, target.maxHp)" },
           "beforeEffects": [
             {
               "type": "chooseEffects",
@@ -118,9 +118,10 @@
             },
             {
               "type": "strike", "kind": "fixed",
-              "power": "targetGroupValue.damage",
+              "power": "targetGroupValue.rawDamage",
+              "spellCultivationCap": "targetGroupValue.cap",
               "completeAfterSourceDown": true,
-              "when": { "targetStanding": true, "expression": "targetGroupValue.damage > 0" }
+              "when": { "targetStanding": true, "expression": "targetGroupValue.rawDamage > 0" }
             },
             {
               "type": "chooseEffects",
@@ -174,10 +175,9 @@
           "effects": [
             {
               "type": "heal",
-              "includeHealPower": false,
               "recordActionTargets": false,
-              "basePower": "floor(0.35 * targetGroupValue.damage + 2 * skillLevel + 0.60 * targetGroupValue.healPower)",
-              "power": "healBase * if(targetGroupValue.triage * known.youdu.passive.poison_master.triage, 1.15, 1)",
+              "basePower": "0.198 * min(targetGroupValue.rawDamage, targetGroupValue.cap) + 2 * (skillLevel + source.spellCultivate * 25 / 60) + 0.87 * targetGroupValue.healPower",
+              "power": "floor(healBase * (1 - 0.3 * targetGroupValue.hpRatio) * if((targetGroupValue.hpRatio < 0.40) * known.youdu.passive.poison_master.triage, 1.15, 1))",
               "afterHealing": {
                 "when": { "expression": "(restoredPlayerCount >= 2) * known.youdu.passive.poison_master.rage_heal * (fact.youdu_rage_heal < round)" },
                 "effects": [
@@ -289,7 +289,6 @@
             {
               "type": "heal",
               "power": "floor(1.5 * skillLevel)",
-              "includeHealPower": false,
               "when": {
                 "expression": "(paidMpCost > 0) * known.youdu.passive.soul_judge.veil_heal"
               }
@@ -570,7 +569,7 @@
         "type": "dot",
         "hpPower": "3 * skillLevel",
         "mpPower": "floor(skillLevel / 2)",
-        "snapshot": true,
+        "snapshot": "mp",
         "preserveScheduleOnRefresh": true,
         "affectsBarriers": true
       }
@@ -589,7 +588,7 @@
         "type": "dot",
         "hpPower": "3 * skillLevel",
         "mpPower": "floor(skillLevel / 2) + floor(skillLevel / 4)",
-        "snapshot": true,
+        "snapshot": "mp",
         "preserveScheduleOnRefresh": true,
         "affectsBarriers": true
       }

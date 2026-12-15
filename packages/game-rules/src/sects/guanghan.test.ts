@@ -62,7 +62,7 @@ function fixture(path = attack, picks: number[] = [], damage = 500, seed = 31) {
     ruleset: { ...daoyouRulesetV6, formulas: { ...daoyouRulesetV6.formulas,
       fluctuationMin: 1, fluctuationMax: 1, physicalFluctuationMin: 1, physicalFluctuationMax: 1,
       sealHitChance: (_source, _target, _level, base) => { bases.push(base ?? 0); return 1; },
-      physicalHitChance: () => 1 } },
+    } },
     seed, skills, statusDefs,
     versions: { ...COMBAT_V6_CHARACTER_BUILD_VERSIONS, autoPolicyVersion: AUTO_POLICY_VERSION },
     units: [actor, { ...actor, id: 'a', slot: 1, skills: [strike.id], passives: [], tags: [], attrs: { speed: 200, hp: 2000, maxHp: 2000 } }, ...enemies],
@@ -89,9 +89,9 @@ const hit: Command = { type: 'skill', skillId: 'test.hit', targets: ['e0'] };
 const defend: Command = { type: 'defend' };
 
 describe('广寒宫', () => {
-  it('云梦山脉接引与转宗共用筑基门槛', () => {
+  it('人族从炼气初期即可通过广寒宫的入宗与转宗准入校验', () => {
     const palace = sectRegistry.require(definition.id);
-    expect(palace.checkAdmission({ playerRace: 'human', realm: '炼气', stage: '圆满' }).allowed).toBe(false);
+    expect(palace.checkAdmission({ playerRace: 'human', realm: '炼气', stage: '初期' }).allowed).toBe(true);
     expect(palace.checkAdmission({ playerRace: 'human', realm: '筑基', stage: '初期' }).allowed).toBe(true);
   });
 
@@ -181,11 +181,43 @@ describe('广寒宫', () => {
   it('同一月相结算月刃两段，原有标记从下次攻击起增伤', () => {
     const { round, unit } = fixture();
     round(cast('blade'));
-    expect(unit('e0').attrs.hp).toBe(4000 - 2 * 496);
+    expect(unit('e0').attrs.hp).toBe(4000 - 2 * 449);
     round(cast('blade'));
-    expect(unit('e0').attrs.hp).toBe(4000 - 2 * (496 + 607));
+    expect(unit('e0').attrs.hp).toBe(4000 - 2 * (449 + 570));
     round(cast('radiance', 'e1'));
-    expect(unit('e1').attrs.hp).toBe(4000 - 836);
+    expect(unit('e1').attrs.hp).toBe(4000 - 814);
+  });
+
+  it.each([
+    [69, 0.95, 0.95], [70, 0.98, 1.01], [89, 0.98, 1.01], [90, 1, 1.1], [180, 1, 1.1],
+  ])('人物 %i 级时按起手月相计算每段月刃和每个摇光目标', (level, penalty, full) => {
+    for (const name of ['blade', 'radiance']) {
+      const { battle, round, unit } = fixture();
+      unit().level = level;
+      // 固定心法 60 级，物攻 1000、物防 500，避免将人物分档误作心法成长。
+      unit().skillLevels[skill(name)] = 60;
+      const blade = name === 'blade';
+      const phases = blade ? [0.65, 0.75, 0.9, 0.75] : [0.8, 0.9, full, 0.9];
+      phases.forEach((factor, phase) => {
+        const before = battle.log().length;
+        round(cast(name, 'e' + phase));
+        const amounts = battle.log().slice(before).flatMap(e =>
+          e.type === 'damage' && e.sourceId === 's' ? [e.amount] : []);
+        const base = Math.floor((620 + (blade ? 36 : 60)) * factor);
+        const expected = blade && phase !== 2 ? Math.floor(base * penalty) : base;
+        expect(amounts).toEqual(Array(blade ? 2 : 3).fill(expected));
+      });
+    }
+  });
+
+  it('月刃满月倍率作用于保底和心法附伤，修炼平值不随月相放大', () => {
+    const { round, unit } = fixture();
+    round(cast('osmanthus', ''));
+    round(cast('blade', 'e1'));
+    unit().attrs.attackCultivate = 12;
+    unit('e0').attrs.physicalDef = 1100;
+    round(cast('blade'));
+    expect(unit('e0').attrs.hp).toBe(4000 - 2 * Math.floor((112 + 72) * 0.9 * 1.1 + 25));
   });
 
   it('桂花醉和满月终点独立掷骰，加人不加费，法力不足不掷骰', () => {
@@ -284,7 +316,7 @@ describe('广寒宫', () => {
     round(cast('osmanthus', ''));
     expect(find('frost')?.remainingRounds).toBe(1);
     round(cast('blade', 'e1'));
-    expect(unit('e1').attrs.hp).toBe(4000 - 2 * (673 + 120));
+    expect(unit('e1').attrs.hp).toBe(4000 - 2 * (622 + 120));
     expect(find('frost')).toBeUndefined();
   });
 

@@ -25,12 +25,10 @@ export function PublicCharacterCardDialog({
   actions,
   onSelectFriend,
   onClose,
-  closeLabel,
   children,
 }: {
   id: string | null;
   onClose: () => void;
-  closeLabel?: string;
   onSelectFriend?: (id: string) => void;
   children?: ReactNode;
   path?: string;
@@ -91,7 +89,6 @@ export function PublicCharacterCardDialog({
   return (
     <CharacterCardDialog
       onClose={onClose}
-      closeLabel={closeLabel}
       footer={
         <>
           {loaded && liveFriend?.status === 'active' && (

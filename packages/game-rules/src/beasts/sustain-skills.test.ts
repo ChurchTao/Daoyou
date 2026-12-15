@@ -10,7 +10,7 @@ import { beastDeathIds } from './progression.js';
 
 const ruleset = createDaoyouRuleset({
   formulas: {
-    physicalHitChance: () => 1,
+    normalAttackHitChance: () => 1,
     physicalFluctuationMin: 1,
     physicalFluctuationMax: 1,
     fluctuationMin: 1,
@@ -159,6 +159,11 @@ describe('第二批经典传承灵印的真实内核交互', () => {
     barrier(shield, 'enemy', 60);
     resolve(shield);
     expect(shield.unit('beast:pet').attrs.hp).toBe(490);
+    const tiny = create([], ['beast.reflection'], true);
+    barrier(tiny, 'enemy', 97);
+    resolve(tiny);
+    expect(tiny.unit('beast:pet').attrs.hp).toBe(500);
+    expect(tiny.log().filter(event => event.type === EventType.Damage)).toHaveLength(1);
     const full = create([], ['beast.reflection'], true);
     barrier(full, 'enemy', 100);
     resolve(full);

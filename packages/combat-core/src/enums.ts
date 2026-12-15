@@ -126,7 +126,6 @@ export const HookName = {
   AfterDown: 'afterDown',
   OnRoundStart: 'onRoundStart',
   OnRoundEnd: 'onRoundEnd',
-  OnTargetLost: 'onTargetLost',
   /** 一次出手（普攻或技能）全部效果结束后。skillId 在 HookContext 上。 */
   AfterAction: 'afterAction',
   /** 必杀判定之后、乘倍之前。钩子可把 crit 置真。 */
@@ -216,15 +215,11 @@ export const StatusHit = {
 export type StatusHit = (typeof StatusHit)[keyof typeof StatusHit];
 
 /** 伤害公式族。具体算法在 rules-daoyou，引擎只把名字传过去。 */
-export const FormulaFamily = {
+export const PhysicalFormula = {
   GuardBreak: 'guardBreak',
-  Physical: 'physical',
-  Spell: 'spell',
-  Dragon: 'dragon',
   AttackDifference: 'attackDifference',
-  Judge: 'judge',
-  Fixed: 'fixed',
 } as const;
+export const FormulaFamily = { ...DamageKind, ...PhysicalFormula } as const;
 export type FormulaFamily = (typeof FormulaFamily)[keyof typeof FormulaFamily];
 
 export const EffectType = {
@@ -270,6 +265,7 @@ export const EffectType = {
   SpendHp: 'spendHp',
   ModifyChance: 'modifyChance',
   ModifyCooldown: 'modifyCooldown',
+  DepleteHp: 'depleteHp',
   LoseHp: 'loseHp',
   ClearSkipNextAction: 'clearSkipNextAction',
   SurviveFatal: 'surviveFatal',

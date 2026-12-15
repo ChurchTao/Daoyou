@@ -1,5 +1,6 @@
 import { Button } from '@app/components/design-system/button';
 import { Dialog } from '@app/components/design-system/dialog';
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import { MysteryLogLine } from '@app/components/feature/dungeon/MysteryLogLine';
 
 import { cn } from '@app/lib/cn';
@@ -91,9 +92,13 @@ export function MysteryMechanismScene({
       <Dialog.Portal>
         <Dialog.Popup
           aria-label={mechanism.name}
-          className="mystery-scene bg-paper fixed inset-0 z-50 overflow-y-auto"
+          className="mystery-scene bg-paper fixed inset-0 z-50"
         >
-          <div className="mx-auto flex min-h-full max-w-4xl flex-col gap-6 px-4 py-6 md:px-8">
+          <VerticalScroll
+            label="机关详情"
+            className="h-full"
+            contentClassName="mx-auto flex min-h-full max-w-4xl flex-col gap-6 px-4 py-6 md:px-8"
+          >
             <div className="flex items-center justify-between gap-3">
               <div>
                 <div className="text-ink-secondary text-sm">机关</div>
@@ -296,7 +301,7 @@ export function MysteryMechanismScene({
                 ) : null}
               </div>
             ) : null}
-          </div>
+          </VerticalScroll>
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>

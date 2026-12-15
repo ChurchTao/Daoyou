@@ -1,6 +1,7 @@
 import { Button } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
 import { Notice } from '@app/components/design-system/notice';
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import { OptionStrip } from '@app/components/design-system/tabs';
 import { BeastPickerPager } from '@app/components/feature/beasts/beastPicker';
 import { BeastTradeCard } from '@app/components/feature/beasts/BeastTradeCard';
@@ -134,7 +135,11 @@ export function AuctionSellInventory({
         )
       ) : (
         <div className="space-y-2">
-          <div className="grid grid-cols-2 items-start gap-1.5 md:max-h-[50dvh] md:overflow-y-auto">
+          <VerticalScroll
+            label="可寄售灵兽"
+            viewportClassName="md:max-h-[50dvh]"
+            contentClassName="grid grid-cols-2 items-start gap-1.5 md:pr-2"
+          >
             {beasts.map((beast) => {
               const reason =
                 picker.data &&
@@ -157,7 +162,7 @@ export function AuctionSellInventory({
                 </div>
               );
             })}
-          </div>
+          </VerticalScroll>
           {!beasts.length && (
             <ContentState kind="empty">
               灵兽仓中暂无灵兽。随身灵兽须先存入仓库才能寄售。

@@ -7,10 +7,8 @@ import {
   applyCultivate,
   baseDamage,
   daoyouFormulas,
-  daoyouFormulasV3,
   physicalBase,
   schoolTermValue,
-  spellBase,
   splashFactor,
 } from "./formulas.js"
 
@@ -19,10 +17,8 @@ export {
   baseDamage,
   DaoyouRule,
   daoyouFormulas,
-  daoyouFormulasV3,
   physicalBase,
   schoolTermValue,
-  spellBase,
   splashFactor,
 }
 
@@ -68,7 +64,7 @@ export const daoyouRuleset = createDaoyouRuleset()
 
 /** Current runtime rules; configurable base rules above support pure formula checks. */
 export const daoyouRulesetV6: Ruleset = {
-  ...createDaoyouRuleset({ formulas: daoyouFormulasV3, maxRounds: 100 }),
+  ...createDaoyouRuleset({ maxRounds: 100 }),
   name: 'daoyou-rules-v6',
   deferredPlayerCommands: true,
   hpRecoveryMultiplier: pvpRecoveryMultiplier,

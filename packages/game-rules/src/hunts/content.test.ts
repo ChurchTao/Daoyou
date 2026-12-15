@@ -16,7 +16,7 @@ import type { EnemyPlan } from '@daoyou/game-domain/combat/enemies';
 import { compileHuntEncounter } from './content.js';
 const ruleset = createDaoyouRuleset({
   formulas: {
-    physicalHitChance: () => 1,
+    normalAttackHitChance: () => 1,
     fluctuationMin: 1,
     fluctuationMax: 1,
   },

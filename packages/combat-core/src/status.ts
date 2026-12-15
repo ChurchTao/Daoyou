@@ -209,7 +209,9 @@ export function applyStatus(
       return reportStatusResult(ctx, unit, statusId, sourceId, 'intercepted', { ...options.resolution, duration, reason: ward.id })
     }
   }
-  const tickMpPower = def.onTick?.snapshot && def.onTick.mpPower !== undefined
+  const tickHpPower = def.onTick?.snapshot === 'hp' && def.onTick.hpPower !== undefined
+    ? evalExpr(def.onTick.hpPower, env) : undefined
+  const tickMpPower = def.onTick?.snapshot === 'mp' && def.onTick.mpPower !== undefined
     ? evalExpr(def.onTick.mpPower, env) : undefined
 
   const attrMods: Partial<Attrs> = {}
@@ -246,6 +248,7 @@ export function applyStatus(
     existing.appliedRound = ctx.state.round
     existing.appliedSkillLevel = env.skillLevel
     existing.priority = priority
+    existing.tickHpPower = tickHpPower
     existing.tickMpPower = tickMpPower
     if (periodicHeal) existing.periodicHeal = periodicHeal
     else delete existing.periodicHeal
@@ -269,6 +272,7 @@ export function applyStatus(
       factor: Math.max(0, evalExpr(def.directStrikeFactor.factor, env)),
       minTargets: Math.max(1, Math.floor(evalExpr(def.directStrikeFactor.minTargets ?? 1, env))),
     } } : {}),
+    ...(tickHpPower === undefined ? {} : { tickHpPower }),
     ...(tickMpPower === undefined ? {} : { tickMpPower }),
     ...(periodicHeal ? { periodicHeal } : {}),
     ...(def.snapshotModifiers ? { snapshotModifiers: def.modifiers?.map(m => Object.fromEntries(Object.entries(m).map(([key, value]) => [key, (typeof value === 'string' && key !== 'teamAura') || typeof value === 'number' ? evalExpr(value, { ...env, state: ctx.state }) : structuredClone(value)]))) } : {}),
@@ -427,7 +431,7 @@ function applyStatusTick(ctx: BattleContext, unit: Unit, inst: StatusInstance, d
   }
   if (tick.ratioOfMaxHp !== undefined) dealDamage(Math.max(1, Math.floor(Math.min(unit.attrs.maxHp * tick.ratioOfMaxHp,
     tick.hpCap === undefined ? Infinity : evalExpr(tick.hpCap, env)))))
-  if (tick.hpPower !== undefined) dealDamage(Math.max(0, Math.floor(evalExpr(tick.hpPower, env))))
+  if (tick.hpPower !== undefined) dealDamage(Math.max(0, Math.floor(inst.tickHpPower ?? evalExpr(tick.hpPower, env))))
   if (tick.ratioOfMaxMp) changeResource(ctx, source, unit, {
     kind: 'mp', operation: 'drain', amount: Math.min(unit.attrs.maxMp * tick.ratioOfMaxMp,
       tick.mpCap === undefined ? Infinity : evalExpr(tick.mpCap, env)),

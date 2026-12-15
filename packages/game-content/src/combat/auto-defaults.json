@@ -68,6 +68,26 @@
         {
           "conditions": [
             {
+              "type": "enemyCountAtLeast",
+              "count": 2,
+              "comparison": "lte"
+            },
+            {
+              "type": "selfHpBelow",
+              "percent": 50,
+              "comparison": "gte"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "lingxiao.skill.triple"
+          },
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
               "type": "selfHpBelow",
               "percent": 45
             },
@@ -75,6 +95,11 @@
               "type": "selfStatus",
               "kind": "lingxiao.waiting",
               "present": false
+            },
+            {
+              "type": "selfHpBelow",
+              "percent": 30,
+              "comparison": "gte"
             }
           ],
           "action": {
@@ -104,13 +129,7 @@
           "onlyWhenMatched": true
         },
         {
-          "conditions": [
-            {
-              "type": "selfStatus",
-              "kind": "lingxiao.shadow",
-              "present": false
-            }
-          ],
+          "conditions": [],
           "action": {
             "type": "skill",
             "skillId": "lingxiao.skill.shadow_strike"
@@ -153,6 +172,11 @@
               "type": "selfStatus",
               "kind": "lingxiao.waiting",
               "present": false
+            },
+            {
+              "type": "selfHpBelow",
+              "percent": 40,
+              "comparison": "gte"
             }
           ],
           "action": {
@@ -167,6 +191,11 @@
             {
               "type": "enemyHpBelow",
               "percent": 43
+            },
+            {
+              "type": "selfHpBelow",
+              "percent": 40,
+              "comparison": "gte"
             }
           ],
           "action": {
@@ -208,6 +237,26 @@
           "conditions": [
             {
               "type": "enemyCountAtLeast",
+              "count": 2,
+              "comparison": "lte"
+            },
+            {
+              "type": "selfHpBelow",
+              "percent": 50,
+              "comparison": "gte"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "lingxiao.skill.triple"
+          },
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "enemyCountAtLeast",
               "count": 2
             },
             {
@@ -224,13 +273,7 @@
           "onlyWhenMatched": true
         },
         {
-          "conditions": [
-            {
-              "type": "selfStatus",
-              "kind": "lingxiao.shadow",
-              "present": false
-            }
-          ],
+          "conditions": [],
           "action": {
             "type": "skill",
             "skillId": "lingxiao.skill.shadow_strike"
@@ -517,6 +560,39 @@
           "action": {
             "type": "skill",
             "skillId": "wuxiang.skill.burn"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfResourceAtLeast",
+              "resourceId": "wuxiang.resource.still",
+              "amount": 1
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.stars"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.pierce"
           },
           "target": "best",
           "onlyWhenMatched": true
@@ -1515,6 +1591,31 @@
               "type": "selfStatus",
               "kind": "xiaoyue.status.transform",
               "statusId": "xiaoyue.status.transform",
+              "present": true,
+              "remainingRounds": {
+                "comparison": "eq",
+                "amount": 1
+              }
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 1,
+              "comparison": "eq"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "xiaoyue.skill.chain_strike"
+          },
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "xiaoyue.status.transform",
+              "statusId": "xiaoyue.status.transform",
               "present": true
             }
           ],
@@ -1644,6 +1745,31 @@
             "skillId": "xiaoyue.skill.eagle_strike"
           },
           "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "xiaoyue.status.transform",
+              "statusId": "xiaoyue.status.transform",
+              "present": true,
+              "remainingRounds": {
+                "comparison": "eq",
+                "amount": 1
+              }
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 1,
+              "comparison": "eq"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "xiaoyue.skill.chain_strike"
+          },
+          "target": "lowestHpEnemy",
           "onlyWhenMatched": true
         },
         {

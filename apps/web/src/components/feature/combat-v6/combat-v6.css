@@ -615,31 +615,14 @@
   }
 }
 
-.cv6-replay-controls {
-  border-top: 1px solid var(--color-battle-rule-strong);
-  padding: 12px;
-  font-size: 16px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+.cv6-replay-header {
+  padding-bottom: 0;
+  row-gap: 0;
 }
-.cv6-replay-actions,
-.cv6-replay-settings {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-.cv6-replay-actions > button {
-  min-height: 40px;
-  padding: 6px 10px;
-  border: 1px solid var(--color-battle-rule-strong);
-  border-radius: 4px;
-}
-.cv6-replay-actions > button:disabled {
-  opacity: 0.4;
+@media (min-width: 480px) {
+  .cv6-replay-header h1 {
+    flex-basis: auto;
+  }
 }
 .cv6-replay-link {
   padding: 8px 12px;

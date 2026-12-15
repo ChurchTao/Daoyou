@@ -1,3 +1,5 @@
+import { COMBAT_V6_TRAINING_SKILLS_V1 } from '@daoyou/game-content/combat/training';
+import { placeBarrierInstance } from '@daoyou/combat-core/units';
 import { describe, expect, it } from 'vitest';
 import { COMBAT_V6_BASE_PROJECTION_VERSIONS } from '@daoyou/game-domain/combat';
 import {
@@ -44,8 +46,12 @@ function unit(
 
 describe('Daoyou formulas', () => {
   it('uses the physical broken and unbroken defense formulas', () => {
-    expect(physicalBase(20, 5)).toBeCloseTo(19.5);
-    expect(physicalBase(20, 18)).toBeCloseTo(2.6);
+    expect(physicalBase(20, 5)).toBeCloseTo(17.4);
+    expect(physicalBase(20, 18)).toBeCloseTo(4.4);
+    expect(physicalBase(1000, 1000)).toBeCloseTo(120);
+    expect(physicalBase(1000, 1008)).toBeCloseTo(112);
+    expect(physicalBase(1000, 1500)).toBeCloseTo(112);
+    expect(physicalBase(0, 0)).toBe(1);
     expect(physicalBase(5, 20)).toBe(1);
   });
 
@@ -111,14 +117,14 @@ describe('Daoyou formulas', () => {
       50,
     );
 
-    expect(daoyouFormulas.physicalHitChance(source, target)).toBe(0.9);
+    expect(daoyouFormulas.normalAttackHitChance(source, target)).toBe(0.9);
     expect(daoyouFormulas.sealHitChance(source, target, 50)).toBeCloseTo(
       (75 + 20 * (1 - Math.exp(-1.5))) / 100,
     );
     source.attrs.hit = -1000;
-    expect(daoyouFormulas.physicalHitChance(source, target)).toBe(0.45);
+    expect(daoyouFormulas.normalAttackHitChance(source, target)).toBe(0.45);
     source.attrs.hit = 1000;
-    expect(daoyouFormulas.physicalHitChance(source, target)).toBe(1);
+    expect(daoyouFormulas.normalAttackHitChance(source, target)).toBe(1);
     source.attrs.spellCultivate = 0;
     target.attrs.resistSpellCultivate = 60;
     expect(daoyouFormulas.sealHitChance(source, target, 50)).toBeCloseTo(
@@ -160,11 +166,32 @@ describe('Daoyou formulas', () => {
 });
 
 describe('Daoyou ruleset integration', () => {
-  it('仅普通固定伤害应用相应法修修正', () => {
+  it('训练击倒直接耗尽剩余气血，不受抗法修炼和护盾影响', () => {
+    const skill = COMBAT_V6_TRAINING_SKILLS_V1.find(skill => skill.id === 'combat.training.skill.execute')!;
+    const battle = createBattle({
+      seed: 1, versions: COMBAT_V6_BASE_PROJECTION_VERSIONS, ruleset: daoyouDeterministicRuleset,
+      skills: [skill], units: [
+        lineup({ id: 'source', side: 0, skills: [skill.id] }),
+        lineup({ id: 'target', side: 1, kind: UnitKind.Player, attrs: { hp: 800, maxHp: 1000, resistSpellCultivate: 60 } }),
+      ],
+    });
+    placeBarrierInstance(battle.unit('target'), { id: 'wall', name: '盾', kind: 'test', current: 2000,
+      remainingRounds: 3, appliedRound: 1, sourceId: 'target' });
+    battle.submit('source', { type: 'skill', skillId: skill.id, targets: ['target'] });
+    battle.submit('target', { type: 'defend' });
+    battle.lockAndResolve();
+    expect(battle.unit('target').attrs.hp).toBe(0);
+    expect(battle.log().filter(event => event.type === 'damage')).toMatchObject([{ amount: 800 }]);
+  });
+
+  it('固伤默认不吃修炼，仅显式法修点数在加算后封顶', () => {
     for (const { attack, defense, expected, ...metadata } of [
-      { attack: 60, defense: 0, expected: 1625 },
-      { attack: 0, defense: 60, expected: 375 },
+      { attack: 60, defense: 0, expected: 1000 },
+      { attack: 0, defense: 60, expected: 1000 },
       { attack: 60, defense: 60, expected: 1000 },
+      { attack: 60, defense: 0, spellCultivationCap: 2000, expected: 1125 },
+      { attack: 60, defense: 0, spellCultivationCap: 1050, expected: 1050 },
+      { attack: 0, defense: 60, spellCultivationCap: 2000, expected: 875 },
       { attack: 60, defense: 0, percentageDamage: true, expected: 1000 },
       {
         attack: 60,
@@ -172,7 +199,6 @@ describe('Daoyou ruleset integration', () => {
         origin: DamageOrigin.HookDerived,
         expected: 1000,
       },
-      { attack: 60, defense: 0, formula: FormulaFamily.Judge, expected: 1000 },
     ]) {
       const skill: SkillDef = {
         id: 'test-fixed',
@@ -219,6 +245,28 @@ describe('Daoyou ruleset integration', () => {
       expect(battle.unit('target').attrs.hp).toBe(10000 - expected);
     }
   });
+  it.each([[300, 0, 650], [0, 300, 800], [300, 300, 950]])('减伤前附加 %i、减伤后附加 %i 仍只结算一次', (before, after, expected) => {
+    const skill: SkillDef = {
+      id: 'test.add', name: '附伤', tags: ['spell'], targeting: { side: 'enemy' },
+      effects: [{ type: 'strike', kind: 'spell', power: 1000, resultAddBeforeMitigation: before }],
+      hooks: [{ on: 'onHitCalc', sourceIsSelf: true, useCurrentAction: true,
+        effects: [{ type: 'modifyStrike', finalAdd: after }] }],
+    };
+    const battle = createBattle({
+      seed: 1, versions: COMBAT_V6_BASE_PROJECTION_VERSIONS, ruleset: daoyouDeterministicRuleset,
+      skills: [skill], statusDefs: [{ id: 'ward', kind: 'ward', name: '减伤', damageTakenSpell: 0.5 }],
+      units: [
+        lineup({ id: 'source', side: 0, skills: [skill.id] }),
+        lineup({ id: 'target', side: 1, attrs: { hp: 2000, speed: 1 } }),
+      ],
+    });
+    battle.applyStatus('target', 'ward', 3, 'target');
+    battle.submit('source', { type: 'skill', skillId: skill.id, targets: ['target'] });
+    battle.submit('target', { type: 'defend' });
+    battle.lockAndResolve();
+    expect(battle.log().flatMap(event => event.type === 'damage' ? [event.amount] : [])).toEqual([expected]);
+  });
+
   it('applies fury, critical hit, deterministic fluctuation, and defend in order', () => {
     const battle = createBattle({
       seed: 1,
@@ -255,7 +303,7 @@ describe('Daoyou ruleset integration', () => {
     battle.submit('defender', { type: CommandType.Defend });
     battle.lockAndResolve();
 
-    expect(battle.unit('defender').attrs.hp).toBe(331);
+    expect(battle.unit('defender').attrs.hp).toBe(352);
     expect(battle.log()).toContainEqual({
       type: 'hit',
       sourceId: 'attacker',

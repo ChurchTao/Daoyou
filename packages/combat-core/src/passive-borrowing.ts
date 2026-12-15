@@ -22,6 +22,9 @@ export function borrowPassives(ctx: BattleContext, owner: Unit, donor: Unit,
   const selected = effect.mode === 'each'
     ? candidates.filter(candidate => roll(effect.branchId + '.' + candidate.skillId))
     : roll(effect.branchId) ? [candidates[Math.floor(ctx.rng.next() * candidates.length)]] : [];
+  if (!selected.length && effect.guaranteeOne) {
+    selected.push(candidates[Math.floor(ctx.rng.next() * candidates.length)]);
+  }
   while (selected.length > pool.maxCount) selected.splice(Math.floor(ctx.rng.next() * selected.length), 1);
   for (const { skillId } of selected) {
     const skill = skillOf(ctx.skills, owner, skillId);

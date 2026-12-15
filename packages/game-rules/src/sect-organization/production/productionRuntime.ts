@@ -71,7 +71,7 @@ export const PRODUCTION_SECTS = createProductionSectCatalog([
     module: XIAOYUE_MODULE,
     presentation: XIAOYUE_SECT_PRESENTATION,
   },
-  { module: new StandardSectModule(GUANGHAN_DEFINITION, { minimumRealm: '筑基' }), presentation: GUANGHAN_SECT_PRESENTATION },
+  { module: new StandardSectModule(GUANGHAN_DEFINITION), presentation: GUANGHAN_SECT_PRESENTATION },
   { module: new StandardSectModule(DALEIYIN_DEFINITION), presentation: DALEIYIN_SECT_PRESENTATION },
 ]);
 

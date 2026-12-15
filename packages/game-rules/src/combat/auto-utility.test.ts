@@ -67,6 +67,46 @@ function shield(unit: Unit, id: string, kind: string, current: number) {
   placeBarrierInstance(unit, { id, kind, name: id, current, remainingRounds: 2, sourceId: unit.id, appliedRound: 1 });
 }
 
+describe('实战与自动估分共享治疗规则', () => {
+  it.each([
+    ['普通', { type: 'heal', power: 100 }, 66],
+    ['显式治疗强度', { type: 'heal', power: 'effective.healPower * 0.5' }, 165],
+    ['固定', { type: 'heal', fixedBase: true, power: 100 }, 55],
+    ['派生', { type: 'heal', origin: 'hook-derived', power: 100 }, 60],
+    ['存活目标治疗', { type: 'revive', hp: 10, standingHeal: 100 }, 66],
+    ['持续治疗', { type: 'applyStatus', statusId: 'regen', duration: 1 }, 66],
+    ['直接恢复', { type: 'restoreHp', power: 100 }, 100],
+  ] as const)('%s只计算一次强度和同类减疗', (_, effect, expected) => {
+    const skills: SkillDef[] = [
+      { id: 'cure', name: '回复', tags: ['support'], targeting: { side: 'self' }, effects: [effect] },
+      { id: 'boost', name: '施疗', tags: ['passive'], targeting: { side: 'self' }, effects: [], innate: { healDealtAdd: 0.1 } },
+    ];
+    const statusDefs: StatusDef[] = [
+      { id: 'regen', name: '持续治疗', kind: 'regen', category: 'buff', periodicHeal: { power: 100 } },
+      { id: 'boosted', name: '施疗', kind: 'boosted', healDealt: 1.2 },
+      { id: 'weak', name: '减疗', kind: 'reduction', sourceBound: true, healTaken: 0.8 },
+      { id: 'strong', name: '减疗', kind: 'reduction', sourceBound: true, healTaken: 0.5 },
+    ];
+    const battle = createBattle({ seed: 1, versions: COMBAT_V6_SEAL_CURVE_ARENA_VERSIONS,
+      ruleset: daoyouRulesetV6, skills, statusDefs, units: [
+        { id: 's', name: '施法者', kind: 'player', side: 0, skills: ['cure'], passives: ['boost'],
+          attrs: { hp: 100, maxHp: 1000, speed: 100, healPower: 500 } },
+        { id: 'e', name: '对手', kind: 'npc', side: 1, attrs: { hp: 1000, speed: 1 } },
+      ] });
+    battle.applyStatus('s', 'boosted', 3, 's');
+    battle.applyStatus('s', 'weak', 3, 's');
+    battle.applyStatus('s', 'strong', 3, 'e');
+    const observed = observeAutoBattle(battle.snapshot(), 's', statusDefs);
+    const candidate = rankAutoActions(observed, 's', skills, statusDefs, battle.queryCommands('s'))
+      .find(entry => entry.command.type === 'skill')!;
+    battle.submit('s', candidate.command);
+    battle.submit('e', { type: 'defend' });
+    battle.lockAndResolve();
+    expect(battle.unit('s').attrs.hp - 100).toBe(expected);
+    expect(candidate.intents.find(intent => intent.targetId === 's')?.healing).toBe(expected);
+  });
+});
+
 describe('automatic defense barrier estimate', () => {
   it('can choose immediate protection over a weak attack, without mutating the observation', () => {
     const without = fixture([]);
@@ -272,8 +312,8 @@ describe('automatic action target context and attached recovery', () => {
     const recovery: SkillDef = { id: 'recovery', name: '凝露滋荣', tags: ['spell'], targeting: { side: 'enemy' }, effects: [{
       type: 'randomBranch', branchId: 'rain', chance: 'injuredAllyCount==1',
       targeting: { side: 'ally', mode: 'lowestHp', count: 2, preferInjured: true },
-      successEffects: [{ type: 'heal', power: 100, includeHealPower: false }, { type: 'applyStatus', statusId: full.id, duration: 2 }],
-      failureEffects: [{ type: 'heal', power: 70, includeHealPower: false }, { type: 'applyStatus', statusId: spread.id, duration: 2 }],
+      successEffects: [{ type: 'heal', power: 100 }, { type: 'applyStatus', statusId: full.id, duration: 2 }],
+      failureEffects: [{ type: 'heal', power: 70 }, { type: 'applyStatus', statusId: spread.id, duration: 2 }],
     }] };
     return { ...base, allies, recovery, definitions: [full, spread] };
   }

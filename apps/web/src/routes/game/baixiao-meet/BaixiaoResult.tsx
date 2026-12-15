@@ -1,3 +1,4 @@
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { Button, ButtonLink } from '@app/components/design-system/button';
 import { BaixiaoScorecard } from '@app/components/feature/baixiao/BaixiaoScorecard';
@@ -50,7 +51,11 @@ export function BaixiaoResult({
   const items = reward?.items ?? [];
 
   return (
-    <div className="baixiao-result-scroll">
+    <VerticalScroll
+      label="百晓盛会结果"
+      className="flex-1"
+      contentClassName="baixiao-result-scroll"
+    >
       <section
         className="baixiao-result"
         aria-labelledby="baixiao-result-title"
@@ -180,6 +185,6 @@ export function BaixiaoResult({
           )}
         </footer>
       </section>
-    </div>
+    </VerticalScroll>
   );
 }

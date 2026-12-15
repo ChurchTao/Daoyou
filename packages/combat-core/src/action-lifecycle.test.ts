@@ -17,11 +17,9 @@ const ruleset: Ruleset = {
     fluctuationMin: 1, fluctuationMax: 1,
     physicalFluctuationMin: 1, physicalFluctuationMax: 1,
     critMultiplier: 2, furyAtkMultiplier: 1, defendPhysicalFactor: 1,
-    physicalBase: (attack, defense) => Math.max(1, attack - defense),
-    spellBase: (attack, defense, power) => Math.max(1, attack - defense + power),
     baseDamage: ({ kind, source, coeff, power }) =>
       kind === DamageKind.Fixed ? power : source.attrs.physicalAtk * coeff + power,
-    physicalHitChance: () => 1,
+    normalAttackHitChance: () => 1,
     sealHitChance: () => 1, fleeChance: () => 0,
   },
   hpZeroOutcome: () => HpZeroOutcome.Dead,
@@ -49,6 +47,21 @@ function input(skills: SkillDef[] = []): CreateBattleInput {
 }
 
 describe('generic action lifecycle and damage facts', () => {
+  it('rolls once for a normal attack even when a kill repeats its segment on another target', () => {
+    const setup = input();
+    setup.units[1].attrs!.hp = 1;
+    setup.units.push({ id: 'c', name: 'c', side: 1, kind: 'npc', attrs: { hp: 500, maxHp: 500 } });
+    setup.statusDefs!.push({ id: 'follow', name: 'follow', kind: 'follow', category: StatusCategory.Buff, physicalKillFollowUp: 0.5 });
+    let rolls = 0;
+    setup.ruleset = { ...ruleset, formulas: { ...ruleset.formulas, normalAttackHitChance: () => ++rolls === 1 ? 1 : 0 } };
+    const battle = createBattle(setup);
+    battle.applyStatus('a', 'follow', 3);
+    battle.submit('a', { type: CommandType.Attack, target: 'b' });
+    battle.lockAndResolve();
+    expect(rolls).toBe(1);
+    expect(battle.unit('c').attrs.hp).toBe(450);
+  });
+
   it('keeps typed memory in its declared scope and expires it across a restored round', () => {
     const skill = active('remember', [
       { type: EffectType.ModifyFact, key: 'opened', scope: 'action', lifetime: 'action', valueType: 'flag', value: 1 },

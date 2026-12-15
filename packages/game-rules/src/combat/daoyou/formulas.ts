@@ -1,10 +1,24 @@
-import { DamageKind, DamageOrigin, FormulaFamily, UnitKind } from '@daoyou/combat-core/enums';
+import { DamageOrigin, FormulaFamily, UnitKind } from '@daoyou/combat-core/enums';
 import { type FormulaSet, type SchoolTerm, type SplashSpec, type StrikeFormulaInput, type Unit } from '@daoyou/combat-core/types';
 import { DaoyouRule } from "@daoyou/game-content/combat/tuning"
 import { cultivationModifiers } from './cultivation.js';
 
 function clamp(min: number, max: number, value: number): number {
   return Math.min(max, Math.max(min, value))
+}
+
+export function normalAttackChanceFromDelta(delta: number, higherLevel: number): number {
+  const scale = Math.max(
+    DaoyouRule.hitChanceScale,
+    higherLevel * DaoyouRule.normalAttackHitScalePerLevel,
+  )
+  return clamp(
+    DaoyouRule.hitChanceFloor,
+    DaoyouRule.hitChanceCeil,
+    DaoyouRule.hitChanceBase +
+      DaoyouRule.normalAttackHitBaselineGap / DaoyouRule.hitChanceScale +
+      (delta - DaoyouRule.normalAttackHitBaselineGap) / scale,
+  )
 }
 
 function finish(raw: number): number {
@@ -29,19 +43,25 @@ export function applyCultivate(base: number, diff: number): number {
 
 export function physicalBase(atk: number, def: number): number {
   if (atk <= 0) return DaoyouRule.minDamage
-  const raw =
-    def >= atk * DaoyouRule.unbrokenDefRatio
-      ? atk * DaoyouRule.unbrokenAtkRatio
-      : Math.max(0, atk - def)
-  return Math.max(DaoyouRule.minDamage, raw * DaoyouRule.physicalCoefficient)
+  const attack = atk * DaoyouRule.physicalAttackScale
+  return Math.max(DaoyouRule.minDamage, attack - def, attack * DaoyouRule.unbrokenAtkRatio)
+}
+
+/** 人物技能附伤与攻防差一起吃技能、段数和分伤倍率，不吃狂暴或物理系数。 */
+export function physicalDamage(
+  input: Pick<StrikeFormulaInput, 'source' | 'coeff' | 'power' | 'fury' | 'furyMultiplier'>,
+  defense: number,
+  defenseCultivate: number,
+): number {
+  const { source, coeff, power } = input
+  const attack = source.attrs.physicalAtk * (input.fury ? input.furyMultiplier ?? DaoyouRule.physicalFuryAtkMultiplier : 1)
+  const base = physicalBase(attack, defense)
+  const raw = source.kind === UnitKind.Player ? (base + power) * coeff : base * coeff + power
+  return finish(applyCultivate(raw, source.attrs.attackCultivate - defenseCultivate))
 }
 
 export function attackDifferenceBase(attack: number, defense: number, difference: number, cap: number): number {
   return (attack - defense + Math.min(difference, cap)) * (difference > 0 ? 1.5 : 0.5)
-}
-
-export function spellBase(magicAtk: number, magicDef: number, power: number): number {
-  return Math.max(DaoyouRule.minDamage, magicAtk - magicDef + power)
 }
 
 /** 人物法攻放大后再减法防；法防达到放大后法攻的九成时，保底一成法攻。其他单位仍用法攻减法防。 */
@@ -54,25 +74,34 @@ function spellMargin(source: Unit, magicDef: number): number {
   return Math.max(0, attack - magicDef)
 }
 
+/** 自动估分传入零法防、零抗法修炼，和实际打击共用倍率及取整顺序。 */
+export function spellDamage(
+  input: Pick<StrikeFormulaInput, 'source' | 'power' | 'skillLevel' | 'schoolTerm' | 'coeff' | 'splash' | 'targetCount' | 'postSplashPower'>,
+  magicDef: number,
+  resistSpellCultivate: number,
+): number {
+  const power = schoolTermValue(input.schoolTerm, input.skillLevel ?? 0) + input.power
+  const base = spellMargin(input.source, magicDef) + power
+  const raw = base * input.coeff * splashFactor(input.splash, input.targetCount ?? 1)
+  return finish(applyCultivate(raw + (input.postSplashPower ?? 0), input.source.attrs.spellCultivate - resistSpellCultivate))
+}
+
 function magicStrike(input: StrikeFormulaInput): number {
-  const src = input.source.attrs
-  const dst = input.target.attrs
-  const term = schoolTermValue(input.schoolTerm, input.skillLevel ?? 0) + input.power
-  const raw = spellMargin(input.source, dst.magicDef) + term
-  const splashed = raw * splashFactor(input.splash, input.targetCount ?? 1)
-  return finish(applyCultivate(splashed, src.spellCultivate - dst.resistSpellCultivate))
+  return spellDamage(input, input.target.attrs.magicDef, input.target.attrs.resistSpellCultivate)
 }
 
-function magicStrikeV3(input: StrikeFormulaInput): number {
-  const src = input.source.attrs
-  const dst = input.target.attrs
-  const schoolPower = schoolTermValue(input.schoolTerm, input.skillLevel ?? 0) + input.power
-  const margin = input.family === FormulaFamily.Dragon ? src.magicAtk - dst.magicDef : spellMargin(input.source, dst.magicDef)
-  const raw = (margin + schoolPower) * input.coeff
-  return finish(applyCultivate(raw * splashFactor(input.splash, input.targetCount ?? 1) + (input.postSplashPower ?? 0), src.spellCultivate - dst.resistSpellCultivate))
+/** 自动估分按零抗法修炼计算，派生与比例伤害直接使用给定点数。 */
+export function fixedDamage(
+  input: Pick<StrikeFormulaInput, 'source' | 'power' | 'origin' | 'percentageDamage' | 'spellCultivationCap'>,
+  resistSpellCultivate: number,
+): number {
+  if (input.spellCultivationCap === undefined || input.percentageDamage || (input.origin ?? DamageOrigin.ActionDirect) !== DamageOrigin.ActionDirect)
+    return input.power <= 0 ? 0 : finish(input.power)
+  const { damageFlat } = cultivationModifiers(input.source.attrs.spellCultivate - resistSpellCultivate)
+  return finish(Math.min(input.spellCultivationCap, input.power + damageFlat))
 }
 
-const families: Record<string, (input: StrikeFormulaInput) => number> = {
+const families: Record<FormulaFamily, (input: StrikeFormulaInput) => number> = {
   [FormulaFamily.GuardBreak]: (input) => {
     const attack = input.source.attrs.physicalAtk * (input.fury ? input.furyMultiplier ?? DaoyouRule.physicalFuryAtkMultiplier : 1)
     const factor = input.target.flags.defending ? input.coeff : 1
@@ -85,35 +114,14 @@ const families: Record<string, (input: StrikeFormulaInput) => number> = {
     const raw = attackDifferenceBase(attack, input.target.attrs.physicalDef, difference, input.power) * input.coeff
     return finish(applyCultivate(raw, input.source.attrs.attackCultivate - input.target.attrs.defenseCultivate))
   },
-  [FormulaFamily.Physical]: (input) => {
-    const furyMultiplier = input.fury
-      ? (input.furyMultiplier ?? DaoyouRule.physicalFuryAtkMultiplier)
-      : 1
-    const attack = input.source.attrs.physicalAtk * furyMultiplier
-    const raw = physicalBase(attack, input.target.attrs.physicalDef) * input.coeff + input.power
-    return finish(
-      applyCultivate(
-        raw,
-        input.source.attrs.attackCultivate - input.target.attrs.defenseCultivate,
-      ),
-    )
-  },
+  [FormulaFamily.Physical]: (input) =>
+    physicalDamage(input, input.target.attrs.physicalDef, input.target.attrs.defenseCultivate),
   [FormulaFamily.Spell]: magicStrike,
-  [FormulaFamily.Dragon]: magicStrikeV3,
-  [FormulaFamily.Judge]: (input) => finish(input.power),
-  [FormulaFamily.Fixed]: (input) => finish(
-    input.percentageDamage || (input.origin ?? DamageOrigin.ActionDirect) !== DamageOrigin.ActionDirect
-      ? input.power
-      : applyCultivate(input.power, input.source.attrs.spellCultivate - input.target.attrs.resistSpellCultivate),
-  ),
+  [FormulaFamily.Fixed]: (input) => fixedDamage(input, input.target.attrs.resistSpellCultivate),
 }
 
 export function baseDamage(input: StrikeFormulaInput): number {
-  const compute = families[input.family]
-  if (compute) return compute(input)
-  return families[
-    input.kind === DamageKind.Physical ? FormulaFamily.Physical : FormulaFamily.Spell
-  ](input)
+  return families[input.family](input)
 }
 
 export const daoyouFormulas: FormulaSet = {
@@ -125,22 +133,10 @@ export const daoyouFormulas: FormulaSet = {
   furyAtkMultiplier: DaoyouRule.physicalFuryAtkMultiplier,
   defendPhysicalFactor: DaoyouRule.defendPhysicalFactor,
   sealChanceCeil: DaoyouRule.sealChanceCeil,
-  physicalBase,
-  spellBase,
   baseDamage,
-  physicalHitChance(source, target) {
+  normalAttackHitChance(source, target) {
     const delta = source.attrs.hit - target.attrs.dodge
-    const scale = Math.max(
-      DaoyouRule.hitChanceScale,
-      Math.max(source.level, target.level) * DaoyouRule.physicalHitScalePerLevel,
-    )
-    return clamp(
-      DaoyouRule.hitChanceFloor,
-      DaoyouRule.hitChanceCeil,
-      DaoyouRule.hitChanceBase +
-        DaoyouRule.physicalHitBaselineGap / DaoyouRule.hitChanceScale +
-        (delta - DaoyouRule.physicalHitBaselineGap) / scale,
-    )
+    return normalAttackChanceFromDelta(delta, Math.max(source.level, target.level))
   },
   sealHitChance(source, target, skillLevel, sealBase, additiveChance = 0, ceiling = DaoyouRule.sealChanceCeil) {
     const level = skillLevel ?? source.level
@@ -181,15 +177,5 @@ export const daoyouFormulas: FormulaSet = {
       DaoyouRule.fleeChanceBase +
         (unit.attrs.speed - averageEnemySpeed) / DaoyouRule.hitChanceScale,
     )
-  },
-}
-
-export const daoyouFormulasV3: FormulaSet = {
-  ...daoyouFormulas,
-  baseDamage(input) {
-    if (input.family === FormulaFamily.Spell) {
-      return magicStrikeV3(input)
-    }
-    return baseDamage(input)
   },
 }

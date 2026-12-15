@@ -12,14 +12,14 @@ import { COMBAT_V6_SEAL_CURVE_TRAINING_VERSIONS } from '@daoyou/game-domain/comb
 import { describe, expect, it } from 'vitest';
 import {
   createDaoyouRuleset,
-  daoyouFormulasV3,
+  daoyouFormulas,
 } from '../combat/daoyou/index.js';
 
 const ruleset = createDaoyouRuleset({
   maxRounds: 200,
   formulas: {
-    ...daoyouFormulasV3,
-    physicalHitChance: () => 1,
+    ...daoyouFormulas,
+    normalAttackHitChance: () => 1,
     physicalFluctuationMin: 1,
     physicalFluctuationMax: 1,
     fluctuationMin: 1,
@@ -133,6 +133,7 @@ describe('灵兽特殊技能第二轮战斗', () => {
               ...actor('target', 1).attrs,
               physicalDef: 9000,
               magicDef: 9000,
+              resistSpellCultivate: 60,
             },
           },
         ),
@@ -149,9 +150,9 @@ describe('灵兽特殊技能第二轮战斗', () => {
   it('摧心九成物伤与即刻扣蓝按实际入血结算，持续扣蓝在下一回合开始且仅一次', () => {
     const session = createBattle(input({ skills: ['beast.mind-shatter'] }));
     resolve(session, { source: skill('beast.mind-shatter'), target: attack() });
-    expect(damages(session)[0]).toMatchObject({ amount: 117 });
+    expect(damages(session)[0]).toMatchObject({ amount: 90 });
     expect(session.unit('source').attrs.mp).toBe(985);
-    expect(mpDamages(session).map((event) => event.amount)).toEqual([20, 21]);
+    expect(mpDamages(session).map((event) => event.amount)).toEqual([17, 21]);
     const events = session.log();
     const first = events.findIndex(
       (event) =>
@@ -168,7 +169,7 @@ describe('灵兽特殊技能第二轮战斗', () => {
     expect(second).toBeGreaterThan(roundStart);
     resolve(session);
     expect(statusesOf(session.unit('target'))).toEqual([]);
-    expect(mpDamages(session).map((event) => event.amount)).toEqual([20, 21]);
+    expect(mpDamages(session).map((event) => event.amount)).toEqual([17, 21]);
   });
 
   it('摧心持续扣蓝取最高且可恢复快照', () => {
@@ -194,7 +195,7 @@ describe('灵兽特殊技能第二轮战斗', () => {
         target: attack(),
       });
       expect(mpDamages(session).map((event) => event.amount)).toEqual([
-        20, 20, 41,
+        17, 17, 41,
       ]);
       expect(statusesOf(session.unit('target'))).toMatchObject([
         { priority: 41, tickMpPower: 41, remainingRounds: 1 },
@@ -207,7 +208,7 @@ describe('灵兽特殊技能第二轮战斗', () => {
       resolve(session);
       resolve(restored);
       expect(mpDamages(session).map((event) => event.amount)).toEqual([
-        20, 20, 41,
+        17, 17, 41,
       ]);
       expect(restored.snapshot()).toEqual(session.snapshot());
       expect(restored.log()).toEqual(session.log());

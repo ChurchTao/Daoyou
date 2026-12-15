@@ -218,6 +218,7 @@ describe('当前场次托管', () => {
     const statuses: StatusDef[] = [
       ...JIUJIE_V6_DEFINITION.statuses,
       { id: 'harmful', name: '伤势', kind: 'harmful', category: 'debuff', dispellable: true },
+      { id: 'locked', name: '拘束', kind: 'locked', category: 'control', dispellable: true },
     ];
     const battle = fixture(definitions.map(skill => skill.id), definitions, true, undefined, statuses);
     const source = battle.unit('player');
@@ -229,11 +230,39 @@ describe('当前场次托管', () => {
       })[0].command;
     };
     expect(select(JIUJIE_PATH_ID.Law)).toMatchObject({ type: 'skill', skillId: JIUJIE_SKILL_ID.ThunderPrison });
+    const group = { type: 'skill', skillId: JIUJIE_SKILL_ID.ThunderPrison };
+    expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject(group);
+    const custom = automaticCommands(battle.snapshot(), source.id, definitions, id => battle.queryCommands(id), {
+      statusDefs: statuses,
+      strategies: { [source.id]: {
+        version: 1, fallback: 'attack',
+        rules: [{ conditions: [], action: { type: 'skill', skillId: JIUJIE_SKILL_ID.SkyRumble }, target: 'best' }],
+      } },
+    })[0].command;
+    expect(custom).toMatchObject({ type: 'skill', skillId: JIUJIE_SKILL_ID.SkyRumble });
+    expect(custom).not.toHaveProperty('reselectPolicy');
+    const first = battle.unit('enemy');
+    const second = battle.unit('enemy2');
+    first.kind = 'player';
+    second.kind = 'pet';
+    first.attrs.mp = second.attrs.mp = 25;
+    expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject(group);
+    second.kind = 'player';
+    second.attrs.mp = 26;
+    expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject(group);
+    second.attrs.mp = 25;
+    expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject(group);
+    first.attrs.mp = second.attrs.mp = 2;
     expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject({ type: 'skill', skillId: JIUJIE_SKILL_ID.SkyRumble });
+    source.skillUses = { [JIUJIE_SKILL_ID.SkyRumble]: 1 };
+    expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject(group);
+    source.skillUses = {};
     battle.unit('enemy').attrs.mp = 0;
     expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject({ type: 'skill', skillId: JIUJIE_SKILL_ID.ThunderPrison });
     battle.applyStatus('ally', 'harmful', 3);
-    expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject({ type: 'skill', skillId: JIUJIE_SKILL_ID.ClarityRite, targets: ['ally'] });
+    expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject(group);
+    battle.applyStatus('player', 'locked', 3);
+    expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject({ type: 'skill', skillId: JIUJIE_SKILL_ID.ClarityRite, targets: ['player'] });
     source.attrs.mp = 0;
     expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject({ type: 'attack' });
   });
@@ -270,10 +299,10 @@ describe('当前场次托管', () => {
       { id: 'fire-mark', name: '火印', kind: 'element-mark' },
     ]);
     expect(
-      statusesOf(observed.units.find((unit) => unit.id === 'ally'))[0].sourceId,
+      statusesOf(observed.units.find((unit) => unit.id === 'ally'))?.[0]?.sourceId,
     ).toBe('pet');
     expect(
-      statusesOf(observed.units.find((unit) => unit.id === 'player'))[0].sourceId,
+      statusesOf(observed.units.find((unit) => unit.id === 'player'))?.[0]?.sourceId,
     ).toBe('');
   });
   it('新策略最多 10 条，旧版 11～12 条仍可读取', () => {
@@ -484,7 +513,7 @@ describe('当前场次托管', () => {
         if (!early.ok) continue;
         const unlearned = strategy.rules.flatMap((rule) =>
           rule.action.type === 'skill' &&
-          !early.unit.skills.includes(rule.action.skillId)
+          !early.unit.skills?.includes(rule.action.skillId)
             ? [rule.action.skillId]
             : [],
         );
@@ -499,13 +528,13 @@ describe('当前场次托管', () => {
           'lingxiao.path.guiyi': ['lingxiao.skill.rage_finisher', 'lingxiao.skill.long_drive', 'lingxiao.skill.shadow_strike'],
           'youdu.path.soul_judge': ['youdu.skill.soul_seal', 'youdu.skill.dispel'],
           'wuxiang.path.compassion': ['wuxiang.skill.ward', 'wuxiang.skill.open_vessel', 'wuxiang.skill.overload', 'wuxiang.skill.stars', 'wuxiang.skill.burn'],
-          'wuxiang.path.wrath': ['wuxiang.skill.ward', 'wuxiang.skill.open_vessel', 'wuxiang.skill.overload', 'wuxiang.skill.burn', 'wuxiang.skill.burn', 'wuxiang.skill.burn'],
+          'wuxiang.path.wrath': ['wuxiang.skill.ward', 'wuxiang.skill.open_vessel', 'wuxiang.skill.overload', 'wuxiang.skill.burn', 'wuxiang.skill.burn', 'wuxiang.skill.burn', 'wuxiang.skill.stars'],
           'wanqiao.path.resonance': ['wanqiao.skill.rage_finisher', 'wanqiao.skill.rage_finisher', 'wanqiao.skill.harmony'],
           'wanqiao.path.subtlety': ['wanqiao.skill.rage_finisher', 'wanqiao.skill.rage_finisher', 'wanqiao.skill.harmony'],
           'daleiyin.path.mercy': ['daleiyin.skill.last_lamp', 'daleiyin.skill.dharma_rain'],
           'daleiyin.path.vigil': ['daleiyin.skill.last_lamp', 'daleiyin.skill.take_burdens'],
-          'xiaoyue.path.blood': ['xiaoyue.skill.rage_eagle', 'xiaoyue.skill.chain_strike'],
-          'xiaoyue.path.bond': ['xiaoyue.skill.rage_eagle', 'xiaoyue.skill.chain_strike'],
+          'xiaoyue.path.blood': ['xiaoyue.skill.rage_eagle', 'xiaoyue.skill.chain_strike', 'xiaoyue.skill.chain_strike'],
+          'xiaoyue.path.bond': ['xiaoyue.skill.rage_eagle', 'xiaoyue.skill.chain_strike', 'xiaoyue.skill.chain_strike'],
         };
         expect(unlearned).toEqual(expectedUnlearned[path.id] ?? []);
       }
@@ -589,6 +618,22 @@ describe('当前场次托管', () => {
 });
 
 describe('通用效用策略与观察边界', () => {
+  it('人物物理估分把附伤、段系数与目标衰减放在修炼之前', () => {
+    const skill: SkillDef = {
+      id: 'sweep', name: '横扫', tags: ['physical'],
+      targeting: { side: 'enemy', mode: 'fill', count: 2 },
+      effects: [{ type: 'strike', kind: 'physical', power: 35, attackFactors: [1, 1.2],
+        resultFactors: [1, 0.5], targetResultFactors: [1, 0.5] }],
+    };
+    const battle = fixture([skill.id], [...skills, skill], true);
+    battle.unit('player').attrs.attackCultivate = 12;
+    const observation = observeAutoBattle(battle.snapshot(), 'player', []);
+    const candidate = rankAutoActions(observation, 'player', [skill], [], battle.queryCommands('player'))
+      .find(({ command }) => command.type === 'skill' && command.skillId === skill.id);
+    // 以零防估分，基础为 50 + 35。两段各自乘 1.1，再加 25。
+    expect(candidate?.intents.map(i => i.damage)).toEqual([118 + 81, 71 + 53]);
+  });
+
   it('改变敌方隐藏属性、技能、指令和 RNG，不影响观察和评分', () => {
     const battle = fixture();
     const before = battle.snapshot();

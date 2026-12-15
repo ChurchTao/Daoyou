@@ -1,5 +1,6 @@
 import { Button } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import { Options } from '@app/components/design-system/tabs';
 import { Toast } from '@app/components/design-system/toast';
 import { FriendTargetModal } from '@app/components/feature/friends';
@@ -364,6 +365,8 @@ function WorldChatChannelBody({
       else if (current.anchor) restoreAnchor(current.anchor);
       reportVisible();
     });
+    // 多行草稿和引用栏只会改变视口高度，消息内容高度可能不变。
+    observer.observe(list);
     observer.observe(content);
     const visible = () => reportVisible();
     document.addEventListener('visibilitychange', visible);
@@ -609,9 +612,14 @@ function WorldChatChannelBody({
             </span>
             <span role="status">{status}</span>
           </div>
-          <div
+          <VerticalScroll
             ref={listRef}
-            className="world-chat-timeline battle-scroll min-h-0 flex-1 overflow-y-auto pr-1"
+            label="频道消息"
+            role="log"
+            className="flex-1"
+            viewportClassName="world-chat-timeline"
+            contentClassName="pr-2"
+            edgeFade={false}
             onScroll={scroll}
           >
             <div ref={contentRef}>
@@ -764,7 +772,7 @@ function WorldChatChannelBody({
                 </div>
               ))}
             </div>
-          </div>
+          </VerticalScroll>
           {returnAnchor || !following || feed.hasNewer ? (
             <div className="flex shrink-0 justify-center gap-3 py-1">
               {returnAnchor ? (

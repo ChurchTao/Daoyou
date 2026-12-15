@@ -1,3 +1,4 @@
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import { OptionStrip } from '@app/components/design-system/tabs';
 import { NodeSlider } from '@app/components/design-system/slider';
 import { ButtonLink } from '@app/components/design-system/button';
@@ -43,11 +44,12 @@ export default function ManualCodexPage() {
       />
       <div className="grid min-w-0 gap-5 md:grid-cols-[200px_minmax(0,1fr)]">
         <aside className="border-ink/15 min-w-0 border-b pb-4 md:border-r md:border-b-0 md:pr-4 md:pb-0">
-          <div
+          <VerticalScroll
             key={realm}
             role="group"
-            aria-label="功法名录"
-            className="grid max-h-60 [scrollbar-width:thin] grid-cols-2 gap-1 overflow-y-auto overscroll-y-contain pr-2 md:max-h-[32rem] md:grid-cols-1"
+            label="功法名录"
+            viewportClassName="max-h-60 md:max-h-[32rem]"
+            contentClassName="grid grid-cols-2 gap-1 pr-2 md:grid-cols-1"
           >
             {visible.map((manual) => (
               <button
@@ -68,7 +70,7 @@ export default function ManualCodexPage() {
                 </span>
               </button>
             ))}
-          </div>
+          </VerticalScroll>
         </aside>
         {selected ? (
           <ManualCodexDetail key={selected.id} manual={selected} />

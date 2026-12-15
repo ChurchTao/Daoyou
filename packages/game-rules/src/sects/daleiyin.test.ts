@@ -1,4 +1,4 @@
-import { statusesOf } from '@daoyou/combat-core/units';
+import { placeBarrierInstance, statusesOf } from '@daoyou/combat-core/units';
 import { createHash } from 'node:crypto';
 import { createBattle, effectiveAttrs } from '@daoyou/combat-core';
 import type {
@@ -108,14 +108,15 @@ function ally(
 function fixture(
   path: string = Path.Mercy,
   picks: number[] = [],
-  allies: LineupUnit[] = [ally('a', 1)],
+  extraUnits: LineupUnit[] = [ally('a', 1)],
   level = 90,
+  ruleset = daoyouRulesetV6,
 ) {
   const projection = project(path, picks, level);
   const skills = [...projection.skills, strike];
   const statusDefs = [...projection.statusDefs, seal, special, weaken, lock];
   const battle = createBattle({
-    ruleset: daoyouRulesetV6,
+    ruleset,
     seed: 31,
     skills,
     statusDefs,
@@ -146,7 +147,7 @@ function fixture(
         },
         resources: [{ id: Rage, current: 130, max: 150 }],
       },
-      ...allies,
+      ...extraUnits,
       {
         id: 'e',
         name: '对手',
@@ -183,6 +184,66 @@ const option = (battle: Battle, id: string) =>
     .skills.find((skill) => skill.skillId === id)!;
 
 describe('大雷音宗', () => {
+  it.each([
+    [1, 3], [59, 3], [60, 4], [69, 4], [70, 5], [89, 5], [90, 6], [180, 6],
+  ])('寂灭雷音心法 %i 级按实际锁定的 %i 名敌人报价和扣费', (level, targets) => {
+    const enemies = Array.from({ length: 6 }, (_, i) => ({
+      ...ally('t' + i, i + 1), side: 1 as const,
+    }));
+    const { battle } = fixture(Path.Mercy, [], enemies, level);
+    const source = battle.unit('s');
+    source.attrs.magicAtk = 500;
+    const mp = 28 + 16 * targets;
+    source.attrs.mp = mp - 1;
+    expect(option(battle, Skill.Bell)).toMatchObject({
+      targetCount: targets, costs: { mp }, canExecuteNow: false,
+    });
+    source.attrs.mp = mp;
+    expect(option(battle, Skill.Bell).canExecuteNow).toBe(true);
+    round(battle, { s: cast(Skill.Bell, 't5') });
+    const hits = battle.log().filter(e => e.type === 'damage' && e.sourceId === 's');
+    expect(hits).toHaveLength(targets);
+    expect(hits[0]).toMatchObject({ targetId: 't5' });
+    expect(battle.log().filter(e => e.type === 'statusApplied' && e.statusId === Status.Bell))
+      .toMatchObject([{ unitId: 't5' }]);
+    expect(source.attrs.mp).toBe(0);
+  });
+
+  it('寂灭雷音首目标全额吸收时，副目标掉血也不会触发春雷余响', () => {
+    const { battle } = fixture(Path.Vigil, [2, 2, 2, 1], [{ ...ally('t', 1), side: 1 }]);
+    battle.unit('s').attrs.magicAtk = 500;
+    placeBarrierInstance(battle.unit('e'), {
+      id: 'test.shield', kind: 'test.shield', name: '护盾', current: 2000,
+      remainingRounds: 2, sourceId: 'e', appliedRound: 1, damageKinds: ['spell'],
+    });
+    round(battle, { s: cast(Skill.Bell, 'e') });
+    expect(battle.unit('e').attrs.hp).toBe(10000);
+    expect(battle.unit('t').attrs.hp).toBeLessThan(6000);
+    expect(battle.log().filter(e => e.type === 'statusApplied' &&
+      (e.statusId === Status.Bell || e.statusId === Status.StrongBell))).toHaveLength(0);
+  });
+
+  it.each([[400, 373, 280], [2000, 146, 113]])(
+    '寂灭雷音对法防 %i 的主副目标先扣防保底，再算附伤、倍率和修炼',
+    (magicDef, primary, secondary) => {
+      const { battle } = fixture(Path.Mercy, [], [{ ...ally('t', 1), side: 1 }], 90, {
+        ...daoyouRulesetV6,
+        formulas: { ...daoyouRulesetV6.formulas, fluctuationMin: 1, fluctuationMax: 1 },
+      });
+      const source = battle.unit('s');
+      source.attrs.magicAtk = 500;
+      source.attrs.healPower = 9999;
+      source.attrs.spellCultivate = 12;
+      for (const id of ['e', 't']) battle.unit(id).attrs.magicDef = magicDef;
+      // 攻防差 350 或 75，心法附伤 72。修炼差 12 对应 ×1.1 后加 25。
+      round(battle, { s: cast(Skill.Bell, 't') });
+      expect(battle.log().filter(e => e.type === 'damage')).toMatchObject([
+        { targetId: 't', amount: primary }, { targetId: 'e', amount: secondary },
+      ]);
+      expect(source.attrs.mp).toBe(940);
+    },
+  );
+
   it('为六卷生成新构筑，第七层左右自动，三条支路均争取同一流派终点', () => {
     const paths = [
       [Path.Mercy, Skill.Rain, Skill.Transfer],
@@ -211,6 +272,45 @@ describe('大雷音宗', () => {
     }
   });
 
+  it.each([[59, 3], [60, 4], [69, 4], [70, 5], [89, 5], [90, 6]])(
+    '地涌金泉心法 %i 级最多治疗 %i 人', (level, count) => {
+      const { battle } = fixture(Path.Mercy, [], Array.from({ length: 6 }, (_, i) => ally('a' + i, i + 1)), level);
+      for (const unit of battle.state.units.filter(unit => unit.side === 0)) unit.attrs.hp = 1000;
+      expect(option(battle, Skill.Heal)).toMatchObject({ targetCount: count, costs: { mp: 35 + 23 * count } });
+      round(battle, { s: cast(Skill.Heal, 'a0') });
+      expect(battle.log().filter(event => event.type === 'heal')).toHaveLength(count);
+    },
+  );
+
+  it.each([[1, 1061], [2, 954], [3, 795], [4, 636], [5, 530], [6, 530]])(
+    '地涌金泉 %i 人按实际人数分灵，48 级法修折算 20 级', (count, amount) => {
+      const { battle } = fixture(Path.Mercy, [], Array.from({ length: count }, (_, i) => ally('a' + i, i + 1)), 100);
+      Object.assign(battle.unit('s').attrs, { healPower: 300, spellCultivate: 48 });
+      for (let i = 0; i < count; i++) battle.unit('a' + i).attrs.hp = 3000;
+      round(battle, { s: cast(Skill.Heal, 'a0') });
+      expect(battle.unit('a0').attrs.hp).toBe(3000 + amount);
+    },
+  );
+
+  it('同沐只提高五到六人的分灵，每人按自己的血线结算', () => {
+    for (const count of [4, 5, 6]) {
+      const { battle } = fixture(Path.Mercy, [3, 2, 1], Array.from({ length: count }, (_, i) => ally('a' + i, i + 1)));
+      for (let i = 0; i < count; i++) battle.unit('a' + i).attrs.hp = i ? 3000 : 1200;
+      round(battle, { s: cast(Skill.Heal, 'a0') });
+      expect(battle.unit('a0').attrs.hp).toBe(1200 + (count === 4 ? 466 : 427));
+      expect(battle.unit('a1').attrs.hp).toBe(3000 + (count === 4 ? 437 : 400));
+    }
+  });
+
+  it('承露复用地涌金泉未分灵、未乘血线的基数，每项单独取整', () => {
+    const { battle } = fixture(Path.Vigil, [1, 1, 1, 1, 1, 1, 2]);
+    Object.assign(battle.unit('s').attrs, { hp: 5000, healPower: 300, spellCultivate: 48 });
+    battle.applyStatus('a', special.id, 5, 'e');
+    battle.applyStatus('a', weaken.id, 3, 'e');
+    round(battle, { s: cast(Skill.Transfer, 'a') });
+    expect(battle.unit('s').attrs.hp).toBe(5000 + 2 * 112);
+  });
+
   it('按真正受伤的存活单位人数报价和衰减，而且在没有目标时不扣费', () => {
     const { battle } = fixture(
       Path.Mercy,
@@ -225,11 +325,11 @@ describe('大雷音宗', () => {
       unit.attrs.hp -= 1000;
     expect(option(battle, Skill.Heal)).toMatchObject({
       costs: { mp: 150 },
-      targetCount: 5,
+      targetCount: 6,
     });
     round(battle, { s: cast(Skill.Heal, 'a') });
-    expect(battle.unit('a').attrs.hp).toBe(5229);
-    expect(battle.unit('pet').attrs.hp).toBe(5229);
+    expect(battle.unit('a').attrs.hp).toBe(5337);
+    expect(battle.unit('pet').attrs.hp).toBe(5337);
     expect(battle.unit('s').attrs.mp).toBe(850);
   });
 
@@ -333,7 +433,7 @@ describe('大雷音宗', () => {
     const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
     expect([hash(battle.log()), hash(timeline), battle.snapshot().rngState]).toMatchInlineSnapshot(`
       [
-        "b57a63d88bf477a8bf73e3ff24dd69cc55effe0b4aa1df6fc996c01432dab839",
+        "65a60cb955d66c7864d5d182bb1bdc756e639ce7d2e96cecdb50216b01bb7b55",
         "548ffbbcd33a84b9b805c75ca408ca82135f12c3a709917708d2de6407f109ad",
         1831565844,
       ]
@@ -390,8 +490,8 @@ describe('大雷音宗', () => {
       [
         [
           [
-            "9984bafd7dd9bf77fcf1507b8570fcbe6e7b0d39fd9df5630581e02d65ab9240",
-            "061fb4de27780a806cbbdf81c40cdcd51202c1260ec5f586069842c325d1db7f",
+            "8c7af06c4d36b4fc198e697733cec4a2505c1632e07df9cb641909337a394cf5",
+            "2b6c582cd99fb59bcb3db152c6df189fe661a82a776847f91940883b15b81c28",
             31,
           ],
           [
@@ -401,7 +501,7 @@ describe('大雷音宗', () => {
         ],
         [
           [
-            "12f4c2635dcc8b1fa96d24fee586a8a1e1748654c937edff477fca4c5daae9ee",
+            "ae4197a9b50c6810f0c278dbd4565728e8a58adf74f2f71b6fa8028a9021a903",
             "7d39f11f3b140641e82324c44e2bbda090236fd61c0a168e97754732decda892",
             31,
           ],

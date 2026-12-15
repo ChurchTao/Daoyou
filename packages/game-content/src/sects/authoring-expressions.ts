@@ -8,7 +8,7 @@ import { SECT_SKILL_LEARNING } from './skill-learning.js';
 import { visitCombatRecords } from './status-references.js';
 
 const allowedVariables = new Set<string>([
-  'targetIsNpc', 'targetSpellDamageTaken', 'statusApplied', 'targetMatchesRequestedPrimary', 'targetUntargetable', 'entryRound', 'spellActionsSinceEntry', 'allyPetSkillUnused',
+  'targetIsNpc', 'targetSpellDamageTaken', 'statusApplied', 'targetUntargetable', 'entryRound', 'spellActionsSinceEntry', 'allyPetSkillUnused',
   ...ATTR_NAMES, ...Object.values(ExprVar).filter(name => !requiresResultPhase(name)), 'resource.combat.resource.rage', 'targetResource.combat.resource.rage', 'allyStandingPlayers', 'allyStandingPets', 'ownStandingPet', 'ownPetHp', 'ownPetMaxHp', 'healBase', 'actionTargetCount', 'actionTargetIndex', 'injuredAllyCount',
   ...ATTR_NAMES.flatMap(attr => ['source.' + attr, 'target.' + attr, 'primaryTarget.' + attr, 'initialSource.' + attr]), 'enemyCount', 'source.level', 'target.level', 'originalResourceCost', 'round', 'roundHpDamage', 'roundHpLoss', 'enemyDownedPlayers', 'allyDownedPlayers', 'allyMaxMagicAtk', 'actionKillsTarget', 'targetDeployedPets', 'enemyPlayers', 'targetIsPet', 'targetIsPlayer', 'targetIsSelf', 'target.wound', 'normalTarget', 'enemyPlayerCount', 'guardUsedThisRound', 'targetGuardUsedThisRound', 'combatEnded', 'reviveBlocked', 'targetDelayedRevival', 'targetSpellAttackedBySourceThisRound', 'targetSpellHitBySourceThisRound', 'wound', 'removedStatusRounds', 'removedStatusSkillLevel', 'lastDirectPhysicalKillRound', 'actionInitialSpeed',
 ]);

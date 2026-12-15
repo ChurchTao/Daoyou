@@ -202,7 +202,7 @@
           },
           "effects": [
             { "type": "modifyFact", "key": "youdu_poison_finisher", "valueType": "integer", "lifetime": 1, "value": "round" },
-            { "type": "strike", "kind": "fixed", "formula": "fixed", "origin": "hook-derived", "power": "floor(1.4 * level)",
+            { "type": "strike", "kind": "fixed", "origin": "hook-derived", "power": "floor(1.4 * level)",
               "when": { "expression": "floor(1.4 * level) > 0" } }
           ]
         }

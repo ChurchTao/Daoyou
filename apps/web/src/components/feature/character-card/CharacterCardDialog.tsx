@@ -1,3 +1,4 @@
+import { Button } from '@app/components/design-system/button';
 import {
   Dialog,
   DialogActions,
@@ -9,7 +10,7 @@ import './character-card.css';
 
 export function CharacterCardDialog({
   title = '道友名片',
-  closeLabel = '关闭名片',
+  closeLabel,
   onClose,
   footer,
   children,
@@ -29,11 +30,26 @@ export function CharacterCardDialog({
     >
       <Dialog.Surface
         title={title}
+        headerAction={
+          !closeLabel && (
+            <Dialog.Close
+              render={<Button variant="secondary" className="min-h-11" />}
+            >
+              关闭
+            </Dialog.Close>
+          )
+        }
         footer={
-          <DialogActions>
-            <DialogDismiss>{closeLabel}</DialogDismiss>
-            {footer}
-          </DialogActions>
+          closeLabel ? (
+            <DialogActions>
+              <DialogDismiss>{closeLabel}</DialogDismiss>
+              {footer}
+            </DialogActions>
+          ) : (
+            <div className="character-card-actions @container -mx-2 flex flex-wrap items-center justify-evenly gap-y-1 [&>[role=alert]]:order-last [&>[role=alert]]:basis-full">
+              {footer}
+            </div>
+          )
         }
       >
         {children}

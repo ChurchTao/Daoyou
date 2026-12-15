@@ -19,10 +19,8 @@ const rules: Ruleset = {
   formulas: {
     fluctuationMin: 1, fluctuationMax: 1, physicalFluctuationMin: 1, physicalFluctuationMax: 1,
     critMultiplier: 2, furyAtkMultiplier: 1, defendPhysicalFactor: 1,
-    physicalBase: (attack, defense) => Math.max(1, attack - defense),
-    spellBase: (attack, defense, power) => Math.max(1, attack - defense + power),
     baseDamage: ({ power }) => power,
-    physicalHitChance: () => 1,
+    normalAttackHitChance: () => 1,
     sealHitChance: () => 1, fleeChance: () => 0,
   },
   hpZeroOutcome: () => HpZeroOutcome.Downed,
@@ -75,7 +73,7 @@ describe('shared recovery and resource settlement', () => {
     target.wound = 100;
     const control = { id: 'control', kind: 'control', name: 'control', current: 30, remainingRounds: 3, appliedRound: 1, absorbsHealing: true };
     placeBarrierInstance(target, control);
-    expect(recoverHp(ctx, source, target, 40, { mode: 'heal' }))
+    expect(recoverHp(ctx, source, target, 140, { mode: 'heal' }))
       .toEqual({ accepted: true, restored: 40, netHpGain: 40, revived: false });
 
     placeBarrierInstance(target, { ...control, current: 15 });

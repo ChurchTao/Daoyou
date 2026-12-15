@@ -1,4 +1,5 @@
 import { Drawer } from '@app/components/design-system/drawer';
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import {
   NpcConversationPresentationProvider,
   type RoomActorView,
@@ -88,11 +89,12 @@ export function MapLocationDrawer({
         bodyLayout="contained"
       >
         {activeActor ? (
-          <div
+          <VerticalScroll
             key="conversation"
             ref={conversation}
             tabIndex={-1}
-            className="battle-scroll min-h-0 overflow-y-auto overscroll-contain"
+            label="人物交谈"
+            contentClassName="pr-2"
           >
             <NpcConversationPresentationProvider presentation="immersive">
               <Suspense
@@ -105,13 +107,14 @@ export function MapLocationDrawer({
                 {renderConversation(activeActor.id, leaveConversation)}
               </Suspense>
             </NpcConversationPresentationProvider>
-          </div>
+          </VerticalScroll>
         ) : (
-          <div
+          <VerticalScroll
             key="roster"
             ref={roster}
             tabIndex={-1}
-            className="battle-scroll divide-ink/15 min-h-0 divide-y divide-dashed overflow-y-auto overscroll-contain"
+            label="人物名录"
+            contentClassName="divide-ink/15 divide-y divide-dashed pr-2"
           >
             {actors.map((actor) => (
               <button
@@ -167,7 +170,7 @@ export function MapLocationDrawer({
                 </span>
               </button>
             ))}
-          </div>
+          </VerticalScroll>
         )}
       </Drawer.Surface>
     </Drawer.Root>

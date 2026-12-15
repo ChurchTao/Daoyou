@@ -17,6 +17,7 @@ import {
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import { Notice } from '@app/components/design-system/notice';
 import { Pagination } from '@app/components/design-system/pagination';
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import { Tabs, TabStrip } from '@app/components/design-system/tabs';
 import { Toast } from '@app/components/design-system/toast';
 import { GameLoadingState, GameSceneFrame } from '@app/components/game-shell';
@@ -524,9 +525,13 @@ export default function AuctionPage() {
                       刷新摊位
                     </Button>
                   </div>
-                  <div className="max-h-[45dvh] overflow-y-auto md:max-h-[55dvh]">
+                  <VerticalScroll
+                    label="我的摊位"
+                    viewportClassName="max-h-[45dvh] md:max-h-[55dvh]"
+                    contentClassName="pr-2"
+                  >
                     {content}
-                  </div>
+                  </VerticalScroll>
                 </section>
                 <div className="border-ink/15 min-w-0 border-t pt-3 md:border-t-0 md:border-l md:pt-0 md:pl-4">
                   <AuctionSellInventory

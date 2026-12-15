@@ -3,6 +3,12 @@ import raw from './data/jiujie-combat.json' with { type: 'json' };
 import { loadJiujieCombat } from './jiujie-pack.js';
 
 describe('九劫重做内容契约', () => {
+  it.each(['dragon', 'spell', 'physical'])('普通打击由 kind 决定公式，拒绝技能级 %s 覆盖', formula => {
+    const pack = structuredClone(raw);
+    Object.assign(pack.skills[0], { formula });
+    expect(() => loadJiujieCombat(pack)).toThrow(/formula/);
+  });
+
   it('拒绝重复技能、缺失引用与未知表达式', () => {
     const duplicate = structuredClone(raw);
     duplicate.skills[1].id = duplicate.skills[0].id;

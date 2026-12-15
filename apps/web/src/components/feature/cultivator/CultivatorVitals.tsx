@@ -1,6 +1,7 @@
 import { Button } from '@app/components/design-system/button';
 import { InfoPopover } from '@app/components/design-system/popover';
 import { Meter } from '@app/components/design-system/progress';
+import { HorizontalScroll } from '@app/components/design-system/scroll-area';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { cn } from '@app/lib/cn';
 import { getConditionStatusTemplate } from '@daoyou/game-rules/condition';
@@ -91,7 +92,7 @@ export function CultivatorVitals({
         )}
       >
         <h3 className="shrink-0 text-sm font-semibold">当前状态</h3>
-        <div className="flex min-w-0 overflow-x-auto">
+        <HorizontalScroll ariaLabel="当前状态">
           {condition.gauges.pillToxicity > 0 && (
             <StatusIcon name="丹毒" icon="⚗️">
               {getPillToxicityEffectDetails(
@@ -173,7 +174,7 @@ export function CultivatorVitals({
               );
             })}
           </StatusIcon>
-        </div>
+        </HorizontalScroll>
       </section>
     </div>
   );

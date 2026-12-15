@@ -46,7 +46,7 @@ const fixture = vi.hoisted(() => {
             additional: { side: 'ally', mode: 'lowestHp', count: 1, recoveryTarget: 'injured' },
             snapshots: { startingHp: 'target.hp' },
             effects: [
-              { type: 'heal', power: 75, includeHealPower: false },
+              { type: 'heal', power: 75 },
               { type: 'applyBarrier', id: `${sect}.barrier.practice`, kind: `${sect}.barrier.practice`, name: '试盾',
                 power: 'targetGroupValue.startingHp / 4', duration: 2, damageKinds: ['physical', 'spell'] },
               { type: 'applyStatus', statusId: healingId(sect), duration: 2,
@@ -145,8 +145,8 @@ const ruleset: Ruleset = {
   formulas: {
     fluctuationMin: 1, fluctuationMax: 1, defendPhysicalFactor: 1, critMultiplier: 1, furyAtkMultiplier: 1,
     physicalFluctuationMin: 1, physicalFluctuationMax: 1,
-    physicalBase: () => 1, spellBase: (_attack, _defense, power) => power, baseDamage: input => input.power,
-    physicalHitChance: () => 1, sealHitChance: () => 1, fleeChance: () => 0,
+    baseDamage: input => input.power,
+    normalAttackHitChance: () => 1, sealHitChance: () => 1, fleeChance: () => 0,
   },
   hpZeroOutcome: () => 'downed',
   decideCommand: () => ({ type: 'defend' }),

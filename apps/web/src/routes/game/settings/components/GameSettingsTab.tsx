@@ -94,9 +94,11 @@ export function GameSettingsTab() {
       </SettingsSection>
       <SettingsSection>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className={settingsLabelClass}>
+          <div
+            className={`flex flex-1 items-baseline justify-between gap-3 ${settingsLabelClass}`}
+          >
             <span id="game-image-opacity-label">图片显示强度</span>
-            <output className="ml-3 font-mono">
+            <output className="text-crimson font-mono font-semibold">
               {Math.round(imageOpacity * 100)}%
             </output>
           </div>

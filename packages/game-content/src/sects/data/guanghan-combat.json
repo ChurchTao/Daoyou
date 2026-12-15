@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 2,
+  "contentRevision": 4,
   "effectBlocks": {
     "freeze": {
       "type": "applyStatus",
@@ -218,7 +218,7 @@
       "id": "guanghan.skill.blade",
       "name": "月刃",
       "school": "guanghan",
-      "description": "对1名敌人造成2段物理伤害。命中后施加月刃标记，持续3回合。自身对标记目标的伤害提高10%。",
+      "description": "对1名敌人造成2段物理伤害，满月时伤害最高。两击后施加3回合月刃标记，自身对该目标的伤害提高10%。",
       "tags": [
         "physical"
       ],
@@ -229,11 +229,10 @@
         {
           "type": "strike",
           "kind": "physical",
-          "checkHit": true,
           "hits": 2,
-          "coeff": 0.72,
-          "power": "0.7 * skillLevel",
-          "resultFactor": "if(hasStatus.guanghan.status.full, 1.22, if(hasStatus.guanghan.status.new, 0.9, 1) * if(level < 70, 0.95, if(level < 90, 0.98, 1)))",
+          "coeff": "if(hasStatus.guanghan.status.full, 0.9, if(hasStatus.guanghan.status.new, 0.65, 0.75))",
+          "power": "0.6 * skillLevel",
+          "resultFactor": "if(hasStatus.guanghan.status.full, 1, if(level < 70, 0.95, if(level < 90, 0.98, 1)))",
           "afterAttack": [
             {
               "type": "applyStatus",
@@ -254,7 +253,7 @@
       "id": "guanghan.skill.radiance",
       "name": "月影摇光",
       "school": "guanghan",
-      "description": "对3名敌人造成物理伤害，优先补选有月刃标记的目标。满月伤害最高，桂花醉和沧海明月各有机会多攻击1名敌人。",
+      "description": "对至多3名敌人造成物理伤害，副目标优先选择带有月刃标记的敌人。满月伤害最高，桂花醉和沧海明月各有机会多攻击1名敌人。",
       "tags": [
         "physical"
       ],
@@ -273,10 +272,8 @@
         {
           "type": "strike",
           "kind": "physical",
-          "checkHit": true,
-          "coeff": 0.9,
-          "power": "0.7 * skillLevel",
-          "resultFactor": "if(hasStatus.guanghan.status.new, 0.86, if(hasStatus.guanghan.status.full, if(level < 70, 1.08, if(level < 90, 1.15, 1.25)), 1))",
+          "coeff": "if(hasStatus.guanghan.status.new, 0.8, if(hasStatus.guanghan.status.full, if(level < 70, 0.95, if(level < 90, 1.01, 1.1)), 0.9))",
+          "power": "skillLevel",
           "afterStrike": [
             {
               "type": "randomBranch",
@@ -323,7 +320,7 @@
       "id": "guanghan.skill.step",
       "name": "新月步",
       "school": "guanghan",
-      "description": "立刻回到新月。5回合内降低自身速度20%，物防提高降速量的200%，基础增量上限为境界等级的800%。",
+      "description": "立刻回到新月。自身速度降低20%，物防提高降速值的2倍，基础提升上限为境界等级的8倍，持续5回合。",
       "tags": [
         "support"
       ],
@@ -378,7 +375,7 @@
       "id": "guanghan.skill.shatter",
       "name": "碎玉击",
       "school": "guanghan",
-      "description": "对1名敌人造成物理伤害。攻击冰冻目标时物攻额外提高心法等级的200%，击碎冰块且目标存活时再尝试1次月凝。",
+      "description": "对1名敌人造成物理伤害。攻击冰冻目标时，物攻提高心法等级的2倍。若击碎冰块且目标存活，对其再施展1次月凝。",
       "tags": [
         "physical"
       ],
@@ -389,7 +386,6 @@
         {
           "type": "strike",
           "kind": "physical",
-          "checkHit": true,
           "power": "skillLevel",
           "attackAdd": "2 * skillLevel * (targetStatusRounds.guanghan.status.ice + targetStatusRounds.wuxiang.ice > 0)",
           "resultFactor": "if(hasStatus.guanghan.status.full, 1.22, if(hasStatus.guanghan.status.new, 0.9, 1))",
@@ -435,7 +431,6 @@
         {
           "type": "strike",
           "kind": "physical",
-          "checkHit": true,
           "afterStrike": [
             {
               "type": "randomBranch",

@@ -286,10 +286,10 @@ describe('宗门效果配置迁移', () => {
       return [];
     });
     expect(order).toEqual([
-      ['damage', 'primary'], ['mechanicTriggered', 'sword'], ['barrierChanged', 'sword'],
+      ['damage', 'primary'], ['mechanicTriggered', 'sword'], ['barrierChanged', 'sword'], ['damage', 'sword'],
       ['mechanicTriggered', 'protector'], ['damage', 'protector'],
     ]);
-    expect(barriersOf(state.units.find(unit => unit.id === 'sword'))[0]?.current).toBeLessThan(2400);
+    expect(barriersOf(state.units.find(unit => unit.id === 'sword'))).toHaveLength(0);
   });
 
   it('保留固定伤、状态施加与百兽自身降速的固定种子战报及回放', () => {
@@ -355,7 +355,7 @@ describe('宗门效果配置迁移', () => {
         [
           "damage",
           "enemy",
-          440,
+          614,
         ],
         [
           "statusApplied",
@@ -374,7 +374,7 @@ describe('宗门效果配置迁移', () => {
       ]
     `);
 
-    expect(snapshot.rngState).toMatchInlineSnapshot(`3031296272`);
+    expect(snapshot.rngState).toMatchInlineSnapshot(`1199730459`);
     expect(statusesOf(battle.unit('beast')).find(status => status.id === XIAOYUE_STATUS_ID.Slow)?.attrMods.speed).toBe(-70);
     expect(replaySeeker(timeline)(timeline.frames.length)).toMatchObject({
       units: combatV6Units(snapshot, statusDefs),
@@ -434,7 +434,7 @@ describe('宗门效果配置迁移', () => {
         [
           "damage",
           "e2",
-          1005,
+          866,
         ],
         [
           "statusApplied",
@@ -444,17 +444,17 @@ describe('宗门效果配置迁移', () => {
         [
           "damage",
           "e0",
-          716,
+          617,
         ],
         [
           "damage",
           "e1",
-          740,
+          638,
         ],
         [
           "damage",
           "e3",
-          681,
+          587,
         ],
       ]
     `);

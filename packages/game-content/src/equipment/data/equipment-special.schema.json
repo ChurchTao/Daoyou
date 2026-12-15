@@ -871,12 +871,7 @@
               "type": "string",
               "enum": [
                 "guardBreak",
-                "physical",
-                "spell",
-                "dragon",
-                "attackDifference",
-                "judge",
-                "fixed"
+                "attackDifference"
               ]
             },
             "schoolTerm": {
@@ -1742,7 +1737,7 @@
             "critChanceAdd": {
               "$ref": "#/$defs/__schema65"
             },
-            "finalDamageAdd": {
+            "resultAddBeforeMitigation": {
               "$ref": "#/$defs/__schema66"
             },
             "defenseIgnore": {

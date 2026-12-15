@@ -98,6 +98,71 @@ const option = (battle: Battle, skill: string) => battle.queryCommands('s').skil
 afterEach(() => vi.restoreAllMocks());
 
 describe('万窍山手游神通与经脉', () => {
+  it.each([
+    [60, 696, 945, 1278, 2831, 3306],
+    [120, 748, 1053, 1395, 3187, 3762],
+    [180, 799, 1160, 1511, 3544, 4218],
+  ])('心法 %i 级的四项直接法术在无回响时按相同攻防差结算', (level, empty, charged, pierce, resonate, ultimate) => {
+    roll();
+    for (const [skill, q, amount] of [
+      [skillId.Chorus, 0, empty], [skillId.Chorus, 6, charged], [skillId.Pierce, 0, pierce],
+      [skillId.Resonate, 7, resonate], [skillId.Ultimate, 7, ultimate],
+    ] as const) {
+      const battle = createBattle(setup().input);
+      battle.unit('s').skillLevels[skill] = level;
+      chime(battle).current = q;
+      round(battle, { s: cast(skill) });
+      expect(spellDamage(battle)[0]).toMatchObject({ targetId: 't0', amount });
+    }
+  });
+
+  it.each([
+    [0, 904, 0.05], [1, 966, 0.07], [2, 1030, 0.09], [3, 1095, 0.11],
+    [4, 1162, 0.14], [5, 1231, 0.18], [6, 1301, 0.22],
+  ])('出手前 %i 息决定万壑倍率和裂云暴击，产息不影响本次打击', (q, amount, crit) => {
+    const chance = roll();
+    const chorus = createBattle(setup().input);
+    chime(chorus).current = q;
+    // 修炼差 12 对应倍率 1.10 和平值 25，窍息只放大修炼前的技能伤害。
+    chorus.unit('s').attrs.spellCultivate = 12;
+    round(chorus, { s: cast(skillId.Chorus) });
+    expect(spellDamage(chorus)).toMatchObject(Array(4).fill({ amount }));
+    expect(chime(chorus).current).toBe(q + 1);
+
+    const pierce = createBattle(setup().input);
+    chime(pierce).current = q;
+    chance.mockClear();
+    round(pierce, { s: cast(skillId.Pierce) });
+    expect(chance).toHaveBeenCalledWith(crit);
+    expect(spellDamage(pierce)).toMatchObject([{ amount: 1511 }]);
+  });
+
+  it('四项直接法术共用回响快照，每层按境界等级追加一次', () => {
+    roll();
+    for (const [skill, q] of [[skillId.Chorus, 0], [skillId.Pierce, 0], [skillId.Resonate, 7], [skillId.Ultimate, 7]] as const) {
+      const damage = (echo: boolean) => {
+        const battle = createBattle(setup().input);
+        chime(battle).current = q;
+        if (echo) battle.applyStatus('s', statusId.Echo, 1);
+        round(battle, { s: cast(skill) });
+        return spellDamage(battle)[0].amount;
+      };
+      expect(damage(true) - damage(false)).toBe(54);
+    }
+  });
+
+  it('潮势只对修炼后的万壑结果加成，回响平值最后加入', () => {
+    roll();
+    const battle = createBattle(setup().input);
+    const source = battle.unit('s');
+    source.passives.push('wanqiao.passive.resonance.tide');
+    source.attrs.spellCultivate = 12;
+    chime(battle).current = 6;
+    battle.applyStatus('s', statusId.Echo, 1);
+    round(battle, { s: cast(skillId.Chorus) });
+    expect(spellDamage(battle)).toMatchObject(Array(4).fill({ amount: Math.floor(1301 * 1.12 + 54) }));
+  });
+
   it('固定种子保留越过满息门槛与余量回血的全量战报和回放', () => {
     const { input } = setup('resonance', ['6.3'], { seed: 149 });
     input.units[0].attrs.hp = 3500;
@@ -125,8 +190,8 @@ describe('万窍山手游神通与经脉', () => {
     `);
     expect([hash(battle.log()), hash(timeline), battle.snapshot().rngState, chime(battle).current]).toMatchInlineSnapshot(`
       [
-        "54444d11ae01351efb7ed6e15c5c509fd9da72b2819c0afd7fd4d1d54963973e",
-        "b0c27afa49d367178d284d611b0c7ef7c838bc6491393f1de868247e8561c554",
+        "279ecac3ab0e6875899b054ef0778b1046ff27c9acf803212ba5cd09264aa208",
+        "d29f876a1c8a9b0817def40847549afe682112e36ce2a1ae49526d04c7add18a",
         1831565962,
         0,
       ]
@@ -222,51 +287,51 @@ describe('万窍山手游神通与经脉', () => {
       [
         [
           "chorus",
-          "141a73d37cd87d869b89162e44d3c177525cf7c9e8f40f7650deeed19d2bec8f",
-          "9e90825074b297e4014a27d051bce44075b052b5bdd0fdd74013d12f97dfe82a",
-          "79d4fe0a96c6171614ebdebeb23cef4041a5b7fe2524cf497e330abad67f8c99",
+          "5c45eb89cc4e13b51d5ddf675a59fbc525f762dcdb201e39392c6770be54458d",
+          "b65721cb1a38c394d2f34ca5c6e21211ceedab6c2f12be366cffc273beece04f",
+          "b01099d1a0c53be3a3ef4b0fb0ca636b0b8ffe09fdbda4dd3517b45d752bc5cc",
         ],
         [
           "answer",
-          "a1e57e3734e96ad1667df277bcc01ef5c57f0c8e2400f0d7167db6be824fb926",
-          "ff62f4352d24681a3e048186ce01b8dd3580a98bddcab47f0aabb10cdcf1e187",
-          "00dfe239b44762bdee72ae480126c33e75cedc4ac8f034ee4d0108f828e0d8f9",
+          "3b4883bb6293a630c2a640fe9949c94d74e0cbc35ba3374e21f404660ea0cb14",
+          "6428be44e200aa3358eacaf47a0a91915cd13ea1a3c77f4332f32f670c6689a0",
+          "f4f8bf1ffca079d70b7c3b1ccc344f11a197cd0769f3c36482ee8992d1374af5",
         ],
         [
           "hold",
-          "30c34c4ac4ea8a56087b7c5f2724cd822ce3f6d6394675afa3788a5420d93c81",
-          "16bd201e085f333801efe818f5c6715f1f1cdbfe0976a1bada0f54273b1c8775",
-          "243a92a5fa7b38566be191235c5cc3891c6f05ec680bf91aaa1c54a8ed98f13a",
+          "6af517c2863d830f9b1825ac41d8703796d457dace201cc971742f069f6b300a",
+          "5e49582123ce3f0bd84f7e794cad58ed74d195a3aff5785300d50ff7d39fdadb",
+          "d27571a2ffa5ec580a2de5d0fa351aedd272f09d8d3fb74175f820eec96c0fd4",
         ],
         [
           "pierce",
           "62ee15f747962d7bc4b5cba3fbef8d81f4dd49e3309a5eefcbdcc77466c259e4",
-          "9f67463b22799bad96f6344c43f7755b47060476c5259036711eb95b4b4b5e1c",
+          "c5eef195f665e2ce0365c1137d5521ff3d8da90bd281e26ea726802cf1fb631a",
           "daeb8959e0883bc06b1f4fe60c781419d108aa36187cbe9004ad6e1b989aa40a",
         ],
         [
           "followSave",
           "75ccc463babbf065b920f9508342c797f26a075f1dbf39d37a15375d030e4e3b",
-          "30279041ee204433a2fc64c37df0bdcc71a29a41480e890452b7d1e98663440f",
+          "0950600580bb63752fa1b3f6fbf5121c5f8a10da1e7a010de45d5fcbb0f8bb6b",
           "66dc8aedd9719df3d8b497a4c4cebe3295d3bb41977c376662d519370a055b65",
         ],
         [
           "resonate",
-          "59356525d2e34e25b0a157438fc1023ece83fcd8091b32802e35c7895f673baa",
-          "53de1111221c365be93f407a6447a25945351a916515a40c5d065c67a093c7d0",
-          "cb5d7e076dc426ca1aaac1420895a865d5cb0e017b1ef23a6c291943c2f0b4d4",
+          "8c75d390cc10fd0843448e5551e0f1ff5505878cd91490174eb5434cc7259503",
+          "48a64bdc56d69c0cd6e33340d5d68ca88466a7ad89acad036425c148020bf4f6",
+          "1f9574fb65e285c9c8d94d259cae00e393d17a30fe7786004e42ae6f6f6b16bc",
         ],
         [
           "ultimate",
-          "11b3ac1d9286ddf114c55da6db9543d292012688733bd4e9bf8bc0f0efe40c4a",
-          "3be0bbcb2257c0a98294f18fa9000dffd80ce9076498c95edb7ae16f82b44a29",
-          "bc6358c59c54fd07d4b0411ee2eaf3f3f192fa3cfdcc9b13ade84dedf4510b13",
+          "4dec9965868e0cb0bec84edf9d7e6930c6d5084a18313bbf19aab9e092600848",
+          "6c5ad18834aa71f9321bde6c889eebed982c7d615fcfc98a93e58d8e8caea68f",
+          "71fcc470c9b95a35cf81e8c3473785f1e18056ebe64cb998080f7a4fa988f399",
         ],
         [
           "fullShield",
-          "28e05c8180153b07a0529a5c8942dc8317ea2a4c0f9e62fd00c7357be10a1f2b",
-          "3be8ea3a166bdffb044d38a098e34b1737934a0a54bf5aecec5e677ffc60ff64",
-          "c1426a467da31c9f7b80a5ae20bd1a1ce2933128d7e384b8de0c3702277067e5",
+          "0fc889848b7fb7e1861094e6118b005337b5df58f87889866a93f8b5c81c263c",
+          "7ac85e78e3227f3abe364d016f7b5b91ee1e605315651b6238a560204015e623",
+          "6b3b046d9bc4d94209991442d8b8a5417e4980acb92c921c0c7621deb693729f",
         ],
         [
           "guard",
@@ -392,7 +457,7 @@ describe('万窍山手游神通与经脉', () => {
       expect(battle.unit('s').attrs.mp).toBe(mp - 40 * targets);
       expect(battle.log().some(e => e.type === 'chanceResolved' && e.branchId === skillId.Chorus + '.extra_targets')).toBe(proc);
       if (targets) {
-        expect(spellDamage(battle)[0]).toMatchObject({ targetId: 't4', amount: 839 });
+        expect(spellDamage(battle)[0]).toMatchObject({ targetId: 't4', amount: 799 });
         expect(chime(battle).current).toBe(1);
       }
     }
@@ -436,7 +501,7 @@ describe('万窍山手游神通与经脉', () => {
     round(ordinary, { s: cast(skillId.Pierce) });
     const ordinaryCursor = ordinary.log().length;
     round(ordinary, { s: cast(skillId.Chorus) });
-    expect(spellDamage(ordinary, ordinaryCursor)[0]).toMatchObject({ amount: 882 });
+    expect(spellDamage(ordinary, ordinaryCursor)[0]).toMatchObject({ amount: 856 });
 
     for (const skill of [skillId.Resonate, skillId.Ultimate]) {
       const battle = createBattle(setup('resonance', positions).input);
@@ -447,11 +512,11 @@ describe('万窍山手游神通与经脉', () => {
       const first = battle.log().length;
       round(battle, { s: cast(skillId.Chorus) });
       expect(spellDamage(battle, first)).toMatchObject([
-        { amount: 920 }, { amount: 964 }, { amount: 964 }, { amount: 964 },
+        { amount: 869 }, { amount: 918 }, { amount: 918 }, { amount: 918 },
       ]);
       const second = battle.log().length;
       round(battle, { s: cast(skillId.Chorus) });
-      expect(spellDamage(battle, second)[1]).toMatchObject({ amount: 882 });
+      expect(spellDamage(battle, second)[1]).toMatchObject({ amount: 856 });
     }
   });
 
@@ -486,7 +551,7 @@ describe('万窍山手游神通与经脉', () => {
 
   it('断弦只对非人物提高 8% 伤害，直接击败仍可额外回息', () => {
     roll(0.12);
-    for (const [kind, amount] of [['npc', 1391], ['pet', 1391], ['player', 1288]] as const) {
+    for (const [kind, amount] of [['npc', 1631], ['pet', 1631], ['player', 1511]] as const) {
       const { input } = setup('subtlety', ['1.2', '2.1']);
       const target = input.units.find(unit => unit.id === 't0')!;
       target.kind = kind;
@@ -527,11 +592,11 @@ describe('万窍山手游神通与经脉', () => {
     const cursor = battle.log().length;
     round(battle, { s: cast(skillId.Resonate) });
     expect(spellDamage(battle, cursor)).toMatchObject([
-      { targetId: 't0', amount: 1185, hpAfter: 0 },
-      ...['t5','t4','t3','t2'].map(targetId => ({ targetId, amount: 585 })),
+      { targetId: 't0', amount: 2598, hpAfter: 0 },
+      ...['t5','t4','t3','t2'].map(targetId => ({ targetId, amount: 1998 })),
     ]);
     expect(battle.unit('t1').attrs.hp).toBe(100000);
-    expect(battle.unit('t5').resources.find(r => r.id === DAO_RAGE_RESOURCE.id)?.current).toBe(19);
+    expect(battle.unit('t5').resources.find(r => r.id === DAO_RAGE_RESOURCE.id)?.current).toBe(66);
   });
 
   it('两项满息神通先给副目标独立结算法术减伤，再扣副目标护盾', () => {
@@ -543,7 +608,7 @@ describe('万窍山手游神通与经脉', () => {
         damageTakenBonus: -0.25, allDamageTakenBonus: -0.20 }],
     };
     for (const [skill, primaryHp, base, spellReduced, shielded] of [
-      [skillId.Resonate, 1131, 1000, 800, 280], [skillId.Ultimate, 1723, 1250, 1000, 400],
+      [skillId.Resonate, 2544, 1000, 800, 280], [skillId.Ultimate, 3218, 1250, 1000, 400],
     ] as const) {
       const { input } = setup();
       input.units.find(u => u.id === 't0')!.attrs.hp = primaryHp;
@@ -574,7 +639,7 @@ describe('万窍山手游神通与经脉', () => {
     roll(0.20);
     for (const mode of ['exact', 'save', 'ultimate']) {
       const { input } = setup('subtlety', ['5.1', '7.2']);
-      input.units.find(u => u.id === 't0')!.attrs.hp = mode === 'exact' ? 2185 : 600;
+      input.units.find(u => u.id === 't0')!.attrs.hp = mode === 'exact' ? 3598 : 600;
       const battle = createBattle(input);
       if (mode === 'save') battle.hooks.on('onFatal', ({ target }) => { if (target?.id === 't0') target.attrs.hp = 1; });
       round(battle, { s: cast(skillId.Refill, []) });
@@ -584,10 +649,26 @@ describe('万窍山手游神通与经脉', () => {
       expect(damage).toHaveLength(mode === 'ultimate' ? 6 : 1);
       expect(battle.unit('s').flags.skipNextAction).not.toBe(true);
       if (mode === 'ultimate') {
-        expect(damage.slice(1)).toMatchObject(Array(5).fill({ amount: 3265 }));
+        expect(damage.slice(1)).toMatchObject(Array(5).fill({ amount: 5508 }));
         expect(battle.unit('s').resources.find(r => r.id === 'combat.resource.rage')?.current).toBe(0);
       }
     }
+  });
+
+  it('鹏啸暴击击倒后，125% 溢伤与浪震、一啸穿云只叠乘一次', () => {
+    roll(0.15, 0.20);
+    const { input } = setup('subtlety', ['4.1', '5.1', '7.2']);
+    input.units[0].attrs.spellCritRate = 1;
+    input.units.find(u => u.id === 't0')!.attrs.hp = 600;
+    const battle = createBattle(input);
+    chime(battle).current = 7;
+    round(battle, { s: cast(skillId.Ultimate) });
+    const [primary, ...splash] = spellDamage(battle);
+    expect(primary).toMatchObject({ targetId: 't0', hpAfter: 0 });
+    expect(primary.amount).toBe(4218 * 2);
+    expect(splash).toMatchObject(Array(5).fill({ amount: Math.floor((primary.amount - 600) * 1.25 * 1.2 * 1.3) }));
+    expect(battle.unit('s').flags.skipNextAction).not.toBe(true);
+    expect(battle.unit('s').resources.find(r => r.id === 'combat.resource.rage')?.current).toBe(0);
   });
 
   it('裂云追击至多两次且只蓄一次，潮止六声不会短暂进入聚声', () => {
@@ -598,7 +679,7 @@ describe('万窍山手游神通与经脉', () => {
     const followUp = createBattle(input);
     round(followUp, { s: cast(skillId.Pierce) });
     expect(spellDamage(followUp)).toMatchObject([
-      { targetId: 't0', amount: 1288 }, { targetId: 't1', amount: 515 }, { targetId: 't2', amount: 257 },
+      { targetId: 't0', amount: 1511 }, { targetId: 't1', amount: 604 }, { targetId: 't2', amount: 302 },
     ]);
     expect(chime(followUp).current).toBe(1);
     expect(active(followUp, 's', statusId.Accumulated)?.stacks).toBe(1);

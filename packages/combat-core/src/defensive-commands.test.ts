@@ -22,10 +22,8 @@ function setup(skills: SkillDef[] = [defense]) {
       formulas: {
         fluctuationMin: 1, fluctuationMax: 1, physicalFluctuationMin: 1, physicalFluctuationMax: 1,
         critMultiplier: 2, furyAtkMultiplier: 1, defendPhysicalFactor: 0.5,
-        physicalBase: (attack, defense) => attack - defense,
-        spellBase: (attack, defense, power) => attack - defense + power,
         baseDamage: ({ source, kind, power }) => kind === DamageKind.Fixed ? power : source.attrs.physicalAtk,
-        physicalHitChance: () => 1, sealHitChance: () => 1, fleeChance: () => 0,
+        normalAttackHitChance: () => 1, sealHitChance: () => 1, fleeChance: () => 0,
       },
       hpZeroOutcome: () => HpZeroOutcome.Dead,
       decideCommand: () => ({ type: CommandType.Defend }),

@@ -1,3 +1,4 @@
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import { updateGameSettings, type GameSettings } from '@app/lib/game-setting';
 import type { ReactNode } from 'react';
 
@@ -87,9 +88,13 @@ export function LocalMapText({
 }) {
   return (
     <div className="bg-paper absolute inset-0 flex flex-col pb-[env(safe-area-inset-bottom)]">
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-[calc(var(--app-safe-top)+4.25rem)] pr-[max(env(safe-area-inset-right),1rem)] pb-4 pl-[max(env(safe-area-inset-left),1rem)]">
+      <VerticalScroll
+        label="地点内容"
+        className="flex-1"
+        contentClassName="pt-[calc(var(--app-safe-top)+4.25rem)] pr-[max(env(safe-area-inset-right),1rem)] pb-4 pl-[max(env(safe-area-inset-left),1rem)]"
+      >
         <div className="mx-auto max-w-3xl">{children}</div>
-      </div>
+      </VerticalScroll>
       {footer ? (
         <div className="shrink-0 pt-2 empty:hidden">{footer}</div>
       ) : null}

@@ -253,7 +253,7 @@
       "id": "xiaoyue.passive.mobile.lion_power",
       "school": "xiaoyue",
       "name": "狮魄",
-      "description": "狮搏的附加物理伤害提高境界等级的150%，向下取整。"
+      "description": "狮搏额外附加等同于自身境界等级的物理伤害。"
     },
     {
       "id": "xiaoyue.passive.mobile.nonhuman_crit",
@@ -328,7 +328,6 @@
                       "type": "heal",
                       "power": "heal",
                       "fixedBase": true,
-                      "includeHealPower": false,
                       "origin": "hook-derived"
                     }
                   ],
@@ -762,7 +761,7 @@
         {
           "id": "xiaoyue.node.blood.union",
           "name": "合息",
-          "description": "习得神通「合息」，可从自身出战灵兽借用最多5个普通被动，持续9回合。",
+          "description": "习得神通「合息」，可借用出战灵兽的部分物攻和被动技能，持续9回合。",
           "layer": 7,
           "slot": 2,
           "grantSkills": [
@@ -813,7 +812,7 @@
         {
           "id": "xiaoyue.node.bond.lion_power",
           "name": "狮魄",
-          "description": "狮搏的附加物理伤害提高境界等级的150%，向下取整。",
+          "description": "狮搏额外附加等同于自身境界等级的物理伤害。",
           "layer": 1,
           "slot": 2,
           "passives": [

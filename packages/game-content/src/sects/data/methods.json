@@ -1,7 +1,7 @@
 {
   "$schema": "./methods.schema.json",
   "formatVersion": 1,
-  "contentRevision": 17,
+  "contentRevision": 18,
   "sects": {
     "lingxiao": [
       {
@@ -272,7 +272,6 @@
         "name": "《九劫天书》",
         "isPrimary": true,
         "description": "总领天宫雷律，引九霄之雷结成万钧雷狱。随修习永久提高法术攻击。",
-        "panelLevelCap": 120,
         "panel": {
           "attr": "magicAtk",
           "mode": "add",
@@ -292,7 +291,6 @@
         "name": "《混天雷法》",
         "isPrimary": false,
         "description": "听雷辨律，以雷音震击敌阵。随修习永久提高抵抗封印。",
-        "panelLevelCap": 120,
         "panel": {
           "attr": "sealResist",
           "mode": "add",
@@ -305,7 +303,6 @@
         "name": "《天罡护体经》",
         "isPrimary": false,
         "description": "内守天罡，行宁心诀澄净异常。随修习永久提高法术防御。",
-        "panelLevelCap": 120,
         "panel": {
           "attr": "magicDef",
           "mode": "add",
@@ -318,7 +315,6 @@
         "name": "《清明观照经》",
         "isPrimary": false,
         "description": "观照雷光行经之处，引劫雷入体。随修习永久提高速度。",
-        "panelLevelCap": 120,
         "panel": {
           "attr": "speed",
           "mode": "add",
@@ -331,7 +327,6 @@
         "name": "《云霄步》",
         "isPrimary": false,
         "description": "踏云调息，引青霆、紫霆接续落下。随修习永久提高最大气血。",
-        "panelLevelCap": 120,
         "panel": {
           "attr": "maxHp",
           "mode": "add",

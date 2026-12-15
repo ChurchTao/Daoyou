@@ -1,6 +1,7 @@
 import { Checkbox } from '@app/components/design-system/choices';
 import { Combobox } from '@app/components/design-system/combobox';
 import { ContentState } from '@app/components/design-system/content-state';
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import { OptionStrip } from '@app/components/design-system/tabs';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { cn } from '@app/lib/cn';
@@ -220,37 +221,40 @@ export function AtlasToolbar(props: AtlasToolbarProps) {
               className="bg-paper/98 border-ink/20 absolute top-[calc(100%+0.5rem)] right-0 w-[min(21rem,calc(100vw-1.5rem))] rounded-sm border shadow-lg backdrop-blur-md"
             >
               {filterOpen ? (
-                <div
-                  id="atlas-type-filter"
-                  className="max-h-[min(26rem,55dvh)] overflow-y-auto p-2"
-                >
-                  <div className="text-ink-secondary flex items-center justify-between px-2 pb-1 text-xs">
-                    <span>地点类型 · 可多选</span>
-                    <button
-                      type="button"
-                      onClick={onDismiss}
-                      className={cn(control, `px-2`)}
-                    >
-                      完成
-                    </button>
-                  </div>
-                  <AtlasCategoryFilters
-                    categories={categories}
-                    onChange={onCategories}
-                    orientation="vertical"
-                    className="grid"
-                    counts={
-                      new Map(
-                        ATLAS_CATEGORY_IDS.map((category) => [
-                          category,
-                          regionLocations.filter(
-                            (location) =>
-                              getAtlasCategory(location) === category,
-                          ).length,
-                        ]),
-                      )
-                    }
-                  />
+                <div id="atlas-type-filter">
+                  <VerticalScroll
+                    label="地点类型"
+                    viewportClassName="max-h-[min(26rem,55dvh)]"
+                    contentClassName="p-2"
+                  >
+                    <div className="text-ink-secondary flex items-center justify-between px-2 pb-1 text-xs">
+                      <span>地点类型 · 可多选</span>
+                      <button
+                        type="button"
+                        onClick={onDismiss}
+                        className={cn(control, `px-2`)}
+                      >
+                        完成
+                      </button>
+                    </div>
+                    <AtlasCategoryFilters
+                      categories={categories}
+                      onChange={onCategories}
+                      orientation="vertical"
+                      className="grid"
+                      counts={
+                        new Map(
+                          ATLAS_CATEGORY_IDS.map((category) => [
+                            category,
+                            regionLocations.filter(
+                              (location) =>
+                                getAtlasCategory(location) === category,
+                            ).length,
+                          ]),
+                        )
+                      }
+                    />
+                  </VerticalScroll>
                 </div>
               ) : (
                 <div className="p-2">

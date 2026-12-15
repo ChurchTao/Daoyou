@@ -458,7 +458,6 @@
       ],
       "costMp": "30*targets",
       "failWithoutFallback": true,
-      "formula": "spell",
       "schoolTerm": {"linear": 1.3333333333333333,"intercept": 35},
       "splash": {"perTarget": 0.1,"floor": 0.1}
     },

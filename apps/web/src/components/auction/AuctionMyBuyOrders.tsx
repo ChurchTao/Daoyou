@@ -1,5 +1,6 @@
 import { Button } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import { Toast } from '@app/components/design-system/toast';
 import { GameLoadingState } from '@app/components/game-shell';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
@@ -91,7 +92,11 @@ export function AuctionMyBuyOrders({
         ) : result.error ? (
           <ContentState kind="error">{result.error}</ContentState>
         ) : result.data?.orders.length ? (
-          <div className="max-h-[45dvh] overflow-y-auto md:max-h-[55dvh]">
+          <VerticalScroll
+            label="我的收购单"
+            viewportClassName="max-h-[45dvh] md:max-h-[55dvh]"
+            contentClassName="pr-2"
+          >
             <AuctionBuyOrders
               orders={result.data.orders}
               now={now}
@@ -117,7 +122,7 @@ export function AuctionMyBuyOrders({
                 </>
               )}
             />
-          </div>
+          </VerticalScroll>
         ) : (
           <ContentState kind="empty">暂无进行中的收购单。</ContentState>
         )}

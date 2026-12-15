@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 13,
+  "contentRevision": 15,
   "baseSkillIds": [
     "wuxiang.skill.mind",
     "wuxiang.skill.pierce",
@@ -248,7 +248,7 @@
       "id": "wuxiang.skill.pierce",
       "name": "斩业火",
       "school": "wuxiang",
-      "description": "对至多2名敌人造成等比例的法术伤害，施放后获得1枚寂念。",
+      "description": "对至多2名敌人造成法术伤害，获得1枚寂念。",
       "tags": [
         "spell"
       ],
@@ -419,7 +419,7 @@
       "id": "wuxiang.skill.stars",
       "name": "一念成佛",
       "school": "wuxiang",
-      "description": "基础对3名敌人造成法术伤害，消耗全部寂念。每枚寂念增加1个目标和法术伤害，各目标使用相同伤害比例。达到对应心法等级后额外忽视目标法防。",
+      "description": "消耗全部寂念，对至多3名敌人造成法术伤害。每枚寂念使目标上限增加1名并提高伤害。心法60、70、90级时分别忽视6%、12%、18%法防。",
       "tags": [
         "spell"
       ],
@@ -432,10 +432,9 @@
       "effects": [
         {
           "type": "strike", "kind": "spell",
-          "defenseIgnore": "min(0.35, if(statusRounds.wuxiang.open_vessel > 0, 0.12, 0) + 0.02 * statusStacks.wuxiang.brand + if(skillLevel >= 90, 0.10, if(skillLevel >= 70, 0.06, if(skillLevel >= 60, 0.03, 0))) + 0.03 * resource.wuxiang.resource.still * known.wuxiang.passive.compassion.piercing + if(targets >= 5, 0.06, 0) * known.wuxiang.passive.compassion.wide)",
-          "coeff": 0.9,
-          "power": "0.85 * skillLevel",
-          "resultFactor": "1 + 0.07 * resource.wuxiang.resource.still"
+          "defenseIgnore": "min(0.35, if(statusRounds.wuxiang.open_vessel > 0, 0.12, 0) + 0.02 * statusStacks.wuxiang.brand + if(skillLevel >= 90, 0.18, if(skillLevel >= 70, 0.12, if(skillLevel >= 60, 0.06, 0))) + 0.03 * resource.wuxiang.resource.still * known.wuxiang.passive.compassion.piercing + if(targets >= 5, 0.06, 0) * known.wuxiang.passive.compassion.wide)",
+          "coeff": "(940 + 120 * resource.wuxiang.resource.still) / 1000",
+          "power": "0.85 * skillLevel"
         }
       ],
       "costMp": "50 * targets",
@@ -454,8 +453,7 @@
               "type": "applyStatus",
               "statusId": "wuxiang.status.fire_mark",
               "duration": 4,
-              "delivery": "attached",
-              "applicationLevel": "source.magicAtk"
+              "delivery": "attached"
             }
           ],
           "failureEffects": []
@@ -525,11 +523,10 @@
         {
           "type": "strike", "kind": "spell",
           "defenseIgnore": "min(0.35, if(statusRounds.wuxiang.open_vessel > 0, 0.12, 0) + 0.02 * statusStacks.wuxiang.brand + if(resource.wuxiang.resource.still > 0, 0.05, 0) * known.wuxiang.passive.wrath.mix)",
-          "coeff": 0.45,
+          "coeff": "(310 + 80 * resource.wuxiang.resource.fierce) / 1000",
           "power": "0.60 * skillLevel",
           "hits": "3 + resource.wuxiang.resource.fierce",
-          "resultFactor": "1 + 0.12 * resource.wuxiang.resource.fierce",
-          "finalDamageAdd": "if(skillLevel >= 90, floor(0.25 * skillLevel), 0) + known.wuxiang.passive.wrath.force * resource.wuxiang.resource.fierce * floor(0.15 * level)"
+          "resultAddBeforeMitigation": "if(skillLevel >= 90, floor(0.25 * skillLevel), 0) + known.wuxiang.passive.wrath.force * resource.wuxiang.resource.fierce * floor(0.15 * level)"
         }
       ],
       "costMp": "90 + 15 * resource.wuxiang.resource.fierce",
@@ -679,7 +676,7 @@
       "id": "wuxiang.skill.overload",
       "name": "魔临无间",
       "school": "wuxiang",
-      "description": "随机生成8／9／10枚临时心念。每枚寂念攻击1名敌人，每枚烈念攻击首目标。每次攻击造成法术伤害。",
+      "description": "消耗130点战意，随机生成8枚临时心念，心法70、90级时增至9、10枚。寂念分击不同敌人，烈念集中攻击首目标，均造成法术伤害。",
       "tags": [
         "spell"
       ],
@@ -810,7 +807,9 @@
       "ticks": "roundEnd",
       "onTick": {
         "type": "dot",
-        "hpPower": "floor(0.10 * skillLevel)",
+        "affectsBarriers": false,
+        "snapshot": "hp",
+        "hpPower": "floor(0.10 * source.magicAtk)",
         "damageMechanic": { "mechanicId": "wuxiang.fire_tick", "name": "火纹灼伤" }
       }
     },

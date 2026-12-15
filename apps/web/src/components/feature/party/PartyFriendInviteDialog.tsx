@@ -4,6 +4,7 @@ import { ContentState } from '@app/components/design-system/content-state';
 import { Dialog } from '@app/components/design-system/dialog';
 import { InputField } from '@app/components/design-system/input';
 import { Pagination } from '@app/components/design-system/pagination';
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import { ChatAvatar } from '@app/components/feature/chat/ChatAvatar';
 import {
   socialRequest,
@@ -224,71 +225,73 @@ export function PartyFriendInviteDialog({
               {term ? '没有匹配的好友' : '暂无在线好友'}
             </ContentState>
           )}
-          <ul
+          <VerticalScroll
+            label="好友名单"
             key={`${currentPage}:${term}:${onlineOnly}`}
-            aria-label="好友名单"
-            className="battle-scroll divide-ink-border min-h-0 divide-y overflow-y-auto overscroll-contain"
+            contentClassName="pr-2"
           >
-            {visible.map((friend) => {
-              const reason = party.members.some(
-                (member) => member.cultivatorId === friend.id,
-              )
-                ? '已在队中'
-                : friend.status !== 'active'
-                  ? '无法邀请'
-                  : sentUntil[friend.id]
-                    ? '已邀请'
-                    : null;
-              return (
-                <li
-                  key={friend.id}
-                  className="flex min-h-[3.25rem] items-center gap-2 py-1"
-                >
-                  <ChatAvatar
-                    name={friend.name}
-                    portrait={friend.portrait}
-                    className="size-9"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <strong className="block truncate text-sm">
-                      {friend.name}
-                    </strong>
-                    <span className="text-ink-secondary text-xs">
-                      {friend.online ? '在线 · ' : ''}
-                      {friend.realm}
-                      {friend.realmStage}
-                    </span>
-                    {failure?.id === friend.id && (
-                      <p role="alert" className="text-crimson text-xs">
-                        {failure.message}
-                      </p>
+            <ul aria-label="好友名单" className="divide-ink-border divide-y">
+              {visible.map((friend) => {
+                const reason = party.members.some(
+                  (member) => member.cultivatorId === friend.id,
+                )
+                  ? '已在队中'
+                  : friend.status !== 'active'
+                    ? '无法邀请'
+                    : sentUntil[friend.id]
+                      ? '已邀请'
+                      : null;
+                return (
+                  <li
+                    key={friend.id}
+                    className="flex min-h-[3.25rem] items-center gap-2 py-1"
+                  >
+                    <ChatAvatar
+                      name={friend.name}
+                      portrait={friend.portrait}
+                      className="size-9"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <strong className="block truncate text-sm">
+                        {friend.name}
+                      </strong>
+                      <span className="text-ink-secondary text-xs">
+                        {friend.online ? '在线 · ' : ''}
+                        {friend.realm}
+                        {friend.realmStage}
+                      </span>
+                      {failure?.id === friend.id && (
+                        <p role="alert" className="text-crimson text-xs">
+                          {failure.message}
+                        </p>
+                      )}
+                    </div>
+                    {reason ? (
+                      <span
+                        role="status"
+                        className={
+                          reason === '已邀请'
+                            ? 'text-teal text-sm'
+                            : 'text-ink-secondary text-sm'
+                        }
+                      >
+                        {reason}
+                      </span>
+                    ) : (
+                      <Button
+                        className="min-h-11"
+                        disabled={!!pending || full}
+                        loading={pending === friend.id}
+                        onClick={() => void invite(friend)}
+                      >
+                        邀请<span className="sr-only">{friend.name}</span>
+                      </Button>
                     )}
-                  </div>
-                  {reason ? (
-                    <span
-                      role="status"
-                      className={
-                        reason === '已邀请'
-                          ? 'text-teal text-sm'
-                          : 'text-ink-secondary text-sm'
-                      }
-                    >
-                      {reason}
-                    </span>
-                  ) : (
-                    <Button
-                      className="min-h-11"
-                      disabled={!!pending || full}
-                      loading={pending === friend.id}
-                      onClick={() => void invite(friend)}
-                    >
-                      邀请<span className="sr-only">{friend.name}</span>
-                    </Button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+                  </li>
+                );
+              })}
+            </ul>
+          </VerticalScroll>
         </div>
       </Dialog.Surface>
     </Dialog.Root>

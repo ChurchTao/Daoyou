@@ -1,5 +1,5 @@
 import { ATTR_NAMES } from '@daoyou/combat-core/constants';
-import { DamageKind, DamageOrigin, EffectType, FormulaFamily, HookAim, HookName, SealScope, SkillTag, StatusCategory, StatusFlag, StatusHit, StatusRemoveReason, TargetMode, TargetSide, UnitKind } from '@daoyou/combat-core/enums';
+import { DamageKind, DamageOrigin, EffectType, HookAim, HookName, SealScope, SkillTag, StatusCategory, StatusFlag, StatusHit, StatusRemoveReason, TargetMode, TargetSide, UnitKind } from '@daoyou/combat-core/enums';
 import type { ResourceGainReaction, SkillEffect, SkillHook, StatusFilter } from '@daoyou/combat-core/types';
 import { z } from 'zod';
 import { expressionChildScopes, expressionField, expressionScope, resultScope } from './combat-expression-schema.js';
@@ -316,7 +316,7 @@ export const passiveBorrowing = z.strictObject({
 
 const borrowPassives = z.strictObject({
   type: z.literal(EffectType.BorrowPassives), poolSkillId: z.string().min(1), mode: z.enum(['each', 'one']),
-  branchId: z.string().min(1), chance: expression, donor: z.literal('groupFirst').optional(), when: condition.optional(),
+  branchId: z.string().min(1), chance: expression, guaranteeOne: z.boolean().optional(), donor: z.literal('groupFirst').optional(), when: condition.optional(),
 });
 const releaseBorrowedPassives = z.strictObject({
   type: z.literal(EffectType.ReleaseBorrowedPassives), poolSkillId: z.string().min(1),
@@ -324,7 +324,7 @@ const releaseBorrowedPassives = z.strictObject({
 });
 
 const directHeal = z.strictObject({
-  type: z.literal(EffectType.Heal), power: expression, includeHealPower: z.boolean().optional(),
+  type: z.literal(EffectType.Heal), power: expression,
   origin: z.enum(DamageOrigin).optional(), when: condition.optional(),
 });
 
@@ -375,7 +375,6 @@ const strikePhases = {
 const fixedStrike = z.strictObject({
   type: z.literal(EffectType.Strike),
   kind: z.literal(DamageKind.Fixed),
-  formula: z.literal(FormulaFamily.Fixed).optional(),
   origin: z.enum(DamageOrigin).optional(),
   completeAfterSourceDown: z.literal(true).optional(),
   cannotKill: z.boolean().optional(),
@@ -384,6 +383,11 @@ const fixedStrike = z.strictObject({
 });
 
 const fixedDamage = z.union([
+  fixedStrike.extend({
+    power: expression,
+    origin: z.literal(DamageOrigin.ActionDirect).optional(),
+    spellCultivationCap: expression,
+  }),
   fixedStrike.extend({ power: expression, percentageDamage: z.boolean().optional() }),
   fixedStrike.extend({
     targetHpFraction: z.strictObject({
@@ -407,7 +411,7 @@ const spellDamage = z.strictObject({
   postSplashPower: expression.optional(),
   continueAfterStrike: resultScope('continueAfterStrike', expression.optional()),
   critChanceAdd: expression.optional(),
-  finalDamageAdd: expression.optional(),
+  resultAddBeforeMitigation: expression.optional(),
   defenseIgnore: expressionField(z.union([ratio, expression.options[1]])).optional(),
   origin: z.enum(DamageOrigin).optional(),
   targeting: combatTargeting.optional(),
@@ -423,8 +427,8 @@ const spellStrikeOverrides = spellDamage.pick({ coeff: true, power: true, result
   resultPercent: true, magicAttackAdd: true, critChanceAdd: true, postSplashPower: true, when: true }).partial()
   .extend({ expression: expression.optional(), resultFactorMultiplier: expression.optional() });
 
-const physicalDamage = spellDamage.pick({ power: true, coeff: true, hits: true, resultFactor: true, finalDamageAdd: true, defenseIgnore: true, when: true })
-  .extend({ type: z.literal(EffectType.Strike), kind: z.literal(DamageKind.Physical), checkHit: z.boolean().optional(),
+const physicalDamage = spellDamage.pick({ power: true, coeff: true, hits: true, resultFactor: true, resultAddBeforeMitigation: true, defenseIgnore: true, when: true })
+  .extend({ type: z.literal(EffectType.Strike), kind: z.literal(DamageKind.Physical),
     origin: z.enum(DamageOrigin).optional(), attackAdd: expression.optional(),
     critMultiplier: z.number().positive().optional(),
     defendFactor: z.number().nonnegative().optional(),

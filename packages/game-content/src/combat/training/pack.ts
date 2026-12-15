@@ -3,7 +3,7 @@ import { SealScope } from '@daoyou/combat-core/enums';
 import { formatContentPackErrors } from '@daoyou/game-domain/content-pack-errors';
 import { z } from 'zod';
 import { ATTR_NAMES } from '@daoyou/combat-core/constants';
-import { DamageOrigin, EffectType, FormulaFamily, SkillTag, StatusCategory, StatusTick, TargetSide, TickKind, UnitKind } from '@daoyou/combat-core/enums';
+import { EffectType, SkillTag, StatusCategory, StatusTick, TargetSide, TickKind, UnitKind } from '@daoyou/combat-core/enums';
 import { validateSectExpressions } from '../../sects/authoring-expressions.js';
 import { expressionField } from '../../sects/combat-expression-schema.js';
 import type { CombatV6TrainingContentV1, PveCombatantDefV1 } from '@daoyou/game-domain/combat';
@@ -51,7 +51,6 @@ export const TrainingPackShape = z.strictObject({
         id,
         name: text,
         tags: z.array(z.enum(SkillTag)).min(1),
-        formula: z.literal(FormulaFamily.Fixed).optional(),
         targeting: z.strictObject({
           side: z.enum(TargetSide),
           count: number.int().min(1).max(10),
@@ -67,13 +66,7 @@ export const TrainingPackShape = z.strictObject({
               type: z.literal(EffectType.Wound),
               power: expression,
             }),
-            z.strictObject({
-              type: z.literal(EffectType.Strike),
-              kind: z.literal('fixed'),
-              formula: z.literal(FormulaFamily.Fixed),
-              power: expression,
-              origin: z.enum(DamageOrigin),
-            }),
+            z.strictObject({ type: z.literal(EffectType.DepleteHp) }),
           ]),
         ),
       }),
@@ -100,6 +93,7 @@ export const TrainingPackShape = z.strictObject({
         .strictObject({
           type: z.literal(TickKind.Dot),
           ratioOfMaxHp: number.max(1),
+          affectsBarriers: z.boolean(),
         })
         .optional(),
     }),

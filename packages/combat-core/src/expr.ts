@@ -5,8 +5,8 @@ import { statusesOf } from './effect-instances.js';
  */
 import { ATTR_NAMES } from "./constants.js"
 import { actionDefeatIds, hasActionDefeat } from './context.js';
-import { ExprFn, ExprVar } from "./enums.js"
-import type { EffectWhen, Expr, ExprEnv, SkillEffect, SpellStrikeOverrides, Unit } from "./types.js"
+import { ExprFn, ExprVar, FormulaFamily, UnitKind } from "./enums.js"
+import type { EffectWhen, Expr, ExprEnv, SkillDef, SkillEffect, StrikeEffect, SpellStrikeOverrides, Unit } from "./types.js"
 import { damageTakenFactor, effectiveAttrs, isStanding, resourceBalance, resourceOf } from './units.js'
 import { injuredAllyTargets } from './unit-query.js'
 import { passiveIds, borrowedPassiveIds, hasBorrowedPassive, knowsSkill, skillOf } from './skills.js'
@@ -161,9 +161,28 @@ export function resolveSpellStrike(effect: Extract<SkillEffect, { type: 'strike'
   return profile;
 }
 
+export function strikeFormula(effect: StrikeEffect, skill: Pick<SkillDef, 'formula'>) {
+  const formula = effect.kind === 'physical' ? skill.formula : undefined;
+  const percentageDamage = effect.kind === 'fixed'
+    ? effect.targetHpFraction ? true : effect.percentageDamage
+    : undefined;
+  return { family: formula ?? effect.kind, formula, percentageDamage };
+}
+
 /** A coefficient list repeats its final value for any remaining segments. */
 export function strikeCoefficient(coeff: Expr | number[] | undefined, segment: number, env: ExprEnv): number {
   return Array.isArray(coeff) ? coeff[segment] ?? coeff.at(-1) ?? 1 : evalExpr(coeff ?? 1, env);
+}
+
+/** 结算和自动估分共用。人物普通物理的段倍率与分伤进入技能系数，状态结果倍率单独保留。 */
+export function strikeFactors(
+  source: Unit, family: FormulaFamily, coeff: number, attackFactor: number | undefined,
+  segmentFactor: number, targetFactor: number, resultFactor: number,
+) {
+  if (source.kind === UnitKind.Player && family === FormulaFamily.Physical) {
+    return { coeff: coeff * (attackFactor ?? 1) * segmentFactor * targetFactor, resultFactor, attackFactor: undefined };
+  }
+  return { coeff, resultFactor: segmentFactor * resultFactor * targetFactor, attackFactor };
 }
 
 /** Shared by fixed damage settlement and read-only evaluation. */
@@ -457,8 +476,6 @@ function lookup(name: string, env: ExprEnv): number {
   if (name.startsWith('initialOwnedTargetStatus.')) return env.target &&
     env.initialOwnedStatusKindsByTarget?.[env.target.id]?.includes(name.slice('initialOwnedTargetStatus.'.length)) ? 1 : 0
   if (name.startsWith('paidBarrier.')) return env.paidBarrierId === name.slice('paidBarrier.'.length) ? 1 : 0
-  if (name === 'targetMatchesRequestedPrimary') return env.requestedPrimaryId === undefined ||
-    env.target?.id === env.requestedPrimaryId ? 1 : 0
   if (name.startsWith('ownedTargetStatusStacks.') && env.target) {
     const target = env.target;
     const match = { kinds: [name.slice('ownedTargetStatusStacks.'.length)], source: 'caster' as const };

@@ -27,6 +27,62 @@ function pack(effect: unknown, effectBlocks: Record<string, unknown> = {}) {
   };
 }
 
+it('拒绝已退役的原选主目标表达式和无触发点的目标丢失钩子', () => {
+  const strike = { type: 'strike', kind: 'spell', power: 10 };
+  const data = pack(strike);
+  const withHook = (on: string) => ({ ...data, skills: [{ ...data.skills[0],
+    hooks: [{ on, aim: 'self', effects: [strike] }] }] });
+  expect(() => parseCombatPack(withHook('afterAction'), 'practice', learning)).not.toThrow();
+  expect(() => parseCombatPack(withHook('onTargetLost'), 'practice', learning)).toThrow();
+  expect(() => parseCombatPack(pack({ ...strike, power: 'targetMatchesRequestedPrimary' }), 'practice', learning)).toThrow();
+});
+
+it('治疗强度显式写入表达式，拒绝旧的隐式加成开关', () => {
+  const heal = { type: 'heal', power: '100 + 0.6 * effective.healPower' };
+  expect(() => parseCombatPack(pack(heal), 'practice', learning)).not.toThrow();
+  expect(() => parseCombatPack(pack({ ...heal, includeHealPower: false }), 'practice', learning)).toThrow();
+});
+
+it('持续扣血明确普通护盾规则，快照与资源类型一致', () => {
+  const data = pack({ type: 'strike', kind: 'fixed', power: 10 });
+  const onTick = { type: 'dot', hpPower: 10, snapshot: 'hp' };
+  Object.assign(data.statuses[0], { ticks: 'roundEnd', onTick });
+  const parse = () => parseCombatPack(data, 'practice', learning);
+  expect(parse).toThrow('affectsBarriers');
+  Object.assign(onTick, { affectsBarriers: false });
+  expect(parse).not.toThrow();
+  onTick.snapshot = 'mp';
+  expect(parse).toThrow('snapshot');
+});
+
+it('固伤只用打击类型声明，拒绝退役公式和旧附伤字段', () => {
+  const strike = { type: 'strike', kind: 'fixed', power: 10 };
+  const parse = (data: unknown) => parseCombatPack(data, 'practice', learning);
+  expect(() => parse(pack(strike))).not.toThrow();
+  const capped = { ...strike, spellCultivationCap: '15 * skillLevel' };
+  expect(() => parse(pack(capped))).not.toThrow();
+  for (const extra of [{ origin: 'hook-derived' }, { origin: 'status' }, { percentageDamage: true }])
+    expect(() => parse(pack({ ...capped, ...extra }))).toThrow();
+  for (const formula of ['fixed', 'judge']) {
+    const data = pack(strike);
+    Object.assign(data.skills[0], { formula });
+    expect(() => parse(data)).toThrow();
+  }
+  for (const extra of [{ formula: 'fixed' }, { trueDamage: true }, { coeff: 1 },
+    { targetHpFraction: { basis: 'current', ratio: 1 } }])
+    expect(() => parse(pack({ ...strike, ...extra }))).toThrow();
+  for (const kind of ['physical', 'spell']) {
+    expect(() => parse(pack({ ...strike, kind, resultAddBeforeMitigation: 5 }))).not.toThrow();
+    expect(() => parse(pack({ ...strike, kind, finalDamageAdd: 5 }))).toThrow();
+  }
+});
+
+it('技能配置不能开启普攻闪避判定', () => {
+  const strike = { type: 'strike', kind: 'physical', power: 10 };
+  expect(() => parseCombatPack(pack(strike), 'practice', learning)).not.toThrow();
+  expect(() => parseCombatPack(pack({ ...strike, checkHit: true }), 'practice', learning)).toThrow();
+});
+
 it.each(['physical', 'spell', 'fixed'])('为 %s 打击展开共享效果块并按位置校验打击时点', kind => {
   const applied = { type: 'applyStatus', statusId, duration: '1 + (hpDamage > 0)' };
   const notice = { type: 'emitMechanic', mechanicId: 'practice.mark', name: '试式', when: { expression: 'attackHitCount > 0' } };

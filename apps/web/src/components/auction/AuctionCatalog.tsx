@@ -174,9 +174,13 @@ export function AuctionCatalog({
             </SelectOption>
           </SelectField>
         </header>
-        <div className="battle-scroll min-h-0 space-y-2 max-md:flex-1 max-md:overflow-y-auto">
+        <VerticalScroll
+          label="拍卖货架"
+          className="max-md:flex-1"
+          contentClassName="space-y-2 max-md:pr-2"
+        >
           {children}
-        </div>
+        </VerticalScroll>
       </section>
       <nav
         aria-label="拍卖品类"

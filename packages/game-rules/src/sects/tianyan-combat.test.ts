@@ -27,7 +27,7 @@ const deterministicRuleset = {
   ...daoyouRulesetV6,
   formulas: {
     ...daoyouRulesetV6.formulas,
-    physicalHitChance: () => 1,
+    normalAttackHitChance: () => 1,
     sealHitChance: () => 1,
     fluctuationMin: 1,
     fluctuationMax: 1,
@@ -42,7 +42,7 @@ const cmd = (id: string, targets = ['t']): Command => ({
 });
 const fixtureSkills: SkillDef[] = [
   {
-    id: 'test.spell', name: '测试神通', tags: ['spell'], formula: 'spell',
+    id: 'test.spell', name: '测试神通', tags: ['spell'],
     targeting: { side: 'enemy', mode: 'explicit' }, effects: [{ type: 'strike', kind: 'spell', power: 1 }],
   },
   {
@@ -218,28 +218,28 @@ describe('天衍手游构筑', () => {
     expect(summaries).toMatchInlineSnapshot(`
       [
         [
-          "1989b3529e00cacbd273b150ae090760782923e2fed1fe36f11e1c61b3f262b5",
-          "20e2ebf25044406b8261ce7d3c78981fd12d0dd08138f5339a21600ccf4589da",
+          "9241e9f9f2fa1b0423b5e27d3ebb8cdba1c03134695a62fd93255de69ad80aa0",
+          "5df85d284a3d88d5aaaf0577860bfb052e54a99ac11f0c79b088c879d25c26aa",
           12,
         ],
         [
-          "e6fa88117d901944f5ec1cc31a00b0117b231e19ceb478e2f66564b2208de389",
-          "4ac2837cf535711ff3671342f7c4f6a6c3e0da97605c4b35928456fc5c1d8f6c",
+          "e96bb14da7a31a0cf6ab76dc61376aa7f0558e76ab617a88932ebcc482d6952d",
+          "6d7b580c16b7e777acf7ee351455c1bd448a40bc789442c1b619bf0c7536f718",
           12,
         ],
         [
-          "159056aec3ec7bf1599ec47e704dc1796824145918d1affe33bf8389a79192b1",
-          "f6b0c22ccff99fa6ac0e4e03d18431d1e3f53455041af1de1d44e7031eb3f0ee",
+          "aabb71bfe82c697c6fec83b83a80fcfa217ba3eb70fb01a72f927329e9a809f3",
+          "7f2bd83a950602e0f1a12764dc51203ce530066e83c0cb5a9c331665000cdf05",
           12,
         ],
         [
-          "37adff319ee8abc659d2de5622219add7ba5876664786ba1323ce803efad72bd",
-          "7de78fffe5d4841d74197c18ee83b0f3c84d133718abb625764763144348f534",
+          "e953c5e3bf9ac78413b4b8c84e263360a396550ca5e5074e7e7a824882bc0fd1",
+          "92c5bbab47ba85449128aee6b4aaf3b30b3231d99add52010bc7f09c221e3468",
           12,
         ],
         [
-          "2e70527fb04657fe60bb925b3300d5cbd3c00a7ec9b4e4f06f970d17ab5e31aa",
-          "4d25c366c508350b6fd4cd41ce1d795f2b1f3614cdaf465fc7068cdbc361bd39",
+          "a19154afb4853d8fd318b4fb64dacc0e6652134bbe84a38e0587a69a0a45c2b5",
+          "4dac996733b95aba754fdb27c53c0604ba18697938e6b6429b87740c533e3af0",
           1831565825,
         ],
       ]
@@ -273,8 +273,8 @@ describe('天衍手游构筑', () => {
       `);
     expect([hash(b.log()), hash(timeline), b.snapshot().rngState]).toMatchInlineSnapshot(`
       [
-        "5f16226dfa30d1aa1d7474d20e64ba05664f080486c003a7aded24c620b9ca79",
-        "4ebc59fcfca0c92ee3232338accf1618c81df308075a8f3d00067abde792dcc6",
+        "748a02e2b30f36f728ababe359984f84642bb045bf625e12e986d1a6e9d6e62c",
+        "3112c6c1223a85d926abbcea530f2a475ac3b9857a8714e3fedf93663b85f14b",
         12,
       ]
     `);
@@ -338,7 +338,7 @@ describe('天衍手游构筑', () => {
     expect(option(b, 'five_qi')).toMatchObject({ canExecuteNow: true, targetCount: 5 });
     const events = round(b, { s: cmd('five_qi'), a: { type: 'attack', target: 't' } });
     expect(resourceOf(b.unit('s'), DAO_RAGE_RESOURCE_ID)?.current).toBe(20);
-    expect(damage(events).map(hit => hit.amount)).toEqual([873, 558, 558, 558, 558]);
+    expect(damage(events).map(hit => hit.amount)).toEqual([723, 462, 462, 462, 462]);
     expect(b.unit('s').attrs.hp).toBe(3312);
     expect(b.unit('a').attrs.hp).toBe(1312);
     const lastDamage = events.findLastIndex(event => event.type === 'damage' && event.sourceId === 's');
@@ -395,7 +395,7 @@ describe('天衍手游构筑', () => {
     target.attrs.magicDef = 750;
     const hp = target.attrs.hp;
     const events = round(b, { s: cmd('five_qi') });
-    expect(target.attrs.hp).toBe(hp - 877);
+    expect(target.attrs.hp).toBe(hp - 712);
     expect(damage(events)).toHaveLength(1);
 
     const { b: shielded } = setup('luoshu');
@@ -477,22 +477,22 @@ describe('天衍手游构筑', () => {
         [
           "generate",
           null,
-          "8905cfac02c4c0eefaf61b6c9e691e8e11f1eb5c0f646d4a449afa4330a6cb6b",
-          "c6c460231c8a2aaebd65f912fef2d8260180c17a2cdfd1432464ccb4e4ff9cf0",
+          "6f4b62624798b85d2a3f4ea1c84aa64dd332a9b60d983e49211bb60103f070a9",
+          "811e98d9da14e1c74e6f6f520173cd5e0f894c239194117829efcc883242373a",
           567897652,
         ],
         [
           "overcome",
           null,
-          "89b092b0969d0150af53ffca985d6ccd4290550959186e74d6177fdba273bf64",
+          "ebeae413028add8bbf5a3ac4e3792b14b5766cd3458402bdea712d8d9654246e",
           "6c1449b4820624ef941b9d68a131aa420a4726d255ef921fdf62b5cd1b44c876",
           1831568993,
         ],
         [
           "both",
           null,
-          "460a8ec3b6147e9d0c6cc41a08061af597952402ba71194f753c031341f993ad",
-          "9b9e9b2a0d7ee3ff91032665fee31ecef4e3e0e61237def5529139650038ee50",
+          "6c0740a94f685deedd0e56d06f67ce2f13e3fe59dbfbc3ead9b89a3b99a1c5e2",
+          "67741016cac18c986ac9db9445b0c7d96a68fbd911da6741fe408292dc73627f",
           567897654,
         ],
         [
@@ -505,15 +505,15 @@ describe('天衍手游构筑', () => {
         [
           "victory",
           0,
-          "569ff8c9ad4a76dc54c46fd31fa9e5d5a32d310bdabe8f1310a87500f533fd19",
+          "83eb61f9b208e8b63a4f499da3fe07124eb70d7355cc5f8feffcd053f0ad88ff",
           "cd44f4773ecaf797e505ca12df2ff5b6eaced4f54f8f4582d97e97073a6db5ac",
           1831568996,
         ],
         [
           "reflected",
           null,
-          "402f28cb317896bd1f783b12b132b470377a3851acc46006998103d71e02643b",
-          "2840e0c894967010238e33cc3fd63434848e60a0e94f4ff8df1dca47cb717868",
+          "93e8ddb267d813fc5feca95b640ad3ce71b3061d7c6f4c99679c00aec15160e5",
+          "178364185a56cb8141192f14e1a324fd3e0f351f75cd3b33d932b845a774a803",
           567897657,
         ],
       ]
@@ -563,78 +563,78 @@ describe('天衍手游构筑', () => {
         [
           "fire",
           [
-            485,
-            401,
-            400,
+            396,
+            327,
+            327,
           ],
-          "53671cb702fd410329019a222d3fec3f328be78d3527f4f60b2ffdfaff4b1a30",
-          "6aaa9b93c28c6c50b0fe4b4ef861b301187772154470cf23f7cb3f71950bf22f",
+          "b0c9cd513a37a2ca540fb8ed52113780b381989679e596522da1f7a206a9221b",
+          "f1e00e97346e8f984285043578c00cfbf8de3f093096975cb0d0b8c07f386c7f",
           1199731035,
         ],
         [
           "fire",
           [
-            585,
+            477,
           ],
-          "1242057a8df291a96b9f0401da37abc0358a6347aa9f974eaa4081826227679d",
-          "3c28f9661ca6ce4c920853003f2bfb27e332ee06ab586e26c73f5b8424e6403b",
+          "eae5673c3c9b6543ed3f404c40b96b7eb1101aba153608661bd421fd00141a88",
+          "e0e6c3be4c359a148d8799db1bce7917c60d81303753969c4ad6ee2b4877393b",
           1831566706,
         ],
         [
           "fire",
           "flare",
           [
-            512,
-            396,
-            407,
-            384,
-            263,
+            418,
+            323,
+            332,
+            314,
+            215,
           ],
-          "708f72071be805d82390b8110480275a5080cb4812b1f866eaa1af94812d4915",
-          "c4812b4009c937cc590d86036f12e0df4f9a8803c5f1fb26a6944c0b293acea9",
+          "473f918a257ccc98e5f35e71e838dc150e95e9e85cbad2a18a1fb6cf6c9f8ec8",
+          "003732742c1a82d35ac913e55e7ebdb037f678616e728a7719571c3641ff4810",
           567895367,
         ],
         [
           "fire",
           "field",
           [
-            540,
-            425,
+            441,
+            347,
           ],
-          "824eeecab1c134c7ef3eb6c228e1a90c1f312fcfe78016ca2694127e7933e40a",
-          "e3a462fb9e98577ff620c717bbd262c6ec736da76342879fe00c86d2a60cbdf2",
+          "54448b52748d19dfb00c07f833356efcfb4d5304c4b2ebaa1f44575c9104bd1a",
+          "19774ad06f4197f5667bf03c4c9810052c94a3541b6fa2b4cb0a70e312e8c97e",
           3663132521,
         ],
         [
           "water",
           [
-            532,
-            441,
-            420,
+            430,
+            357,
+            341,
           ],
-          "03285ec28ca67fb58f47d8fdd2a880881b556fc466cd8dd4a0401315940da157",
-          "9028ae78acfb0e19b7f27c5c0fc71f557138bc43062dc8aeb96f115250005c13",
+          "63e97b3b7b08d159860a0337a1b3a7ec874bcce40c2b9d84b39f3072166d017b",
+          "84bcbbd8fb5685410656e02d0ca716301e81d63dfc71b1330d44e9c83dd51535",
           1199731039,
         ],
         [
           "water",
           "focus",
           [
-            733,
+            594,
           ],
-          "9c3e4e3ad031c637025a8d64c7b233b6e2d3a1bcb8be054d6e2d80dd4dd5e6d7",
-          "6d32e78135706d00602f86237eb42bf778a9c5e28ee86e28d8551b5d7bbc8670",
+          "15ef1f6515c0e3150e454c8afa3f66027dd960dccd7431234fae70857d0a416d",
+          "9c676329680eec008f71deb141cb5b940752829ee18fe0c121243fcaeeaf271b",
           1831566710,
         ],
         [
           "metal",
           "split",
           [
-            683,
-            360,
+            581,
+            306,
           ],
-          "d2ffc6539ac70529468fc4bae365445afec70bbfc1d7359d7b333fe76c7d9de4",
-          "8a3b2af25fea49fad83e86633d5efd19e9cdfa2a683ff97eb8e68ae0aa6b11bb",
+          "9a2a799dbf5bcea4a294879f52877b1d8ca119c58639b0218c26b7ee979f1bb0",
+          "58967e74911043ae1a0a3dd6b59f610f431a0ac6eb00cc77a128e74c1e2806b1",
           3663132524,
         ],
       ]
@@ -720,8 +720,8 @@ describe('天衍手游构筑', () => {
           9908,
           null,
           0,
-          "bd3bcdac4d6f368966928bc18bec1d9063ece27d2aba8d384d320a0ef2ab3f43",
-          "c97efc59bfad45abec690beedae4b5a73356c3daa54c9242574a4137bf918c07",
+          "8e53f93e680eb02f15a0372666c40c49c72ee6787f64aeae02019c3687951ed6",
+          "76961e4732c0fc35a56f3aafde73e95bf1075eddd65021d75a327f1891b3298c",
           1199736244,
         ],
         [
@@ -730,8 +730,8 @@ describe('天衍手游构筑', () => {
           9910,
           null,
           0,
-          "babcd7e25d7df830a512491abbbe28d44b395305154ba3ba5a6d1938b309d001",
-          "71280ac9df5ae2a28ee4e704c5a5c17778e6b27751ddea5c9c31b4781b66ee6c",
+          "0f9d37f056768af8a3e97e525797d311fa6430e67e117dcb4472142f9834cdf5",
+          "157b6b71d6b3675baa70bbec70e324b4c7b1c9454f02c0a28355a3b15338dbc6",
           3663137728,
         ],
         [
@@ -740,8 +740,8 @@ describe('天衍手游构筑', () => {
           9910,
           null,
           1,
-          "1ad4bcebeabc761caf7746632d8c2977490bf7e04795e9a84dd0dc30fb82c156",
-          "d16bcdc0925f695da5d600ef9d02571e83eaebd0ede512f9074e018cee7aa06d",
+          "0214ee5558cecb6c841778f20e2f7da8bbcaef466376229cbef59e8600008bd9",
+          "8db59ee997883856a6602af3f7b78a7c5814257dd176da8bdc45511399471213",
           1831571916,
         ],
         [
@@ -750,8 +750,8 @@ describe('天衍手游构筑', () => {
           9910,
           null,
           0,
-          "1fde7d7cf97fb244962ae07d9ff183cf08146d6a7d2e7c6efd4e2f55faddb418",
-          "7d6f61cfb79319f25b8f6191ced0a84c814d66542111814e338f5eaef0f66b56",
+          "a3a0fb4c99472ccb5bb0cf85c8819f9c7a0d9cddba6e94a49877fa9afc74876d",
+          "869d6ce533a9a951e2ca8f59ab28ba1383655e448fdd3e63894c23ccfbd2fe18",
           1831571917,
         ],
         [
@@ -760,8 +760,8 @@ describe('天衍手游构筑', () => {
           9898,
           135,
           0,
-          "61e1e5ac761db8db7709a528646d3c79110cbb795bdd6829c5caaf0578069520",
-          "ec0d1a05aeec02097af5379cbaa90e11325ee60025c46a27acbdbce8776eaf15",
+          "07e70c13b8fb9dc0f33f530d26133484ebf737c726b4dbe33bd8436467a6de8f",
+          "eb37b199822f2ed7f9f534f379754ff187cb41dc633629e965e666d567d44eea",
           1199736248,
         ],
         [
@@ -770,8 +770,8 @@ describe('天衍手游构筑', () => {
           9898,
           null,
           0,
-          "13bf846ce252759a9f6519a12d1ffb9050822e14a7aa36a7ec02cb93f1111a2b",
-          "b008e493b858a2320925ce7c60e031b2d8d8dca8b7d52d0a12c1bfe06f30afdc",
+          "cc893c8130733ba258e20d8eb5786ff1c7a9c9e3a624455752c88ff352916c59",
+          "494cece46667c932beae295377d665d0592fdf1d15c9e6c61d4f9730a2275e36",
           1199736249,
         ],
         [
@@ -780,8 +780,8 @@ describe('天衍手游构筑', () => {
           9898,
           null,
           0,
-          "412af1ae55af167a6140ef41687980dbb45088a4a486e70525e527aa43fb45f4",
-          "520700770b4cb19f66b738f34ba1b83f47344fa5f181df146ae407f14b18365a",
+          "3dddbb1ca32dd637ae5ef46bd7fab815e355d2cd73a2e30736518fde1b5eb650",
+          "0aff81e04633e0bb0ea17643828202549b41feab249dfe2b8ed8a42c1a4e148e",
           1199736250,
         ],
         [
@@ -790,8 +790,8 @@ describe('天衍手游构筑', () => {
           9900,
           null,
           0,
-          "f3563eafb6f34b5eb4e9e3e2d33e65a0264255301f3ef3cdc189bd7164b755d0",
-          "c1a8ccfb38351cae129184f49556856f1f2a0e7c3df769fa2ddeec7354bc7cd6",
+          "333dd7ebf34c26c8854d750e2afea6afb0a2b57787b54a6f805aa409606114ea",
+          "d24c82597f270974f86556e12f5ca9752dcfb1a800a18fdf5fce38b54926e16c",
           1831571921,
         ],
         [
@@ -800,8 +800,8 @@ describe('天衍手游构筑', () => {
           9886,
           null,
           0,
-          "4d7c767f07bdbeb799880a5ac881eed56b11cd45d61d320625cb84d6d18f7b2e",
-          "1c99e494c19bd6689802fd5b2b3f0e297b3da2a9e15634410355ba6858ebdd8f",
+          "892aff8ede315323fcf1bbe60fc9d16c288efdb75e48f8e7fd107c08d9bf4ca4",
+          "d822896577aae14cf10f97ba59e95ee3fb9f023bd574c2daf90bf123bec8f1ca",
           1199736252,
         ],
         [
@@ -826,7 +826,7 @@ describe('天衍手游构筑', () => {
     const events = round(b, { s: cmd('water') });
     expect(b.unit('s').attrs.mp).toBe(9900);
     expect(damage(events)).toHaveLength(1);
-    expect(b.unit('t').attrs.hp).toBe(10000 - 716);
+    expect(b.unit('t').attrs.hp).toBe(10000 - 580);
   });
 
   it('抢势在首目标出手前结清，失去的战意在回放里同步', () => {
@@ -858,14 +858,14 @@ describe('天衍手游构筑', () => {
     expect(replaySeeker(timeline)(timeline.frames.length).units).toEqual(combatV6Units(snapshot, input.statusDefs));
   });
 
-  it.each([{ nodes: ['exposed'], remaining: 286 }, { nodes: ['break_wall', 'strip_shield'], remaining: 0 }])(
+  it.each([{ nodes: ['exposed'], remaining: 234 }, { nodes: ['break_wall', 'strip_shield'], remaining: 0 }])(
     '断枝保留关联状态直到实际破盾，经脉破盾不透支气血', ({ nodes, remaining }) => {
       const { input } = setup('luoshu', nodes, 1);
       const wardId = 'test.status.spell_ward';
       const skill: SkillDef = { id: 'test.skill.spell_ward', name: '法术护盾', targeting: { side: 'self' }, tags: ['support'],
         effects: [{ type: 'applyStatus', statusId: wardId, duration: 3, self: true,
           afterApplied: [{ type: 'applyBarrier', id: wardId, kind: wardId, name: '法术护盾',
-            power: 1080, fixedBase: true, duration: 3, linkToAppliedStatus: true, damageKinds: ['spell'] }] }] };
+            power: 900, fixedBase: true, duration: 3, linkToAppliedStatus: true, damageKinds: ['spell'] }] }] };
       input.skills!.push(skill);
       input.statusDefs!.push({ id: wardId, kind: wardId, category: 'buff', name: '法术护盾' });
       const target = input.units.find(unit => unit.id === 't')!;
@@ -895,7 +895,7 @@ describe('天衍手游构筑', () => {
       const events = round(b, { s: cmd('metal') });
       expect(statusesOf(b.unit('t')).some(status => status.id === 'test.art_defense')).toBe(true);
       expect(statusesOf(b.unit('t')).some(status => status.id === 'buff.a')).toBe(false);
-      expect(damage(events).map(hit => hit.amount)).toEqual([ordinaryDefense ? 536 : 488]);
+      expect(damage(events).map(hit => hit.amount)).toEqual([ordinaryDefense ? 451 : 410]);
       expect(readMemory(b.unit('s'), 'tianyan_extra_strip')).toBe(ordinaryDefense ? 1 : undefined);
     }
   });
@@ -1037,17 +1037,17 @@ describe('天衍手游构筑', () => {
         ],
         [
           "pending",
-          "f218e933a8866d849fe09bec1dd2fc7656fc96510a38a509bc163de48047f33b",
-          "33db62615d2c3da99e706cee348cf9d0e0e8d4f907b785ce6a0bd31b2d38aacc",
+          "84eb6904e167797bb0032274f26ffe3f444738602466c03a45ab882a16ecbf87",
+          "f55490faa25eed6e6b6bbdb37e6037718211bca2daa105a02242298f9a71882f",
           12,
-          "c3d9973589fdd358e1362233f4207281c47325edb7637958059b8019b676b7b9",
+          "f94740d02181c6680eb6b127ef5a42fa7d8fb45d27480513aa5dd47c8dc2a54c",
         ],
         [
           "acted",
-          "774cfcfff79637f456565146400012ecb8f67ba7e494603741fc586247096544",
-          "0cdf9649df121d8745ee01d90dd58de0d4273e64b955dfd363d7ca8dc7470d85",
+          "5b0732e803da602f253dcd9045a9f3f3d5efd11aa3296d7c0928054bf3bc855c",
+          "ad9e6f225791d9363066c1dfa474e64b356c4746909e33a6efc76fa45d8791fd",
           12,
-          "c9b1c93577a79886fed7f1821b615e3259c261525ca4fd6e7df1fc96d9272355",
+          "eced8f9e2fc638eb013b16a5a1d06a4b5979e4e3bcd8c571defa8c34f539cc3e",
         ],
       ]
     `);
@@ -1148,16 +1148,16 @@ describe('天衍手游构筑', () => {
               204,
             ],
           ],
-          "5f75183f28252c43c8db88640b2d1171f2e1de533d2eb8db3cff3aba2f93d39b",
-          "75bb5929e1b4fe6804585833bb54dce250f7a094243d0acf77f67cef941e26b4",
+          "ee310b87906bcc77d076ecada1fc128e81e422b9d7cdccd4b00940b09c65085b",
+          "39711b1f3c65a7299129dfb4800fa74e6b4518509187d73d901192af351d89bd",
           71,
         ],
         [
           "water",
           null,
           [],
-          "6e45bbbfc8deaabd3c14803576bf799b2a1c3529dc42ad079756315f40ac3512",
-          "f5eafdc8a0738b6e103c4dea3cf702ed54930d540ebd63e605f7cc5747beec89",
+          "f5bc7fdc003923b14e57b19a0e7dc7143f22c6e060c675d879c91baa5e9c8109",
+          "1f02ddeba01eb547ff7ab73e1511322a4f47151b0969177a980f7050c91f5e32",
           72,
         ],
         [
@@ -1181,7 +1181,7 @@ describe('天衍手游构筑', () => {
               312,
             ],
           ],
-          "c73389eed36d10f6661070bc86bff1c1b81d4cbb37343e196e025794b0057ded",
+          "78ac351ce3491c4f1291dad50af8ff834eba26661ee0a2ceeab144a08164fa23",
           "fd0f292eef82a3eacc15d8d4434a0b51676ebae870e48c45064e75fa46f8542d",
           74,
         ],
@@ -1198,16 +1198,16 @@ describe('天衍手游构筑', () => {
               "test.long_dot",
             ],
           ],
-          "1a69cdfff26f78d1cf08f527e7d3cc56fd7712aff1ebd3735df82368496dcedf",
-          "4a042eea83b4901f362fb5f574994f4c226f8cfb6aeb10266bcbad51ba61d02e",
+          "5d99528f1d8e2cb2c2e42966e3ca1c15ca94d97a297d132615242387ab753731",
+          "df2c9cbc7e0b6465ff16d0c5c0ff04122bea6f2ea322b24f27a111fbd40261c9",
           75,
         ],
         [
           "earth",
           null,
           [],
-          "6961fa0fb46e28edf63dd41c20780806e19b53b2ede2b95e330b0499477a53c5",
-          "54b1304c27bd1f2b59719d6acbe386b67af4aadb605132c4b659004c124f5a08",
+          "120960780a193a5659e3a8c4548c478497c26c3341b60bc88b27d1c604d598ed",
+          "3327d2e638258d3abafb7f800cd2fa28d57ac7a6997c20be80a4dde1724c630a",
           76,
         ],
       ]
@@ -1240,7 +1240,7 @@ describe('天衍手游构筑', () => {
       input.ruleset = daoyouRulesetV6;
       const restoreSkill = 'test.restore_for_redirect';
       input.skills!.push({ id: restoreSkill, name: '回满气血', tags: ['support'],
-        targeting: { side: 'ally', count: 2 }, effects: [{ type: 'heal', power: 20000, includeHealPower: false }] });
+        targeting: { side: 'ally', count: 2 }, effects: [{ type: 'heal', power: 20000 }] });
       const ally = input.units.find(unit => unit.id === 'a')!;
       input.units.push({ ...ally, id: 'b', skills: [restoreSkill] }, { ...ally, id: 'c' });
       let battle = createBattle(input);
@@ -1313,8 +1313,8 @@ describe('天衍手游构筑', () => {
               3,
             ],
           ],
-          "af18091ea9482593d05fe949e9b9722c8924297924c414148f79cba4660eadd8",
-          "3fd6b8a5ae47a6665da25880b421839053273b514ccb54bf9541ab804dfd95df",
+          "0816262725964f37189043c6a0f0a847723452ca01cec8505fea95f5e7500857",
+          "f02af157f98eeca9012107605a3b728e75a2a7b274e28b59c37b012feb59608a",
           3663132467,
         ],
         [
@@ -1349,8 +1349,8 @@ describe('天衍手游构筑', () => {
               3,
             ],
           ],
-          "2d003f13d981dc1a1a0c62f8429ec02d0dd14a58916e04ab39c938a35c9a33ed",
-          "404765427116a26c9d00b94be402b07231bda1354cdfd0d99870eeddb8ae50fd",
+          "5d123153ade152163ceab2d71b127568cd87fa08573c0abd231230cdbe9c2833",
+          "9e30f544c2332c657e3fe9c090a86af1743a901af4929247aa151fb272d02c35",
           3663132468,
         ],
         [
@@ -1409,8 +1409,8 @@ describe('天衍手游构筑', () => {
               4,
             ],
           ],
-          "661ca0da7777e9525d351edd34f6760b5b3e57c25654520d33f7fdba6951edd9",
-          "037fe68299f973bb18a74809b8803e0122c4f535ff4c8729182696786336c93a",
+          "068bf90da37ea24295743b26375e31fc869ab126767f25fd23d318c6e50b251c",
+          "21560f71eb20d8322c8e8fefb84cd86d7a30db4c5519a5cbcfc7512b9b09fb0c",
           567895316,
         ],
         [
@@ -1457,8 +1457,8 @@ describe('天衍手游构筑', () => {
               4,
             ],
           ],
-          "b84026d47746e4332e122facd8daf5058b0db18dbb96fa5f9ea5556a4ccf788b",
-          "5a40b0efa27aea36657b4fd0ff0c4487c54b3726f43c32b0db7ec808e5fdf55e",
+          "fe07ef86420ca4bc24b300578a51d2e995391f732f0b77bf04be15034860ba77",
+          "e10265c389075d23c579965cc4bc5193d6ba6774fb5760aa9f3a04fe5540872d",
           567895317,
         ],
       ]

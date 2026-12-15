@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 15,
+  "contentRevision": 19,
   "baseSkillIds": [
     "jiujie.skill.thunder_prison",
     "jiujie.skill.fivefold_judgment",
@@ -26,7 +26,7 @@
           "effects": [
             {
               "type": "modifyStrike",
-              "finalAdd": "2 * skillLevel"
+              "finalAdd": "0.6 * skillLevel"
             }
           ]
         }
@@ -44,7 +44,6 @@
         "count": "5 + (skillLevel >= 50) + (skillLevel >= 70)"
       },
       "costMp": "40 + 6 * floor(skillLevel / 10)",
-      "formula": "dragon",
       "innate": {
         "spellRepeat": {
           "chance": 0,
@@ -60,7 +59,7 @@
         {
           "type": "strike",
           "kind": "spell",
-          "power": "3.5 * skillLevel",
+          "power": "1.3 * skillLevel",
           "expandTargets": {
             "count": "targets + actionFact.thundercloud_targets",
             "recordActionTargets": true
@@ -95,7 +94,7 @@
           "effects": [
             {
               "type": "modifyStrike",
-              "finalAdd": "3 * skillLevel * ((actionFact.jiujie_judgment_chain == 0) + actionFact.jiujie_judgment_factor)"
+              "finalAdd": "1.5 * skillLevel * ((actionFact.jiujie_judgment_chain == 0) + actionFact.jiujie_judgment_factor)"
             }
           ]
         }
@@ -110,7 +109,6 @@
         "side": "enemy"
       },
       "costMp": "40 + 6 * floor(skillLevel / 10)",
-      "formula": "dragon",
       "innate": {
         "spellRepeat": {
           "chance": 0,
@@ -122,7 +120,7 @@
         {
           "type": "strike",
           "kind": "spell",
-          "power": "6 * skillLevel",
+          "power": "3 * skillLevel",
           "resultFactor": "(actionFact.jiujie_judgment_chain == 0) + actionFact.jiujie_judgment_factor",
           "afterStrike": [
             {
@@ -150,7 +148,6 @@
         "mode": "all"
       },
       "costMp": "40 + 6 * floor(skillLevel / 10)",
-      "formula": "dragon",
       "innate": {
         "spellRepeat": {
           "chance": 0,
@@ -265,14 +262,14 @@
           "effects": [
             {
               "type": "modifyStrike",
-              "finalAdd": "2.8 * skillLevel"
+              "finalAdd": "skillLevel"
             }
           ]
         }
       ],
       "name": "阴阳双霆",
       "school": "jiujie",
-      "description": "青霆和紫霆均造成法术伤害。先落青霆。青霆伤害为偶数时接紫霆，紫霆伤害为奇数时再接青霆。每轮最多6道。触发法术连击时从青霆再打1轮，合计最多12道，之后休息1回合。",
+      "description": "对1名敌人连续造成法术伤害。先落青霆，伤害为偶数时接紫霆，紫霆伤害为奇数时再接青霆。每轮最多6道，法术连击可再来一轮。下回合休息。",
       "tags": [
         "spell"
       ],
@@ -280,7 +277,6 @@
         "side": "enemy"
       },
       "costMp": "60 + 6 * floor(skillLevel / 10)",
-      "formula": "dragon",
       "innate": {
         "spellRepeat": {
           "chance": 0,
@@ -298,7 +294,8 @@
           "type": "strike",
           "kind": "spell",
           "hits": 6,
-          "power": "4 * skillLevel",
+          "power": "2 * skillLevel",
+          "coeff": 1.3,
           "continueAfterStrike": "strikeDamage + strikeSegment - 2 * floor((strikeDamage + strikeSegment) / 2)",
           "afterStrike": [
             {
@@ -345,14 +342,14 @@
           "effects": [
             {
               "type": "modifyStrike",
-              "finalAdd": "2 * sourceSkillLevel.jiujie.skill.thunder_prison * (1 + (1 + 0.3 * (skillLevel >= 70) + 0.2 * (skillLevel >= 90)) * (1 - target.mp / max(1, target.maxMp)))"
+              "finalAdd": "0.6 * sourceSkillLevel.jiujie.skill.thunder_prison * (1 + (1 + 0.3 * (skillLevel >= 70) + 0.2 * (skillLevel >= 90)) * (1 - target.mp / max(1, target.maxMp)))"
             }
           ]
         }
       ],
       "name": "渡劫天雷",
       "school": "jiujie",
-      "description": "消耗130点战意，对至多7名敌人造成法术伤害。目标损失的法力越多，受到的伤害越高。6本心法均达到50／70／90级时，增伤上限为对应万钧雷狱伤害的200%／230%／250%。施放后休息1回合。",
+      "description": "消耗130点战意，对至多7名敌人造成法术伤害。目标剩余法力比例越低，伤害越高。6本心法均达到70、90级时，增伤上限由100%提高至130%、150%。下回合休息。",
       "tags": [
         "spell"
       ],
@@ -361,7 +358,6 @@
         "mode": "all",
         "count": 7
       },
-      "formula": "dragon",
       "innate": {
         "spellRepeat": {
           "chance": 0,
@@ -389,7 +385,7 @@
         {
           "type": "strike",
           "kind": "spell",
-          "power": "3.5 * sourceSkillLevel.jiujie.skill.thunder_prison",
+          "power": "1.5 * sourceSkillLevel.jiujie.skill.thunder_prison",
           "resultFactor": "1 + (1 + 0.3 * (skillLevel >= 70) + 0.2 * (skillLevel >= 90)) * (1 - target.mp / max(1, target.maxMp))"
         }
       ]

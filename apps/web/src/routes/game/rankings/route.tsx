@@ -1,6 +1,7 @@
 import { Button } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
 import { Notice } from '@app/components/design-system/notice';
+import { HorizontalScroll } from '@app/components/design-system/scroll-area';
 import {
   OptionStrip,
   Tabs,
@@ -96,7 +97,10 @@ function MyChallengeLedger({
   const expectedReputation = getExpectedRankingReputation(myRank);
 
   return (
-    <div className="scrollbar-ink border-crimson/20 overflow-x-auto border border-dashed">
+    <HorizontalScroll
+      ariaLabel="榜单挑战信息"
+      className="border-crimson/20 border border-dashed"
+    >
       <div className="flex min-w-max items-center text-sm leading-6 whitespace-nowrap">
         <div className="px-3 py-2">
           <span className="text-battle-muted text-xs">分榜</span>
@@ -119,7 +123,7 @@ function MyChallengeLedger({
           </span>
         </div>
       </div>
-    </div>
+    </HorizontalScroll>
   );
 }
 

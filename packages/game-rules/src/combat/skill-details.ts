@@ -30,6 +30,7 @@ const effectLabels: Record<SkillEffect['type'], string> = {
   advanceStatusTick: '提前结算周期状态',
   splashDamage: '派生溅射伤害',
   modifyCooldown: '调整冷却',
+  depleteHp: '耗尽气血',
   loseHp: '损失气血',
   strike: '造成伤害',
   heal: '治疗气血',

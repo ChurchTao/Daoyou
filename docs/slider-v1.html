@@ -1,0 +1,1198 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>万界道友 · 滑杆 | Slider V1</title>
+    <style>
+      @font-face {
+        font-family: kai;
+        src: url('../apps/web/src/assets/fonts/LXGWWenKaiLite-Regular.ttf');
+      }
+      @font-face {
+        font-family: brush;
+        src: url('../apps/web/src/assets/fonts/MaShanZheng-Regular.ttf');
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        --paper: #faf7ef;
+        --ink: #322b24;
+        --sub: #706556;
+        --red: #aa3025;
+        --line: #4c39272f;
+        --rail: #b5ac99;
+        --wash: #8735180a;
+        --fiber: url('../apps/web/public/assets/textures/xuan-shu-fibers.webp');
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          16px/1.55 kai,
+          serif;
+        margin: 0;
+      }
+      body.dark {
+        color-scheme: dark;
+        --paper: #192322;
+        --ink: #f4e8d3;
+        --sub: #c1b5a2;
+        --red: #f29883;
+        --line: #f3dbb838;
+        --rail: #716e61;
+        --wash: #ffeabc0c;
+      }
+      body:before,
+      .sheet:before {
+        content: '';
+        inset: 0;
+        background: var(--fiber);
+        position: absolute;
+        pointer-events: none;
+        opacity: 0.19;
+        z-index: -1;
+      }
+      body:before {
+        position: fixed;
+      }
+      main {
+        width: min(1100px, 93%);
+        margin: 18px auto 40px;
+      }
+      button,
+      select {
+        font: inherit;
+        cursor: pointer;
+        color: inherit;
+        border: 0;
+        background: none;
+      }
+      button {
+        min-height: 44px;
+        min-width: 44px;
+        padding: 0 6px;
+      }
+      button:hover,
+      button[aria-pressed='true'],
+      b,
+      .red,
+      output {
+        color: var(--red);
+      }
+      button:focus-visible,
+      select:focus-visible,
+      summary:focus-visible {
+        outline: 2px solid var(--red);
+        outline-offset: -2px;
+      }
+      button:disabled {
+        cursor: default;
+        color: var(--sub);
+        opacity: 0.6;
+      }
+      button[aria-pressed='true']:before {
+        content: '◆ ';
+        font-size: 10px;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        font-weight: normal;
+        margin: 0;
+      }
+      header,
+      .line,
+      nav,
+      .row,
+      .actions,
+      .prefs,
+      .tabs,
+      .samples {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      header {
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--line);
+        font-size: 14px;
+      }
+      .stamp {
+        display: inline-block;
+        font: 21px brush;
+        transform: rotate(-5deg);
+        color: var(--paper);
+        background: var(--red);
+        padding: 4px;
+        margin-right: 10px;
+      }
+      .line {
+        margin: 20px 0;
+        align-items: end;
+      }
+      h1 {
+        font: clamp(42px, 5vw, 58px) brush;
+        letter-spacing: 0.08em;
+      }
+      h1 small {
+        font: 14px Georgia;
+        letter-spacing: 0.14em;
+        color: var(--sub);
+      }
+      .line p {
+        margin-top: 6px;
+        color: var(--sub);
+      }
+      nav {
+        justify-content: flex-start;
+        gap: 18px;
+      }
+      nav button {
+        border-bottom: 2px solid transparent;
+        font-size: 16px;
+      }
+      nav button[aria-pressed='true'] {
+        border-color: var(--red);
+      }
+      nav button[aria-pressed='true']:before {
+        content: '';
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.45fr) minmax(315px, 1fr);
+        gap: clamp(20px, 4vw, 52px);
+        align-items: start;
+      }
+      .stage {
+        position: relative;
+        isolation: isolate;
+        min-height: 552px;
+        display: grid;
+        place-items: center;
+        padding: 16px 0;
+        background: #c5bca9;
+        overflow: hidden;
+      }
+      .stage:before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background:
+          linear-gradient(#34281926, #34281926),
+          url('../apps/web/public/assets/mystery/scenes/forest.webp')
+            center/cover;
+        opacity: 0.72;
+      }
+      .dark .stage {
+        background: #101716;
+      }
+      .dark .stage:before {
+        opacity: 0.22;
+      }
+      .viewport {
+        width: min(100%, 480px);
+        padding: 0 16px;
+      }
+      .compact .viewport {
+        max-width: 360px;
+      }
+      .sheet {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        position: relative;
+        isolation: isolate;
+        padding: 20px;
+        box-shadow: 0 8px 32px #211c1821;
+      }
+      .sheet h2 {
+        font: 23px/1.35 brush;
+        margin-bottom: 15px;
+        letter-spacing: 0.05em;
+      }
+      .form {
+        display: grid;
+        gap: 14px;
+        font-size: 14px;
+      }
+      .form label {
+        display: grid;
+        gap: 3px;
+        justify-items: start;
+      }
+      .form select {
+        max-width: 100%;
+        background: var(--wash);
+        border-bottom: 1px solid var(--sub);
+        border-radius: 0;
+        font-size: 16px;
+        padding: 4px 5px;
+        min-height: 36px;
+      }
+      .form option {
+        background: var(--paper);
+      }
+      .actions {
+        border-top: 1px dashed var(--line);
+        margin-top: 14px;
+        padding-top: 8px;
+        justify-content: flex-end;
+        font-size: 15px;
+      }
+      .actions button:first-child {
+        margin-right: auto;
+      }
+      .act:before {
+        content: '[ ';
+      }
+      .act:after {
+        content: ' ]';
+      }
+      .actions .red {
+        font-weight: bold;
+      }
+      .row {
+        gap: 5px;
+      }
+      .row output {
+        font-weight: 600;
+        font-size: 15px;
+      }
+      .mono {
+        font-family: ui-monospace, monospace;
+        letter-spacing: -0.03em;
+      }
+      aside {
+        min-width: 0;
+      }
+      aside h2 {
+        font: 25px brush;
+        margin: 4px 0 8px;
+      }
+      aside p,
+      details p {
+        font-size: 15px;
+        color: var(--sub);
+      }
+      .old {
+        margin: 16px 0;
+        padding: 12px 18px 8px;
+        background: var(--wash);
+        border-block: 1px solid var(--line);
+        font-size: 14px;
+      }
+      .old small {
+        color: var(--sub);
+      }
+      .cut {
+        overflow: hidden;
+        padding: 8px 0;
+      }
+      .oldrail {
+        margin: 21px 0;
+        height: 2px;
+        background: var(--red);
+        position: relative;
+      }
+      .oldrail i {
+        position: absolute;
+        width: 24px;
+        height: 24px;
+        top: -11px;
+        border: 2px solid var(--red);
+        border-radius: 50%;
+        background: var(--paper);
+      }
+      .oldrail i:first-child {
+        left: -12px;
+        outline: 2px solid var(--red);
+        outline-offset: 3px;
+      }
+      .oldrail i:last-child {
+        right: -12px;
+      }
+      .old .row {
+        color: var(--sub);
+        font-size: 12px;
+      }
+      .old strong {
+        color: var(--ink);
+      }
+      .samples {
+        justify-content: flex-start;
+        gap: 4px;
+        margin: 8px 0 10px;
+        font-size: 14px;
+      }
+      .samples button {
+        border-bottom: 1px solid var(--line);
+      }
+      .samples button[aria-pressed='true'] {
+        border-color: var(--red);
+      }
+      .samples button[aria-pressed='true']:before {
+        content: '';
+      }
+      .status {
+        border-left: 2px solid var(--red);
+        padding-left: 12px;
+        margin: 12px 0 20px;
+        min-height: 46px;
+      }
+      aside h3 {
+        font-size: 17px;
+        margin: 13px 0 4px;
+      }
+      aside h3:before {
+        content: '◆';
+        font-size: 10px;
+        color: var(--red);
+        margin-right: 9px;
+        vertical-align: middle;
+      }
+      .slider {
+        min-width: 0;
+        position: relative;
+        margin-top: 2px;
+        --pad: 22px;
+      }
+      .zone {
+        position: relative;
+        height: 44px;
+        touch-action: pan-y;
+        user-select: none;
+        -webkit-user-select: none;
+        cursor: pointer;
+      }
+      .rail {
+        position: absolute;
+        inset: 21px var(--pad) auto;
+        height: 2px;
+        background: var(--rail);
+        pointer-events: none;
+      }
+      .fill {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        background: var(--red);
+      }
+      .tick {
+        position: absolute;
+        width: 5px;
+        height: 5px;
+        top: 50%;
+        translate: -50% -50%;
+        background: var(--rail);
+        border-radius: 50%;
+      }
+      .tick.on {
+        background: var(--red);
+      }
+      .hand {
+        position: absolute;
+        width: 44px;
+        height: 44px;
+        top: 50%;
+        translate: -50% -50%;
+        display: grid;
+        place-items: center;
+      }
+      .pin {
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--red);
+        box-shadow: 0 0 0 2px var(--paper);
+        transition:
+          transform 100ms ease-out,
+          box-shadow 100ms ease-out;
+      }
+      .hand input {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        opacity: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .hand:has(:focus-visible) .pin {
+        outline: 2px solid var(--red);
+        outline-offset: 3px;
+      }
+      .hand.active .pin {
+        transform: scale(1.14);
+        box-shadow:
+          0 0 0 2px var(--paper),
+          0 0 0 7px color-mix(in srgb, var(--red) 12%, transparent);
+      }
+      .merged .pin {
+        width: 18px;
+        height: 14px;
+        border-radius: 8px;
+        background: linear-gradient(
+          90deg,
+          var(--red) 0 46%,
+          var(--paper) 46% 54%,
+          var(--red) 54%
+        );
+      }
+      .merged .hand:first-of-type:not(:has(:focus-visible)) .pin {
+        visibility: hidden;
+      }
+      .hand:has(:focus-visible) {
+        z-index: 4;
+      }
+      .quality:has(.hand:first-of-type input:focus-visible) output:before {
+        content: '下限 · ';
+      }
+      .quality:has(.hand:last-of-type input:focus-visible) output:before {
+        content: '上限 · ';
+      }
+      .form select {
+        field-sizing: content;
+      }
+      .captions {
+        position: relative;
+        margin: -8px var(--pad) 0;
+        height: 25px;
+        user-select: none;
+        pointer-events: none;
+      }
+      .captions span {
+        position: absolute;
+        translate: -50% 0;
+        font-size: 12px;
+        white-space: nowrap;
+        color: var(--sub);
+      }
+      .captions .chosen {
+        color: var(--red);
+        font-weight: 700;
+      }
+      .nodes .captions {
+        margin-top: -10px;
+        height: 44px;
+        pointer-events: auto;
+      }
+      .nodes .captions button {
+        position: absolute;
+        translate: -50% 0;
+        font:
+          14px ui-monospace,
+          monospace;
+        padding: 0;
+      }
+      .nodes .captions button[aria-pressed='true']:before {
+        content: '';
+      }
+      .nodes .captions button[aria-pressed='true'] {
+        font-weight: 700;
+        text-decoration: underline;
+        text-underline-offset: 5px;
+      }
+      .nodes.dense .captions {
+        display: none;
+      }
+      .nodes .stepper {
+        display: none;
+      }
+      .nodes.dense .stepper,
+      .stepper {
+        display: flex;
+        justify-content: space-between;
+        font-size: 14px;
+      }
+      .disabled .zone {
+        cursor: default;
+      }
+      .disabled .fill,
+      .disabled .tick,
+      .disabled .pin {
+        background: var(--sub);
+      }
+      .disabled .zone,
+      .disabled .captions {
+        opacity: 0.55;
+      }
+      .disabled output {
+        color: var(--sub);
+      }
+      .example {
+        margin: 28px 0 18px;
+      }
+      .example .row {
+        font-size: 15px;
+      }
+      .example output {
+        font-size: 18px;
+      }
+      .art {
+        height: 145px;
+        margin: 10px 0 22px;
+        background: url('../apps/web/public/assets/mystery/scenes/forest.webp')
+          center/cover;
+      }
+      .muted {
+        font-size: 13px;
+        color: var(--sub);
+      }
+      .quality .row {
+        font-size: 14px;
+      }
+      .quality .row output {
+        font-size: 14px;
+      }
+      .compare {
+        margin: 18px 0;
+        border-block: 1px solid var(--line);
+        padding: 14px 0;
+      }
+      .compare .row {
+        font-size: 14px;
+      }
+      .compare output {
+        font-size: 14px;
+      }
+      details {
+        margin-top: 22px;
+        padding: 10px 0;
+        border-block: 1px solid var(--line);
+      }
+      summary {
+        cursor: pointer;
+        color: var(--red);
+        padding: 8px 0;
+      }
+      details p {
+        margin: 5px 0;
+      }
+      footer {
+        font-size: 13px;
+        color: var(--sub);
+        margin-top: 16px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 800px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        .line {
+          margin: 14px 0 0;
+        }
+        .stage {
+          min-height: 0;
+        }
+        .viewport {
+          padding-inline: 12px;
+        }
+        main {
+          width: 100%;
+          margin-top: 8px;
+        }
+        header,
+        .line,
+        aside,
+        footer,
+        details {
+          margin-inline: 4%;
+        }
+        .line {
+          gap: 4px;
+        }
+        .line p {
+          font-size: 14px;
+        }
+        nav {
+          width: 100%;
+          gap: 4px;
+          justify-content: space-between;
+        }
+        nav button {
+          font-size: 15px;
+        }
+        .sheet {
+          padding: 16px;
+        }
+        .prefs {
+          gap: 0;
+        }
+        .form {
+          gap: 11px;
+        }
+        .actions {
+          gap: 3px;
+        }
+        .stage {
+          padding-block: 12px;
+        }
+      }
+      @media (max-width: 480px) {
+        .viewport {
+          padding-inline: 16px;
+        }
+        .sheet {
+          padding: 16px;
+        }
+        .sheet h2 {
+          margin-bottom: 12px;
+        }
+        .actions button {
+          padding-inline: 3px;
+        }
+        .form select {
+          min-height: 38px;
+        }
+        .compact .viewport {
+          max-width: 100%;
+        }
+      }
+      @media (max-width: 349px) {
+        .captions span {
+          font-size: 12px;
+        }
+        .sheet {
+          padding: 14px;
+        }
+        .actions {
+          font-size: 14px;
+        }
+        nav button {
+          padding-inline: 2px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .pin {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div><span class="stamp">道</span>万界道友　/　控件设计</div>
+        <div class="prefs">
+          <button id="theme" aria-pressed="false">夜色</button
+          ><button id="compact" aria-pressed="false">窄屏</button>
+        </div>
+      </header>
+      <div class="line">
+        <div>
+          <h1>滑杆 <small>SLIDER · V1</small></h1>
+          <p>端点留白，刻度对齐，当前选择一眼可见。</p>
+        </div>
+        <nav aria-label="示例">
+          <button aria-pressed="true">品质范围</button
+          ><button aria-pressed="false">固定档位</button
+          ><button aria-pressed="false">单值调节</button>
+        </nav>
+      </div>
+      <div class="layout">
+        <div class="stage">
+          <div class="viewport">
+            <section class="sheet" id="panel"></section>
+          </div>
+        </div>
+        <aside>
+          <h2 id="heading"></h2>
+          <p id="intro"></p>
+          <div id="old" class="old">
+            <small>原样对照　·　按截图还原</small>
+            <div class="cut">
+              <div>品质范围</div>
+              <div class="row">
+                <span>下限 <strong>凡品</strong></span
+                ><span>上限 <strong>神品</strong></span>
+              </div>
+              <div class="oldrail"><i></i><i></i></div>
+              <div class="row"><span>凡品</span><span>神品</span></div>
+            </div>
+          </div>
+          <div class="samples" id="samples"></div>
+          <div class="status"><p id="feedback" role="status"></p></div>
+          <div id="guide"></div>
+        </aside>
+      </div>
+      <details open>
+        <summary>统一规格与验收方式</summary>
+        <p>
+          轨道和选区同为 2 px，未选为淡墨，已选为朱色。视觉滑块直径 14
+          px，实际操作区 44 × 44 px，轨道两端各内收 22
+          px。整条轨道可点，落点按最近的合法值计算。
+        </p>
+        <p>
+          拖动时只强调当前滑块，数值随手更新，不弹气泡。焦点圈只在键盘操作时出现。Tab
+          逐个聚焦，方向键微调，Home / End
+          到达当前可用边界。减少动态效果时取消滑块过渡。
+        </p>
+        <p>
+          项目落地沿用 Base UI
+          Slider。范围筛选只更新草稿，点「应用筛选」才生效。精确数量输入继续使用
+          QuantityInput。静态进度条、战斗资源条不改成滑杆。
+        </p>
+      </details>
+      <footer>
+        万界道友　·　交互评审稿　/　仅在本页模拟，不提交筛选、不启动闭关、不保存游戏设置。
+      </footer>
+    </main>
+    <script>
+      const $ = (id) => document.getElementById(id),
+        tabs = [...document.querySelectorAll('nav button')],
+        quality = [
+          '凡品',
+          '灵品',
+          '玄品',
+          '真品',
+          '地品',
+          '天品',
+          '仙品',
+          '神品',
+        ];
+      let sliders = [],
+        page = 0,
+        saved = [0, 7],
+        draft = [0, 7],
+        savedFields = [0, 0, 0, 0];
+      const say = (t) => ($('feedback').textContent = t);
+      function make(
+        host,
+        {
+          title,
+          values,
+          selection,
+          unit = '',
+          kind = 'nodes',
+          change,
+          disabled = false,
+        },
+      ) {
+        const node = $(host),
+          range = kind === 'quality',
+          last = values.length - 1,
+          format = (i) => values[i] + unit,
+          percent = (i) => (100 * i) / Math.max(1, last) + '%';
+        let v = [...selection],
+          drag = null;
+        node.className = 'slider ' + kind;
+        node.innerHTML = `<div class="row"><span>${title}</span><output></output></div><div class="zone"><div class="rail"><div class="fill"></div></div></div><div class="captions"></div>`;
+        const zone = node.querySelector('.zone'),
+          rail = node.querySelector('.rail'),
+          fill = node.querySelector('.fill'),
+          caps = node.querySelector('.captions'),
+          out = node.querySelector('output'),
+          ticks = [],
+          pins = [],
+          inputs = [],
+          texts = [];
+        if (kind !== 'value')
+          values.forEach((val, i) => {
+            let d = document.createElement('span');
+            d.className = 'tick';
+            d.style.left = percent(i);
+            rail.append(d);
+            ticks.push(d);
+            let t = document.createElement(range ? 'span' : 'button');
+            t.style.left = percent(i);
+            t.textContent = val;
+            if (!range) {
+              t.ariaLabel = '选择' + format(i);
+              t.onclick = () => set([i]);
+            }
+            caps.append(t);
+            texts.push(t);
+          });
+        else caps.hidden = true;
+        v.forEach((value, i) => {
+          const hand = document.createElement('div');
+          hand.className = 'hand';
+          hand.innerHTML = `<input type="range" min="0" max="${last}" step="1" aria-label="${title}${range ? (i ? '上限' : '下限') : ''}"><span class="pin"></span>`;
+          rail.append(hand);
+          pins.push(hand);
+          const input = hand.querySelector('input');
+          inputs.push(input);
+          input.oninput = () => move(i, +input.value);
+          input.onkeydown = (event) => {
+            if (event.altKey || event.metaKey || event.ctrlKey || disabled)
+              return;
+            const next = {
+              ArrowLeft: v[i] - 1,
+              ArrowDown: v[i] - 1,
+              ArrowRight: v[i] + 1,
+              ArrowUp: v[i] + 1,
+              Home: 0,
+              End: last,
+            }[event.key];
+            if (next === undefined) return;
+            event.preventDefault();
+            move(i, next);
+          };
+          input.onfocus = () => {
+            if (range)
+              say('正在调整' + (i ? '上限' : '下限') + '，方向键逐档移动。');
+          };
+        });
+        if (kind === 'nodes') {
+          let s = document.createElement('div');
+          s.className = 'stepper';
+          s.innerHTML =
+            '<button>[ 上一档 ]</button><button>[ 下一档 ]</button>';
+          node.append(s);
+          s.firstChild.onclick = () => move(0, v[0] - 1);
+          s.lastChild.onclick = () => move(0, v[0] + 1);
+        }
+        function size() {
+          if (kind === 'nodes')
+            node.classList.toggle(
+              'dense',
+              rail.clientWidth / Math.max(1, last) < 44,
+            );
+          if (range)
+            texts.forEach((t, i) => {
+              t.textContent =
+                rail.clientWidth / last < 28 ? values[i][0] : values[i];
+            });
+        }
+        function render() {
+          node.classList.toggle('disabled', disabled);
+          node.classList.toggle('merged', range && v[0] === v[1]);
+          const lo = range ? v[0] : 0,
+            hi = v.at(-1);
+          out.textContent = range
+            ? lo === 0 && hi === last
+              ? '不限'
+              : lo === hi
+                ? '仅' + values[lo]
+                : values[lo] + ' 至 ' + values[hi]
+            : format(hi);
+          out.classList.toggle('mono', !range);
+          fill.style.left = percent(lo);
+          fill.style.width = percent(hi - lo);
+          inputs.forEach((el, i) => {
+            el.disabled = disabled;
+            el.min = range && i === 1 ? v[0] : 0;
+            el.max = range && i === 0 ? v[1] : last;
+            el.value = v[i];
+            el.setAttribute('aria-valuetext', format(v[i]));
+            pins[i].style.left = percent(v[i]);
+            pins[i].style.zIndex = el === document.activeElement ? '3' : '';
+          });
+          ticks.forEach((t, i) => {
+            t.classList.toggle('on', i >= lo && i <= hi);
+            texts[i].classList.toggle('chosen', v.includes(i));
+            if (!range) {
+              texts[i].ariaPressed = String(v.includes(i));
+              texts[i].disabled = disabled;
+            }
+          });
+          let step = node.querySelector('.stepper');
+          if (step) {
+            step.firstChild.disabled = disabled || !hi;
+            step.lastChild.disabled = disabled || hi === last;
+          }
+          size();
+        }
+        function set(next) {
+          if (disabled) return;
+          v = [...next];
+          render();
+          change?.([...v], out.textContent);
+        }
+        function move(which, index) {
+          let next = [...v];
+          next[which] = Math.min(
+            range && !which ? v[1] : last,
+            Math.max(range && which ? v[0] : 0, index),
+          );
+          set(next);
+        }
+        const indexAt = (x) =>
+          Math.round(
+            ((x - rail.getBoundingClientRect().left) * last) / rail.clientWidth,
+          );
+        function update(e) {
+          if (!drag || drag.id !== e.pointerId) return;
+          let i = indexAt(e.clientX);
+          if (drag.which === null) {
+            if (i === v[0]) return;
+            drag.which = i < v[0] ? 0 : 1;
+          }
+          pins[drag.which].classList.add('active');
+          move(drag.which, i);
+        }
+        zone.onpointerdown = (e) => {
+          if (disabled || drag || e.button !== 0) return;
+          const r = rail.getBoundingClientRect(),
+            pos = ((e.clientX - r.left) * last) / r.width;
+          let which = range
+            ? v[0] === v[1]
+              ? null
+              : pos <= (v[0] + v[1]) / 2
+                ? 0
+                : 1
+            : 0;
+          drag = { id: e.pointerId, which, before: [...v] };
+          zone.setPointerCapture(e.pointerId);
+          if (e.pointerType !== 'touch') update(e);
+        };
+        zone.onpointermove = update;
+        zone.onpointerup = (e) => {
+          update(e);
+          end(e);
+        };
+        zone.onpointercancel = (e) => {
+          if (drag?.id === e.pointerId) set(drag.before);
+          end(e);
+        };
+        zone.onlostpointercapture = end;
+        function end(e) {
+          if (drag?.id !== e.pointerId) return;
+          drag = null;
+          pins.forEach((p) => p.classList.remove('active'));
+        }
+        render();
+        const api = {
+          set,
+          size,
+          disable(flag) {
+            disabled = flag;
+            render();
+          },
+        };
+        sliders.push(api);
+        return api;
+      }
+      function samples(entries) {
+        $('samples').innerHTML = '';
+        for (let [name, fn] of entries) {
+          let b = document.createElement('button');
+          b.textContent = name;
+          b.onclick = fn;
+          $('samples').append(b);
+        }
+      }
+      function explain(title, intro, pairs) {
+        $('heading').textContent = title;
+        $('intro').textContent = intro;
+        $('old').hidden = page !== 0;
+        $('guide').innerHTML = pairs
+          .map(([h, p]) => `<h3>${h}</h3><p>${p}</p>`)
+          .join('');
+      }
+      function field(name, options) {
+        return `<label>${name}<select aria-label="${name}">${options.map((x) => `<option>${x}</option>`).join('')}</select></label>`;
+      }
+      function filters() {
+        draft = [...saved];
+        $('panel').innerHTML =
+          `<h2>筛选物品</h2><div class="form">${field('物品类型', ['材料', '全部', '道装'])}${field('排序方式', ['默认顺序', '获得时间 · 最新优先', '堆叠数量 · 最多优先', '物品类型'])}<div id="range"></div>${field('材料类型', ['全部材料', '草药', '矿石', '天材地宝', '辅助材料', '妖兽材料'])}${field('五行属性', ['全部属性', '金', '木', '水', '火', '土'])}</div><div class="actions"><button id="reset" class="act">重置</button><button id="cancel" class="act">取消</button><button id="apply" class="act red">应用筛选</button></div>`;
+        const fields = [...$('panel').querySelectorAll('select')];
+        function sync() {
+          const hidden = fields[0].selectedIndex !== 0;
+          $('range').hidden = hidden;
+          fields.slice(2).forEach((f) => (f.parentElement.hidden = hidden));
+          $('samples').hidden = hidden;
+        }
+        fields[0].onchange = sync;
+        const range = make('range', {
+          title: '品质范围',
+          values: quality,
+          kind: 'quality',
+          selection: draft,
+          change: (v, text) => {
+            draft = v;
+            say(
+              '当前草稿 · ' +
+                text +
+                (v[0] === v[1]
+                  ? '。向左拖出下限，向右拖出上限。'
+                  : '。点「应用筛选」才保存本页选择。'),
+            );
+          },
+        });
+        function restore(indices, values) {
+          fields.forEach((f, i) => (f.selectedIndex = indices[i]));
+          sync();
+          range.set(values);
+        }
+        $('reset').onclick = () => restore([0, 0, 0, 0], [0, 7]);
+        $('cancel').onclick = () => {
+          restore(savedFields, saved);
+          say('已取消，恢复上次应用的条件。');
+        };
+        $('apply').onclick = () => {
+          saved = [...draft];
+          savedFields = fields.map((f) => f.selectedIndex);
+          say(
+            '本页已应用 · ' +
+              fields[0].value +
+              (savedFields[0]
+                ? ''
+                : ' · ' + $('range').querySelector('output').textContent),
+          );
+        };
+        samples([
+          ['不限', () => range.set([0, 7])],
+          ['灵品至天品', () => range.set([1, 5])],
+          ['仅玄品', () => range.set([2, 2])],
+          ['仅凡品', () => range.set([0, 0])],
+          ['仅神品', () => range.set([7, 7])],
+        ]);
+        restore(savedFields, saved);
+        say('试着拖动两端，或点上方示例查看单一品阶。');
+        explain(
+          '先把两端露完整',
+          '左右各留半个操作区，滑块停在首尾时，圆点与键盘焦点圈都留在弹窗内。',
+          [
+            [
+              '一行读出当前范围',
+              '标题右侧只报结果。全选显示「不限」，部分选择显示「灵品 至 天品」，两端重合显示「仅玄品」。',
+            ],
+            [
+              '同一品阶，仍然能拉开',
+              '合并为一枚带细缝的朱色滑块。向左拉下限，向右拉上限。键盘仍可分别聚焦两个端点。',
+            ],
+            [
+              '八档直接可见',
+              '品阶名对齐各自刻度，选中两端用朱色强调。极窄时刻度用单字，结果仍写全称。',
+            ],
+          ],
+        );
+      }
+      function nodes() {
+        const years = [10, 20, 50, 100, 200];
+        $('panel').innerHTML =
+          '<h2>闭关修行</h2><div class="example" id="years"></div><p class="muted">拖动选择年限，或直接点下方数字。</p><div class="compare"><h2>功法图鉴</h2><div class="example" id="levels"></div><p class="muted">切换层数，预览对应效果。</p></div><button class="act" id="disable">模拟不可用</button>';
+        let y = make('years', {
+            title: '闭关年限',
+            values: years,
+            selection: [2],
+            unit: ' 年',
+            change: (v, t) => say('闭关年限 · ' + t),
+          }),
+          l = make('levels', {
+            title: '效果层数',
+            values: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+            selection: [3],
+            unit: ' 层',
+            change: (v, t) => say('当前预览 · ' + t),
+          });
+        let disabled = false;
+        $('disable').onclick = () => {
+          disabled = !disabled;
+          y.disable(disabled);
+          $('disable').textContent = disabled ? '恢复可用' : '模拟不可用';
+          say(disabled ? '闭关年限已禁用，当前值保留。' : '已恢复年限选择。');
+        };
+        samples([
+          ['第一层', () => l.set([0])],
+          ['第五层', () => l.set([4])],
+          ['第九层', () => l.set([8])],
+        ]);
+        say('切换窄屏，观察九个档位的点选方式。');
+        explain(
+          '每一档都能准确选中',
+          '闭关年限为 10、20、50、100、200 年。按可选档位等距排布，只吸附到合法值。',
+          [
+            [
+              '刻度与数字共用坐标',
+              '圆点、滑块和数字中心对齐。点数字和拖动得到同一结果。',
+            ],
+            [
+              '密集档位不挤在一起',
+              '九层功法在横向空间不足时，将数字按钮换成「上一档 / 下一档」，保留轨道刻度与当前层数。',
+            ],
+            [
+              '不可用时保留读数',
+              '禁用状态用次级墨色，停止响应拖动、点选与键盘。业务原因仍由场景说明。',
+            ],
+          ],
+        );
+      }
+      function single() {
+        $('panel').innerHTML =
+          '<h2>图片显示强度</h2><div class="art" id="art"></div><div id="opacity"></div><div class="row"><span class="muted">每次调整 5%</span><button class="act" id="restore">恢复默认</button></div><div class="compare"><div id="time"></div><p class="muted">后台分钟定位示例 · 仅模拟一小时</p></div>';
+        let o = make('opacity', {
+          title: '显示强度',
+          values: Array.from({ length: 21 }, (_, i) => i * 5),
+          selection: [20],
+          unit: '%',
+          kind: 'value',
+          change: ([i], t) => {
+            $('art').style.opacity = i / 20;
+            say('图片显示强度 · ' + t);
+          },
+        });
+        make('time', {
+          title: '查看分钟',
+          values: Array.from(
+            { length: 60 },
+            (_, i) => '12:' + String(i).padStart(2, '0'),
+          ),
+          selection: [30],
+          kind: 'value',
+          change: (v, t) => say('所选时间 · ' + t),
+        });
+        $('restore').onclick = () => o.set([20]);
+        samples(
+          [0, 25, 50, 75, 100].map((n) => [n + '%', () => o.set([n / 5])]),
+        );
+        say('拖动上方滑杆，预览图片强度。');
+        explain(
+          '单值只保留一个落点',
+          '显示强度与分钟定位使用相同的细轨和朱色滑块。选区从起点延伸到当前值。',
+          [
+            [
+              '密集数值省去刻度',
+              '百分比和分钟数量多，直接在读数里给出精确值，避免挤满轨道。',
+            ],
+            [
+              '沿用原有步长',
+              '图片显示强度为 0% 至 100%，步长 5%。后台按分钟移动，时间区间由实际数据决定。',
+            ],
+            [
+              '结果就地可见',
+              '图片随选择变化。正式设置中的「恢复默认」和后台当前时间读数仍归各自页面。',
+            ],
+          ],
+        );
+      }
+      function draw() {
+        sliders = [];
+        $('samples').hidden = false;
+        tabs.forEach((b, i) => (b.ariaPressed = String(i === page)));
+        [filters, nodes, single][page]();
+      }
+      function size() {
+        sliders.forEach((s) => s.size());
+      }
+      tabs.forEach(
+        (b, i) =>
+          (b.onclick = () => {
+            page = i;
+            draw();
+          }),
+      );
+      for (const id of ['theme', 'compact'])
+        $(id).onclick = () => {
+          let on = $(id).ariaPressed !== 'true';
+          $(id).ariaPressed = String(on);
+          document.body.classList.toggle(
+            id === 'theme' ? 'dark' : 'compact',
+            on,
+          );
+          size();
+        };
+      new ResizeObserver(size).observe($('panel'));
+      draw();
+      document.fonts.ready.then(size);
+    </script>
+  </body>
+</html>

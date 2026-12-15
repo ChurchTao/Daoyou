@@ -6,9 +6,9 @@ import { combatModifiers, modifierValue, sealHitTakenFactor } from './modifiers.
 import { DEFAULT_HITS, MIN_HP } from "./constants.js"
 import { actionDefeatIds, effectOrigin, failAction, runReaction, type BattleContext } from "./context.js"
 import { absorbBarriers, applyBarrier } from "./barriers.js"
-import { applyDotDamage, applySplashDamage, canRevive, changeWound, recoverHp, resolveStrike } from "./damage.js"
-import { DamageKind, DamageOrigin, EffectType, EventType, FailReason, FormulaFamily, StatusCategory, StatusHit, StatusRemoveReason, UnitKind } from "./enums.js"
-import { captureExprValues, captureTargetGroup, evalExpr, fixedHitPower, healingBase, resolveSpellStrike, sampleCountEnv, sampleCountParameters, skillLevelOf, strikeCoefficient } from "./expr.js"
+import { applyDotDamage, applySplashDamage, canRevive, changeWound, depleteHp, recoverHp, resolveStrike } from "./damage.js"
+import { DamageKind, DamageOrigin, EffectType, EventType, FailReason, StatusCategory, StatusHit, StatusRemoveReason, UnitKind } from "./enums.js"
+import { captureExprValues, captureTargetGroup, evalExpr, fixedHitPower, healingBase, resolveSpellStrike, sampleCountEnv, sampleCountParameters, skillLevelOf, strikeCoefficient, strikeFactors, strikeFormula } from "./expr.js"
 import { atLeast, floorAtLeast } from "./math.js"
 import { advanceRoundEndDot, applyStatus, canReserveStatusHp, changeStatusInstances, clearActionRest, envFor, isOrdinarySchoolSeal, isStatusImmune } from './status.js';
 import { interceptHostileAction } from './action-guard.js';
@@ -23,7 +23,7 @@ import { resolveChance, spendRoundFact } from './chance.js';
 import { clearMemory, memoryValue, readMemory, storeMemory } from './memory.js';
 import { emptyAttackOutcome, recordAttackHits } from './read-model.js';
 import type { ExprEnv, SkillDef, SkillEffect, SkillHook, StatusApplyResult, StatusInstance, StrikeEffect, Unit } from "./types.js"
-import { effectiveAttrs, healTakenFactor, isStanding, resourceOf } from "./units.js"
+import { effectiveAttrs, revivalPower, isStanding, resourceOf } from "./units.js"
 import { bindActionExpressionFacts, claimEffectGroup, claimWhen, consumeWhen, matchesWhen, targetStatusStacks, type WhenScope } from "./when.js"
 
 type EffectHandler<T extends SkillEffect = SkillEffect> = (
@@ -173,6 +173,9 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
       kind: 'hp', operation: 'pay', amount: evalExpr(effect.power, { ...env, source, target }),
     });
   },
+  [EffectType.DepleteHp]: (ctx, source, _skill, _effect, targets) => {
+    for (const target of targets) depleteHp(ctx, source, target)
+  },
   [EffectType.LoseHp]: (ctx, source, _skill, effect, targets, env) => {
     for (const target of targets) applyDotDamage(ctx, source, target, Math.max(0, Math.floor(evalExpr(effect.power, { ...env, target }))), false)
   },
@@ -319,7 +322,7 @@ export function selectEffectBranch(ctx: Parameters<typeof matchesWhen>[0], sourc
 }
 
 type EffectListOptions = {
-  commandTargets?: string[];
+  commandTargets?: readonly string[];
   settling?: boolean;
   whileStanding?: boolean;
   event?: { scope: WhenScope; hook: SkillHook; calculation: HookContext };
@@ -438,7 +441,7 @@ function handleHeal(ctx: BattleContext, source: Unit, skill: SkillDef,
 ): void {
   const base = healingBase(effect, env);
   const recipientList = effect.self ? [source] : targets;
-  const policy = { mode: 'heal' as const, fixedBase: effect.fixedBase, includeHealPower: effect.includeHealPower, origin: effect.origin };
+  const policy = { mode: 'heal' as const, fixedBase: effect.fixedBase, origin: effect.origin };
   const healingOutcome = { restoredCount: 0, restoredPlayerCount: 0 };
   for (const target of recipientList) {
     const power = evalExpr(effect.power, { ...env, target, healBase: base });
@@ -535,7 +538,7 @@ function applyEffect(
       const { factor, add } = effect as CalculationEffect;
       calculation[field] = (calculation[field] ?? 0) * evalExpr(factor ?? 1, env) + evalExpr(add, env);
       if (effect.type === EffectType.ModifyStrike && effect.finalAdd !== undefined)
-        calculation.finalDamageAdd = (calculation.finalDamageAdd ?? 0) + evalExpr(effect.finalAdd, env);
+        calculation.finalAdd = (calculation.finalAdd ?? 0) + evalExpr(effect.finalAdd, env);
     }
     return;
   }
@@ -819,7 +822,7 @@ function handleRevive(
 ): void {
   for (const t of targets) {
     if (effect.standingHeal !== undefined && isStanding(t)) {
-      recoverHp(ctx, source, t, evalExpr(effect.standingHeal, { ...env, target: t }), { mode: 'heal', includeHealPower: false });
+      recoverHp(ctx, source, t, evalExpr(effect.standingHeal, { ...env, target: t }), { mode: 'heal' });
       if (effect.afterRecovery) executeEffects(ctx, source, skill, effect.afterRecovery, [t], { ...env, target: t });
       continue;
     }
@@ -832,7 +835,7 @@ function handleRevive(
       effect.hpRatio !== undefined
         ? t.attrs.maxHp * evalExpr(effect.hpRatio, { ...env, target: t })
         : evalExpr(effect.hp, { ...env, target: t })
-    const restore = effect.respectHealTaken ? Math.floor(hp) * healTakenFactor(t) : hp
+    const restore = revivalPower(t, hp, effect.respectHealTaken)
     const { revived } = recoverHp(ctx, source, t, restore, { mode: 'revive', natural: effect.natural });
     if (revived && effect.afterRevived) executeEffects(ctx, source, skill, effect.afterRevived, [t], { ...env, target: t });
     if (revived && effect.afterRecovery) executeEffects(ctx, source, skill, effect.afterRecovery, [t], { ...env, target: t });
@@ -858,11 +861,9 @@ function handleHit(
   const countEnv = { ...env, state: ctx.state };
   const hits = attackFactors?.length ?? floorAtLeast(1, evalExpr(effect.hits ?? DEFAULT_HITS, countEnv) +
     (physical ? modifierValue(hitModifiers, 'physicalHitsAdd', source, targets[0], skill) : 0));
-  const formula = effect.formula ?? skill.formula;
+  const { family, formula, percentageDamage } = strikeFormula(effect, skill);
   const formulaTargets = spell?.formulaTargets === undefined ? env.targets : floorAtLeast(1, evalExpr(spell.formulaTargets, countEnv));
-  const trueDamage = fixed ? true : effect.trueDamage;
-  const kind = trueDamage === true || formula === FormulaFamily.Fixed || formula === FormulaFamily.Judge ? DamageKind.Fixed : effect.kind;
-  const percentageDamage = fixed && (fixed.targetHpFraction ? true : fixed.percentageDamage);
+  const kind = effect.kind;
   const outcome = afterAttack?.length || afterAttempt?.length ? emptyAttackOutcome() : undefined;
   for (const [targetIndex, t] of targets.entries()) {
     if (effect.when?.targetSlot === "primary" && ctx.currentAction?.primaryTargetId !== t.id) continue
@@ -879,23 +880,21 @@ function handleHit(
       const lateCrit = evalExpr(physical?.lateCritMultiplierAdd, strikeEnv);
       return {
         source, target: t, kind, percentageDamage,
-        coeff: strikeCoefficient(formulaValues.coeff, i, strikeEnv),
-        resultFactor: (effect.resultFactors?.[i] ?? 1) * evalExpr(formulaValues.resultFactor ?? 1, strikeEnv) * targetFactor,
-        resultAddBeforeMitigation: evalExpr(effect.finalDamageAdd, targetEnv),
+        ...strikeFactors(source, family, strikeCoefficient(profile?.coeff ?? physical?.coeff, i, strikeEnv),
+          attackFactors?.[i], effect.resultFactors?.[i] ?? 1, targetFactor, evalExpr(formulaValues.resultFactor ?? 1, strikeEnv)),
+        resultAddBeforeMitigation: evalExpr(effect.resultAddBeforeMitigation, targetEnv),
         resultPercent: percent === 100 ? undefined : percent,
         magicAttackAdd: evalExpr(profile?.magicAttackAdd, strikeEnv),
         critChanceAdd: evalExpr(profile?.critChanceAdd, strikeEnv),
-        attackFactor: attackFactors?.[i],
         attackAdd: physical?.attackAdd === undefined ? undefined : evalExpr(physical.attackAdd, targetEnv),
-        checkHit: physical?.checkHit,
         critMultiplier: lateCrit ? (physical?.critMultiplier ?? ctx.rules.formulas.critMultiplier) + lateCrit : physical?.critMultiplier,
         healInstead: physical?.healInstead,
         mpDamageRatio: physical?.mpDamageRatio,
         defenseSubtract: physical && evalExpr(physical.defenseSubtract, targetEnv),
         defendFactor: physical?.defendFactor,
+        spellCultivationCap: fixed?.spellCultivationCap === undefined ? undefined : evalExpr(fixed.spellCultivationCap, strikeEnv),
         power: fixed ? fixedHitPower(fixed, strikeEnv) : evalExpr(formulaValues.power, strikeEnv),
         postSplashPower: profile?.postSplashPower === undefined ? undefined : evalExpr(profile.postSplashPower, strikeEnv),
-        trueDamage,
         defenseIgnore: evalExpr(profile?.defenseIgnore ?? physical?.defenseIgnore, strikeEnv),
         cannotKill: effect.cannotKill,
         formula,
@@ -921,7 +920,7 @@ function handleHit(
     for (let i = 0; i < hits; i++) {
       if ((!effect.completeAfterSourceDown && !isStanding(source)) || !isStanding(t) || ctx.state.result) break
       const strike = makeStrike(i)
-      if (fixed?.targetHpFraction && strike.power <= 0) continue
+      if (fixed && strike.spellCultivationCap === undefined && strike.power <= 0) continue
       const result = resolveStrike(ctx, strike);
       if ((result.targetBalanceLoss ?? 0) > 0) resolvedHits++;
       if (result.outcome !== 'hit') {

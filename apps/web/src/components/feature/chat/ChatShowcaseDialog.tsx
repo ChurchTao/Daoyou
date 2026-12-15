@@ -4,6 +4,7 @@ import { Dialog, DialogActions } from '@app/components/design-system/dialog';
 import { Drawer } from '@app/components/design-system/drawer';
 import { TextareaField } from '@app/components/design-system/input';
 import { Notice } from '@app/components/design-system/notice';
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import { BeastIcon } from '@app/components/feature/beasts/BeastIcon';
 import { BeastPickerPager } from '@app/components/feature/beasts/beastPicker';
 import { BeastTradeDetails } from '@app/components/feature/beasts/BeastTradePreview';
@@ -239,9 +240,13 @@ export function ChatShowcaseDialog({
               </p>
             </div>
             {source === 'beasts' && selectedBeast ? (
-              <div className="max-h-64 overflow-y-auto">
+              <VerticalScroll
+                label="灵兽详情"
+                viewportClassName="max-h-64"
+                contentClassName="pr-2"
+              >
                 <BeastTradeDetails beast={selectedBeast} tradeNotice={false} />
-              </div>
+              </VerticalScroll>
             ) : null}
             <TextareaField
               label="附言（可选）"
@@ -263,7 +268,11 @@ export function ChatShowcaseDialog({
             {source === 'items' ? (
               <div className="hidden lg:block">{renderInventory()}</div>
             ) : (
-              <div className="max-h-[65vh] space-y-2 overflow-y-auto">
+              <VerticalScroll
+                label="可展示灵兽"
+                viewportClassName="max-h-[65vh]"
+                contentClassName="space-y-2 pr-2"
+              >
                 {beastPicker.error ? (
                   <ContentState kind="error">{beastPicker.error}</ContentState>
                 ) : null}
@@ -292,7 +301,7 @@ export function ChatShowcaseDialog({
                     onPage={beastPicker.setPage}
                   />
                 ) : null}
-              </div>
+              </VerticalScroll>
             )}
           </section>
         </div>

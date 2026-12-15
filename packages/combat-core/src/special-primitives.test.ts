@@ -34,9 +34,6 @@ const ruleset: Ruleset = {
     critMultiplier: 2,
     furyAtkMultiplier: 1,
     defendPhysicalFactor: 0.5,
-    physicalBase: (attack, defense) => Math.max(1, attack - defense),
-    spellBase: (attack, defense, power) =>
-      Math.max(1, attack - defense + power),
     baseDamage: ({ source, target, kind, power, coeff }) =>
       kind === DamageKind.Fixed
         ? power
@@ -48,7 +45,7 @@ const ruleset: Ruleset = {
               power) *
               coeff,
           ),
-    physicalHitChance: () => 1,
+    normalAttackHitChance: () => 1,
     sealHitChance: () => 1,
     fleeChance: () => 0,
   },
@@ -316,7 +313,7 @@ describe('generic special-skill primitives', () => {
         onTick: {
           type: TickKind.Dot,
           mpPower: 'floor(fact.strength / 12 + 1)',
-          snapshot: true,
+          snapshot: 'mp',
         },
       },
     ];

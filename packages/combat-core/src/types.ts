@@ -260,6 +260,7 @@ export type StatusInstance = TimedEffect & {
   lastDamageReactionRound?: number;
   /** Applied strength and periodic MP loss remain stable after snapshot restoration. */
   priority?: number;
+  tickHpPower?: number;
   tickMpPower?: number;
   periodicHeal?: {
     power: number;
@@ -466,7 +467,7 @@ export type SkillTargeting = {
   extraWhenAffordable?: boolean;
   /** Maximum manually selected targets; fill chooses the remainder. */
   maxSelected?: number;
-  /** A submitted primary must still be legal at execution. */
+  /** After retargeting, reject an ineligible primary before filling any remaining seats. */
   requireSelectedPrimary?: boolean;
   excludeSelf?: boolean;
   excludeStatusKinds?: string[];
@@ -630,10 +631,8 @@ type StrikeEffectCore = {
   hits?: Expr;
   resultFactors?: number[];
   resultFactor?: Expr;
-  finalDamageAdd?: Expr;
-  power?: Expr;
-  trueDamage?: boolean;
-  formula?: FormulaFamily;
+  /** 与原打击一起接受对应减免，区别于 modifyStrike.finalAdd。 */
+  resultAddBeforeMitigation?: Expr;
   cannotKill?: boolean;
   beforeAttack?: SkillEffect[];
   afterStrike?: SkillEffect[];
@@ -645,11 +644,11 @@ type StrikeEffectCore = {
   | {
       kind: 'physical';
       coeff?: Expr | number[];
+      power?: Expr;
       attackFactors?: number[];
       /** Flat physical attack added after the attack multiplier, before defense. */
       attackAdd?: Expr;
       targetResultFactors?: number[];
-      checkHit?: boolean;
       critMultiplier?: number;
       /** Adds to the default multiplier and applies the critical hit in the damage-result stage. */
       lateCritMultiplierAdd?: Expr;
@@ -665,6 +664,7 @@ type StrikeEffectCore = {
   | {
       kind: 'spell';
       coeff?: Expr | number[];
+      power?: Expr;
       /** Count for damage formulas that already account for the chosen seats. */
       formulaTargets?: Expr;
       primaryInGroup?: boolean;
@@ -680,10 +680,27 @@ type StrikeEffectCore = {
     }
   | {
       kind: 'fixed';
-      coeff?: number | number[];
+      power: Expr;
+      spellCultivationCap?: never;
       percentageDamage?: boolean;
+      targetHpFraction?: never;
+    }
+  | {
+      kind: 'fixed';
+      power: Expr;
+      origin?: 'action-direct';
+      /** Add the flat spell cultivation difference before applying this limit. */
+      spellCultivationCap: Expr;
+      percentageDamage?: never;
+      targetHpFraction?: never;
+    }
+  | {
+      kind: 'fixed';
+      spellCultivationCap?: never;
+      power?: never;
+      percentageDamage?: never;
       /** Percentage damage with an optional cap. Zero damage produces no strike. */
-      targetHpFraction?: { basis: 'current' | 'max'; ratio: number; cap?: Expr };
+      targetHpFraction: { basis: 'current' | 'max'; ratio: number; cap?: Expr };
     }
 );
 
@@ -711,7 +728,7 @@ type EffectCore =
       | { mode: 'clear'; value?: never }
     )
   | { type: typeof EffectType.BorrowPassives; poolSkillId: SkillId; mode: 'each' | 'one'; branchId: string;
-      chance: Expr; donor?: 'groupFirst' }
+      chance: Expr; guaranteeOne?: boolean; donor?: 'groupFirst' }
   | { type: typeof EffectType.ReleaseBorrowedPassives; poolSkillId: SkillId; mode?: 'randomOne' }
   | { type: typeof EffectType.ModifyAttribute; attr: Exclude<AttrName, 'hp' | 'mp' | 'maxHp' | 'maxMp'>; amount: Expr }
   | { type: typeof EffectType.ModifyStatusStacks; statusId: StatusId; stacks: Expr; removeReason?: StatusRemoveReason }
@@ -742,7 +759,6 @@ type EffectCore =
       power: Expr;
       self?: boolean;
       fixedBase?: boolean;
-      includeHealPower?: boolean;
       recordActionTargets?: boolean;
       basePower?: Expr;
       afterHealed?: SkillEffect[];
@@ -884,6 +900,7 @@ type EffectCore =
   | { type: typeof EffectType.ModifyCooldown; skillId: string; amount: Expr; timing?: 'afterCommand' }
   | { type: typeof EffectType.SpendHp; power: Expr }
   | StatusChangeEffect
+  | { type: typeof EffectType.DepleteHp }
   | { type: typeof EffectType.LoseHp; power: Expr }
   | { type: typeof EffectType.SurviveFatal }
   | { type: typeof EffectType.ClearSkipNextAction };
@@ -1166,8 +1183,8 @@ export type SkillDef = {
   resourceRequirements?: Array<{ resourceId: string; min: number }>;
   resourceCosts?: Array<{ resourceId: string; amount: Expr }>;
   tags: SkillTag[];
-  /** 技能族公式名，由 rules 插件解释，引擎不当分支 */
-  formula?: FormulaFamily;
+  /** 特殊物理打击的公式覆盖，常规打击直接使用 kind。 */
+  formula?: Exclude<FormulaFamily, DamageKind>;
   /** 二次师门项；没有则法术族只吃 power + 法伤法防差 */
   schoolTerm?: SchoolTerm;
   /** 群法分灵；没有则系数 1 */
@@ -1351,7 +1368,8 @@ export type StatusDef = {
     mpCap?: Expr;
     hpPower?: Expr;
     mpPower?: Expr;
-    snapshot?: boolean;
+    /** Freeze the selected expression at application. Skill level is always retained. */
+    snapshot?: 'hp' | 'mp';
     affectsBarriers?: boolean;
     damageMechanic?: { mechanicId: string; name: string };
   };
@@ -1387,9 +1405,10 @@ export type ActionScope = {
 };
 
 export type StrikeFormulaInput = {
+  spellCultivationCap?: number;
   percentageDamage?: boolean;
   origin?: DamageOrigin;
-  family: FormulaFamily | (string & {});
+  family: FormulaFamily;
   kind: DamageKind;
   source: Unit;
   target: Unit;
@@ -1416,12 +1435,10 @@ export type FormulaSet = {
   critMultiplier: number;
   furyAtkMultiplier: number;
   defendPhysicalFactor: number;
-  physicalBase(atk: number, def: number): number;
-  spellBase(magicAtk: number, magicDef: number, power: number): number;
-  /** 按 family 分发；未知 family 回退到 physical/spell */
+  /** 按已解析的公式族分发。 */
   baseDamage(input: StrikeFormulaInput): number;
   /** Used by ordinary attacks. */
-  physicalHitChance(source: Unit, target: Unit): number;
+  normalAttackHitChance(source: Unit, target: Unit): number;
   /** Final seal chance ceiling after skill and target multipliers; defaults to 1. */
   sealChanceCeil?: number;
   sealHitChance(
@@ -1675,7 +1692,6 @@ export type ExprEnv = {
   targetAlreadyActed?: boolean;
   paidMpCost?: number;
   paidBarrierId?: string;
-  requestedPrimaryId?: UnitId;
   initialOwnedStatusKindsByTarget?: Readonly<Record<UnitId, readonly string[]>>;
   primaryTargetId?: UnitId;
   statusImproved?: boolean;

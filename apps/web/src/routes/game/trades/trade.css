@@ -69,19 +69,19 @@
     padding-right: 1.375rem;
   }
   .trade-bag {
-    display: flex;
     flex-direction: column;
     contain: size;
     min-width: 0;
     padding: 1rem 0 0.25rem 1.375rem;
     border-left: 1px solid var(--color-ink-border);
   }
-  .trade-bag-slots {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    padding: 2px;
-    scrollbar-gutter: stable;
+  .trade-foot {
+    position: static;
+    display: grid;
+    grid-template-columns: minmax(0, 48fr) minmax(0, 52fr);
+  }
+  .trade-foot > button {
+    justify-self: center;
   }
   .trade-work[data-final] {
     grid-template-columns: repeat(2, minmax(0, 1fr));

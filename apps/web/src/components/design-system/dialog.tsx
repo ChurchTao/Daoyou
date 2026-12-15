@@ -14,6 +14,7 @@ import { Button } from './button';
 import styles from './dialog.module.css';
 import { backdropStyle, OverlayViewport } from './overlay';
 import { PaperSurface } from './paper-surface';
+import { VerticalScroll } from './scroll-area';
 
 const Submission = createContext<((pending: boolean) => void) | null>(null);
 const Busy = createContext(false);
@@ -80,6 +81,7 @@ function Close({
 const widths = { default: 'max-w-md', wide: 'max-w-2xl', full: 'max-w-5xl' };
 interface SurfaceProps {
   title: ReactNode;
+  headerAction?: ReactNode;
   description?: ReactNode;
   footer?: ReactNode;
   children?: ReactNode;
@@ -91,6 +93,7 @@ interface SurfaceProps {
 // Base UI shares the popup parts. Root owns modality, role and outside dismissal.
 function DialogPanel({
   title,
+  headerAction,
   description,
   footer,
   children,
@@ -108,6 +111,15 @@ function DialogPanel({
       ? (actions.current?.querySelector<HTMLElement>('button') ??
         heading.current)
       : heading.current;
+  const headingElement = title && (
+    <BaseDialog.Title
+      ref={heading}
+      tabIndex={-1}
+      className="font-heading shrink-0 text-left text-[1.375rem] leading-[1.35] font-normal outline-none"
+    >
+      {title}
+    </BaseDialog.Title>
+  );
   const controls =
     footer === undefined ? (
       <DialogActions>
@@ -135,29 +147,32 @@ function DialogPanel({
           aria-busy={locked || undefined}
           aria-describedby={alert || description ? bodyId : undefined}
         >
-          {title && (
-            <BaseDialog.Title
-              ref={heading}
-              tabIndex={-1}
-              className="font-heading shrink-0 text-left text-[1.375rem] leading-[1.35] font-normal outline-none"
-            >
-              {title}
-            </BaseDialog.Title>
+          {headerAction ? (
+            <div className="flex shrink-0 items-center justify-between gap-2">
+              {headingElement}
+              {headerAction}
+            </div>
+          ) : (
+            headingElement
           )}
-          <div
-            id={bodyId}
+          <VerticalScroll
+            label={alert ? '确认内容' : '弹窗内容'}
             className={cn(
-              'battle-scroll min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain',
+              '-mr-2 flex min-h-0 flex-col',
               title && 'mt-3 md:mt-3.5',
             )}
+            viewportClassName="min-h-0 flex-auto"
+            contentClassName="pr-2"
           >
-            {description && (
-              <div className="text-ink-secondary mb-2 text-sm last:mb-0">
-                {description}
-              </div>
-            )}
-            {children}
-          </div>
+            <div id={bodyId}>
+              {description && (
+                <div className="text-ink-secondary mb-2 text-sm last:mb-0">
+                  {description}
+                </div>
+              )}
+              {children}
+            </div>
+          </VerticalScroll>
           {controls && (
             <footer
               ref={actions}

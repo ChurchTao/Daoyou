@@ -80,7 +80,6 @@ export function bindActionExpressionFacts(env: ExprEnv, action: BattleContext['c
   env.nativeSpell = (captured ? env.nativeSpell : undefined) ?? action?.beforeSpellRepeat;
   env.initialOwnedStatusKindsByTarget = action?.initialOwnedStatusKindsByTarget;
   env.paidBarrierId = action?.paidBarrierId;
-  env.requestedPrimaryId = action?.requestedPrimaryId;
   env.primaryTargetId = action?.primaryTargetId;
   env.paidHpCost = action?.paidHpCost;
   env.paidMpCost = action?.paidMpCost;

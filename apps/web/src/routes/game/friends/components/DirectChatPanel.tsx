@@ -1,6 +1,7 @@
 import { Button, ButtonLink } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
 import { Notice } from '@app/components/design-system/notice';
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import { CharacterCardTrigger } from '@app/components/feature/character-card/CharacterCardTrigger';
 import { ChatAvatar } from '@app/components/feature/chat/ChatAvatar';
 import { ChatMessageFrame } from '@app/components/feature/chat/ChatMessageFrame';
@@ -549,11 +550,14 @@ export function DirectChatPanel({
           </ContentState>
         </div>
       ) : null}
-      <div
+      <VerticalScroll
         ref={logRef}
-        className="direct-chat-timeline battle-scroll min-h-0 flex-1 overflow-y-auto pr-1"
+        className="flex-1"
+        viewportClassName="direct-chat-timeline"
+        contentClassName="pr-2"
+        edgeFade={false}
         role="log"
-        aria-label="私聊消息"
+        label="私聊消息"
         aria-live="polite"
         onScroll={() => {
           const log = logRef.current;
@@ -748,7 +752,7 @@ export function DirectChatPanel({
             </div>
           </div>
         ))}
-      </div>
+      </VerticalScroll>
       {returnAnchor || !following || hasNewer ? (
         <div className="flex shrink-0 justify-center gap-3 py-1">
           {returnAnchor ? (

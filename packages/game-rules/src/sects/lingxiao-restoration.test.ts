@@ -15,11 +15,11 @@ const S = (id: string) => 'lingxiao.skill.' + id;
 const T = (id: string) => 'lingxiao.status.' + id;
 const rage = 'combat.resource.rage';
 const ruleset = { ...createDaoyouRuleset({ formulas: {
-  physicalHitChance: () => 1, sealHitChance: () => 1, sealChanceCeil: 1,
+  normalAttackHitChance: () => 1, sealHitChance: () => 1, sealChanceCeil: 1,
   physicalFluctuationMin: 1, physicalFluctuationMax: 1,
   fluctuationMin: 1, fluctuationMax: 1, defendPhysicalFactor: 1,
   baseDamage: ({ source, target, coeff, power, kind }) => kind === 'fixed' || kind === 'spell' ? power
-    : Math.max(1, (source.attrs.physicalAtk - target.attrs.physicalDef) * coeff + power),
+    : Math.max(1, Math.floor((source.attrs.physicalAtk - target.attrs.physicalDef + power) * coeff)),
 } }), deferredPlayerCommands: true, protectionTargetRatio: .5 };
 const magic: SkillDef = { id: 'spell', name: '破盾法术', tags: ['spell'], targeting: { side: 'enemy' }, effects: [{ type: 'strike', kind: 'spell', power: 2700 }] };
 const revive: SkillDef = { id: 'revive', name: '复活', tags: ['support'], targeting: { side: 'ally', includeDowned: true }, effects: [{ type: 'revive', hpRatio: .5 }] };
@@ -62,8 +62,60 @@ const round = (b: Battle, command = defend, others: Record<string, Command> = {}
   b.lockAndResolve();
 };
 
+function formalBattle(options: Parameters<typeof setup>[0] = {}) {
+  const { input } = setup(options);
+  return createBattle({ ...input, ruleset: createDaoyouRuleset({ formulas: {
+    physicalFluctuationMin: 1, physicalFluctuationMax: 1, defendPhysicalFactor: 1,
+  } }) });
+}
+
 describe('红尘剑宗手游机制', () => {
-  it('断尘半血可用，费用只抽一次，逐段先乘物攻再扣防，下一回合剑息', () => {
+  it('正式公式下断尘各段共用破防门槛，临渊分伤先于修炼平值', () => {
+    const run = (name: string) => {
+      const b = formalBattle();
+      b.unit('s').attrs.attackCultivate = 12;
+      for (const id of ['t0', 't1', 't2', 't3']) b.unit(id).attrs.physicalDef = 1000;
+      round(b, cast(name));
+      return b.log().flatMap(e => e.type === 'damage' && e.sourceId === 's' ? [e.amount] : []);
+    };
+    // 物攻 1000，保底 100 后加 120。修炼乘 1.1 后加 25。
+    const expected = (factor: number) => Math.floor(220 * factor * 1.1 + 25);
+    expect(run('triple')).toEqual([1, 1.1, 1.2].map(expected));
+    expect(run('formation')).toEqual([1, 0.85, 0.6, 0.5].map(expected));
+  });
+
+  it.each([60, 90, 120, 180])('万锋归一按心法 %i 级逐段加附伤再乘 60%%，修炼平值不折减', level => {
+    const b = formalBattle({ level });
+    b.unit('s').attrs.attackCultivate = 12;
+    b.unit('t0').attrs.physicalDef = 500;
+    round(b, cast('rage_finisher'));
+    const perHit = Math.floor((500 + level) * 0.6 * 1.1 + 25);
+    expect(damage(b, 's', 't0')).toEqual(Array(5).fill(perHit));
+  });
+
+  it('正式公式下惊雷反击和惊鸿首击无附伤，长驱的重创独立结算', () => {
+    const b = formalBattle();
+    round(b, cast('waiting', 's'), { t0: attack() });
+    expect(damage(b, 's', 't0')).toEqual([900]);
+    b.unit('t1').attrs.hp = 1;
+    round(b, cast('shadow_strike', 't1'));
+    expect(damage(b, 's', 't1')).toEqual([900]);
+    round(b, cast('long_drive', 't2'));
+    expect(damage(b, 's', 't2')).toEqual([1224, 360]);
+  });
+
+  it('正式公式下破极先加物攻，四剑击倒后按各段结果半伤追击', () => {
+    const b = formalBattle({ path: 'zhanchen', nodes: ['invincible'] });
+    round(b, cast('sword_aura', 's'));
+    b.unit('t0').attrs.hp = 1;
+    b.unit('t1').attrs.hp = 9000;
+    round(b, cast('triple'));
+    const base = 1000 + 120 - 100 + 120;
+    expect(damage(b, 's', 't0')).toEqual([Math.floor(base * 0.85)]);
+    expect(damage(b, 's', 't1')).toEqual([0.85, 0.95, 1.05, 1.15].map(k => Math.floor(base * k * 0.5)));
+  });
+
+  it('断尘半血可用，费用只抽一次，逐段先扣防加附伤再乘倍率，下一回合剑息', () => {
     const { b } = setup();
     b.unit('s').attrs.hp = 4999;
     expect(option(b, 'triple').executionReasons).toContain('hp-requirement');
@@ -73,7 +125,7 @@ describe('红尘剑宗手游机制', () => {
     b.unit('s').attrs.hp = 5000;
     expect(option(b, 'triple').costs).toMatchObject({ hp: 1300, hpRange: [700, 1300], mp: 0 });
     round(b, cast('triple'));
-    expect(damage(b, 's', 't0')).toEqual([1020, 1120, 1220]);
+    expect(damage(b, 's', 't0')).toEqual([1020, 1122, 1224]);
     expect(b.log().filter(event => event.type === 'hpCost')).toHaveLength(1);
     expect((5000 - b.unit('s').attrs.hp) % 100).toBe(0);
     expect(b.unit('s').flags.skipNextAction).toBe(true);
@@ -106,7 +158,7 @@ describe('红尘剑宗手游机制', () => {
   it('无敌替换整组倍率，山河每次施放仅判一次且保持三段', () => {
     const four = setup({ path: 'zhanchen', nodes: ['invincible'] }).b;
     round(four, cast('triple'));
-    expect(damage(four, 's', 't0')).toEqual([870, 970, 1070, 1170]);
+    expect(damage(four, 's', 't0')).toEqual([867, 969, 1071, 1173]);
     expect(four.unit('s').flags.skipNextAction).toBe(true);
     const outcomes = new Set<boolean>();
     for (let seed = 1; seed <= 24; seed += 1) {
@@ -200,7 +252,7 @@ describe('红尘剑宗手游机制', () => {
     const { b } = setup({ path: 'zhanchen', nodes: ['north_wind'] });
     round(b);
     round(b, cast('triple'));
-    expect(damage(b, 's', 't0')).toEqual([1101, 1209, 1317]);
+    expect(damage(b, 's', 't0')).toEqual([1101, 1211, 1321]);
     const protectedBattle = setup().b;
     protectedBattle.unit('t1').attrs.hp = 10;
     round(protectedBattle, attack('t0'), { t1: { type: 'protect', target: 't0' } });
@@ -220,6 +272,21 @@ describe('红尘剑宗手游机制', () => {
     expect(status(b, 's', 'waiting_break')).toBeUndefined();
   });
 
+  it('断尘、破极追击和惊雷反击均跳过普攻命中判定', () => {
+    const { input } = setup();
+    const b = createBattle({ ...input, ruleset: { ...ruleset, formulas: { ...ruleset.formulas,
+      normalAttackHitChance: () => { throw new Error('技能不应判定闪避'); },
+    } } });
+    b.unit('t0').skills.push(S('triple'));
+    round(b, cast('waiting', 's'), { t0: { type: 'skill', skillId: S('triple'), targets: ['s'] } });
+    expect(damage(b, 's', 't0')).toHaveLength(1);
+    round(b, cast('sword_aura', 's'));
+    b.unit('t0').attrs.hp = 1;
+    b.unit('t1').attrs.hp = 5000;
+    round(b, cast('triple'));
+    expect(damage(b, 's', 't1')).toHaveLength(3);
+  });
+
   it('破极只为主动直接击倒主目标重放原招攻击段，衍生击倒不延后长驱', () => {
     const { b } = setup();
     round(b, cast('sword_aura', 's'));
@@ -228,7 +295,7 @@ describe('红尘剑宗手游机制', () => {
     b.unit('t2').attrs.hp = 700;
     round(b, cast('triple'));
     expect(damage(b, 's', 't0')).toEqual([1140]);
-    expect(damage(b, 's', 't1')).toEqual([570, 626]);
+    expect(damage(b, 's', 't1')).toEqual([570, 627]);
     expect(damage(b, 's', 't2')).toEqual([]);
     expect(b.unit('t1').flags.downed).toBe(true);
     expect(readMemory(b.unit('s'), 'lastDirectPhysicalKillRound')).toBe(2);
@@ -245,7 +312,7 @@ describe('红尘剑宗手游机制', () => {
     for (let i = 0; i < 4; i++) round(b);
     expect(b.state.round).toBe(6);
     round(b, cast('long_drive', 't1'));
-    expect(damage(b, 's', 't1')).toEqual([1220, 420]);
+    expect(damage(b, 's', 't1')).toEqual([1224, 420]);
     expect(healTakenFactor(b.unit('t1'))).toBe(.7);
     b.applyStatus('t1', T('wound_short'), 3, 't2');
     expect(status(b, 't1', 'wound_heavy')?.remainingRounds).toBe(3);
@@ -263,7 +330,7 @@ describe('红尘剑宗手游机制', () => {
       resource.current = 130;
       expect(option(b, 'rage_finisher').costs.resources).toEqual([{ resourceId: rage, amount: 130 }]);
       round(b, cast('rage_finisher'), { t1: { type: 'protect', target: 't0' } });
-      expect(damage(b, 's', 't0')).toEqual(Array.from({ length: hits }, () => 540));
+      expect(damage(b, 's', 't0')).toEqual(Array.from({ length: hits }, () => 612));
       expect(damage(b, 's', 't1')).toEqual([]);
       expect(b.log().filter(e => e.type === 'protectTrigger')).toEqual([]);
       expect(resource.current).toBeLessThan(130);

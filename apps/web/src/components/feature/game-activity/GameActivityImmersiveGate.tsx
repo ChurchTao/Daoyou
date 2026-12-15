@@ -135,7 +135,9 @@ export function GameActivityOverlay({
 }) {
   return (
     <div className="absolute inset-0 z-30 grid place-items-center bg-black/72 pt-[max(var(--app-safe-top),1.5rem)] pr-[max(env(safe-area-inset-right),1.5rem)] pb-[max(env(safe-area-inset-bottom),1.5rem)] pl-[max(env(safe-area-inset-left),1.5rem)] backdrop-blur-sm">
-      <div className="w-full max-w-md text-center">{children}</div>
+      <div className="text-ink w-full max-w-md text-center [--color-crimson:var(--color-red-200)] [--color-ink-secondary:var(--color-stone-300)] [--color-ink:var(--color-stone-50)]">
+        {children}
+      </div>
     </div>
   );
 }

@@ -40,7 +40,7 @@ function setup(pathId: string, level = 120, nodes: Record<number, number> = {}, 
   const input: CreateBattleInput = {
     seed, versions: { ...versions, autoPolicyVersion: AUTO_POLICY_VERSION },
     ruleset: { ...daoyouRulesetV6, formulas: {
-      ...daoyouRulesetV6.formulas, physicalHitChance: () => 1,
+      ...daoyouRulesetV6.formulas,
       fluctuationMin: 1, fluctuationMax: 1,
     }, decideCommand: () => defend },
     skills: p.skills,
@@ -136,14 +136,15 @@ describe('九劫天宫雷法经脉', () => {
       resolve(battle, cast(Skill.ThunderPrison, 't0'));
       return battle.log().find(event => event.type === 'damage' && event.targetId === 't0');
     };
-    expect(damage({ damageTakenSpell: 0.5 })).toMatchObject({ amount: 528 });
+    // 承伤属性在赤殛增伤前向下取整，结果修正则在增伤后取整，奇数基础伤害相差 1 点。
+    expect(damage({ damageTakenSpell: 0.5 })).toMatchObject({ amount: 351 });
     expect(damage({ resultModifiers: [{ ...resultWard, order: 20, when: { requireKind: 'spell' } }] }))
-      .toMatchObject({ amount: 528 });
+      .toMatchObject({ amount: 352 });
     expect(damage({ resultModifiers: [{ ...resultWard, phase: 'strikeBase' }] }))
-      .toMatchObject({ amount: 528 });
+      .toMatchObject({ amount: 352 });
     expect(damage({ resultModifiers: [{ ...resultWard, when: { requireKind: 'physical' } }] }))
-      .toMatchObject({ amount: 764 });
-    expect(damage({ damageTakenSpell: 0.5 }, 4400)).toMatchObject({ amount: 557 });
+      .toMatchObject({ amount: 581 });
+    expect(damage({ damageTakenSpell: 0.5 }, 4400)).toMatchObject({ amount: 379 });
   });
 
   it('断脉雷敕先施加断脉后追击，追击不重复扣费，当轮击倒追加扣蓝并缩短冷却', () => {
@@ -173,7 +174,7 @@ describe('九劫天宫雷法经脉', () => {
     for (const id of ['t0', 't1', 't2']) battle.unit(id).attrs.hp = 1;
     resolve(battle, cast(Skill.FivefoldJudgment, 't0'));
     const damage = battle.log().flatMap(event => event.type === 'damage' && event.sourceId === 's' ? [event.amount] : []);
-    expect(damage).toEqual([1180, 590, 295]);
+    expect(damage).toEqual([890, 445, 222]);
     expect(battle.log().filter(event => event.type === 'mpCost' && event.unitId === 's')).toHaveLength(1);
     expect(actor.attrs.mp).toBe(0);
     expect(battle.queryCommands('s').skills.find(skill => skill.skillId === Skill.FivefoldJudgment)!.costs.mp).toBeGreaterThan(0);

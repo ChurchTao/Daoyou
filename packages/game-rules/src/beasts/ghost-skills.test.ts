@@ -29,7 +29,7 @@ function input(own = ['beast.ghost'], enemy: string[] = []) {
     versions: COMBAT_V6_SEAL_CURVE_TRAINING_VERSIONS,
     ruleset: createDaoyouRuleset({
       formulas: {
-        physicalHitChance: () => 1,
+        normalAttackHitChance: () => 1,
         physicalFluctuationMin: 1,
         physicalFluctuationMax: 1,
         fluctuationMin: 1,

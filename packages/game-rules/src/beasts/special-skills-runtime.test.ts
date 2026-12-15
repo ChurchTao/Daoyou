@@ -15,7 +15,7 @@ import { baseDamage, createDaoyouRuleset } from '../combat/daoyou/index.js';
 const ruleset = createDaoyouRuleset({
   maxRounds: 200,
   formulas: {
-    physicalHitChance: () => 1,
+    normalAttackHitChance: () => 1,
     fluctuationMin: 1,
     fluctuationMax: 1,
   },
@@ -152,10 +152,10 @@ describe('灵兽特殊技能首轮战斗', () => {
 
   it('善恶根据抽签计算伤害与治疗分支', () => {
     for (const [evil, critical, expected] of [
-      [true, 0, 130],
-      [true, 1, 195],
-      [false, 0, 65],
-      [false, 1, 130],
+      [true, 0, 100],
+      [true, 1, 150],
+      [false, 0, 50],
+      [false, 1, 100],
     ] as const) {
       const skill = definition('beast.karmic-retribution');
       if (skill.effects[0].type !== 'randomBranch')

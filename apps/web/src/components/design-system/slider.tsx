@@ -1,12 +1,44 @@
 import { cn } from '@app/lib/cn';
 import { Slider } from '@base-ui/react/slider';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from './button';
+import styles from './slider.module.css';
 
-const thumbStyle =
-  'border-crimson bg-bgpaper size-6 rounded-full border-2 shadow-sm focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-crimson';
-const trackStyle = 'bg-ink/20 h-px w-full';
-const indicatorStyle = 'bg-crimson h-0.5';
-const controlStyle = 'relative flex h-11 touch-none items-center';
+function position(index: number, count: number) {
+  return `${(100 * index) / Math.max(1, count - 1)}%`;
+}
+
+function Control({
+  children,
+  count = 0,
+  low = 0,
+  high = 0,
+}: {
+  children: ReactNode;
+  count?: number;
+  low?: number;
+  high?: number;
+}) {
+  return (
+    <Slider.Control className={styles.control}>
+      <Slider.Track className="bg-ink/25 h-0.5 w-full">
+        <Slider.Indicator className="bg-current" />
+        {Array.from({ length: count }, (_, i) => (
+          <span
+            key={i}
+            aria-hidden
+            className={cn(
+              'pointer-events-none absolute top-1/2 size-[5px] -translate-1/2 rounded-full',
+              i >= low && i <= high ? 'bg-current' : 'bg-ink/35',
+            )}
+            style={{ left: position(i, count) }}
+          />
+        ))}
+      </Slider.Track>
+      {children}
+    </Slider.Control>
+  );
+}
 
 export function NodeSlider({
   label,
@@ -23,63 +55,81 @@ export function NodeSlider({
   disabled?: boolean;
   unit?: string;
 }) {
+  const index = Math.max(0, values.indexOf(value));
+  const inactive = disabled || values.length < 2;
+  const labels = useRef<HTMLDivElement>(null);
+  const [dense, setDense] = useState(false);
+  useEffect(() => {
+    const element = labels.current;
+    if (!element) return;
+    const observer = new ResizeObserver(([entry]) => {
+      setDense(entry.contentRect.width < (values.length - 1) * 44);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [values.length]);
+  function select(nextIndex: number) {
+    const next = values[nextIndex];
+    if (!inactive && next !== undefined) onValueChange(next);
+  }
   return (
     <div className="min-w-0">
-      <div className="mb-3 flex items-baseline justify-between gap-3 text-sm">
+      <div className="flex items-baseline justify-between gap-3 text-sm">
         <span>{label}</span>
-        <output className="text-crimson">
-          <span className="font-mono text-xl">{value}</span> {unit}
+        <output className={inactive ? 'text-ink-secondary' : 'text-crimson'}>
+          <span className="font-mono text-lg">{value}</span> {unit}
         </output>
       </div>
       <Slider.Root
         min={0}
         max={Math.max(1, values.length - 1)}
         step={1}
-        value={Math.max(0, values.indexOf(value))}
-        disabled={disabled || values.length < 2}
-        onValueChange={(index) => {
-          const next = values[index];
-          if (next !== undefined) onValueChange(next);
-        }}
+        value={index}
+        disabled={inactive}
+        onValueChange={select}
       >
-        <Slider.Control className={cn(controlStyle, 'mx-5')}>
-          <Slider.Track className={trackStyle}>
-            <Slider.Indicator className={indicatorStyle} />
-          </Slider.Track>
-          {values.length > 1 && (
-            <div
-              className="pointer-events-none absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-between"
-              aria-hidden
-            >
-              {values.map((node) => (
-                <span
-                  key={node}
-                  className="border-ink/25 bg-bgpaper size-2 rounded-full border"
-                />
-              ))}
-            </div>
-          )}
+        <Control count={values.length} high={index}>
           <Slider.Thumb
             aria-label={label}
-            getAriaValueText={() => `${value}${unit ?? ''}`}
-            className={thumbStyle}
+            getAriaValueText={(_, i) => `${values[i] ?? value}${unit ?? ''}`}
+            className={styles.thumb}
           />
-        </Slider.Control>
+        </Control>
       </Slider.Root>
-      <div className="mx-4 flex justify-between">
-        {values.map((node) => (
-          <Button
-            key={node}
-            variant="icon"
-            aria-label={`选择${node}${unit ?? ''}`}
-            aria-pressed={node === value}
-            disabled={disabled}
-            onClick={() => onValueChange(node)}
-            className="aria-pressed:text-crimson min-h-10 font-mono"
-          >
-            {node}
-          </Button>
-        ))}
+      <div ref={labels} className={styles.labels}>
+        {dense ? (
+          <div className="-mx-[22px] flex justify-between">
+            <Button
+              variant="secondary"
+              disabled={inactive || index === 0}
+              onClick={() => select(index - 1)}
+            >
+              上一档
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={inactive || index === values.length - 1}
+              onClick={() => select(index + 1)}
+            >
+              下一档
+            </Button>
+          </div>
+        ) : (
+          values.map((node, i) => (
+            <Button
+              key={node}
+              variant="icon"
+              aria-label={`选择${node}${unit ?? ''}`}
+              aria-pressed={node === value}
+              disabled={inactive}
+              onClick={() => select(i)}
+              style={{ left: position(i, values.length) }}
+              className="aria-pressed:text-crimson absolute size-11 -translate-x-1/2 px-0 font-mono text-sm underline-offset-4 aria-pressed:font-semibold aria-pressed:underline"
+            >
+              {node}
+            </Button>
+          ))
+        )}
       </div>
     </div>
   );
@@ -100,52 +150,65 @@ export function RangeSlider({
   onValueChange: (min: number, max: number) => void;
   className?: string;
 }) {
-  const last = Math.max(1, options.length - 1);
+  const last = options.length - 1;
+  const merged = min === max;
+  // Only a new gesture starting on joined thumbs may choose either direction.
+  const [joinedDuringDrag, setJoinedDuringDrag] = useState(false);
+  const summary =
+    min === 0 && max === last
+      ? '不限'
+      : merged
+        ? `仅${options[min]}`
+        : `${options[min]} 至 ${options[max]}`;
   return (
     <Slider.Root
       min={0}
-      max={last}
+      max={Math.max(1, last)}
       step={1}
       minStepsBetweenValues={0}
-      thumbCollisionBehavior="none"
+      thumbCollisionBehavior={merged && !joinedDuringDrag ? 'swap' : 'none'}
       value={[min, max]}
       disabled={options.length < 2}
       onValueChange={([low, high]) => {
-        if (low !== undefined && high !== undefined) onValueChange(low, high);
+        if (low === undefined || high === undefined) return;
+        setJoinedDuringDrag(low === high);
+        onValueChange(low, high);
       }}
-      className={className}
+      onValueCommitted={() => setJoinedDuringDrag(false)}
+      className={cn(styles.range, className)}
+      data-merged={merged || undefined}
     >
-      <div className="text-ink-secondary flex justify-between gap-3 text-xs">
-        <span>
-          下限 <strong className="text-ink">{options[min]}</strong>
-        </span>
-        <span>
-          上限 <strong className="text-ink">{options[max]}</strong>
-        </span>
+      <div className="flex items-baseline justify-between gap-2 text-sm">
+        <span>{label}范围</span>
+        <output className="text-crimson font-semibold">{summary}</output>
       </div>
-      <Slider.Control className={controlStyle}>
-        <Slider.Track className={trackStyle}>
-          <Slider.Indicator className={indicatorStyle} />
-        </Slider.Track>
-        <Slider.Thumb
-          index={0}
-          aria-label={`${label}下限`}
-          getAriaValueText={(_, value) => options[value] ?? ''}
-          className={cn(thumbStyle, min === max && 'ml-[-0.35rem]')}
-        />
-        <Slider.Thumb
-          index={1}
-          aria-label={`${label}上限`}
-          getAriaValueText={(_, value) => options[value] ?? ''}
-          className={cn(thumbStyle, min === max && 'ml-[0.35rem]')}
-        />
-      </Slider.Control>
-      <div
-        className="text-ink-secondary flex justify-between text-xs"
-        aria-hidden
-      >
-        <span>{options[0]}</span>
-        <span>{options.at(-1)}</span>
+      <Control count={options.length} low={min} high={max}>
+        {['下限', '上限'].map((bound, i) => (
+          <Slider.Thumb
+            key={bound}
+            index={i}
+            aria-label={`${label}${bound}`}
+            getAriaValueText={(_, value) => options[value] ?? ''}
+            className={styles.thumb}
+          />
+        ))}
+      </Control>
+      <div aria-hidden className={styles.grades}>
+        {options.map((option, i) => (
+          <span
+            key={option}
+            style={{ left: position(i, options.length) }}
+            className={cn(
+              'absolute -translate-x-1/2 text-xs whitespace-nowrap',
+              i === min || i === max
+                ? 'text-crimson font-semibold'
+                : 'text-ink-secondary',
+            )}
+          >
+            {option[0]}
+            <span>{option.slice(1)}</span>
+          </span>
+        ))}
       </div>
     </Slider.Root>
   );
@@ -175,26 +238,23 @@ export function ValueSlider({
   return (
     <Slider.Root
       min={min}
-      max={max}
+      max={max > min ? max : min + step}
       step={step}
       value={value}
       onValueChange={onValueChange}
       disabled={max <= min}
       className={className}
     >
-      <Slider.Control className={cn(controlStyle, 'mx-3 cursor-pointer')}>
-        <Slider.Track className={trackStyle}>
-          <Slider.Indicator className={indicatorStyle} />
-        </Slider.Track>
+      <Control>
         <Slider.Thumb
           aria-label={label}
           aria-labelledby={labelledBy}
           getAriaValueText={
             formatValue ? (_, next) => formatValue(next) : undefined
           }
-          className={thumbStyle}
+          className={styles.thumb}
         />
-      </Slider.Control>
+      </Control>
     </Slider.Root>
   );
 }

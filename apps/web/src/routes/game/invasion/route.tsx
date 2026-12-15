@@ -1,3 +1,4 @@
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import { Notice } from '@app/components/design-system/notice';
 import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { Drawer } from '@app/components/design-system/drawer';
@@ -318,13 +319,19 @@ function Camp({ playerId }: { playerId?: string }) {
         onRules={() => setRules(true)}
       />
       {!status ? (
-        <main className="invasion-camp invasion-initial">
+        <main className="invasion-camp">
           <Landscape phase="assembling" />
-          {error ? (
-            <Notice tone="danger">{error}</Notice>
-          ) : (
-            <GameLoadingState message="正在探查营地……" variant="inline" />
-          )}
+          <VerticalScroll
+            label="营地状态"
+            className="h-full"
+            contentClassName="invasion-initial min-h-full"
+          >
+            {error ? (
+              <Notice tone="danger">{error}</Notice>
+            ) : (
+              <GameLoadingState message="正在探查营地……" variant="inline" />
+            )}
+          </VerticalScroll>
         </main>
       ) : !team || team.phase === 'finished' || (staging && !open) ? (
         <Entry status={status} open={open} error={error} />
@@ -334,7 +341,11 @@ function Camp({ playerId }: { playerId?: string }) {
           data-stage={staging ? 'assembly' : 'operation'}
         >
           <Landscape phase={team.phase} />
-          <div className="invasion-body">
+          <VerticalScroll
+            label="营地内容"
+            className="h-full"
+            contentClassName="invasion-body"
+          >
             {error && <Notice tone="danger">{error}</Notice>}
             {staging ? (
               <InvasionParty
@@ -399,7 +410,7 @@ function Camp({ playerId }: { playerId?: string }) {
                 )}
               </div>
             )}
-          </div>
+          </VerticalScroll>
         </main>
       )}
       <Drawer.Root

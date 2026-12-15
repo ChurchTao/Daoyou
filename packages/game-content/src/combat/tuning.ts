@@ -13,10 +13,9 @@ export const DaoyouRule = {
   critMultiplier: 2,
   physicalFuryAtkMultiplier: 1.5,
   defendPhysicalFactor: 0.5,
-  physicalCoefficient: 1.3,
-  // 人物法攻先乘此系数再减法防。武器白字物攻远高于法攻，物理结算另有上面的 1.3；
-  // 1.7 使同境界、全力量对全灵力的单体系数伤害接近。灵兽和敌人的法攻已按自身曲线标定，不乘。
-  playerSpellAttackScale: 1.7,
+  physicalAttackScale: 1.12,
+  // 人物法攻先乘此系数再减法防。灵兽和敌人使用自身面板法攻。
+  playerSpellAttackScale: 1.5,
   unbrokenDefRatio: 0.9,
   unbrokenAtkRatio: 0.1,
   cultivateRate: 0.02,
@@ -27,8 +26,8 @@ export const DaoyouRule = {
   hitChanceCeil: 1,
   hitChanceBase: 0.5,
   hitChanceScale: 200,
-  physicalHitBaselineGap: 80,
-  physicalHitScalePerLevel: 4,
+  normalAttackHitBaselineGap: 80,
+  normalAttackHitScalePerLevel: 4,
   sealChanceFloor: 0.2,
   sealChanceCeil: 0.95,
   sealChanceBase: 0.55,

@@ -1,5 +1,6 @@
 import { readMemory } from '@daoyou/combat-core/memory';
-import { barriersOf } from '@daoyou/combat-core/units';
+import { pvpRecoveryMultiplier } from './pvp.js';
+import { barriersOf, healingAmounts } from '@daoyou/combat-core/units';
 import { passiveIds,
   effectiveAttrs,
   injuredAllyTargets,
@@ -32,7 +33,7 @@ import {
   type AutoStrategy,
 } from '@daoyou/game-domain/combat/auto';
 import { observeAutoBattle } from './auto-observation.js';
-import { daoyouFormulasV3 } from './daoyou/formulas.js';
+import { daoyouFormulas } from './daoyou/formulas.js';
 import {
   tianyanAfterAttackHealing,
   tianyanAttack,
@@ -87,7 +88,7 @@ function estimateTianyanHit(
     )
     .reduce((sum, barrier) => sum + barrier.current, 0);
   const damage = Math.floor(
-    daoyouFormulasV3.baseDamage({
+    daoyouFormulas.baseDamage({
       family: FormulaFamily.Spell,
       kind: DamageKind.Spell,
       source: caster,
@@ -158,8 +159,11 @@ export function chooseTianyanDefault(
       const recovery = tianyanAfterAttackHealing(healing, wounded, {
         source, skillLevel: level, targets: 0, initialSourceAttrs: caster.attrs, state: publicState,
       })
-        .reduce((sum, { target, amount }) => sum + Math.min(recoverableHp(target) - target.attrs.hp, amount) *
-          (ratio(target) < 0.45 ? 1.4 : 0.75), 0);
+        .reduce((sum, { target, effect, amount }) => {
+          const { heal } = healingAmounts(skills, source, target, amount, effect);
+          const recovered = Math.min(recoverableHp(target) - target.attrs.hp, Math.floor(heal * pvpRecoveryMultiplier(state)));
+          return sum + recovered * (ratio(target) < 0.45 ? 1.4 : 0.75);
+        }, 0);
       return legal.map((first) => {
         const targets = [
           first,

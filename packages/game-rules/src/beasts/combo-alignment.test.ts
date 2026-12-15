@@ -35,6 +35,7 @@ function run(
         }
       : s,
   );
+  let rolls = 0;
   const b = createBattle({
     seed,
     versions: COMBAT_V6_SEAL_CURVE_TRAINING_VERSIONS,
@@ -42,7 +43,7 @@ function run(
     statusDefs: BEAST_STATUS_DEFS,
     ruleset: createDaoyouRuleset({
       formulas: {
-        physicalHitChance: () => 1,
+        normalAttackHitChance: () => { rolls++; return 1; },
         physicalFluctuationMin: 1,
         physicalFluctuationMax: 1,
         defendPhysicalFactor: 1,
@@ -77,6 +78,7 @@ function run(
   );
   b.submit('b', { type: CommandType.Defend });
   b.lockAndResolve();
+  expect(rolls).toBe(basic ? 1 : 0);
   return b;
 }
 it('普通与高级连击应用对应概率、伤害和物理代价', () => {

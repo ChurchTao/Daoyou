@@ -1,9 +1,14 @@
+import { Button } from '@app/components/design-system/button';
+import { Menu } from '@app/components/design-system/menu';
+import { Progress } from '@app/components/design-system/progress';
+import { Toolbar } from '@app/components/design-system/toolbar';
 import {
-  SelectField,
-  SelectOption,
-} from '@app/components/design-system/select';
-import type { CombatV6ReplayView } from '@daoyou/game-rules/combat/replay';
+  appendBattleEntries,
+  frameFeedback,
+  unitLabels,
+} from '@daoyou/game-rules/combat/log';
 import { replaySeeker } from '@daoyou/game-rules/combat/playback';
+import type { CombatV6ReplayView } from '@daoyou/game-rules/combat/replay';
 import {
   useCallback,
   useEffect,
@@ -16,7 +21,6 @@ import { CombatV6Details } from './CombatV6Details';
 import { CombatV6Fatigue } from './CombatV6Fatigue';
 import { CombatV6Log } from './CombatV6Log';
 import { CombatV6Roster } from './CombatV6Roster';
-import { appendBattleEntries, frameFeedback, unitLabels } from '@daoyou/game-rules/combat/log';
 
 const none: string[] = [];
 const outcomes: Record<string, string> = {
@@ -32,6 +36,7 @@ export function CombatV6ReplayPlayer({
   back = '/game/battle/history',
   backLabel = '返回战绩',
   endContent,
+  shareAction,
 }: {
   record: CombatV6ReplayView;
   autoPlay?: boolean;
@@ -39,6 +44,7 @@ export function CombatV6ReplayPlayer({
   back?: string;
   backLabel?: string;
   endContent?: ReactNode;
+  shareAction?: ReactNode;
 }) {
   const timeline = record.timeline;
   const [seek] = useState(() => replaySeeker(timeline));
@@ -89,11 +95,43 @@ export function CombatV6ReplayPlayer({
   const close = useCallback(() => setInspected(undefined), []);
   return (
     <section className="cv6-battle" aria-label="战斗回放">
-      <header className="cv6-header">
-        <h1>{title}</h1>
+      <header className="cv6-header cv6-replay-header">
+        <h1>
+          {title}
+          {ended && (
+            <span className="text-ink-secondary ml-2 font-sans text-sm">
+              {outcomes[record.outcome]}
+            </span>
+          )}
+        </h1>
         <div className="cv6-header-status">
-          <span>
-            {ended ? outcomes[record.outcome] : `第 ${position.round} 回合`}
+          <Menu.Root>
+            <Menu.Trigger
+              render={<Button className="min-h-11" />}
+              aria-label={`跳转回合，当前第 ${position.round} 回合`}
+            >
+              第 <span className="font-mono">{position.round}</span> 回合
+            </Menu.Trigger>
+            <Menu.Surface>
+              {rounds.map(({ round, index }) => (
+                <Menu.Item
+                  key={round}
+                  onClick={() => move(index)}
+                  note={
+                    index === 0
+                      ? '回到开场'
+                      : round === position.round
+                        ? '当前'
+                        : undefined
+                  }
+                >
+                  第 <span className="font-mono">{round}</span> 回合
+                </Menu.Item>
+              ))}
+            </Menu.Surface>
+          </Menu.Root>
+          <span className="font-mono">
+            {position.index}/{count}
           </span>
           <CombatV6Fatigue
             round={position.round}
@@ -129,21 +167,27 @@ export function CombatV6ReplayPlayer({
         />
       </div>
       {ended ? endContent : null}
-      <footer className="cv6-replay-controls" aria-label="回放控制">
-        <div className="cv6-replay-actions">
-          <button
-            onClick={() => move(0)}
-            disabled={position.index === 0 && !playing}
-          >
-            重播
-          </button>
-          <button
+      <footer className="shrink-0">
+        <Progress
+          size="thin"
+          aria-label="回放进度"
+          value={position.index}
+          max={count || 1}
+        />
+        <Toolbar.Root
+          aria-label="回放控制"
+          className="mx-auto max-w-lg justify-evenly gap-x-0"
+        >
+          <Toolbar.Button
+            render={<Button />}
+            aria-label="上一行动"
             onClick={() => move(position.index - 1)}
             disabled={!position.index}
           >
-            上一行动
-          </button>
-          <button
+            上步
+          </Toolbar.Button>
+          <Toolbar.Button
+            render={<Button variant="primary" />}
             onClick={() => {
               if (ended) {
                 setPosition(seek(0));
@@ -153,47 +197,39 @@ export function CombatV6ReplayPlayer({
             }}
             disabled={!count}
           >
-            {playing ? '暂停' : '播放'}
-          </button>
-          <button onClick={() => move(position.index + 1)} disabled={ended}>
-            下一行动
-          </button>
-        </div>
-        <div className="cv6-replay-settings">
-          <label>
-            回合{' '}
-            <SelectField
-              aria-label="跳转回合"
-              value={position.round}
-              onValueChange={(nextValue) =>
-                move(rounds.find((r) => r.round === Number(nextValue))!.index)
+            {playing ? '暂停' : ended ? '重播' : '播放'}
+          </Toolbar.Button>
+          <Toolbar.Button
+            render={<Button />}
+            aria-label="下一行动"
+            onClick={() => move(position.index + 1)}
+            disabled={ended}
+          >
+            下步
+          </Toolbar.Button>
+          <Menu.Root>
+            <Toolbar.Button
+              render={
+                <Menu.Trigger
+                  render={<Button className="min-w-14 justify-center" />}
+                />
               }
+              aria-label={`播放速度，当前 ${speed} 倍`}
             >
-              {rounds.map((r) => (
-                <SelectOption key={r.round} value={r.round}>
-                  {r.round}
-                </SelectOption>
-              ))}
-            </SelectField>
-          </label>
-          <label>
-            速度{' '}
-            <SelectField
-              aria-label="播放速度"
-              value={speed}
-              onValueChange={(nextValue) => setSpeed(Number(nextValue))}
-            >
-              {[0.5, 1, 2, 4].map((s) => (
-                <SelectOption key={s} value={s}>
-                  {s}×
-                </SelectOption>
-              ))}
-            </SelectField>
-          </label>
-          <span>
-            {position.index} / {count}
-          </span>
-        </div>
+              <span className="font-mono">{speed}×</span>
+            </Toolbar.Button>
+            <Menu.Surface align="end">
+              <Menu.RadioGroup value={speed} onValueChange={setSpeed}>
+                {[0.5, 1, 2, 4].map((rate) => (
+                  <Menu.RadioItem key={rate} value={rate}>
+                    <span className="font-mono">{rate}×</span>
+                  </Menu.RadioItem>
+                ))}
+              </Menu.RadioGroup>
+            </Menu.Surface>
+          </Menu.Root>
+          {shareAction}
+        </Toolbar.Root>
       </footer>
       {unit ? (
         <CombatV6Details

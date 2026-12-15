@@ -1,4 +1,5 @@
 import { Button, ButtonLink } from '@app/components/design-system/button';
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import { GameImage } from '@app/components/ui/GameImage';
 
 import type { ReactElement, ReactNode } from 'react';
@@ -71,7 +72,11 @@ export function WeeklyActivityLobby({
       ) : (
         <div className="weekly-activity-art">{art}</div>
       )}
-      <div className="weekly-activity-lobby-inner">
+      <VerticalScroll
+        label="活动说明"
+        className="h-full"
+        contentClassName="weekly-activity-lobby-inner"
+      >
         <div className="weekly-activity-entry">
           <p className="weekly-activity-place">{place}</p>
           <h2 id="weekly-activity-state">{title}</h2>
@@ -96,7 +101,7 @@ export function WeeklyActivityLobby({
           <p className="weekly-activity-schedule">{schedule}</p>
           {children}
         </div>
-      </div>
+      </VerticalScroll>
     </section>
   );
 }
