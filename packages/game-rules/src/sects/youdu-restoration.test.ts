@@ -106,9 +106,9 @@ describe('幽都手游神通', () => {
       [
         [
           "spell",
-          "30459548db6468061d4216538cdd887e062f43729bbc330a70ce5d8ad2cbccb8",
-          "280d176777d46a0afb2d494d36b41cf6dec7d224f4d9f7fc02db608059c42e26",
-          "bd9fbac0a96d9835c4ec4305bde74beaf806fa8517f92862ecdaf315f7fdcdaa",
+          "f3f43d363a1a0a30e5a664a2c286b662d9e461947a16883cedc1995879ec803e",
+          "ce62c672b444f8d649835e18dde83646872f6b02331fbc6816f12f09004915f6",
+          "ba34c730b4d96bef16baad491450804d9163475a70b6ebe5c946aaadb9d47a95",
         ],
         [
           "physical",
@@ -124,15 +124,15 @@ describe('幽都手游神通', () => {
         ],
         [
           "refresh",
-          "8c28c3efb045c765b2ed0ee12dd68fd0e663ccce06832d6aa255180f9361826f",
-          "fb44378ce83a955659d9016e46f10db98fa1a400f61634f03ba7e26af4861df3",
-          "e50349a002576ce19beb611d65acedd9f6465b1f8c991a63df1ea9703434c473",
+          "8a54befbaee3fe87790c2909befabd5874e7246e5e72b53e2ce1ea435ab5e94f",
+          "78fd28c3d97b00eaf0ba95a4983326b277b8f633b330df8730eac4c71a1ad6c6",
+          "724f77da218d65565b24dd7f0293492bc24f9d8fc138aa3f0bb7df937e42a8d2",
         ],
         [
           "fallback",
-          "314aec6941570f06911e6c99693675e90236cbdaa3148c5f8010330917cbc0f1",
-          "f6b8823a9c1fa6663312394bb454df6e0a9670216ecf2d552c50f5ee455d4d0d",
-          "a1a2b545914c2e9caea62b71d199f90f0159319b8c860d40eed4cb88d1ced7b6",
+          "410fc40aa48177f25bad76738598918d7b554b0ff8cb3d891e52ea6435831c4c",
+          "f374afaa6985be1dfb067939b2db3c918546740074d408255bc10319e0010f7c",
+          "86e5cb9f4434e1bccd9f66640f4341cd25d125c516966f0c75b3845164bf0ac0",
         ],
       ]
     `);
@@ -483,20 +483,20 @@ describe('幽都手游神通', () => {
       [
         [
           "transmit",
-          "6d3a4a2d8e15656b9ccb52f0df541003d9f7a7c12e6493f90adcbbc9d4f4fb3d",
-          "e831332f51f62590f3e1e10732bbc4e7546417aa70d68dc051690856cc77dfea",
-          "bdc85ff74ccbb2fadb556856ac1779eea18907a99223b3cacd7ace9bc9e6fb0e",
+          "dec7ca3aa5fa4f41f395c5c0eb0cb6e845bf5eed10a7b746fbff007ac89efec2",
+          "8c8c7599e49e7f75e46f9eb371e27c18a59e3d00526321a396a9d20b8b750359",
+          "ec4c71dcb68e0d6e883e40f1f6ecdc68bcb0ac6018ccc43ff9b412776ab45db4",
         ],
         [
           "refund",
           "c1b64ecc43ba2a1880f3646670a24cb6b0dca1d6aa700b0fd1d8c59f50dbfded",
-          "f555e40c8c5f846a2aedc6d4b0a602d1d40f93f8e6cc3e49d6fbeac59920dd4e",
+          "d0ef25e387a0aa10f478e590bfa7d7ed6c446aec9ef00bab1bd3d76b25a0a911",
           "d1c0a0d79b38ffe75ae11436c33e764f8d5e8b5399da35076cc69359573dddbb",
         ],
         [
           "longerLock",
           "9db8498908cc3c9ace30ecd240249e53cbd5323cc0377bf7e74af20bdd1ab65d",
-          "e0650708e83cc64a65179f96a1e154c48c7e2d7d20ba82f223d634bfa9b89bb5",
+          "4855c3a9eff787f1486fc23e884eee2718aaab6388b68df3307b9988a821d780",
           "3ce20f86d68ef69bd51ec79c7c3b9449984194367ab1aa01c5f00055da6c385f",
         ],
         [
@@ -507,15 +507,15 @@ describe('幽都手游神通', () => {
         ],
         [
           "pve",
-          "2db8189d8e57cc13272b868f10b8ddc5b7e37289cc8adbf847ed4c5083d86829",
-          "ac35ea2959a9b44770015753fe86a931eb60c36d13f2f49b84a887d9c3e04399",
-          "d4f54c7d48dfcac72d11ab4b36140235973694fd056231ebde7ac010889d0a5e",
+          "5b59286dcd52a9a623b682accbe93e5e235e4ea00f20dc0784a856c2c6efdff1",
+          "128dd1e027848cccccd422582db574810f82c15e384dbcf71294ea72711b1d83",
+          "7eba7e59960c41beea89337628f58ec4e230ad51c583dcf8a358fb22ebf1d2fc",
         ],
         [
           "unpoisoned",
-          "7091bff188d4a643656cdb16844cadf1faf70574075afc1d5c7d98399548e567",
-          "840b65e9136c627153cf6eb473ef3219794bdd4b5d43d6d918b6f1dca57ad256",
-          "0abc763802abe89e7af8735fdb75c6f4c170afce1a56ff3b808154c8433d46b3",
+          "6aa7fdfa9933250dd00162a3b7d53a23ca599453832aade9fc4059c477fb19f8",
+          "1ac015d23e58c4a2ada55f973ef461f89f8bc41c1b26698bded754ee4e9f8d6d",
+          "aa27c668bf7c233da06059aee28ccf05f816c23b44f29ae82ace3cd31f76d280",
         ],
       ]
     `);

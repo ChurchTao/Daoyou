@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 18,
+  "contentRevision": 19,
   "baseSkillIds": [
     "jiujie.skill.thunder_prison",
     "jiujie.skill.fivefold_judgment",
@@ -59,7 +59,7 @@
         {
           "type": "strike",
           "kind": "spell",
-          "power": "1.5 * skillLevel",
+          "power": "1.3 * skillLevel",
           "expandTargets": {
             "count": "targets + actionFact.thundercloud_targets",
             "recordActionTargets": true
@@ -94,7 +94,7 @@
           "effects": [
             {
               "type": "modifyStrike",
-              "finalAdd": "2 * skillLevel * ((actionFact.jiujie_judgment_chain == 0) + actionFact.jiujie_judgment_factor)"
+              "finalAdd": "1.5 * skillLevel * ((actionFact.jiujie_judgment_chain == 0) + actionFact.jiujie_judgment_factor)"
             }
           ]
         }
@@ -120,7 +120,7 @@
         {
           "type": "strike",
           "kind": "spell",
-          "power": "4.5 * skillLevel",
+          "power": "3 * skillLevel",
           "resultFactor": "(actionFact.jiujie_judgment_chain == 0) + actionFact.jiujie_judgment_factor",
           "afterStrike": [
             {

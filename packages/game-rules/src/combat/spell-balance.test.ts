@@ -255,9 +255,9 @@ it.each([0, 2, 4, 6].flatMap((i) => [120, 180].map((level) => [i, level])))(
             );
           expect(hits.length).toBeGreaterThan(0);
           if (d === 600 && name === 'thunder_prison' && n === 7)
-            expect(hits).toEqual(Array(7).fill(level === 120 ? 712 : 793));
+            expect(hits).toEqual(Array(7).fill(level === 120 ? 600 : 675));
           if (d === 600 && name === 'fivefold_judgment')
-            expect(hits).toEqual([level === 120 ? 1880 : 2270]);
+            expect(hits).toEqual([level === 120 ? 1440 : 1710]);
           record('panel', level, i, d, n, name, hits);
         }
       }
@@ -987,6 +987,8 @@ it.each([120, 180])(
     expect(effective).toBeGreaterThan(storm);
     expect(effective).toBe(2600 + 4 * (resonate - 2600));
     expect(Math.min(judgment, pierce)).toBeGreaterThan(Math.max(strike, empty));
+    // 常态单法与群法分工。相同面板、常规法防下零息裂云应高于五雷。
+    expect(pierce).toBeGreaterThan(judgment);
     expect(two).toBeGreaterThan(Math.max(judgment, pierce));
     expect(burn).toBeGreaterThan(two);
     expect(resonate).toBeGreaterThan(burn);
@@ -1121,7 +1123,7 @@ it
   .runIf(full)
   .each(
     paths.flatMap((i) =>
-      [1.7, 1.65, 1.6, ...([0, 1, 4, 5].includes(i) ? ['special'] : [])].map(
+      [1.7, 1.65, 1.6, 1.5, ...([0, 1, 4, 5].includes(i) ? ['special'] : [])].map(
         (variant) => [i, variant] as const,
       ),
     ),
@@ -1130,7 +1132,7 @@ it
   (i, variant) => {
     const original = DaoyouRule.playerSpellAttackScale;
     try {
-      const scale = typeof variant === 'number' ? variant : 1.7;
+      const scale = typeof variant === 'number' ? variant : original;
       Object.assign(DaoyouRule, { playerSpellAttackScale: scale });
       for (const mode of ['solo', 'pet', 'team']) {
         const totals: Record<string, number> = {};
@@ -1529,7 +1531,7 @@ it
   (i, pet) => {
     const original = DaoyouRule.playerSpellAttackScale;
     try {
-      for (const scale of [1.7, 1.65]) {
+      for (const scale of [1.7, 1.65, 1.5]) {
         Object.assign(DaoyouRule, { playerSpellAttackScale: scale });
         for (const level of pet ? [180] : [120, 180]) {
           for (const j of [8, 9, 10, 11]) {

@@ -97,8 +97,8 @@ describe('无相禅宗手游规则', () => {
       `);
     expect([hash(battle.log()), hash(timeline), battle.snapshot().rngState]).toMatchInlineSnapshot(`
       [
-        "5b15ae6dd2981c083bd0f6b5e84297a95790aa83ddcd522bc88c4f642df94813",
-        "fda33af521201c45cbbea16125f30ad893dacf6c349e0c3169e2a76da8d7e757",
+        "93ee915be2e62aa655967a329f390b9172245ffd386b817bcb27489648e9ce06",
+        "e79398fe9814b500fd824d80e1ecb4a68bb498000443d55b95d1880ba236f16f",
         1199730214,
       ]
     `);
@@ -122,13 +122,13 @@ describe('无相禅宗手游规则', () => {
     expect(summaries).toMatchInlineSnapshot(`
       [
         [
-          "9c0419c0eb3826dc9ce981cce744b143fd485a331eb914d167cf8f3cd5367fa2",
-          "105672858cae231e35a79e6f9efc5e2bb706c13463fe073b4967df6fc58ca99a",
+          "830139544f12385d51d1fbb18d1842563630fd829c1d5bd749a58155542af201",
+          "1bf4463f3b9866e4ccb3cf1f12cf5b01b44965e727c25508427d7827d4377605",
           4167085743,
         ],
         [
-          "4fe44aedbb6a1e2d44b208f28c6d20f4fa63d3b6461571aeeee07fb5d695a280",
-          "c321e65e6998f7114a83526ed5f2b31d764db97927deeab3d4899849712627a1",
+          "3207bfbda30053c63eb89a9e107000ffe02d58951cf76a96824c6e348737fbc3",
+          "a6f6bff211ee27dce2d80cc4c44e2fd7d72f56b53ca99a6a85898d1de5f2e792",
           1703684260,
         ],
       ]
@@ -177,18 +177,18 @@ describe('无相禅宗手游规则', () => {
     expect(snapshots).toMatchInlineSnapshot(`
       [
         [
-          "55b184905a21163ae6d7a60f948375eb532a8bd590c4e6f93e3a0a7a49d66aab",
-          "f20951a0163a797692a9a9819d784d38d404031251cdf7f290be6cea16b806e6",
+          "2086f6719cccda8798f305806187430d6ea866d730f8e7359ec51fc7d522aa85",
+          "80df898b351f43995e38beaa4860b94c13eab97feeee1e2adcf4d401b76c0194",
           71,
         ],
         [
-          "96cc844999c32c385c9a1128927a734ac4bfef7a51fa144a9848bf61b18b0582",
-          "ad919a2e346bdf996f6cd8f6b4e5f9965b9a9d73ba77a317206a06326dba2043",
+          "073d2725c019c31e8ebf049f38f9f492d257b6e5fe4f8b679c1169d8df0b1c44",
+          "eda3fc34f16222d122d74c8dbb5697457226933562ac60a54cae3306658325e8",
           2335519160,
         ],
         [
-          "a37279c9f226de0198ae0e40fe5132dd94bf2175565bc10c0131ed23e94d72c8",
-          "eddfc2f7416e530170d72ba932c26c3143721d8134a35aacbfce01eb6857d000",
+          "fa355ba9f68d8c11f8925354cf95b07713eda69697f674b6159bb54163318e28",
+          "69cdae74111857738d70dfa7a01c9fd42efcff0a3af5934c84be0c3e8fcb4e10",
           71,
         ],
       ]
@@ -213,9 +213,9 @@ describe('无相禅宗手游规则', () => {
   it('固定种子保留魔临无间在单色和混色分配下的攻击顺序', () => {
     const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
     const results = [
-      { seed: 29, level: 69, targets: ['e', 'f', 'g', 'h', 'i', 'j'], amounts: Array(6).fill(245) },
-      { seed: 71, level: 70, targets: ['e', 'f', 'g', 'h', 'i', 'e', 'e', 'e', 'e'], amounts: [...Array(5).fill(246), ...Array(4).fill(167)] },
-      { seed: 2046, level: 90, targets: Array<string>(10).fill('e'), amounts: Array(10).fill(171) },
+      { seed: 29, level: 69, targets: ['e', 'f', 'g', 'h', 'i', 'j'], amounts: Array(6).fill(195) },
+      { seed: 71, level: 70, targets: ['e', 'f', 'g', 'h', 'i', 'e', 'e', 'e', 'e'], amounts: [...Array(5).fill(196), ...Array(4).fill(133)] },
+      { seed: 2046, level: 90, targets: Array<string>(10).fill('e'), amounts: Array(10).fill(137) },
     ].map(({ seed, level, targets, amounts }) => {
       const input = setup(seed, PATH.Compassion, [], level);
       const battle = createBattle(input);
@@ -234,18 +234,18 @@ describe('无相禅宗手游规则', () => {
     expect(results).toMatchInlineSnapshot(`
       [
         [
-          "2e71590b73dd38c7c247f64cb93685e020b1a65bcee03b5f9b87fc0e9dccaea5",
-          "caa4e05287fe5ee0c141d2c596ec51ec440e2b959a8fddcd61b54b88b59738f9",
+          "2a912769a479f1c5afa58d1940596370b42059cb21fcfb45ab99270d364e65f5",
+          "e701b3e887bc120cd91ffe11e17939e10288971594963a11c23b70c59ed7a8b1",
           1767624645,
         ],
         [
-          "e4e9dc8a296ef67aae83b7c1cb2fc5f1dfded25c5eaf2c03f0b507eb5e65b9c4",
-          "4827c8f52e036b7d8e24a6e0b414f5c54bfb10b57fda99082241c48dc7352654",
+          "78b01604a958c7492c440a4f7a49b67066d67920d2dd33f629c3ea4dfd912118",
+          "5897df144951fc038c8519c5151099dbe566cf1b1a83b05fe1cf34da7c300a18",
           3599190500,
         ],
         [
-          "9df75265c5299573bf86e7fc643ba78c4796365be1e52b0a294e03ed3fe24012",
-          "18bb14be9f195cc51f0eb6597eb835c582c427350f19ed9ac12deeafda554fb7",
+          "267e49cd42396a1585e7675eda337b06d1bb8ea98ea1e94635c42baa6bcf0dda",
+          "72237176b173582652011886688ccc36004f7970154be4a179abcc0865d0d8fc",
           1135790992,
         ],
       ]
@@ -288,7 +288,7 @@ describe('无相禅宗手游规则', () => {
     const events = round(battle, cast(SKILL.Pierce, 'e'));
     const damage = events.flatMap(event => event.type === 'damage' && event.sourceId === 's'
       ? [[event.targetId, event.amount]] : []);
-    expect(damage).toEqual([['e', 465], ['f', 465], ['g', 427]]);
+    expect(damage).toEqual([['e', 385], ['f', 385], ['g', 347]]);
   });
 
   it('已有冰封与休息重合时，同一次主行动消耗冰封', () => {
@@ -304,7 +304,7 @@ describe('无相禅宗手游规则', () => {
   });
 
   it.each([
-    [59, 470, 150], [60, 493, 150], [69, 500, 152], [70, 524, 152], [89, 539, 156], [90, 562, 178],
+    [59, 376, 119], [60, 399, 119], [69, 406, 121], [70, 430, 121], [89, 445, 125], [90, 468, 147],
   ])('心法 %i 级的群法忽防与单法逐段附伤按各自阈值生效', (level, stars, burn) => {
     for (const [skill, amount] of [[SKILL.Stars, stars], [SKILL.Burn, burn]] as const) {
       const battle = createBattle(setup(1, PATH.Compassion, [], level));
@@ -316,7 +316,7 @@ describe('无相禅宗手游规则', () => {
 
   it.each([
     // 三念需要开藏，额外忽视 12% 法防。
-    [0, 586, 191], [1, 661, 233], [2, 736, 275], [3, 873, 343],
+    [0, 492, 160], [1, 555, 194], [2, 618, 228], [3, 743, 288],
   ])('消耗 %i 枚同色念，群法各靶不分灵，单法各段等倍率', (stacks, stars, burn) => {
     for (const [builder, spender, amount] of [
       [SKILL.Pierce, SKILL.Stars, stars], [SKILL.Strike, SKILL.Burn, burn],
@@ -330,7 +330,7 @@ describe('无相禅宗手游规则', () => {
     }
   });
 
-  it.each([[SKILL.Pierce, SKILL.Stars, 834], [SKILL.Strike, SKILL.Burn, 324]] as const)(
+  it.each([[SKILL.Pierce, SKILL.Stars, 705], [SKILL.Strike, SKILL.Burn, 273]] as const)(
     '%s 蓄两念后，耗念倍率先于修炼结算，修炼平值不随念数放大', (builder, spender, amount) => {
       const battle = createBattle(setup());
       battle.unit('s').attrs.spellCultivate = 12;
@@ -346,7 +346,7 @@ describe('无相禅宗手游规则', () => {
     const quote = battle.queryCommands('s').skills.find(option => option.skillId === SKILL.Stars)!;
     expect([quote.targetCount, quote.costs.mp]).toEqual([5, 250]);
     const events = round(battle, cast(SKILL.Stars, 'e'));
-    expect(events.filter(e => e.type === 'damage' && e.sourceId === 's').map(e => e.amount)).toEqual([736, 736, 736, 736, 736]);
+    expect(events.filter(e => e.type === 'damage' && e.sourceId === 's').map(e => e.amount)).toEqual([618, 618, 618, 618, 618]);
     expect(count(battle, RESOURCE.Still).current).toBe(0);
   });
 
@@ -381,7 +381,7 @@ describe('无相禅宗手游规则', () => {
     input.units[2].passives = [mitigation.id];
     const events = round(createBattle(input), cast(SKILL.Burn, 'e'));
     expect(events.filter(event => event.type === 'damage' && event.sourceId === 's').map(event => event.amount))
-      .toEqual([175, 175, 175]);
+      .toEqual([147, 147, 147]);
   });
 
   it('自动估分只给魔临无间命中本人火纹的寂念伤害加成', () => {
@@ -496,7 +496,7 @@ describe('无相禅宗手游规则', () => {
       if (!log.some(event => event.type === 'mechanicTriggered' && event.mechanicId === 'wuxiang.ice_followup')) continue;
       followed = true;
       const damage = log.flatMap(event => event.type === 'damage' && event.sourceId === 's' ? [event.amount] : []);
-      expect(damage).toEqual([250, 250]);
+      expect(damage).toEqual([206, 206]);
       expect(count(battle, RESOURCE.Fierce).current).toBe(before);
       expect(log.some(event => event.type === 'mpCost' && event.unitId === 's')).toBe(false);
     }
@@ -545,14 +545,14 @@ describe('无相禅宗手游规则', () => {
     expect(results).toMatchInlineSnapshot(`
       [
         [
-          "58dda3f016595a147343a8ce1604c5ba253f6615dc3e178328598ba28661128c",
-          "466fdab448d314887884c926f8ae48ccec7da949b1ecd271c8ba4d9065c15a86",
+          "27abfd907de59a46e2ad5e57a2f37f2eb0bc286506bc0bfcb77fc7214f070315",
+          "aff6cd34e0d869abdf12ffdb7265f06b991cb2de7e682c48e6ea525b592fb016",
           3663131633,
           2,
         ],
         [
-          "75bd18181a4ca51e53b0684f9674874cf7c4e0aec98a72efaafd5aa460bc73a0",
-          "62fa65ce4d6177105d03f836d55e533fe335ddb2eb995f4a61b17215bb4515f9",
+          "3cdd7bf1b9b654834124fd20efec6c0d60b0c1660449506f3adf7d1af494c91d",
+          "e00ca6c9561ad6bccf6ce4ccf270570fd435d26bef310b11447f487203056113",
           3663131633,
           0,
         ],

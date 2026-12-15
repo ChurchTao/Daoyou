@@ -90,7 +90,7 @@ it('对敌物攻不减防御，人物法攻保留自身放大', () => {
       skillLevel: 60,
       targetCount: 1,
     }),
-  ).toBe(180);
+  ).toBe(160);
 });
 
 it('法术估分等于零防零抗目标的基础伤害', () => {
@@ -101,8 +101,8 @@ it('法术估分等于零防零抗目标的基础伤害', () => {
     source, family: 'spell', coeff: 0.8, power: 30, skillLevel: 60,
     targetCount: 5, splash: { perTarget: 0.1, floor: 0.5 },
   };
-  expect(visibleOutgoingDamage(input)).toBe(80);
-  expect(daoyouFormulas.baseDamage({ ...input, kind: 'spell', target, fury: false })).toBe(80);
+  expect(visibleOutgoingDamage(input)).toBe(72);
+  expect(daoyouFormulas.baseDamage({ ...input, kind: 'spell', target, fury: false })).toBe(72);
 });
 
 it('局部封印上限与统一公式一致，且不改变普通技能的上限', () => {

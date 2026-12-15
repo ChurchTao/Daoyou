@@ -223,7 +223,7 @@ describe('大雷音宗', () => {
       (e.statusId === Status.Bell || e.statusId === Status.StrongBell))).toHaveLength(0);
   });
 
-  it.each([[400, 455, 340], [2000, 154, 119]])(
+  it.each([[400, 373, 280], [2000, 146, 113]])(
     '寂灭雷音对法防 %i 的主副目标先扣防保底，再算附伤、倍率和修炼',
     (magicDef, primary, secondary) => {
       const { battle } = fixture(Path.Mercy, [], [{ ...ally('t', 1), side: 1 }], 90, {
@@ -235,7 +235,7 @@ describe('大雷音宗', () => {
       source.attrs.healPower = 9999;
       source.attrs.spellCultivate = 12;
       for (const id of ['e', 't']) battle.unit(id).attrs.magicDef = magicDef;
-      // 攻防差 450 或 85，心法附伤 72。修炼差 12 对应 ×1.1 后加 25。
+      // 攻防差 350 或 75，心法附伤 72。修炼差 12 对应 ×1.1 后加 25。
       round(battle, { s: cast(Skill.Bell, 't') });
       expect(battle.log().filter(e => e.type === 'damage')).toMatchObject([
         { targetId: 't', amount: primary }, { targetId: 'e', amount: secondary },

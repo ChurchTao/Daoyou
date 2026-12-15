@@ -137,14 +137,14 @@ describe('九劫天宫雷法经脉', () => {
       return battle.log().find(event => event.type === 'damage' && event.targetId === 't0');
     };
     // 承伤属性在赤殛增伤前向下取整，结果修正则在增伤后取整，奇数基础伤害相差 1 点。
-    expect(damage({ damageTakenSpell: 0.5 })).toMatchObject({ amount: 420 });
+    expect(damage({ damageTakenSpell: 0.5 })).toMatchObject({ amount: 351 });
     expect(damage({ resultModifiers: [{ ...resultWard, order: 20, when: { requireKind: 'spell' } }] }))
-      .toMatchObject({ amount: 421 });
+      .toMatchObject({ amount: 352 });
     expect(damage({ resultModifiers: [{ ...resultWard, phase: 'strikeBase' }] }))
-      .toMatchObject({ amount: 421 });
+      .toMatchObject({ amount: 352 });
     expect(damage({ resultModifiers: [{ ...resultWard, when: { requireKind: 'physical' } }] }))
-      .toMatchObject({ amount: 707 });
-    expect(damage({ damageTakenSpell: 0.5 }, 4400)).toMatchObject({ amount: 455 });
+      .toMatchObject({ amount: 581 });
+    expect(damage({ damageTakenSpell: 0.5 }, 4400)).toMatchObject({ amount: 379 });
   });
 
   it('断脉雷敕先施加断脉后追击，追击不重复扣费，当轮击倒追加扣蓝并缩短冷却', () => {
@@ -174,7 +174,7 @@ describe('九劫天宫雷法经脉', () => {
     for (const id of ['t0', 't1', 't2']) battle.unit(id).attrs.hp = 1;
     resolve(battle, cast(Skill.FivefoldJudgment, 't0'));
     const damage = battle.log().flatMap(event => event.type === 'damage' && event.sourceId === 's' ? [event.amount] : []);
-    expect(damage).toEqual([1230, 615, 307]);
+    expect(damage).toEqual([890, 445, 222]);
     expect(battle.log().filter(event => event.type === 'mpCost' && event.unitId === 's')).toHaveLength(1);
     expect(actor.attrs.mp).toBe(0);
     expect(battle.queryCommands('s').skills.find(skill => skill.skillId === Skill.FivefoldJudgment)!.costs.mp).toBeGreaterThan(0);
