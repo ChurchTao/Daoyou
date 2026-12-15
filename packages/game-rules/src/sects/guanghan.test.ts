@@ -185,11 +185,11 @@ describe('广寒宫', () => {
     round(cast('blade'));
     expect(unit('e0').attrs.hp).toBe(4000 - 2 * (469 + 595));
     round(cast('radiance', 'e1'));
-    expect(unit('e1').attrs.hp).toBe(4000 - 962);
+    expect(unit('e1').attrs.hp).toBe(4000 - 847);
   });
 
   it.each([
-    [69, 0.95, 1.08], [70, 0.98, 1.15], [89, 0.98, 1.15], [90, 1, 1.25], [180, 1, 1.25],
+    [69, 0.95, 0.95], [70, 0.98, 1.01], [89, 0.98, 1.01], [90, 1, 1.1], [180, 1, 1.1],
   ])('人物 %i 级时按起手月相计算每段月刃和每个摇光目标', (level, penalty, full) => {
     for (const name of ['blade', 'radiance']) {
       const { battle, round, unit } = fixture();
@@ -197,7 +197,7 @@ describe('广寒宫', () => {
       // 固定心法 60 级，物攻 1000、物防 500，避免将人物分档误作心法成长。
       unit().skillLevels[skill(name)] = 60;
       const blade = name === 'blade';
-      const phases = blade ? [0.65, 0.75, 0.9, 0.75] : [0.9, 1, full, 1];
+      const phases = blade ? [0.65, 0.75, 0.9, 0.75] : [0.8, 0.9, full, 0.9];
       phases.forEach((factor, phase) => {
         const before = battle.log().length;
         round(cast(name, 'e' + phase));

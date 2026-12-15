@@ -272,7 +272,7 @@
         {
           "type": "strike",
           "kind": "physical",
-          "coeff": "if(hasStatus.guanghan.status.new, 0.9, if(hasStatus.guanghan.status.full, if(level < 70, 1.08, if(level < 90, 1.15, 1.25)), 1))",
+          "coeff": "if(hasStatus.guanghan.status.new, 0.8, if(hasStatus.guanghan.status.full, if(level < 70, 0.95, if(level < 90, 1.01, 1.1)), 0.9))",
           "power": "skillLevel",
           "afterStrike": [
             {

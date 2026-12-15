@@ -344,7 +344,7 @@
                         {
                           "type": "strike", "kind": "physical",
                           "coeff": 1.15,
-                          "power": "skillLevel + known.xiaoyue.passive.mobile.lion_power * floor(1.5 * level)",
+                          "power": "skillLevel + known.xiaoyue.passive.mobile.lion_power * level",
                           "resultFactor": 0.3,
                           "origin": "hook-derived"
                         }
@@ -531,7 +531,7 @@
         {
           "type": "strike", "kind": "physical",
           "coeff": 1.15,
-          "power": "skillLevel + known.xiaoyue.passive.mobile.lion_power * floor(1.5 * level)"
+          "power": "skillLevel + known.xiaoyue.passive.mobile.lion_power * level"
         }
       ],
       "failWithoutFallback": true,

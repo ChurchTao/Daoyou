@@ -74,6 +74,12 @@ export function chooseGuanghanDefault(
     if (single) return cast('blade', single);
     attackPool = free;
   } else {
+    // 纯打怪时优先直接铺伤。沧海明月已能扩目标，避免再为绝技休息一轮。
+    if (sweep && enemies.length >= 3 && enemies.every(u => u.kind === 'npc')) {
+      if (full && ultimate && enemies.length >= 6 && !actor.passives.includes('guanghan.passive.sea'))
+        return cast('glory', ultimate);
+      return cast('radiance', sweep);
+    }
     if (full && ultimate && enemies.length >= 5) return cast('glory', ultimate);
     if (full && sweep && enemies.length >= 3) return cast('radiance', sweep);
     const wine = available('osmanthus');

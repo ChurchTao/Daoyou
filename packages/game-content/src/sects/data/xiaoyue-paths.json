@@ -253,7 +253,7 @@
       "id": "xiaoyue.passive.mobile.lion_power",
       "school": "xiaoyue",
       "name": "狮魄",
-      "description": "狮搏的附加物理伤害提高境界等级的150%，向下取整。"
+      "description": "狮搏额外附加等同于自身境界等级的物理伤害。"
     },
     {
       "id": "xiaoyue.passive.mobile.nonhuman_crit",
@@ -813,7 +813,7 @@
         {
           "id": "xiaoyue.node.bond.lion_power",
           "name": "狮魄",
-          "description": "狮搏的附加物理伤害提高境界等级的150%，向下取整。",
+          "description": "狮搏额外附加等同于自身境界等级的物理伤害。",
           "layer": 1,
           "slot": 2,
           "passives": [

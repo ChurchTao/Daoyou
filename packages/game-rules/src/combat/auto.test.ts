@@ -533,8 +533,8 @@ describe('当前场次托管', () => {
           'wanqiao.path.subtlety': ['wanqiao.skill.rage_finisher', 'wanqiao.skill.rage_finisher', 'wanqiao.skill.harmony'],
           'daleiyin.path.mercy': ['daleiyin.skill.last_lamp', 'daleiyin.skill.dharma_rain'],
           'daleiyin.path.vigil': ['daleiyin.skill.last_lamp', 'daleiyin.skill.take_burdens'],
-          'xiaoyue.path.blood': ['xiaoyue.skill.rage_eagle', 'xiaoyue.skill.chain_strike'],
-          'xiaoyue.path.bond': ['xiaoyue.skill.rage_eagle', 'xiaoyue.skill.chain_strike'],
+          'xiaoyue.path.blood': ['xiaoyue.skill.rage_eagle', 'xiaoyue.skill.chain_strike', 'xiaoyue.skill.chain_strike'],
+          'xiaoyue.path.bond': ['xiaoyue.skill.rage_eagle', 'xiaoyue.skill.chain_strike', 'xiaoyue.skill.chain_strike'],
         };
         expect(unlearned).toEqual(expectedUnlearned[path.id] ?? []);
       }
