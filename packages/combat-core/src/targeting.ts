@@ -26,6 +26,15 @@ export function rankTargets(targets: readonly Unit[], rankBy: Expr, env: ExprEnv
     .map(entry => entry.target);
 }
 
+/** Only presence, life state and visibility cause target loss, not tactical changes such as a new seal. */
+function targetLost(ctx: BattleReadContext, source: Unit, target: Unit, { targeting }: SkillDef): boolean {
+  const { capturedBy, benched, escaped, dead, downed } = target.flags;
+  if (capturedBy || benched || escaped) return true;
+  if ((dead && !targeting.includeDead) || (downed && !targeting.includeDowned)) return true;
+  if ((targeting.onlyDowned || targeting.recoveryTarget === 'reviveNow') && !downed && !dead) return true;
+  return targeting.side !== TargetSide.Self && !targeting.includeUntargetable && isUntargetableBy(ctx, source, target);
+}
+
 export function canSelect(
   ctx: BattleReadContext,
   source: Unit,
@@ -41,11 +50,10 @@ export function canSelect(
   if (skill.targeting.requireKind && target.kind !== skill.targeting.requireKind) return false;
   if (skill.targeting.requireKinds && !skill.targeting.requireKinds.includes(target.kind)) return false;
   if (skill.targeting.requireOwnedPet && (target.kind !== 'pet' || target.ownerId !== source.id)) return false;
-  if (target.flags.capturedBy || target.flags.benched) return false;
+  if (targetLost(ctx, source, target, skill)) return false;
   if (skill.targeting.requireRevivable &&
     (isReviveBlocked(ctx, target) ||
       passiveSkills(ctx.skills, target).some(s => s.innate?.rejectHpRecovery))) return false;
-  if (skill.targeting.onlyDowned && !target.flags.downed && !target.flags.dead) return false;
   if (
     skill.capture &&
     (skill.capture.targetMpCosts[target.id] === undefined ||
@@ -53,9 +61,6 @@ export function canSelect(
         skill.capture.capacity)
   )
     return false;
-  if (target.flags.escaped) return false;
-  if (target.flags.dead && !skill.targeting.includeDead) return false;
-  if (target.flags.downed && !skill.targeting.includeDowned) return false;
   const recovery = skill.targeting.recoveryTarget;
   if (recovery) {
     if (recovery === 'healable' && !acceptsHpRecovery(target, ctx.skills)) return false;
@@ -66,19 +71,10 @@ export function canSelect(
     if (recovery === 'reviveNow' && !canReviveNow()) return false;
     if (recovery === 'injuredOrReviveNow' && !(target.flags.downed ? canReviveNow() : injured())) return false;
   }
-  if (
-    !target.flags.downed &&
-    !target.flags.dead &&
-    !isStanding(target) &&
-    !skill.targeting.includeDowned
-  ) {
-    return false;
-  }
   const side = skill.targeting.side;
   if (side === TargetSide.Self) return target.id === source.id;
   if (side === TargetSide.Enemy && target.side === source.side) return false;
   if (side === TargetSide.Ally && target.side !== source.side) return false;
-  if (!skill.targeting.includeUntargetable && isUntargetableBy(ctx, source, target)) return false;
   const { requireStatusIds, requireStatusKinds } = skill.targeting;
   if (requireStatusIds?.length && !findStatus(ctx, target, { statusIds: requireStatusIds })) return false;
   if (requireStatusKinds?.length && !findStatus(ctx, target, { kinds: requireStatusKinds })) return false;
@@ -159,6 +155,28 @@ export function quoteSkillTargets(ctx: BattleContext, source: Unit, skill: Skill
   const maximum = skill.targeting.extraWhenAffordable ? addExtra(ctx, source, skill, plan, ordinary) : ordinary;
   return { count: skill.targeting.mode === TargetMode.All && skill.targeting.count === undefined
     ? ordinary.length : count, ordinary, maximum };
+}
+
+/** Only repair submitted seats at action start. Effects and repeats keep the resolved seats. */
+export function resolveCommandTargetIds(
+  ctx: BattleContext, source: Unit, skill: SkillDef, ids: string[],
+): string[] {
+  const { side, mode = TargetMode.Explicit, maxSelected } = skill.targeting;
+  if (!ids.length || side === TargetSide.Self || (mode !== TargetMode.Explicit && mode !== TargetMode.Fill)) return ids;
+
+  const selected = [...new Set(ids.slice(0, maxSelected))];
+  const retained = selected.filter(id => {
+    const unit = ctx.state.units.find(candidate => candidate.id === id);
+    // Leave unknown and wrong-side IDs to the normal command validation path.
+    if (!unit || (side === TargetSide.Enemy && unit.side === source.side) ||
+        (side === TargetSide.Ally && unit.side !== source.side)) return true;
+    return !targetLost(ctx, source, unit, skill);
+  });
+  if (retained.length === selected.length) return ids;
+
+  // Preserve other submitted targets, then replace missing seats in slot order.
+  const replacements = poolFor(ctx, source, skill).filter(unit => !retained.includes(unit.id));
+  return [...retained, ...replacements.slice(0, selected.length - retained.length).map(unit => unit.id)];
 }
 
 export function resolveSkillTargets(

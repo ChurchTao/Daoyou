@@ -47,7 +47,7 @@ import { skillDomain } from './seal.js';
 import { passiveIds, commandSkill, invokesAttackSkills, isActiveAttackSkill, isInvokableAttackSkill, skillOf } from './skills.js';
 import { clearActionRest, commandBlockReason, commandPolicyOf, commandRestrictions, envFor, hasStatusFlag, skillCanSelfCleanse } from './status.js';
 import { removeStatus } from './status-removal.js';
-import { isUntargetableBy, poolFor, resolveSkillTargets, type SkillTargets } from './targeting.js';
+import { isUntargetableBy, poolFor, resolveCommandTargetIds, resolveSkillTargets, type SkillTargets } from './targeting.js';
 import type { Command, SkillDef, Unit } from './types.js';
 import {
   canCollectCommand,
@@ -617,7 +617,8 @@ function resolveSkillAction(
 
   const locked = !ctx.invocations?.length && unit.lockedSkillPayment;
   const payment = locked && locked.skillId === skill.id ? locked.payment : undefined;
-  const { targets, ordinary } = invocation ?? resolveSkillTargets(ctx, unit, skill, targetIds, { forcedPrimaryId, payment });
+  const commandIds = invocation || forcedPrimaryId ? targetIds : resolveCommandTargetIds(ctx, unit, skill, targetIds);
+  const { targets, ordinary } = invocation ?? resolveSkillTargets(ctx, unit, skill, commandIds, { forcedPrimaryId, payment });
   const quote = checkSkillRequirements(ctx, unit, skill, targets, payment);
   const { reasons, missingResource } = quote;
 
@@ -649,7 +650,9 @@ function resolveSkillAction(
   if (unit.attrs.mp < quote.mpCost)
     return rejectSkill(ctx, unit, targetIds, FailReason.InsufficientMp, canFallback);
 
-  return resolveOffensiveAction(ctx, unit, targets, ordinary.map(target => target.id), { skill, targetIds, quote,
+  if (targetIds[0] && commandIds[0] !== targetIds[0] && targets[0]!.id !== targetIds[0])
+    ctx.emit({ type: EventType.Retarget, unitId: unit.id, from: targetIds[0], to: targets[0]!.id });
+  return resolveOffensiveAction(ctx, unit, targets, ordinary.map(target => target.id), { skill, targetIds: commandIds, quote,
     initialActionFacts: invocation?.initialActionFacts });
 }
 
