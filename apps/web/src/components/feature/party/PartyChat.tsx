@@ -1,6 +1,7 @@
 import { Button } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
 import { Notice } from '@app/components/design-system/notice';
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import { Toast } from '@app/components/design-system/toast';
 import { FriendTargetModal } from '@app/components/feature/friends';
 import { WorldChatMessageItem } from '@app/components/feature/world-chat/WorldChatMessageItem';
@@ -206,8 +207,16 @@ export function PartyChat({
       followingRef.current = next;
       setFollowing((current) => (current === next ? current : next));
     };
+    // 多行草稿或引用栏会改变消息区高度，翻阅历史时不抢回滚动位置。
+    const observer = new ResizeObserver(() => {
+      if (followingRef.current) scroller.scrollTop = scroller.scrollHeight;
+    });
+    observer.observe(scroller);
     scroller.addEventListener('scroll', onScroll, { passive: true });
-    return () => scroller.removeEventListener('scroll', onScroll);
+    return () => {
+      observer.disconnect();
+      scroller.removeEventListener('scroll', onScroll);
+    };
   }, []);
 
   useEffect(() => {
@@ -328,9 +337,13 @@ export function PartyChat({
 
   return (
     <section aria-label="队伍传音" className="flex min-h-0 flex-1 flex-col">
-      <div
+      <VerticalScroll
         ref={logRef}
-        className="battle-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        role="log"
+        label="队伍消息"
+        edgeFade={false}
+        className="flex-1"
+        contentClassName="pr-2"
       >
         <div>
           {loadError ? (
@@ -403,7 +416,7 @@ export function PartyChat({
             </div>
           ) : null}
         </div>
-      </div>
+      </VerticalScroll>
       <div className="border-ink/15 shrink-0 space-y-2 border-t border-dashed pt-2">
         {sendError ? (
           <Notice tone="warning">

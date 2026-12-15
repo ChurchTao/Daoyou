@@ -27,6 +27,7 @@ function Scrollbar({
 export function VerticalScroll({
   children,
   label,
+  edgeFade = true,
   viewportClassName,
   contentClassName,
   className,
@@ -34,6 +35,7 @@ export function VerticalScroll({
 }: {
   children: ReactNode;
   label: string;
+  edgeFade?: boolean;
   viewportClassName?: string;
   contentClassName?: string;
   className?: string;
@@ -77,14 +79,18 @@ export function VerticalScroll({
           {children}
         </BaseScrollArea.Content>
       </BaseScrollArea.Viewport>
-      <div
-        aria-hidden
-        className="from-bgpaper pointer-events-none absolute top-0 right-2 left-0 hidden h-4 bg-linear-to-b to-transparent [[data-overflow-y-start]>&]:block"
-      />
-      <div
-        aria-hidden
-        className="from-bgpaper pointer-events-none absolute right-2 bottom-0 left-0 hidden h-4 bg-linear-to-t to-transparent [[data-overflow-y-end]>&]:block"
-      />
+      {edgeFade && (
+        <>
+          <div
+            aria-hidden
+            className="from-bgpaper pointer-events-none absolute top-0 right-2 left-0 hidden h-4 bg-linear-to-b to-transparent [[data-overflow-y-start]>&]:block"
+          />
+          <div
+            aria-hidden
+            className="from-bgpaper pointer-events-none absolute right-2 bottom-0 left-0 hidden h-4 bg-linear-to-t to-transparent [[data-overflow-y-end]>&]:block"
+          />
+        </>
+      )}
       <Scrollbar orientation="vertical" />
     </BaseScrollArea.Root>
   );
