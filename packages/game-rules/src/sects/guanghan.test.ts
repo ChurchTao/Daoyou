@@ -181,11 +181,43 @@ describe('广寒宫', () => {
   it('同一月相结算月刃两段，原有标记从下次攻击起增伤', () => {
     const { round, unit } = fixture();
     round(cast('blade'));
-    expect(unit('e0').attrs.hp).toBe(4000 - 2 * 475);
+    expect(unit('e0').attrs.hp).toBe(4000 - 2 * 469);
     round(cast('blade'));
-    expect(unit('e0').attrs.hp).toBe(4000 - 2 * (475 + 580));
+    expect(unit('e0').attrs.hp).toBe(4000 - 2 * (469 + 595));
     round(cast('radiance', 'e1'));
-    expect(unit('e1').attrs.hp).toBe(4000 - 825);
+    expect(unit('e1').attrs.hp).toBe(4000 - 962);
+  });
+
+  it.each([
+    [69, 0.95, 1.08], [70, 0.98, 1.15], [89, 0.98, 1.15], [90, 1, 1.25], [180, 1, 1.25],
+  ])('人物 %i 级时按起手月相计算每段月刃和每个摇光目标', (level, penalty, full) => {
+    for (const name of ['blade', 'radiance']) {
+      const { battle, round, unit } = fixture();
+      unit().level = level;
+      // 固定心法 60 级，物攻 1000、物防 500，避免将人物分档误作心法成长。
+      unit().skillLevels[skill(name)] = 60;
+      const blade = name === 'blade';
+      const phases = blade ? [0.65, 0.75, 0.9, 0.75] : [0.9, 1, full, 1];
+      phases.forEach((factor, phase) => {
+        const before = battle.log().length;
+        round(cast(name, 'e' + phase));
+        const amounts = battle.log().slice(before).flatMap(e =>
+          e.type === 'damage' && e.sourceId === 's' ? [e.amount] : []);
+        const base = Math.floor((650 + (blade ? 36 : 60)) * factor);
+        const expected = blade && phase !== 2 ? Math.floor(base * penalty) : base;
+        expect(amounts).toEqual(Array(blade ? 2 : 3).fill(expected));
+      });
+    }
+  });
+
+  it('月刃满月倍率作用于保底和心法附伤，修炼平值不随月相放大', () => {
+    const { round, unit } = fixture();
+    round(cast('osmanthus', ''));
+    round(cast('blade', 'e1'));
+    unit().attrs.attackCultivate = 12;
+    unit('e0').attrs.physicalDef = 950;
+    round(cast('blade'));
+    expect(unit('e0').attrs.hp).toBe(4000 - 2 * Math.floor((130 + 72) * 0.9 * 1.1 + 25));
   });
 
   it('桂花醉和满月终点独立掷骰，加人不加费，法力不足不掷骰', () => {
@@ -284,7 +316,7 @@ describe('广寒宫', () => {
     round(cast('osmanthus', ''));
     expect(find('frost')?.remainingRounds).toBe(1);
     round(cast('blade', 'e1'));
-    expect(unit('e1').attrs.hp).toBe(4000 - 2 * (644 + 120));
+    expect(unit('e1').attrs.hp).toBe(4000 - 2 * (649 + 120));
     expect(find('frost')).toBeUndefined();
   });
 
