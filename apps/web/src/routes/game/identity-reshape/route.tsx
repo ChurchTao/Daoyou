@@ -53,7 +53,7 @@ function StageShell({
   children: ReactNode;
 }) {
   return (
-    <section className="relative isolate min-h-dvh overflow-hidden bg-scene pt-[calc(var(--app-safe-top)+1.5rem)] pr-[max(env(safe-area-inset-right),1.25rem)] pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pl-[max(env(safe-area-inset-left),1.25rem)] text-[#f4eedf] sm:pr-[max(env(safe-area-inset-right),2rem)] sm:pl-[max(env(safe-area-inset-left),2rem)]">
+    <section className="bg-scene text-ink relative isolate min-h-dvh overflow-hidden pt-[calc(var(--app-safe-top)+1.5rem)] pr-[max(env(safe-area-inset-right),1.25rem)] pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pl-[max(env(safe-area-inset-left),1.25rem)] scheme-dark [--color-crimson:#ef9a86] [--color-ink:#f4eedf] sm:pr-[max(env(safe-area-inset-right),2rem)] sm:pl-[max(env(safe-area-inset-left),2rem)]">
       <AppViewportColor color="#141918" />
       <div className="absolute inset-0 -z-20 bg-[radial-gradient(circle_at_70%_20%,rgba(145,116,67,0.18),transparent_34%),linear-gradient(155deg,#18221c,#0c110f_72%)]" />
       <div className="absolute inset-0 -z-10 [background-image:repeating-linear-gradient(115deg,transparent_0,transparent_32px,rgba(255,255,255,0.04)_33px)] opacity-20" />
@@ -480,8 +480,9 @@ export default function IdentityReshapePage() {
         <p className="leading-8 text-[#d9cfba]">
           写下你希望新身份拥有的性别、意象、经历或气质。司命会连同方才三答一并推演。
         </p>
-        <div className="mt-6" data-theme-preview="dark">
+        <div className="mt-6">
           <Textarea
+            aria-label="新身世描述"
             rows={6}
             value={description}
             maxLength={IDENTITY_RESHAPE_DESCRIPTION_MAX_LENGTH}

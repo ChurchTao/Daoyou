@@ -39,7 +39,10 @@ export default function SectForeignGatePage() {
   if (!definition) return <Navigate to="/game/map-v2?intent=sect" replace />;
   if (!tasks.data)
     return (
-      <GameLoadingState variant="scene" message="正在核对悬赏令与山门来客……" />
+      <GameLoadingState
+        variant="immersive"
+        message="正在核对悬赏令与山门来客……"
+      />
     );
   if (!task?.battleTarget)
     return <Navigate to={visitHref} state={{ mapReturnTo }} replace />;

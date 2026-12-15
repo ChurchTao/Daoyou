@@ -109,7 +109,7 @@ export function MeritOffer({
               >
                 落印结缘
               </Button>
-              <label className="text-ink-secondary flex items-center gap-2 text-xs leading-5">
+              <label className="flex items-center gap-2 text-xs leading-5">
                 <Checkbox
                   checked={publicListing}
                   className="size-3.5 accent-[#a51f18]"
