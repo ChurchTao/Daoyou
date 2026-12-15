@@ -6,6 +6,7 @@ import {
   DialogDismiss,
 } from '@app/components/design-system/dialog';
 import { Drawer } from '@app/components/design-system/drawer';
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
 
 import type { ContestBrewCommand } from '@daoyou/contracts/alchemy/contest';
@@ -199,7 +200,7 @@ export function ContestWorkbench({
             showReceipt={(index) => setOverlay({ kind: 'receipt', index })}
             confirmFinish={() => setOverlay({ kind: 'finish' })}
           />
-          <div className="contest-scroll">
+          <VerticalScroll label="炼丹操作" className="contest-scroll">
             <div className="contest-stage">
               <section className="contest-stage-art" aria-label="玄火丹炉">
                 <header className="contest-hearth-header">
@@ -249,7 +250,7 @@ export function ContestWorkbench({
                 {rack}
               </aside>
             </div>
-          </div>
+          </VerticalScroll>
         </>
       )}
 

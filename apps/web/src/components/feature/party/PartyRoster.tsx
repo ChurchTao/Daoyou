@@ -5,6 +5,7 @@ import {
   DialogActions,
 } from '@app/components/design-system/dialog';
 import { Notice } from '@app/components/design-system/notice';
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import {
   SelectField,
   SelectOption,
@@ -126,7 +127,11 @@ export function PartyRoster({
 
   return (
     <section className="flex min-h-0 flex-1 flex-col" aria-label="队伍成员">
-      <div className="battle-scroll min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain py-2">
+      <VerticalScroll
+        label="队伍成员"
+        className="flex-1"
+        contentClassName="space-y-3 py-2 pr-2"
+      >
         {roleMismatch && (
           <Notice tone="warning">
             本账号的另一位角色在队中。请切回该角色查看传音或处理队务。
@@ -344,7 +349,7 @@ export function PartyRoster({
             </div>
           </form>
         )}
-      </div>
+      </VerticalScroll>
       {footer &&
         activeView === 'members' &&
         !roleMismatch &&

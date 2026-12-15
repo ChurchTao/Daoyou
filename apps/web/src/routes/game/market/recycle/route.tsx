@@ -1,3 +1,4 @@
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import { Button } from '@app/components/design-system/button';
 import { Checkbox } from '@app/components/design-system/choices';
 import { ContentState } from '@app/components/design-system/content-state';
@@ -540,34 +541,39 @@ export default function MarketRecyclePage() {
                       </span>{' '}
                       项
                     </DisclosureSummary>
-                    <ul className="mt-3 max-h-60 space-y-3 overflow-y-auto">
-                      {currentQuote.items.map((item) => (
-                        <li key={item.id}>
-                          <div className="flex items-start justify-between gap-3">
-                            <span>
-                              {item.name}{' '}
-                              <span className="font-mono">
-                                ×{item.quantity}
+                    <VerticalScroll
+                      label="回收清单"
+                      className="mt-3"
+                      viewportClassName="max-h-60"
+                      contentClassName="pr-2"
+                    >
+                      <ul className="space-y-3">
+                        {currentQuote.items.map((item) => (
+                          <li key={item.id}>
+                            <div className="flex items-start justify-between gap-3">
+                              <span>
+                                {item.name}{' '}
+                                <span className="font-mono">
+                                  ×{item.quantity}
+                                </span>
                               </span>
-                            </span>
-                            <span className="shrink-0">
-                              <SpiritStones amount={item.unitPrice} />
-                              /份
-                            </span>
-                          </div>
-                          {item.comment ? (
-                            <Disclosure className="text-ink-secondary mt-1 text-xs">
-                              <DisclosureSummary>
-                                掌柜评语
-                              </DisclosureSummary>
-                              <p className="pt-1 leading-relaxed">
-                                {item.comment}
-                              </p>
-                            </Disclosure>
-                          ) : null}
-                        </li>
-                      ))}
-                    </ul>
+                              <span className="shrink-0">
+                                <SpiritStones amount={item.unitPrice} />
+                                /份
+                              </span>
+                            </div>
+                            {item.comment ? (
+                              <Disclosure className="text-ink-secondary mt-1 text-xs">
+                                <DisclosureSummary>掌柜评语</DisclosureSummary>
+                                <p className="pt-1 leading-relaxed">
+                                  {item.comment}
+                                </p>
+                              </Disclosure>
+                            ) : null}
+                          </li>
+                        ))}
+                      </ul>
+                    </VerticalScroll>
                   </Disclosure>
                   <p className="hidden justify-between text-sm lg:flex">
                     <span>合计</span>
@@ -617,14 +623,19 @@ export default function MarketRecyclePage() {
               <DisclosureSummary>
                 本次成交记录
               </DisclosureSummary>
-              <div className="mt-2 max-h-28 space-y-2 overflow-y-auto">
+              <VerticalScroll
+                label="本次成交记录"
+                className="mt-2"
+                viewportClassName="max-h-28"
+                contentClassName="space-y-2 pr-2"
+              >
                 {receipts.map((receipt, index) => (
                   <p key={index}>
                     收妥 {receipt.quantity} 份，付你{' '}
                     <SpiritStones amount={receipt.total} />。
                   </p>
                 ))}
-              </div>
+              </VerticalScroll>
             </Disclosure>
           ) : null}
         </section>

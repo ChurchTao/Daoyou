@@ -1,5 +1,6 @@
 import { Button, ButtonLink } from '@app/components/design-system/button';
 import { Drawer } from '@app/components/design-system/drawer';
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 
 import { cn } from '@app/lib/cn';
 import type {
@@ -582,39 +583,49 @@ export function DungeonMystery({
       </div>
 
       {wide ? (
-        <aside className="sticky top-4 max-h-[calc(100dvh-2rem)] space-y-4 overflow-y-auto">
-          <section className="space-y-2 opacity-60 transition-opacity duration-500 focus-within:opacity-100 hover:opacity-100">
-            <div className="text-ink-secondary text-sm">地图</div>
-            <MysteryMiniMap
-              map={view.map}
-              reachable={reachable}
-              disabled={processing}
-              onSelect={goTo}
-            />
-            <p className="text-ink-secondary text-xs">
-              去过的地方可直接前往，不耗行动力
-            </p>
-          </section>
-          <section className="border-ink/15 space-y-2 border-t border-dashed pt-4">
-            <div className="text-ink-secondary flex items-center justify-between text-sm">
-              此行
-              <button
-                type="button"
-                className="hover:text-ink underline decoration-dotted underline-offset-4"
-                onClick={() => openBoard('brief')}
-              >
-                详情
-              </button>
+        <aside className="sticky top-4">
+          <VerticalScroll
+            label="调查手记"
+            viewportClassName="max-h-[calc(100dvh-2rem)]"
+            contentClassName="space-y-4 pr-2"
+          >
+            <section className="space-y-2 opacity-60 transition-opacity duration-500 focus-within:opacity-100 hover:opacity-100">
+              <div className="text-ink-secondary text-sm">地图</div>
+              <MysteryMiniMap
+                map={view.map}
+                reachable={reachable}
+                disabled={processing}
+                onSelect={goTo}
+              />
+              <p className="text-ink-secondary text-xs">
+                去过的地方可直接前往，不耗行动力
+              </p>
+            </section>
+            <section className="border-ink/15 space-y-2 border-t border-dashed pt-4">
+              <div className="text-ink-secondary flex items-center justify-between text-sm">
+                此行
+                <button
+                  type="button"
+                  className="hover:text-ink underline decoration-dotted underline-offset-4"
+                  onClick={() => openBoard('brief')}
+                >
+                  详情
+                </button>
+              </div>
+              <MysteryBriefCompact
+                view={view}
+                notes={notes}
+                onAnswer={(questionId) => openDeduction(questionId)}
+              />
+            </section>
+            <div className="border-ink/15 border-t border-dashed pt-4">
+              <MysteryClueRail
+                view={view}
+                seen={notes.seen}
+                onOpen={openBoard}
+              />
             </div>
-            <MysteryBriefCompact
-              view={view}
-              notes={notes}
-              onAnswer={(questionId) => openDeduction(questionId)}
-            />
-          </section>
-          <div className="border-ink/15 border-t border-dashed pt-4">
-            <MysteryClueRail view={view} seen={notes.seen} onOpen={openBoard} />
-          </div>
+          </VerticalScroll>
         </aside>
       ) : null}
 

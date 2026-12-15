@@ -4,6 +4,7 @@ import { ContentState } from '@app/components/design-system/content-state';
 import { Dialog, DialogActions } from '@app/components/design-system/dialog';
 import { InputField } from '@app/components/design-system/input';
 import { Pagination } from '@app/components/design-system/pagination';
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import {
   SelectField,
   SelectOption,
@@ -318,54 +319,60 @@ export function TradeInboxDialog({
                   if (entry) choose(entry.invite);
                 }}
               >
-                <ul
+                <VerticalScroll
+                  label="待处理的交易申请"
                   key={currentPage + ':' + term}
-                  aria-label="待处理的交易申请"
-                  className={
-                    'battle-scroll min-h-0 overflow-y-auto overscroll-contain' +
-                    (showSearch ? ' md:grid md:grid-cols-2 md:gap-x-4' : '')
-                  }
+                  contentClassName="pr-2"
                 >
-                  {visible.map(({ invite, deadline }) => {
-                    const seconds = Math.ceil((deadline - now) / 1000);
-                    return (
-                      <li
-                        key={invite.id}
-                        className="border-ink-border border-b"
-                      >
-                        <label className="hover:bg-paper-dark has-data-checked:border-crimson has-data-checked:bg-crimson/5 has-focus-visible:outline-crimson flex min-h-14 cursor-pointer items-center gap-2 border-l-2 border-transparent py-1.5 pr-3 pl-2 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 sm:gap-3">
-                          <Radio
-                            value={invite.id}
-                            aria-label={invite.senderName}
-                          />
-                          <ChatAvatar
-                            name={invite.senderName}
-                            portrait={invite.senderPortrait}
-                            className="size-10"
-                          />
-                          <span className="min-w-0 flex-1">
-                            <strong className="block text-base leading-tight wrap-anywhere">
-                              {invite.senderName}
-                            </strong>
-                            {invite.senderRealm && (
-                              <span className="text-ink-secondary text-xs">
-                                {invite.senderRealm}
-                                {invite.senderRealmStage}
-                              </span>
-                            )}
-                          </span>
-                          <span
-                            className={`shrink-0 font-mono text-sm tabular-nums ${seconds <= 15 ? 'text-crimson font-semibold' : 'text-ink-secondary'}`}
-                            aria-label={`剩余 ${seconds} 秒`}
-                          >
-                            {Math.floor(seconds / 60)}:
-                            {String(seconds % 60).padStart(2, '0')}
-                          </span>
-                        </label>
-                      </li>
-                    );
-                  })}
-                </ul>
+                  <ul
+                    aria-label="待处理的交易申请"
+                    className={
+                      showSearch
+                        ? 'md:grid md:grid-cols-2 md:gap-x-4'
+                        : undefined
+                    }
+                  >
+                    {visible.map(({ invite, deadline }) => {
+                      const seconds = Math.ceil((deadline - now) / 1000);
+                      return (
+                        <li
+                          key={invite.id}
+                          className="border-ink-border border-b"
+                        >
+                          <label className="hover:bg-paper-dark has-data-checked:border-crimson has-data-checked:bg-crimson/5 has-focus-visible:outline-crimson flex min-h-14 cursor-pointer items-center gap-2 border-l-2 border-transparent py-1.5 pr-3 pl-2 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 sm:gap-3">
+                            <Radio
+                              value={invite.id}
+                              aria-label={invite.senderName}
+                            />
+                            <ChatAvatar
+                              name={invite.senderName}
+                              portrait={invite.senderPortrait}
+                              className="size-10"
+                            />
+                            <span className="min-w-0 flex-1">
+                              <strong className="block text-base leading-tight wrap-anywhere">
+                                {invite.senderName}
+                              </strong>
+                              {invite.senderRealm && (
+                                <span className="text-ink-secondary text-xs">
+                                  {invite.senderRealm}
+                                  {invite.senderRealmStage}
+                                </span>
+                              )}
+                            </span>
+                            <span
+                              className={`shrink-0 font-mono text-sm tabular-nums ${seconds <= 15 ? 'text-crimson font-semibold' : 'text-ink-secondary'}`}
+                              aria-label={`剩余 ${seconds} 秒`}
+                            >
+                              {Math.floor(seconds / 60)}:
+                              {String(seconds % 60).padStart(2, '0')}
+                            </span>
+                          </label>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </VerticalScroll>
               </RadioGroup>
             </>
           ) : !active || showSearch ? (

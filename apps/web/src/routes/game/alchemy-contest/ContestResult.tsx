@@ -1,3 +1,4 @@
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { ButtonLink } from '@app/components/design-system/button';
 import { RewardItemGrid } from '@app/components/feature/items/RewardItemGrid';
@@ -57,7 +58,7 @@ export function ContestResult({
   }, []);
 
   return (
-    <div className="contest-scroll">
+    <VerticalScroll label="丹会结果" className="contest-scroll">
       <section
         className="contest-result"
         aria-labelledby="contest-result-title"
@@ -134,6 +135,6 @@ export function ContestResult({
           </Disclosure>
         )}
       </section>
-    </div>
+    </VerticalScroll>
   );
 }

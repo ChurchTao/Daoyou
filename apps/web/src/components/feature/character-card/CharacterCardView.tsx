@@ -1,5 +1,6 @@
 import { Badge } from '@app/components/design-system/badge';
 import { tierColorMap } from '@app/components/design-system/badge-colors';
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import { Tabs } from '@app/components/design-system/tabs';
 import { AvatarLikeControl } from '@app/components/feature/avatar/AvatarLikeControl';
 import {
@@ -89,9 +90,15 @@ export function CharacterCardView({
           <Tabs.Panel
             key={entry}
             value={entry}
-            className="character-card-panel battle-scroll min-w-0 space-y-4 overflow-y-auto overscroll-contain pt-1 pr-3 pb-2"
+            className="character-card-panel min-h-0 min-w-0"
           >
-            <CardPageContent card={card} page={entry} />
+            <VerticalScroll
+              label={entry}
+              className="h-full"
+              contentClassName="space-y-4 pt-1 pr-3 pb-2"
+            >
+              <CardPageContent card={card} page={entry} />
+            </VerticalScroll>
           </Tabs.Panel>
         ))}
       </Tabs.Root>

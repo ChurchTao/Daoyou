@@ -1,5 +1,6 @@
 import { Button } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import {
   SelectField,
   SelectOption,
@@ -150,7 +151,11 @@ export function PartyRecruitmentBoard({
           </div>
         </div>
       )}
-      <div className="battle-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <VerticalScroll
+        label="组队招募"
+        className="flex-1"
+        contentClassName="pr-2"
+      >
         {applications ? (
           <ul className="divide-ink-border divide-y">
             {outgoing.map((item) => (
@@ -263,7 +268,7 @@ export function PartyRecruitmentBoard({
             )}
           </>
         )}
-      </div>
+      </VerticalScroll>
       {!invite && !applications && (
         <footer className="border-ink-border flex shrink-0 justify-end border-t pt-2">
           <Button

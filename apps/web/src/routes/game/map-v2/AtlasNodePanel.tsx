@@ -1,5 +1,6 @@
 import { Badge } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import type { MapNodeAction } from '@app/components/feature/map/mapActions';
 import { WildNodePreview } from '@app/components/feature/map/WildNodePreview';
 
@@ -47,7 +48,7 @@ export function AtlasNodePanel({
         ) : null}
         <AtlasNodeKinds location={location} />
       </div>
-      <div className="min-h-0 overflow-y-auto">
+      <VerticalScroll label="地点详情" contentClassName="pr-2">
         <p className="mt-2 text-sm leading-6">{location.description}</p>
         {'realm_requirement' in location && category !== 'landmark' ? (
           <p className="text-ink-secondary mt-2 text-xs">
@@ -64,7 +65,7 @@ export function AtlasNodePanel({
             <Badge key={tag}>{tag}</Badge>
           ))}
         </div>
-      </div>
+      </VerticalScroll>
       {actions.length ? (
         <div className="border-ink/10 mt-3 shrink-0 border-t pt-2">
           {availableActions.map((action) => (

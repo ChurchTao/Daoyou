@@ -150,11 +150,8 @@
 }
 .baixiao-paper {
   display: flex;
-  flex: 1 1 0;
-  min-height: 0;
-  overflow-y: auto;
+  min-height: 100%;
   touch-action: pan-y;
-  overscroll-behavior: contain;
 }
 .baixiao-paper .baixiao-question {
   width: 100%;
@@ -385,9 +382,7 @@
   min-height: 44px;
 }
 .baixiao-result-scroll {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
+  min-height: 100%;
   touch-action: pan-y;
   padding: clamp(0.75rem, 3vw, 1.5rem) 1rem
     max(1.25rem, env(safe-area-inset-bottom));

@@ -21,7 +21,6 @@
   isolation: isolate;
   flex: 1;
   min-height: 0;
-  overflow: auto;
   background: var(--color-sheet);
   --invasion-surface: color-mix(in srgb, var(--color-paper) 95%, transparent);
 }

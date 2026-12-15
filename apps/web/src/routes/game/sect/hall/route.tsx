@@ -2,6 +2,7 @@ import { Badge } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
 import { Pagination } from '@app/components/design-system/pagination';
+import { HorizontalScroll } from '@app/components/design-system/scroll-area';
 import {
   NpcConversation,
   useConversationSession,
@@ -200,7 +201,11 @@ function MemberRegistryWorkspace({
         </p>
         <Button onClick={onBack}>合上名录</Button>
       </div>
-      <div className="mt-5 overflow-x-auto">
+      <HorizontalScroll
+        ariaLabel="宗门名录"
+        className="mt-5"
+        contentClassName="block min-w-full"
+      >
         <table className="w-full min-w-[36rem] text-left text-sm">
           <thead className="border-ink/20 border-b">
             <tr>
@@ -230,7 +235,7 @@ function MemberRegistryWorkspace({
             ))}
           </tbody>
         </table>
-      </div>
+      </HorizontalScroll>
       <Pagination.Root className="mt-5 justify-end">
         <Pagination.Previous
           disabled={members.page <= 1}
@@ -296,7 +301,11 @@ function ContributionRankingWorkspace({
       {ranking.entries.length === 0 ? (
         <ContentState kind="empty">暂无贡献记录。</ContentState>
       ) : (
-        <div className="mt-5 overflow-x-auto">
+        <HorizontalScroll
+          ariaLabel="宗门贡献榜"
+          className="mt-5"
+          contentClassName="block min-w-full"
+        >
           <table className="w-full min-w-[36rem] text-left text-sm">
             <thead className="border-ink/20 border-b">
               <tr>
@@ -325,7 +334,7 @@ function ContributionRankingWorkspace({
               ))}
             </tbody>
           </table>
-        </div>
+        </HorizontalScroll>
       )}
     </div>
   );

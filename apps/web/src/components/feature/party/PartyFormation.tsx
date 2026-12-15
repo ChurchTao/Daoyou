@@ -1,3 +1,4 @@
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import { Button } from '@app/components/design-system/button';
 import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import {
@@ -115,7 +116,11 @@ export function PartyFormation({
 
   return (
     <section className="flex min-h-0 flex-1 flex-col" aria-label="阵法视图">
-      <div className="battle-scroll min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-1 pt-2 pb-4">
+      <VerticalScroll
+        label="阵法配置"
+        className="flex-1"
+        contentClassName="space-y-4 pt-2 pr-2 pb-4 pl-1"
+      >
         <div className="flex items-end justify-between gap-3">
           <div className="min-w-0">
             <h3
@@ -185,7 +190,7 @@ export function PartyFormation({
             <p className="mt-2 leading-6">{formation.description}</p>
           </Disclosure>
         )}
-      </div>
+      </VerticalScroll>
       {editable && (
         <footer className="border-ink/15 bg-bgpaper flex shrink-0 flex-wrap items-center justify-between gap-x-2 border-t pt-2 pb-1">
           <span className="text-ink-secondary text-sm">

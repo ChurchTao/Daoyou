@@ -3,6 +3,7 @@ import {
   Disclosure,
   DisclosureSummary,
 } from '@app/components/design-system/disclosure';
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import type { MapNodeAction } from '@app/components/feature/map/mapActions';
 import { WandererSigil } from '@app/components/feature/wanderer/WandererMarker';
 import { GameIcon } from '@app/components/ui/GameIcon';
@@ -50,125 +51,144 @@ export function AtlasTextMap({
       <nav
         aria-label="选择区域"
         data-guide="map.world"
-        className={`${regionId ? 'hidden md:block' : ''} bg-paper/90 w-full overflow-y-auto rounded-sm p-2 md:w-52 md:shrink-0`}
+        className={`${regionId ? 'hidden md:block' : ''} bg-paper/90 w-full rounded-sm md:w-52 md:shrink-0`}
       >
-        <p className="text-ink-secondary px-3 py-2 text-xs">人界 · 选择区域</p>
-        {ATLAS_REGIONS.map((region) => (
-          <button
-            key={region.id}
-            type="button"
-            data-guide={region.id === 'tiannan' ? 'map.tiannan' : undefined}
-            disabled={!hasAtlasMap(region.id)}
-            aria-current={regionId === region.id ? 'location' : undefined}
-            onClick={() => onRegion(region.id)}
-            className={`${row} disabled:cursor-not-allowed disabled:opacity-45 ${regionId === region.id ? 'bg-ink/10 font-semibold' : ''}`}
-          >
-            <GameIcon value="icon:map-landmark" className="shrink-0 text-3xl" />
-            <span className="flex-1">{region.name}</span>
-            <span className="text-ink-secondary text-xs">
-              {hasAtlasMap(region.id) ? '›' : '未开放'}
-            </span>
-          </button>
-        ))}
+        <VerticalScroll
+          label="区域列表"
+          className="h-full"
+          contentClassName="p-2"
+        >
+          <p className="text-ink-secondary px-3 py-2 text-xs">
+            人界 · 选择区域
+          </p>
+          {ATLAS_REGIONS.map((region) => (
+            <button
+              key={region.id}
+              type="button"
+              data-guide={region.id === 'tiannan' ? 'map.tiannan' : undefined}
+              disabled={!hasAtlasMap(region.id)}
+              aria-current={regionId === region.id ? 'location' : undefined}
+              onClick={() => onRegion(region.id)}
+              className={`${row} disabled:cursor-not-allowed disabled:opacity-45 ${regionId === region.id ? 'bg-ink/10 font-semibold' : ''}`}
+            >
+              <GameIcon
+                value="icon:map-landmark"
+                className="shrink-0 text-3xl"
+              />
+              <span className="flex-1">{region.name}</span>
+              <span className="text-ink-secondary text-xs">
+                {hasAtlasMap(region.id) ? '›' : '未开放'}
+              </span>
+            </button>
+          ))}
+        </VerticalScroll>
       </nav>
       {regionId ? (
         <section
           aria-label="区域地点"
           key={regionId}
-          className="bg-paper/90 min-w-0 flex-1 overflow-y-auto overscroll-contain rounded-sm p-2 md:px-4"
+          className="bg-paper/90 min-w-0 flex-1 rounded-sm"
         >
-          <p className="text-ink-secondary px-3 py-2 text-xs">
-            选择类型下的地点，展开详情与操作
-          </p>
-          {onMerchant ? (
-            <button type="button" onClick={onMerchant} className={row}>
-              <WandererSigil className="size-[1em] shrink-0 text-3xl" />
-              <span className="flex-1">云游商人</span>
-              <span className="text-ink-secondary text-xs">交谈</span>
-            </button>
-          ) : null}
-          {!locations.length ? (
-            <ContentState kind="no-results">
-              当前区域没有符合类型的地点，可在右上角调整筛选。
-            </ContentState>
-          ) : null}
-          {ATLAS_CATEGORY_IDS.map((category) => {
-            const items = locations.filter(
-              (location) => getAtlasCategory(location) === category,
-            );
-            if (!items.length) return null;
-            const style = ATLAS_CATEGORY_STYLE[category];
-            return (
-              <Disclosure
-                key={category}
-                open
-                className="border-ink/10 border-b last:border-0"
-              >
-                <DisclosureSummary>
-                  <span
-                    className="dark:text-ink ml-1 inline-flex items-center gap-2 align-middle text-(--atlas-category-color)"
-                    style={
-                      {
-                        '--atlas-category-color': `#${style.color.toString(16).padStart(6, '0')}`,
-                      } as CSSProperties
-                    }
-                  >
-                    <GameIcon value={style.icon} className="text-3xl" />
-                    {style.name}
-                    <span className="text-ink-secondary font-mono text-xs">
-                      {items.length}
+          <VerticalScroll
+            label="地点列表"
+            className="h-full"
+            contentClassName="p-2 md:px-4"
+          >
+            <p className="text-ink-secondary px-3 py-2 text-xs">
+              选择类型下的地点，展开详情与操作
+            </p>
+            {onMerchant ? (
+              <button type="button" onClick={onMerchant} className={row}>
+                <WandererSigil className="size-[1em] shrink-0 text-3xl" />
+                <span className="flex-1">云游商人</span>
+                <span className="text-ink-secondary text-xs">交谈</span>
+              </button>
+            ) : null}
+            {!locations.length ? (
+              <ContentState kind="no-results">
+                当前区域没有符合类型的地点，可在右上角调整筛选。
+              </ContentState>
+            ) : null}
+            {ATLAS_CATEGORY_IDS.map((category) => {
+              const items = locations.filter(
+                (location) => getAtlasCategory(location) === category,
+              );
+              if (!items.length) return null;
+              const style = ATLAS_CATEGORY_STYLE[category];
+              return (
+                <Disclosure
+                  key={category}
+                  open
+                  className="border-ink/10 border-b last:border-0"
+                >
+                  <DisclosureSummary>
+                    <span
+                      className="dark:text-ink ml-1 inline-flex items-center gap-2 align-middle text-(--atlas-category-color)"
+                      style={
+                        {
+                          '--atlas-category-color': `#${style.color.toString(16).padStart(6, '0')}`,
+                        } as CSSProperties
+                      }
+                    >
+                      <GameIcon value={style.icon} className="text-3xl" />
+                      {style.name}
+                      <span className="text-ink-secondary font-mono text-xs">
+                        {items.length}
+                      </span>
                     </span>
-                  </span>
-                </DisclosureSummary>
-                <ul className="pb-2 pl-3 md:pl-6">
-                  {items.map((location) => {
-                    const active = selected?.id === location.id;
-                    return (
-                      <li key={location.id}>
-                        <button
-                          type="button"
-                          data-guide={
-                            location.id === 'SAT_TN_08'
-                              ? 'map.qingxi'
-                              : undefined
-                          }
-                          ref={active ? selectedButton : undefined}
-                          aria-expanded={active}
-                          aria-controls={
-                            active ? `text-map-node-${location.id}` : undefined
-                          }
-                          onClick={() =>
-                            active ? onClose() : onSelect(location.id)
-                          }
-                          className={`${row} ${active ? 'text-crimson bg-ink/8 font-semibold' : ''}`}
-                        >
-                          <GameIcon
-                            value={style.icon}
-                            className="shrink-0 text-3xl"
-                          />
-                          <span className="flex-1">{location.name}</span>
-                          <span aria-hidden="true">{active ? '▾' : '›'}</span>
-                        </button>
-                        {active ? (
-                          <section
-                            id={`text-map-node-${location.id}`}
-                            aria-label={`${location.name}详情`}
-                            className="border-crimson/40 my-2 ml-4 flex flex-col border-l-2 px-4 pb-3"
+                  </DisclosureSummary>
+                  <ul className="pb-2 pl-3 md:pl-6">
+                    {items.map((location) => {
+                      const active = selected?.id === location.id;
+                      return (
+                        <li key={location.id}>
+                          <button
+                            type="button"
+                            data-guide={
+                              location.id === 'SAT_TN_08'
+                                ? 'map.qingxi'
+                                : undefined
+                            }
+                            ref={active ? selectedButton : undefined}
+                            aria-expanded={active}
+                            aria-controls={
+                              active
+                                ? `text-map-node-${location.id}`
+                                : undefined
+                            }
+                            onClick={() =>
+                              active ? onClose() : onSelect(location.id)
+                            }
+                            className={`${row} ${active ? 'text-crimson bg-ink/8 font-semibold' : ''}`}
                           >
-                            <AtlasNodePanel
-                              location={location}
-                              actions={actions}
-                              onClose={onClose}
+                            <GameIcon
+                              value={style.icon}
+                              className="shrink-0 text-3xl"
                             />
-                          </section>
-                        ) : null}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </Disclosure>
-            );
-          })}
+                            <span className="flex-1">{location.name}</span>
+                            <span aria-hidden="true">{active ? '▾' : '›'}</span>
+                          </button>
+                          {active ? (
+                            <section
+                              id={`text-map-node-${location.id}`}
+                              aria-label={`${location.name}详情`}
+                              className="border-crimson/40 my-2 ml-4 flex flex-col border-l-2 px-4 pb-3"
+                            >
+                              <AtlasNodePanel
+                                location={location}
+                                actions={actions}
+                                onClose={onClose}
+                              />
+                            </section>
+                          ) : null}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </Disclosure>
+              );
+            })}
+          </VerticalScroll>
         </section>
       ) : (
         <p className="text-ink-secondary hidden flex-1 self-center text-center text-sm md:block">

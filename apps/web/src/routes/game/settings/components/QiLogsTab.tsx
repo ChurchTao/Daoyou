@@ -1,5 +1,6 @@
 import { ContentState } from '@app/components/design-system/content-state';
 import { Pagination } from '@app/components/design-system/pagination';
+import { HorizontalScroll } from '@app/components/design-system/scroll-area';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
 import { apiFetch } from '@app/lib/api/fetch';
 
@@ -132,7 +133,11 @@ export function QiLogsTab() {
         ) : null}
 
         {logs.length > 0 ? (
-          <div className="border-ink/15 overflow-x-auto border border-dashed">
+          <HorizontalScroll
+            ariaLabel="天地灵气记录"
+            className="border-ink/15 border border-dashed"
+            contentClassName="block min-w-full"
+          >
             <table className="w-full min-w-[48rem] border-collapse text-sm">
               <thead className="bg-ink/5 text-ink">
                 <tr className={settingsLabelClass}>
@@ -173,7 +178,7 @@ export function QiLogsTab() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </HorizontalScroll>
         ) : null}
 
         <div className="border-ink/10 flex flex-wrap items-center justify-between gap-3 border-t border-dashed pt-3">

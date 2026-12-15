@@ -1,3 +1,4 @@
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import { CountBadge } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
@@ -403,9 +404,10 @@ function FriendsWorkspace({ identity }: { identity: string }) {
                 </span>
               </span>
             </button>
-            <div
-              className="battle-scroll min-h-0 flex-1 overflow-y-auto"
-              aria-label="好友与最近会话"
+            <VerticalScroll
+              label="好友与最近会话"
+              className="flex-1"
+              contentClassName="pr-2"
             >
               {error ? (
                 <ContentState
@@ -460,7 +462,7 @@ function FriendsWorkspace({ identity }: { identity: string }) {
                   </Button>
                 </div>
               ) : null}
-            </div>
+            </VerticalScroll>
             <div className="border-ink/15 flex shrink-0 items-center justify-between border-t border-dashed pt-1">
               <span className="text-ink-secondary text-xs">
                 私聊记录保留 30 天

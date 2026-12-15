@@ -7,6 +7,7 @@ import {
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import { DisclosureButton } from '@app/components/design-system/disclosure';
 import { Drawer } from '@app/components/design-system/drawer';
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import { Tabs } from '@app/components/design-system/tabs';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
 
@@ -239,9 +240,13 @@ export function AvatarGallery({
                         </p>
                       ) : null}
                       {entry ? (
-                        <p className="text-ink max-h-20 overflow-y-auto text-sm leading-6 wrap-anywhere">
+                        <VerticalScroll
+                          label="头像说明"
+                          viewportClassName="max-h-20"
+                          contentClassName="text-ink pr-2 text-sm leading-6 wrap-anywhere"
+                        >
                           {entry.description}
-                        </p>
+                        </VerticalScroll>
                       ) : null}
                       {candidate ? (
                         <DisclosureButton

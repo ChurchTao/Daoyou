@@ -1,5 +1,6 @@
 import { Button } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import { Toast } from '@app/components/design-system/toast';
 import { GameLoadingState } from '@app/components/game-shell';
 import type { Mail } from '@app/components/mail/types';
@@ -599,12 +600,14 @@ export function SystemMailPanel({
               </Button>
             </div>
           ) : null}
-          <div
+          <VerticalScroll
             ref={readerRef}
             role="region"
-            aria-label="信件阅读"
             tabIndex={-1}
-            className="battle-scroll min-h-0 flex-1 overflow-y-auto pt-4 pr-1 focus:outline-none"
+            label="信件阅读"
+            className="flex-1"
+            viewportClassName="focus:outline-none"
+            contentClassName="pt-4 pr-2"
           >
             <SystemMailLetter
               key={selectedMail.id}
@@ -614,18 +617,19 @@ export function SystemMailPanel({
               onClaim={() => void claim(selectedMail)}
               claimError={claimErrors[selectedMail.id]}
             />
-          </div>
+          </VerticalScroll>
         </>
       ) : (
-        <div
+        <VerticalScroll
           ref={directoryRef}
           role="region"
-          aria-label="系统传音信件目录"
-          className="battle-scroll min-h-0 flex-1 overflow-y-auto pr-1"
           onScroll={() => {
             if (directoryRef.current)
               directoryScrollRef.current = directoryRef.current.scrollTop;
           }}
+          label="系统传音信件目录"
+          className="flex-1"
+          contentClassName="pr-2"
         >
           {loading && !mails.length ? (
             <GameLoadingState message="正在翻阅传音……" variant="inline" />
@@ -657,7 +661,7 @@ export function SystemMailPanel({
               </Button>
             </div>
           ) : null}
-        </div>
+        </VerticalScroll>
       )}
     </div>
   );

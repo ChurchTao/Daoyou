@@ -1,6 +1,6 @@
 import { cn } from '@app/lib/cn';
 import { ScrollArea as BaseScrollArea } from '@base-ui/react/scroll-area';
-import type { ReactNode } from 'react';
+import type { ComponentPropsWithRef, ReactNode } from 'react';
 
 function Scrollbar({
   orientation,
@@ -23,32 +23,45 @@ function Scrollbar({
   );
 }
 
+/** 引用和滚动事件绑定到实际滚动的 Viewport，供列表恢复位置与焦点。 */
 export function VerticalScroll({
   children,
   label,
   viewportClassName,
   contentClassName,
   className,
+  ...viewportProps
 }: {
   children: ReactNode;
   label: string;
   viewportClassName?: string;
   contentClassName?: string;
   className?: string;
-}) {
+} & Pick<
+  ComponentPropsWithRef<'div'>,
+  'ref' | 'role' | 'tabIndex' | 'onScroll' | 'aria-busy'
+>) {
   return (
-    <BaseScrollArea.Root className={cn('group/scroll relative', className)}>
+    <BaseScrollArea.Root
+      className={cn('relative flex min-h-0 min-w-0 flex-col', className)}
+    >
       <BaseScrollArea.Viewport
         role="group"
+        {...viewportProps}
+        data-scroll-viewport=""
         aria-label={label}
         style={{ overflowX: 'hidden', overflowY: 'auto' }}
         className={cn(
-          'focus-visible:outline-teal overscroll-y-contain focus-visible:outline-2 focus-visible:outline-offset-2',
+          'focus-visible:outline-teal min-h-0 flex-auto focus-visible:outline-2 focus-visible:outline-offset-2 data-has-overflow-y:overscroll-y-contain',
           viewportClassName,
         )}
         onMouseDownCapture={(event) => {
           // A standalone iOS window can otherwise scroll the whole page when a row receives focus.
-          if (event.button !== 0) return;
+          if (
+            event.button !== 0 ||
+            !window.matchMedia('(display-mode: standalone)').matches
+          )
+            return;
           const control =
             event.target instanceof Element
               ? event.target.closest('button')
@@ -66,11 +79,11 @@ export function VerticalScroll({
       </BaseScrollArea.Viewport>
       <div
         aria-hidden
-        className="from-bgpaper pointer-events-none absolute top-0 right-2 left-0 hidden h-4 bg-linear-to-b to-transparent group-data-overflow-y-start/scroll:block"
+        className="from-bgpaper pointer-events-none absolute top-0 right-2 left-0 hidden h-4 bg-linear-to-b to-transparent [[data-overflow-y-start]>&]:block"
       />
       <div
         aria-hidden
-        className="from-bgpaper pointer-events-none absolute right-2 bottom-0 left-0 hidden h-4 bg-linear-to-t to-transparent group-data-overflow-y-end/scroll:block"
+        className="from-bgpaper pointer-events-none absolute right-2 bottom-0 left-0 hidden h-4 bg-linear-to-t to-transparent [[data-overflow-y-end]>&]:block"
       />
       <Scrollbar orientation="vertical" />
     </BaseScrollArea.Root>
@@ -93,7 +106,10 @@ export function HorizontalScroll({
   return (
     <BaseScrollArea.Root className={cn('min-w-0', className)}>
       <BaseScrollArea.Viewport
-        className={cn('min-w-0 overscroll-x-contain', viewportClassName)}
+        className={cn(
+          'min-w-0 data-has-overflow-x:overscroll-x-contain',
+          viewportClassName,
+        )}
         style={{ overflowX: 'auto', overflowY: 'hidden' }}
         aria-label={ariaLabel}
         role={ariaLabel ? 'group' : undefined}

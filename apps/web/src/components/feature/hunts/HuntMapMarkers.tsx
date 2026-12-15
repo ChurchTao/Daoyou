@@ -1,3 +1,4 @@
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { type HuntEvent } from '@daoyou/game-domain/hunts';
@@ -17,31 +18,37 @@ export function HuntMapMarkers({
   return (
     <>
       {showList ? (
-        <Disclosure className="bg-paper/95 absolute top-[var(--atlas-toolbar-bottom)] left-3 z-20 max-h-[50dvh] max-w-[calc(100%-1.5rem)] overflow-auto p-3 shadow-sm">
+        <Disclosure className="bg-paper/95 absolute top-[var(--atlas-toolbar-bottom)] left-3 z-20 max-w-[calc(100%-1.5rem)] p-3 shadow-sm">
           <DisclosureSummary>
             异闻讨伐 · {events.length}
           </DisclosureSummary>
-          <ul className="mt-2 space-y-1">
-            {events.map((event) => (
-              <li key={event.id}>
-                <button
-                  onClick={() => onSelect(event)}
-                  className="hover:bg-ink/5 flex w-full items-center gap-2 p-2 text-left text-sm"
-                >
-                  <GameIcon
-                    value={HUNT_BOSSES[event.bossId].icon}
-                    className="text-4xl"
-                  />
-                  <span>
-                    {event.realm} · {HUNT_BOSSES[event.bossId].name}
-                    <span className="text-ink-secondary block text-xs">
-                      {event.locationName}
+          <VerticalScroll
+            label="异闻讨伐"
+            viewportClassName="max-h-[calc(50dvh-4.5rem)]"
+            contentClassName="pr-2"
+          >
+            <ul className="mt-2 space-y-1">
+              {events.map((event) => (
+                <li key={event.id}>
+                  <button
+                    onClick={() => onSelect(event)}
+                    className="hover:bg-ink/5 flex w-full items-center gap-2 p-2 text-left text-sm"
+                  >
+                    <GameIcon
+                      value={HUNT_BOSSES[event.bossId].icon}
+                      className="text-4xl"
+                    />
+                    <span>
+                      {event.realm} · {HUNT_BOSSES[event.bossId].name}
+                      <span className="text-ink-secondary block text-xs">
+                        {event.locationName}
+                      </span>
                     </span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </VerticalScroll>
         </Disclosure>
       ) : (
         points.map((point) => {

@@ -7,6 +7,7 @@ import {
 } from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import { Drawer } from '@app/components/design-system/drawer';
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 
 import { cn } from '@app/lib/cn';
 import type {
@@ -282,10 +283,12 @@ function DeductionScene({
       <Dialog.Portal>
         <Dialog.Popup
           aria-label="提交推理"
-          className="mystery-scene bg-paper fixed inset-0 z-50 overflow-y-auto"
+          className="mystery-scene bg-paper fixed inset-0 z-50"
         >
-          <div
-            className={cn(
+          <VerticalScroll
+            label="提交推理"
+            className="h-full"
+            contentClassName={cn(
               'mx-auto min-h-full px-4 md:px-8',
               wide
                 ? 'grid max-w-6xl grid-cols-[minmax(0,1fr)_24rem] items-start gap-10'
@@ -392,11 +395,17 @@ function DeductionScene({
             </div>
 
             {wide ? (
-              <aside className="border-ink/15 sticky top-0 max-h-dvh overflow-y-auto border-l border-dashed py-6 pl-6">
-                {board}
+              <aside className="border-ink/15 sticky top-0 border-l border-dashed">
+                <VerticalScroll
+                  label="推理依据"
+                  viewportClassName="max-h-dvh"
+                  contentClassName="py-6 pr-2 pl-6"
+                >
+                  {board}
+                </VerticalScroll>
               </aside>
             ) : null}
-          </div>
+          </VerticalScroll>
 
           <Drawer.Root
             open={!wide && boardOpen}

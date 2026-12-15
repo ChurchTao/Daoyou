@@ -103,7 +103,8 @@ export function PartyWorkspace({
     origin.current = {
       button: trigger.current,
       roster: trigger.current?.dataset.roster,
-      top: panel.current?.querySelector('.battle-scroll')?.scrollTop ?? 0,
+      top:
+        panel.current?.querySelector('[data-scroll-viewport]')?.scrollTop ?? 0,
     };
   }
 
@@ -122,7 +123,7 @@ export function PartyWorkspace({
     if (!list || !origin.current) return;
     if (inDetail) {
       if (!showingFormation) {
-        list.querySelector('.battle-scroll')?.scrollTo(0, 0);
+        list.querySelector('[data-scroll-viewport]')?.scrollTo(0, 0);
         list.focus({ preventScroll: true });
       }
       return;
@@ -134,7 +135,7 @@ export function PartyWorkspace({
       ? footer?.querySelector<HTMLElement>(`[data-roster="${roster}"]`)
       : button;
     origin.current = null;
-    const scroll = list.querySelector('.battle-scroll');
+    const scroll = list.querySelector('[data-scroll-viewport]');
     if (scroll && target?.isConnected) scroll.scrollTop = top;
     (target?.isConnected ? target : list).focus({ preventScroll: true });
   }, [inDetail, showingFormation, footer, hasTabs, chat]);

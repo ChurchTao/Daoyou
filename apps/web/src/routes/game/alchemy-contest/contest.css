@@ -200,12 +200,9 @@ button.contest-round:disabled {
 .contest-scroll {
   flex: 1;
   min-height: 0;
-  overflow: auto;
   border-top: 1px solid var(--color-ink-border);
   background: var(--color-paper);
   touch-action: pan-y;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 
 .contest-stage {
