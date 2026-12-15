@@ -14,6 +14,7 @@ import { Button } from './button';
 import styles from './dialog.module.css';
 import { backdropStyle, OverlayViewport } from './overlay';
 import { PaperSurface } from './paper-surface';
+import { VerticalScroll } from './scroll-area';
 
 const Submission = createContext<((pending: boolean) => void) | null>(null);
 const Busy = createContext(false);
@@ -154,20 +155,24 @@ function DialogPanel({
           ) : (
             headingElement
           )}
-          <div
-            id={bodyId}
+          <VerticalScroll
+            label={alert ? '确认内容' : '弹窗内容'}
             className={cn(
-              'battle-scroll min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain',
+              '-mr-2 flex min-h-0 flex-col',
               title && 'mt-3 md:mt-3.5',
             )}
+            viewportClassName="min-h-0 flex-auto"
+            contentClassName="pr-2"
           >
-            {description && (
-              <div className="text-ink-secondary mb-2 text-sm last:mb-0">
-                {description}
-              </div>
-            )}
-            {children}
-          </div>
+            <div id={bodyId}>
+              {description && (
+                <div className="text-ink-secondary mb-2 text-sm last:mb-0">
+                  {description}
+                </div>
+              )}
+              {children}
+            </div>
+          </VerticalScroll>
           {controls && (
             <footer
               ref={actions}

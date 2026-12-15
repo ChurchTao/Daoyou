@@ -5,6 +5,7 @@ import { Button } from './button';
 import styles from './drawer.module.css';
 import { backdropStyle, OverlayViewport } from './overlay';
 import { PaperSurface } from './paper-surface';
+import { VerticalScroll } from './scroll-area';
 import { TabStrip, type TabItem } from './tabs';
 
 const widths = {
@@ -13,6 +14,8 @@ const widths = {
   lg: 'md:w-[min(42rem,92vw)]',
   xl: 'md:w-[min(56rem,92vw)]',
 };
+const bodyInsets =
+  'pr-[max(env(safe-area-inset-right),1rem)] pl-[max(env(safe-area-inset-left),1rem)] md:pr-[max(env(safe-area-inset-right),1.25rem)] md:pl-5';
 const Busy = createContext(false);
 
 function Root<Payload>({
@@ -261,28 +264,57 @@ function Panel({
                   render={<div />}
                   className={cn(
                     'text-ink-secondary text-sm leading-6',
-                    combat
-                      ? 'mt-2'
-                      : 'mb-2 max-h-[20dvh] overflow-y-auto overscroll-contain',
+                    combat ? 'mt-2' : 'mb-2',
                   )}
                 >
-                  {description}
+                  {combat ? (
+                    description
+                  ) : (
+                    <VerticalScroll
+                      label="抽屉说明"
+                      className="-mr-2"
+                      viewportClassName="max-h-[20dvh]"
+                      contentClassName="pr-2"
+                    >
+                      {description}
+                    </VerticalScroll>
+                  )}
                 </BaseDrawer.Description>
               )}
             </header>
-            <BaseDrawer.Content
-              className={cn(
-                'battle-scroll min-h-0 flex-1 overscroll-contain pr-[max(env(safe-area-inset-right),1rem)] pl-[max(env(safe-area-inset-left),1rem)] md:pr-[max(env(safe-area-inset-right),1.25rem)] md:pl-5',
-                bodyLayout === 'contained'
-                  ? 'flex flex-col overflow-hidden pt-2'
-                  : 'overflow-y-auto pt-4',
-                !combat && footer
-                  ? 'pb-4'
-                  : 'pb-[max(env(safe-area-inset-bottom),1rem)]',
-              )}
-            >
-              {children}
-            </BaseDrawer.Content>
+            {combat || bodyLayout === 'contained' ? (
+              <BaseDrawer.Content
+                className={cn(
+                  bodyInsets,
+                  'min-h-0 flex-1 overscroll-contain',
+                  combat
+                    ? 'battle-scroll overflow-y-auto pt-4'
+                    : 'flex flex-col overflow-hidden pt-2',
+                  !combat && footer
+                    ? 'pb-4'
+                    : 'pb-[max(env(safe-area-inset-bottom),1rem)]',
+                )}
+              >
+                {children}
+              </BaseDrawer.Content>
+            ) : (
+              <BaseDrawer.Content className="flex min-h-0 flex-auto flex-col">
+                <VerticalScroll
+                  label="抽屉内容"
+                  className="flex min-h-0 flex-auto flex-col"
+                  viewportClassName="min-h-0 flex-auto"
+                  contentClassName={cn(
+                    bodyInsets,
+                    'pt-4',
+                    footer
+                      ? 'pb-4'
+                      : 'pb-[max(env(safe-area-inset-bottom),1rem)]',
+                  )}
+                >
+                  {children}
+                </VerticalScroll>
+              </BaseDrawer.Content>
+            )}
             {footer && (
               <footer
                 className={cn(
