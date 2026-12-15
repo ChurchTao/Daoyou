@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 7,
+  "contentRevision": 8,
   "baseSkillIds": [
     "daleiyin.skill.rain_heal",
     "daleiyin.skill.bell_strike",
@@ -11,17 +11,25 @@
     "daleiyin.skill.wake",
     "daleiyin.skill.last_lamp"
   ],
+  "effectBlocks": {
+    "saveSpringBase": {
+      "type": "modifyFact", "scope": "action", "lifetime": "action",
+      "key": "daleiyin_spring_base", "valueType": "number",
+      "value": "3.8 * (skillLevel + source.spellCultivate * 25 / 60) + 1.1 * effective.healPower"
+    }
+  },
   "skills": [
     {
       "id": "daleiyin.skill.rain_heal",
       "name": "地涌金泉",
-      "description": "为至多3名友方恢复气血，心法达到60、90级时增至4、5名。目标越多，每个目标恢复越少。",
+      "description": "为至多3名友方恢复气血，心法达到60、70、90级时增至4、5、6名。回复量随法修与治疗强度提高，按实际人数分摊，气血比例越低的目标回复越多。",
       "school": "daleiyin",
       "effects": [
+        {"use": "saveSpringBase"},
         {
           "type": "heal",
-          "basePower": "20 + 2.4 * skillLevel + 0.65 * effective.healPower",
-          "power": "floor(healBase * if(targets <= 2, 1, if(targets <= 4, 0.8, 0.65)) * if((actionTargetIndex == 0) * known.daleiyin.passive.triage * (target.hp <= 0.35 * max(1, target.maxHp - floor(target.wound))), 1.15, 1) * if(targets >= 3, 1 + 0.06 * known.daleiyin.passive.group_heal, 1 + 0.12 * known.daleiyin.passive.small_group) * (1 + 0.15 * targetIsPet * known.daleiyin.passive.pet_heal))",
+          "basePower": "actionFact.daleiyin_spring_base * if(targets == 1, 1, if(targets == 2, 0.9, if(targets == 3, 0.75, if(targets == 4, 0.6, 0.5 + 0.05 * known.daleiyin.passive.shared_spring))))",
+          "power": "floor(healBase * (1.5 - 0.3 * target.hp / max(1, target.maxHp)) * if((actionTargetIndex == 0) * known.daleiyin.passive.triage * (target.hp <= 0.35 * max(1, target.maxHp - floor(target.wound))), 1.15, 1) * if(targets >= 3, 1 + 0.06 * known.daleiyin.passive.group_heal, 1 + 0.12 * known.daleiyin.passive.small_group) * (1 + 0.15 * targetIsPet * known.daleiyin.passive.pet_heal))",
           "afterHealed": [
             {
               "type": "heal",
@@ -59,7 +67,7 @@
         "side": "ally",
         "mode": "fill",
         "maxSelected": 1,
-        "count": "3+(skillLevel >= 60) * 1+(skillLevel >= 90) * 1",
+        "count": "3 + (skillLevel >= 60) + (skillLevel >= 70) + (skillLevel >= 90)",
         "fillPriority": "recoverableHp",
         "recoveryTarget": "injured"
       }
@@ -416,9 +424,10 @@
           "requireCandidates": true,
           "afterChanged": [
             { "type": "emitMechanic", "mechanicId": "daleiyin.skill.take_burdens", "name": "我入地狱" },
+            {"use": "saveSpringBase"},
             {
               "type": "heal",
-              "power": "changedStatusCount * floor(0.15 * (20 + 2.4 * skillLevel + 0.65 * effective.healPower))",
+              "power": "changedStatusCount * floor(0.15 * actionFact.daleiyin_spring_base)",
               "origin": "hook-derived",
               "targeting": { "side": "self" },
               "when": { "expression": "known.daleiyin.passive.transfer_heal" }

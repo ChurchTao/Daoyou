@@ -1,7 +1,7 @@
 {
   "$schema": "./skill-learning.schema.json",
   "formatVersion": 1,
-  "contentRevision": 25,
+  "contentRevision": 26,
   "skills": {
     "lingxiao.skill.triple": {
       "sourceMethodId": "lingxiao.method.canon",
@@ -1188,6 +1188,7 @@
     "daleiyin.skill.dharma_rain": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 1},
     "daleiyin.skill.take_burdens": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 1},
     "daleiyin.passive.triage": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.shared_spring": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
     "daleiyin.passive.group_heal": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
     "daleiyin.passive.revive_health": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
     "daleiyin.passive.pet_heal": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},

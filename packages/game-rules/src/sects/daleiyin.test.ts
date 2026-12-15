@@ -272,6 +272,45 @@ describe('大雷音宗', () => {
     }
   });
 
+  it.each([[59, 3], [60, 4], [69, 4], [70, 5], [89, 5], [90, 6]])(
+    '地涌金泉心法 %i 级最多治疗 %i 人', (level, count) => {
+      const { battle } = fixture(Path.Mercy, [], Array.from({ length: 6 }, (_, i) => ally('a' + i, i + 1)), level);
+      for (const unit of battle.state.units.filter(unit => unit.side === 0)) unit.attrs.hp = 1000;
+      expect(option(battle, Skill.Heal)).toMatchObject({ targetCount: count, costs: { mp: 35 + 23 * count } });
+      round(battle, { s: cast(Skill.Heal, 'a0') });
+      expect(battle.log().filter(event => event.type === 'heal')).toHaveLength(count);
+    },
+  );
+
+  it.each([[1, 1061], [2, 954], [3, 795], [4, 636], [5, 530], [6, 530]])(
+    '地涌金泉 %i 人按实际人数分灵，48 级法修折算 20 级', (count, amount) => {
+      const { battle } = fixture(Path.Mercy, [], Array.from({ length: count }, (_, i) => ally('a' + i, i + 1)), 100);
+      Object.assign(battle.unit('s').attrs, { healPower: 300, spellCultivate: 48 });
+      for (let i = 0; i < count; i++) battle.unit('a' + i).attrs.hp = 3000;
+      round(battle, { s: cast(Skill.Heal, 'a0') });
+      expect(battle.unit('a0').attrs.hp).toBe(3000 + amount);
+    },
+  );
+
+  it('同沐只提高五到六人的分灵，每人按自己的血线结算', () => {
+    for (const count of [4, 5, 6]) {
+      const { battle } = fixture(Path.Mercy, [3, 2, 1], Array.from({ length: count }, (_, i) => ally('a' + i, i + 1)));
+      for (let i = 0; i < count; i++) battle.unit('a' + i).attrs.hp = i ? 3000 : 1200;
+      round(battle, { s: cast(Skill.Heal, 'a0') });
+      expect(battle.unit('a0').attrs.hp).toBe(1200 + (count === 4 ? 466 : 427));
+      expect(battle.unit('a1').attrs.hp).toBe(3000 + (count === 4 ? 437 : 400));
+    }
+  });
+
+  it('承露复用地涌金泉未分灵、未乘血线的基数，每项单独取整', () => {
+    const { battle } = fixture(Path.Vigil, [1, 1, 1, 1, 1, 1, 2]);
+    Object.assign(battle.unit('s').attrs, { hp: 5000, healPower: 300, spellCultivate: 48 });
+    battle.applyStatus('a', special.id, 5, 'e');
+    battle.applyStatus('a', weaken.id, 3, 'e');
+    round(battle, { s: cast(Skill.Transfer, 'a') });
+    expect(battle.unit('s').attrs.hp).toBe(5000 + 2 * 112);
+  });
+
   it('按真正受伤的存活单位人数报价和衰减，而且在没有目标时不扣费', () => {
     const { battle } = fixture(
       Path.Mercy,
@@ -286,11 +325,11 @@ describe('大雷音宗', () => {
       unit.attrs.hp -= 1000;
     expect(option(battle, Skill.Heal)).toMatchObject({
       costs: { mp: 150 },
-      targetCount: 5,
+      targetCount: 6,
     });
     round(battle, { s: cast(Skill.Heal, 'a') });
-    expect(battle.unit('a').attrs.hp).toBe(5229);
-    expect(battle.unit('pet').attrs.hp).toBe(5229);
+    expect(battle.unit('a').attrs.hp).toBe(5337);
+    expect(battle.unit('pet').attrs.hp).toBe(5337);
     expect(battle.unit('s').attrs.mp).toBe(850);
   });
 
@@ -451,8 +490,8 @@ describe('大雷音宗', () => {
       [
         [
           [
-            "a95d68e94a68e9ea8a30a218a04416d053f9ca257bafe93063a1ac4f4bc09f38",
-            "061fb4de27780a806cbbdf81c40cdcd51202c1260ec5f586069842c325d1db7f",
+            "8c7af06c4d36b4fc198e697733cec4a2505c1632e07df9cb641909337a394cf5",
+            "2b6c582cd99fb59bcb3db152c6df189fe661a82a776847f91940883b15b81c28",
             31,
           ],
           [

@@ -146,7 +146,19 @@ describe('幽都手游神通', () => {
     Object.assign(battle.unit('t').attrs, { hp, maxHp: hp, resistSpellCultivate: Math.max(0, -diff) });
     round(battle, { s: cast(Skill.Wither, 't') });
     expect(battle.unit('t').attrs.hp).toBe(hp - hit - 300);
-    expect(battle.unit('s').attrs.hp).toBe(5000 + Math.floor(0.35 * Math.min(1500, hp / 10 + 237) + 320));
+    expect(battle.unit('s').attrs.hp).toBe(5000 + Math.floor((0.198 * Math.min(1500, hp / 10 + 237) + 374 + (diff > 0 ? 50 : 0)) * 0.85));
+  });
+
+  it('销魂按施放前各人血线独立计算，不因多名队友受伤而分灵', () => {
+    for (const hp of [2000, 10000]) {
+      const { battle } = fixture(100);
+      Object.assign(battle.unit('s').attrs, { hp: 5000, spellCultivate: 48, healPower: 300, magicAtk: 1000 });
+      Object.assign(battle.unit('t').attrs, { hp: 10000, maxHp: 10000 });
+      battle.unit('a').attrs.hp = hp;
+      round(battle, { s: cast(Skill.Wither, 't') });
+      expect(battle.unit('s').attrs.hp).toBe(5634);
+      expect(battle.unit('a').attrs.hp).toBe(hp === 2000 ? 2701 : 10000);
+    }
   });
 
   it('普通盾吸收初伤和魂毒，群疗仍然生效', () => {
@@ -158,7 +170,7 @@ describe('幽都手游神通', () => {
     round(battle, { s: cast(Skill.Wither, 't') });
     expect(target.attrs.hp).toBe(4000);
     expect(barriersOf(target)[0]?.current).toBe(1000 - 542 - 180);
-    expect(battle.unit('s').attrs.hp).toBe(5429);
+    expect(battle.unit('s').attrs.hp).toBe(5341);
   });
 
   it('群疗使用敌方当前气血快照，灵兽无治疗，魂毒精确扣五次，恢复快照不重置期限', () => {
@@ -166,8 +178,8 @@ describe('幽都手游神通', () => {
     for (const id of ['s', 'a', 'pet']) battle.unit(id).attrs.hp = 5000;
     round(battle, { s: cast(Skill.Wither, 't') });
     expect(battle.unit('s').attrs.mp).toBe(920);
-    expect(battle.unit('s').attrs.hp).toBe(5429);
-    expect(battle.unit('a').attrs.hp).toBe(5429);
+    expect(battle.unit('s').attrs.hp).toBe(5341);
+    expect(battle.unit('a').attrs.hp).toBe(5341);
     expect(battle.unit('pet').attrs.hp).toBe(5000);
     expect(battle.unit('t').attrs.hp).toBe(4000 - 542 - 180);
     const restored = restoreBattle(input, battle.snapshot(), battle.log());
@@ -227,45 +239,45 @@ describe('幽都手游神通', () => {
       [
         [
           "refresh",
-          "067773526a59b68037f921d6da183abf1b05d1b38a84c141b9785ce16a905880",
-          "01bdefd3022d3e37bfb615fc5ad36f6e1c70545632ee0e1a97fb85c910d496d5",
-          "a3b79a808f4451a5c9f9c9d2744fca9904d2c00c219daf1286e71bd797d6284d",
+          "62f31cab0d711015bbe705a0b5a586299b7c889b04014fe7a71999d6fa3e44e5",
+          "82ec725b77c1fd1f99978fd6be227975aab6827cb4cc019157d0302ec0690f78",
+          "7b83c26594d12718385b1a0dae050905deed468299032582bbd4d6c09802adca",
         ],
         [
           "foreignStrong",
-          "58ea99883bce8eaa2407ef8178eb3f6bcfe62cda0f620790fbddacf58d543bca",
-          "2e81313e356fe6c044c17dc1aa7c7ccada6fab67a8f9cbe308338f9b6bf25354",
-          "01fd3995ab769a43d6322235c2e0ad147ba9a4e69dd1522fd7f4e02985f15491",
+          "baaf750ca21181eaa54a506b0fc20a4ca141335b82a0791e97625c6b08da2df8",
+          "7e08762485a516911c88396de3bd2d22273c56925a054d7de15c042ce7ee3af7",
+          "b47134fe97d6afb31bdc8ff942b3b94c5febed049feae02ad0bb4274d5fca491",
         ],
         [
           "foreignEqual",
-          "1e4e6abfd0fbba18af99c931788ca99ba53fdef0561b95cb6969d7703655637a",
-          "3cdc3ffa96d7b8d2e65200767c96cfa9ce933d0d2a3b9da8849fe2ac73f50fe6",
-          "4271f0dad6ad9c6626bd618bced509c82b84438ce02b4750f2734c4305984e72",
+          "d16d09dc2a77ff69bf3d0d81515b3e9c1c8c21ded41f9b3f896bfde05e0cdaa4",
+          "60a6c14e6c6c56861c989f2c54f2e322395c1afce1a67a8c52ac06e12fb68bef",
+          "5467418ca66e1afa21195a8949206381a544a832ed910596cef29bffb1ace524",
         ],
         [
           "foreignWeak",
-          "e1325d200ea5067c49ff057ce58008c6f17426428ee02c87a552f755cc03e7ea",
-          "e06854c3666698fe4aa5250bc230e619cf8ff12e21c10e79e90f0831ae328637",
-          "08de09da96cf56b3e3f062cf276605065103513dedc5c992851fba188c021332",
+          "5243c2995b297f57e2027677942f0c96a523619f45f2d29e8968826ec94f894c",
+          "3088df659d2287843a596cb2d9c5d71df5a184aa26a5c89595d8dcc8552d903d",
+          "35f7f355ffa7af1bce2060e172444db607e9e09c9e9addf8cfc78bb2d90ebba4",
         ],
         [
           "guard",
-          "bd36c19b749dea1a09a17872160954e03e2f595debf7d39eb85a48ecc0ba710b",
-          "e7202eb654bd657ac13fcab8fd5861c3fc24164a62e145ad987baf97f1c25d15",
-          "58aef973aaf2f1e9415ef7e462da3b5b247ab06a00a59160382927175817dfed",
+          "8e5667c2476de7586c98951d4d479be7c2dd9bb93f15196d2e2edd45022b1229",
+          "7d4b751b8c6c247fd3032fbb9f6531510e8c2bd2c7bb647fd1621f877757e562",
+          "61b439f06821f01b677ec93415be9c55120dcc24d2bebda84861ecf57810e86c",
         ],
         [
           "lethalTick",
-          "bb31c2f9dc7f871e203f9d8afbaa7cc79eaff5175042e9bbe678500c4dd8e2d9",
-          "dd29d49a52b28f94766588d8a70b7e23de59b0588f53d4cb0da79c324f935502",
-          "c85429b803c108ee5d0574a5ce61b9a0ff7fceb7358c9435dac43625f0b63080",
+          "8806d4d05854052f96adc3cbfe072c5085ccb25b768e0575a0806b671788469d",
+          "9e0b562131dca0b912e1e0fdf09b4ec89e960b82232004c0c8e4dc718792f530",
+          "e01231614ab6ecf9d62d5d45b79e17204f2d1383e3d5129e57afd19d9d5c1865",
         ],
         [
           "lethalHit",
-          "9ffe0d75f7447d8758a012d43097f7af96f9b25deb89a37a3e5c0532c0f3f6ff",
-          "48f7aa371fd4a56738f3ddf20a2682f868d2779ba35d1c321502aa3ce802e880",
-          "69f8b1244ce029d3a51dca977c4d7fa0e5fbcab4b3f96774d05c80f96d311a2c",
+          "017cce54ae01747828377ec1938016496f3722650873f645b1cd47d78cdf48d2",
+          "fe4a4b2437f46823a88e4ca1702c585c895e5398f9dc2a041814438b7ff3b484",
+          "3e89aa4f4ef3fd57f83f595b1ebf0c2a592086a4ccc4d3a52200a3521e507214",
         ],
       ]
     `);
