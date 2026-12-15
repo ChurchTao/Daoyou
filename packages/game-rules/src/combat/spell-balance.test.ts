@@ -1,6 +1,8 @@
 import { createBattle } from '@daoyou/combat-core/session';
 import type { Command, LineupUnit } from '@daoyou/combat-core/types';
+import { placeBarrierInstance, statusesOf } from '@daoyou/combat-core/units';
 import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
+import { DaoyouRule } from '@daoyou/game-content/combat/tuning';
 import { COMBAT_V6_SECT_DEFINITIONS } from '@daoyou/game-content/sects';
 import { COMBAT_V6_SEAL_CURVE_TRAINING_VERSIONS } from '@daoyou/game-domain/combat';
 import { DAO_EQUIPMENT_GENERATOR_VERSION } from '@daoyou/game-domain/equipment';
@@ -14,7 +16,14 @@ import { automaticCommands } from './auto.js';
 import { daoyouRulesetV6 } from './daoyou/index.js';
 import { compileRankingBattle } from './ranking/battle.js';
 
-const schools = ['jiujie', 'wuxiang', 'wanqiao', 'daleiyin'] as const;
+const schools = [
+  'jiujie',
+  'wuxiang',
+  'wanqiao',
+  'daleiyin',
+  'lingxiao',
+  'xiaoyue',
+] as const;
 const paths = Array.from({ length: 8 }, (_, i) => i);
 // Vitest injects the report flag. Routine runs use a small deterministic sample.
 const full = env.SPELL_REPORT === '1';
@@ -26,11 +35,12 @@ function build(i: number, id: number, level = 120, pet = 0, lane = 2) {
   const sect = schools[Math.floor(i / 2)];
   const index = (i % 2) as 0 | 1;
   const p = towerReferenceBuild(sect, realm, stage, index);
-  p.cultivator.attributes = towerReferenceBuild(
-    'jiujie',
-    realm,
-    stage,
-  ).cultivator.attributes;
+  if (i < 8)
+    p.cultivator.attributes = towerReferenceBuild(
+      'jiujie',
+      realm,
+      stage,
+    ).cultivator.attributes;
   p.cultivator.id =
     '00000000-0000-4000-8000-' + String(100 + id).padStart(12, '0');
   if (!pet) p.beasts = undefined;
@@ -245,9 +255,9 @@ it.each([0, 2, 4, 6].flatMap((i) => [120, 180].map((level) => [i, level])))(
             );
           expect(hits.length).toBeGreaterThan(0);
           if (d === 600 && name === 'thunder_prison' && n === 7)
-            expect(hits).toEqual(Array(7).fill(level === 120 ? 1000 : 1225));
+            expect(hits).toEqual(Array(7).fill(level === 120 ? 712 : 793));
           if (d === 600 && name === 'fivefold_judgment')
-            expect(hits).toEqual([level === 120 ? 2180 : 2720]);
+            expect(hits).toEqual([level === 120 ? 1880 : 2270]);
           record('panel', level, i, d, n, name, hits);
         }
       }
@@ -849,3 +859,816 @@ it.each([0, 1])(
   },
   600000,
 );
+
+// 同面板、无经脉。蓄念和积息实际出手，只统计最后一招。
+// 澄心单独预置，测量净化成功后的必连收益。
+function finisher(
+  i: number,
+  level: number,
+  defense: number,
+  targets: number,
+  sequence: string[],
+  options: {
+    primaryHp?: number;
+    clarity?: boolean;
+    scale?: number;
+    overflow?: number;
+  } = {},
+) {
+  const m = fixture(i, level, 0);
+  const u = m.units[0];
+  if (options.overflow !== undefined) {
+    const skill = u.skillOverrides?.find((s) => s.id.endsWith('.resonate'));
+    const group = skill?.effects.find((e) => e.type === 'withTargets');
+    if (!group?.snapshots) throw Error('鲲翻沧海缺少溢伤参数');
+    group.snapshots.overflowScale = options.overflow;
+  }
+  u.attrs = {
+    hp: 50000,
+    mp: 50000,
+    magicAtk: options.scale ? scaledAttack(options.scale) : 1000,
+    physicalAtk: 0,
+    physicalDef: 0,
+    speed: 200,
+  };
+  const b = createBattle({
+    ...m,
+    seed: 413,
+    units: [
+      u,
+      ...Array.from({ length: targets }, (_, j) =>
+        dummy(j, defense, j === 0 ? options.primaryHp : undefined),
+      ),
+    ],
+    ruleset: {
+      ...daoyouRulesetV6,
+      formulas: {
+        ...daoyouRulesetV6.formulas,
+        fluctuationMin: 1,
+        fluctuationMax: 1,
+      },
+    },
+  });
+  if (options.clarity) b.applyStatus(u.id!, 'jiujie.status.clarity', 3, u.id!);
+  let last = 0;
+  for (const name of sequence) {
+    const c = cast(b, u.id!, [name]);
+    if (c.type !== 'skill') throw Error(name);
+    last = b.log().length;
+    b.submit(u.id!, c);
+    b.lockAndResolve();
+  }
+  return b
+    .log()
+    .slice(last)
+    .reduce(
+      (sum, e) =>
+        sum + (e.type === 'damage' && e.sourceId === u.id ? e.amount : 0),
+      0,
+    );
+}
+
+it.each([120, 180])(
+  '法系定位 %i 级，七靶常态、蓄念群爆、满息点杀和高防',
+  (level) => {
+    const sample = (def: number) => [
+      finisher(0, level, def, 7, ['thunder_prison']),
+      finisher(2, level, def, 7, ['stars']),
+      finisher(4, level, def, 7, ['chorus']),
+      finisher(6, level, def, 7, ['bell_strike']),
+      finisher(2, level, def, 7, [
+        'open_vessel',
+        'pierce',
+        'pierce',
+        'pierce',
+        'stars',
+      ]),
+      finisher(0, level, def, 1, ['fivefold_judgment']),
+      finisher(2, level, def, 1, ['strike']),
+      finisher(4, level, def, 1, ['pierce']),
+      finisher(2, level, def, 1, [
+        'open_vessel',
+        'strike',
+        'strike',
+        'strike',
+        'burn',
+      ]),
+      finisher(4, level, def, 1, ['blood_refill', 'resonate']),
+    ];
+    const normal = sample(600);
+    const high = sample(1500);
+    const spill = finisher(4, level, 600, 7, ['blood_refill', 'resonate'], {
+      primaryHp: 2600,
+    });
+    const chain = finisher(0, level, 600, 7, ['thunder_prison'], {
+      clarity: true,
+    });
+    const empty = finisher(2, level, 600, 1, ['burn']);
+    const two = finisher(2, level, 600, 1, ['strike', 'strike', 'burn']);
+    record('role', level, normal, high, spill, chain, empty, two);
+    const [
+      storm,
+      stars,
+      chorus,
+      bell,
+      burst,
+      judgment,
+      strike,
+      pierce,
+      burn,
+      resonate,
+    ] = normal;
+    expect(storm).toBeGreaterThan(Math.max(stars, chorus, bell));
+    expect(chain).toBeGreaterThan(storm);
+    expect(burst).toBeGreaterThan(chain);
+    // 主目标只计实际可扣气血，四个副目标各承受全额溢伤。
+    expect(spill).toBe(resonate + 4 * (resonate - 2600));
+    const effective = spill - (resonate - 2600);
+    expect(effective).toBeGreaterThan(storm);
+    expect(effective).toBe(2600 + 4 * (resonate - 2600));
+    expect(Math.min(judgment, pierce)).toBeGreaterThan(Math.max(strike, empty));
+    expect(two).toBeGreaterThan(Math.max(judgment, pierce));
+    expect(burn).toBeGreaterThan(two);
+    expect(resonate).toBeGreaterThan(burn);
+    expect(high[4] / burst).toBeGreaterThan(
+      Math.max(high[0] / storm, high[2] / chorus),
+    );
+  },
+);
+
+// 固定面板、无其他法攻来源时，等效换算法攻可隔离系数影响，不修改共享规则。
+function scaledAttack(scale: number) {
+  return (1000 * scale) / DaoyouRule.playerSpellAttackScale;
+}
+
+it.runIf(full).each([1.7, 1.6, 1.5])(
+  '双霆两回合 %f',
+  (scale) => {
+    const m = fixture(0, 180, 0);
+    const u = m.units[0];
+    u.attrs = {
+      hp: 50000,
+      mp: 50000,
+      magicAtk: scaledAttack(scale),
+      physicalAtk: 0,
+      physicalDef: 0,
+      speed: 200,
+    };
+    for (const coeff of [null, 0.8, 1, 1.3, 1.45, 1.5]) {
+      const name = coeff === null ? 'fivefold_judgment' : 'twin_thunder';
+      const skillOverrides = u.skillOverrides!.map((s) =>
+        coeff !== null && s.id.endsWith('.twin_thunder')
+          ? {
+              ...s,
+              effects: s.effects.map((e) =>
+                e.type === 'strike' ? { ...e, coeff } : e,
+              ),
+            }
+          : s,
+      );
+      const totals = [];
+      const counts = Array<number>(6).fill(0);
+      for (let k = 0; k < 2000; k++) {
+        const b = createBattle({
+          ...m,
+          units: [{ ...u, skillOverrides }, dummy(0, 600)],
+          seed: 100003 + 7919 * k,
+          ruleset: daoyouRulesetV6,
+        });
+        for (let round = 0; round < 2; round++) {
+          const command = cast(b, u.id!, [name]);
+          if (round === 0 || coeff === null) {
+            if (command.type !== 'skill') throw Error(name);
+            b.submit(u.id!, command);
+          }
+          b.lockAndResolve();
+        }
+        const hits = b
+          .log()
+          .flatMap((e) =>
+            e.type === 'damage' && e.sourceId === u.id ? [e.amount] : [],
+          );
+        counts[hits.length - 1]++;
+        totals.push(hits.reduce((sum, x) => sum + x, 0));
+      }
+      expect(counts.reduce((a, b) => a + b)).toBe(totals.length);
+      totals.sort((a, b) => a - b);
+      record(
+        name,
+        scale,
+        coeff,
+        mean(totals),
+        totals[999],
+        totals[1899],
+        counts,
+      );
+    }
+  },
+  120000,
+);
+
+it.runIf(full).each([1.7, 1.6, 1.5])('法攻系数对照 %f', (scale) => {
+  for (const defense of [600, 1200, 1500]) {
+    const hit = (i: number, n: number, sequence: string[]) =>
+      finisher(i, 180, defense, n, sequence, { scale });
+    const judgment = hit(0, 1, ['fivefold_judgment']);
+    const storm = hit(0, 7, ['thunder_prison']);
+    const stars = hit(2, 7, [
+      'open_vessel',
+      'pierce',
+      'pierce',
+      'pierce',
+      'stars',
+    ]);
+    const burn = hit(2, 1, [
+      'open_vessel',
+      'strike',
+      'strike',
+      'strike',
+      'burn',
+    ]);
+    const sequence = ['blood_refill', 'resonate'];
+    const primary = hit(4, 1, sequence);
+    record(
+      'scale',
+      scale,
+      defense,
+      judgment,
+      storm,
+      stars,
+      burn,
+      primary,
+      hit(6, 7, ['bell_strike']),
+    );
+    for (const primaryHp of [600, 2600, 4400]) {
+      const damage = [0.5, 1].map((overflow) => {
+        const total = finisher(4, 180, defense, 7, sequence, {
+          scale,
+          overflow,
+          primaryHp,
+        });
+        const extra = Math.max(0, primary - primaryHp);
+        expect(total).toBe(primary + 4 * Math.floor(extra * overflow));
+        return total - extra;
+      });
+      record('spill', scale, defense, primaryHp, ...damage);
+    }
+  }
+});
+
+// 对照组和试验组共用默认策略与种子，分别记录技能兑现次数和对局结果。
+it
+  .runIf(full)
+  .each(
+    paths.flatMap((i) =>
+      [1.7, 1.65, 1.6, ...([0, 1, 4, 5].includes(i) ? ['special'] : [])].map(
+        (variant) => [i, variant] as const,
+      ),
+    ),
+  )(
+  '综合定位 %i %s',
+  (i, variant) => {
+    const original = DaoyouRule.playerSpellAttackScale;
+    try {
+      const scale = typeof variant === 'number' ? variant : 1.7;
+      Object.assign(DaoyouRule, { playerSpellAttackScale: scale });
+      for (const mode of ['solo', 'pet', 'team']) {
+        const totals: Record<string, number> = {};
+        const add = (key: string, amount = 1) => {
+          totals[key] = (totals[key] ?? 0) + amount;
+        };
+        for (const j of mode === 'team' ? [2] : paths.filter((j) => j !== i)) {
+          for (const reverse of [false, true]) {
+            const side = Number(reverse);
+            const pet = Number(mode === 'pet');
+            const m =
+              mode === 'team'
+                ? team(i, reverse, 180)
+                : compileRankingBattle(
+                    [
+                      contestant(reverse ? j : i, 1, 180, pet),
+                      contestant(reverse ? i : j, 2, 180, pet),
+                    ],
+                    1,
+                  );
+            const id = m.units.find(
+              (u) => u.side === side && u.kind === 'player',
+            )!.id!;
+            if (variant === 'special' && (i === 4 || i === 5)) {
+              for (const skill of m.units.find((u) => u.id === id)!
+                .skillOverrides!) {
+                if (
+                  ![
+                    'wanqiao.skill.resonate',
+                    'wanqiao.skill.rage_finisher',
+                  ].includes(skill.id)
+                )
+                  continue;
+                const effect = skill.effects.find(
+                  (e) => e.type === 'withTargets',
+                );
+                if (!effect?.snapshots) throw Error(skill.id);
+                effect.snapshots.overflowScale = skill.id.endsWith('.resonate')
+                  ? 0.5
+                  : 0.625;
+              }
+            }
+            for (let k = 0; k < (mode === 'team' ? 100 : 50); k++) {
+              const b = createBattle({
+                ...m,
+                seed: 100003 + 7919 * k,
+                ruleset: daoyouRulesetV6,
+              });
+              while (!b.finished) {
+                for (const e of auto(b, m)) {
+                  let command = e.command;
+                  // 仅替换已持有澄心时再次选择宁心的指令，模拟手动兑现必连。
+                  if (
+                    variant === 'special' &&
+                    i < 2 &&
+                    e.unitId === id &&
+                    command.type === 'skill' &&
+                    command.skillId.endsWith('.clarity_rite') &&
+                    statusesOf(b.unit(id)).some(
+                      (s) => s.id === 'jiujie.status.clarity',
+                    )
+                  ) {
+                    const group =
+                      b.queryCommands(id, 'current').attackTargetIds.length >=
+                      2;
+                    const hit = cast(
+                      b,
+                      id,
+                      group ? ['thunder_prison'] : ['fivefold_judgment'],
+                    );
+                    if (hit.type === 'skill') command = hit;
+                  }
+                  b.submit(e.unitId, command);
+                }
+                b.lockAndResolve();
+              }
+              add('games');
+              add('rounds', b.state.round);
+              if (b.state.result!.winner === side) add('wins');
+              if (b.unit(id).attrs.hp > 0) add('alive');
+              const unique = new Set<string>();
+              for (const e of b.log()) {
+                if (e.type === 'actionStart' && e.unitId === id) {
+                  add('turns');
+                  if (e.command.type === 'skill') {
+                    add(e.command.skillId.split('.').at(-1)!);
+                    unique.add('cast');
+                  }
+                }
+                if (e.type === 'actionSkip') {
+                  if (e.unitId === id) add('skip.' + e.reason);
+                  else if (
+                    b.unit(e.unitId).side !== side &&
+                    e.reason === 'seal-all'
+                  ) {
+                    add('enemySkip');
+                    unique.add('skip');
+                  }
+                }
+                if (e.type === 'unitRevived' && b.unit(e.unitId).side === side)
+                  add('teamRevives');
+                if (e.type === 'mpCost' && e.unitId === id)
+                  add('spent', e.amount);
+                // 非绑定状态可能没有 sourceId。己方只有受测者能施加本宗状态。
+                if (e.type === 'statusApplied') {
+                  const foe = b.unit(e.unitId).side !== side;
+                  if (
+                    (i === 2 || i === 3) &&
+                    foe &&
+                    e.statusId.startsWith('wuxiang.status.ice')
+                  )
+                    unique.add('ice');
+                  if (
+                    i < 2 &&
+                    foe &&
+                    e.statusId === 'jiujie.status.tribulation_mark'
+                  )
+                    unique.add('mark');
+                  if (e.unitId === id && e.statusId === 'jiujie.status.clarity')
+                    add('clarity');
+                }
+                if (
+                  e.type === 'statusRemoved' &&
+                  e.unitId === id &&
+                  e.statusId === 'jiujie.status.clarity' &&
+                  e.reason === 'consumed'
+                )
+                  add('used');
+                if (!('sourceId' in e) || e.sourceId !== id) continue;
+                if (e.type === 'mechanicTriggered') {
+                  if (e.mechanicId.endsWith('.repeat')) {
+                    add('repeat');
+                    unique.add('combo');
+                  }
+                  if (e.mechanicId === 'wanqiao.overflow_damage') {
+                    add('splashes');
+                    unique.add('spill');
+                  }
+                }
+                if (e.type === 'mpDamage') {
+                  add('drain', e.amount);
+                  if (e.amount > 0 && b.unit(e.targetId).kind === 'player') {
+                    unique.add('drained');
+                    if (e.mpAfter === 0) unique.add('empty');
+                  }
+                }
+                if (e.type === 'heal') add('healing', e.amount);
+                if (e.type === 'barrierChanged' && e.reason === 'absorbed')
+                  add('absorbed', e.before - e.after);
+                if (e.type === 'damage' && e.hpAfter === 0) add('downs');
+              }
+              for (const key of unique) add('with.' + key);
+            }
+          }
+        }
+        expect(totals.games).toBe(mode === 'team' ? 200 : 700);
+        record('impact', i, variant, mode, totals);
+      }
+    } finally {
+      Object.assign(DaoyouRule, { playerSpellAttackScale: original });
+    }
+  },
+  600000,
+);
+
+// 同一残局只换踏雷的首招，统计实际发生的削蓝、敌方技能出手和胜负。
+it.runIf(full).each([25, 160, 100])(
+  '削蓝窗口 %i',
+  (mana) => {
+    for (const first of ['sky_rumble', 'thunder_prison']) {
+      let wins = 0,
+        casts = 0,
+        drain = 0,
+        failed = 0,
+        enemySkills = 0,
+        emptied = 0;
+      for (const reverse of [false, true]) {
+        const m = team(1, reverse, 180);
+        const side = Number(reverse);
+        const id = m.units[side].id!;
+        for (let k = 0; k < 100; k++) {
+          const b = createBattle({
+            ...m,
+            seed: 100003 + 7919 * k,
+            ruleset: daoyouRulesetV6,
+          });
+          for (const t of b.state.units)
+            if (t.side !== side)
+              t.attrs.mp = mana === 25 ? Math.floor(t.attrs.maxMp / 4) : mana;
+          for (const e of auto(b, m))
+            b.submit(
+              e.unitId,
+              e.unitId === id ? cast(b, id, [first]) : e.command,
+            );
+          b.lockAndResolve();
+          for (const e of b.log()) {
+            if (e.type === 'actionStart') {
+              if (
+                e.unitId === id &&
+                e.command.type === 'skill' &&
+                e.command.skillId.endsWith('.' + first)
+              )
+                casts++;
+              if (b.unit(e.unitId).side !== side && e.command.type === 'skill')
+                enemySkills++;
+            }
+            if (e.type === 'mpDamage' && e.sourceId === id) {
+              drain += e.amount;
+              if (e.amount > 0 && !e.mpAfter) emptied++;
+            }
+            if (e.type === 'actionFailed' && b.unit(e.unitId).side !== side)
+              failed++;
+          }
+          while (!b.finished) {
+            for (const e of auto(b, m)) b.submit(e.unitId, e.command);
+            b.lockAndResolve();
+          }
+          if (b.state.result!.winner === side) wins++;
+        }
+      }
+      expect(casts).toBeGreaterThan(0);
+      record(
+        'mana',
+        mana,
+        first,
+        casts,
+        drain,
+        emptied,
+        enemySkills,
+        failed,
+        wins,
+      );
+    }
+  },
+  600000,
+);
+
+// 双霆在真实经脉下可能额外法连。木桩提高气血，避免提前击倒截断段数。
+it.runIf(full).each([0, 1])(
+  '双霆经脉 %i',
+  (i) => {
+    const m = fixture(i, 180, 2, true);
+    const u = m.units[0];
+    for (const coeff of [0.8, 1.3, 1.45, null]) {
+      const skillOverrides = u.skillOverrides!.map((s) =>
+        coeff !== null && s.id.endsWith('.twin_thunder')
+          ? {
+              ...s,
+              effects: s.effects.map((e) =>
+                e.type === 'strike' ? { ...e, coeff } : e,
+              ),
+            }
+          : s,
+      );
+      const totals = [];
+      let chains = 0,
+        singles = 0;
+      for (let k = 0; k < 1000; k++) {
+        const b = createBattle({
+          ...m,
+          units: [{ ...u, skillOverrides }, dummy(0, 1620)],
+          seed: 100003 + 7919 * k,
+          ruleset: daoyouRulesetV6,
+        });
+        for (let r = 0; r < 2; r++) {
+          if (!r || coeff === null)
+            b.submit(
+              u.id!,
+              cast(b, u.id!, [
+                coeff === null ? 'fivefold_judgment' : 'twin_thunder',
+              ]),
+            );
+          b.lockAndResolve();
+        }
+        const hits = b
+          .log()
+          .filter((e) => e.type === 'damage' && e.sourceId === u.id);
+        if (hits.length === 1) singles++;
+        if (
+          b
+            .log()
+            .some(
+              (e) =>
+                e.type === 'mechanicTriggered' &&
+                e.mechanicId.endsWith('.repeat'),
+            )
+        )
+          chains++;
+        totals.push(10000000 - b.unit('t0').attrs.hp);
+      }
+      expect(Math.min(...totals)).toBeGreaterThan(0);
+      record(
+        'pathTwin',
+        i,
+        coeff,
+        mean(totals),
+        totals.sort((a, b) => a - b)[949],
+        chains,
+        singles,
+      );
+    }
+  },
+  120000,
+);
+
+// 固定阵容的机会成本。只在临时战局中限制可净化类别，或给万窍指定首招与队友。
+it.runIf(full).each([0, 1, 4, 5])(
+  '组队取舍 %i',
+  (i) => {
+    for (const option of i < 2
+      ? ['default', 'control']
+      : ['default', 'pine_chord', 'clear_chime']) {
+      const removed: Record<string, number> = {};
+      let wins = 0,
+        chains = 0,
+        opener = 0,
+        attacks = 0;
+      for (const reverse of [false, true]) {
+        const side = Number(reverse);
+        const m = team(i, reverse, 180);
+        const unit = m.units[side];
+        const id = unit.id!;
+        const ally = m.units.find((u) => u.side === side && u.slot === 1)!.id!;
+        if (option === 'control') {
+          const effect = unit
+            .skillOverrides!.find((s) => s.id === 'jiujie.skill.clarity_rite')
+            ?.effects.find((e) => e.type === 'changeStatuses');
+          if (!effect?.selection.match) throw Error(option);
+          effect.selection.match.categories = ['control'];
+        }
+        for (let k = 0; k < 100; k++) {
+          const b = createBattle({
+            ...m,
+            seed: 100003 + 7919 * k,
+            ruleset: daoyouRulesetV6,
+          });
+          while (!b.finished) {
+            for (const e of auto(b, m)) {
+              if (
+                i >= 4 &&
+                option !== 'default' &&
+                b.state.round === 1 &&
+                e.unitId === id
+              ) {
+                const c = cast(b, id, [option]);
+                if (c.type !== 'skill') throw Error(option);
+                b.submit(id, { ...c, targets: [ally] });
+              } else b.submit(e.unitId, e.command);
+            }
+            b.lockAndResolve();
+          }
+          let cleansing = false;
+          for (const e of b.log()) {
+            if (e.type === 'actionStart') {
+              cleansing = false;
+              if (e.unitId === id && e.command.type === 'skill') {
+                cleansing = e.command.skillId.endsWith('.clarity_rite');
+                if (e.command.skillId.endsWith('.' + option)) opener++;
+                if (
+                  e.command.skillId.endsWith('.thunder_prison') ||
+                  e.command.skillId.endsWith('.fivefold_judgment')
+                )
+                  attacks++;
+              }
+            }
+            if (
+              cleansing &&
+              e.type === 'statusRemoved' &&
+              e.reason === 'dispel'
+            )
+              removed[e.statusId] = (removed[e.statusId] ?? 0) + 1;
+            if (
+              e.type === 'mechanicTriggered' &&
+              e.sourceId === id &&
+              e.mechanicId.endsWith('.repeat')
+            )
+              chains++;
+          }
+          if (b.state.result!.winner === side) wins++;
+        }
+      }
+      if (option === 'pine_chord' || option === 'clear_chime')
+        expect(opener).toBe(200);
+      if (i < 2) expect(attacks).toBeGreaterThan(0);
+      record('trade', i, option, wins, opener, attacks, chains, removed);
+    }
+  },
+  120000,
+);
+
+// 物理参照沿用各自的力量构筑，装备和修习条件与法系保持同档。
+it
+  .runIf(full)
+  .each(paths.flatMap((i) => [0, 1].map((pet) => [i, pet] as const)))(
+  '物法对照 %i %i',
+  (i, pet) => {
+    const original = DaoyouRule.playerSpellAttackScale;
+    try {
+      for (const scale of [1.7, 1.65]) {
+        Object.assign(DaoyouRule, { playerSpellAttackScale: scale });
+        for (const level of pet ? [180] : [120, 180]) {
+          for (const j of [8, 9, 10, 11]) {
+            let wins = 0,
+              draws = 0,
+              rounds = 0;
+            for (const reverse of [false, true]) {
+              const players = [
+                build(reverse ? j : i, 1, level, pet),
+                build(reverse ? i : j, 2, level, pet),
+              ];
+              for (const p of players) equip(p, level);
+              const m = compileRankingBattle(players, 1);
+              for (let k = 0; k < 50; k++) {
+                const b = fight(m, 100003 + 7919 * k);
+                const winner = b.result!.winner;
+                rounds += b.round;
+                if (winner === Number(reverse)) wins++;
+                if (winner !== 0 && winner !== 1) draws++;
+              }
+            }
+            expect(rounds).toBeGreaterThan(0);
+            record('physical', i, j, scale, level, wins, draws, rounds, pet);
+          }
+        }
+      }
+    } finally {
+      Object.assign(DaoyouRule, { playerSpellAttackScale: original });
+    }
+  },
+  600000,
+);
+
+it('佛心面对三个敌人第二回合直接耗念，五靶仍先开藏', () => {
+  for (const n of [3, 5]) {
+    const run = trial(fixture(2), 2, n, 1080, 0, 100003);
+    expect(run.actions.slice(0, 2)).toEqual([
+      'pierce',
+      n === 3 ? 'stars' : 'open_vessel',
+    ]);
+  }
+});
+
+it('天籁优先给未出手的物理队友朔风，手动配置仍优先共潮生', () => {
+  const m = team(4, false, 180);
+  const b = createBattle({ ...m, seed: 100003, ruleset: daoyouRulesetV6 });
+  const id = m.units[0].id!;
+  const ally = m.units.find((u) => u.side === 0 && u.slot === 1)!;
+  b.unit(ally.id!).attrs.physicalAtk = 9000;
+  const select = () => auto(b, m).find((e) => e.unitId === id)!.command;
+  expect(select()).toMatchObject({
+    type: 'skill',
+    skillId: 'wanqiao.skill.pine_chord',
+    targets: [ally.id],
+  });
+  m.autoStrategies![id] = {
+    version: 1,
+    fallback: 'attack',
+    rules: [
+      {
+        conditions: [],
+        action: { type: 'skill', skillId: 'wanqiao.skill.harmony' },
+        target: 'best',
+      },
+    ],
+  };
+  expect(select()).toMatchObject({
+    type: 'skill',
+    skillId: 'wanqiao.skill.harmony',
+  });
+  expect(select()).not.toHaveProperty('reselectPolicy');
+});
+
+it('金刚遇到危急队友先群疗，不让物防抢占救援', () => {
+  const m = team(7, false, 180);
+  const b = createBattle({ ...m, seed: 100003, ruleset: daoyouRulesetV6 });
+  b.unit(m.units.find((u) => u.side === 0 && u.slot === 1)!.id!).attrs.hp = 10;
+  expect(auto(b, m)[0].command).toMatchObject({
+    type: 'skill',
+    skillId: 'daleiyin.skill.rain_heal',
+  });
+});
+
+it('满息点杀按公开血条与护盾选目标，不因敌方隐藏生命上限改变选择', () => {
+  const m = team(5, false, 180);
+  const b = createBattle({ ...m, seed: 100003, ruleset: daoyouRulesetV6 });
+  const source = b.state.units[0];
+  source.resources.find((r) => r.id === 'wanqiao.resource.chime')!.current = 7;
+  const [low, next] = b.state.units.filter((u) => u.side !== source.side);
+  Object.assign(low.attrs, { hp: 100, maxHp: 1000 });
+  Object.assign(next.attrs, { hp: 200, maxHp: 1000 });
+  const pick = () => auto(b, m)[0].command;
+  expect(pick()).toMatchObject({ targets: [low.id] });
+  placeBarrierInstance(low, {
+    id: 'test.shield',
+    kind: 'test.shield',
+    name: '盾',
+    current: 5000,
+    remainingRounds: 3,
+    sourceId: low.id,
+    appliedRound: 1,
+  });
+  expect(pick()).toMatchObject({ targets: [next.id] });
+  Object.assign(next.attrs, { hp: 20000, maxHp: 100000 });
+  expect(pick()).toMatchObject({ targets: [next.id] });
+});
+
+it('入微按本回合次序改为给慢速物理主力提速', () => {
+  const m = team(5, false, 180);
+  const b = createBattle({ ...m, seed: 100003, ruleset: daoyouRulesetV6 });
+  const source = b.state.units[0];
+  const ally = b.state.units.find(
+    (u) => u.side === source.side && u.slot === 1,
+  )!;
+  ally.attrs.physicalAtk = 9000;
+  ally.attrs.speed = 1;
+  source.attrs.speed = 9000;
+  b.submit(source.id, auto(b, m)[0].command);
+  b.lockAndResolve();
+  expect(b.log()).toContainEqual(
+    expect.objectContaining({
+      type: 'actionStart',
+      unitId: source.id,
+      command: expect.objectContaining({
+        type: 'skill',
+        skillId: 'wanqiao.skill.clear_chime',
+        targets: [ally.id],
+      }),
+    }),
+  );
+});
+
+it('踏雷有两名队友可协同时优先对半血人物施加断脉', () => {
+  const m = team(1, false, 180);
+  const b = createBattle({ ...m, seed: 100003, ruleset: daoyouRulesetV6 });
+  const target = b.state.units[1];
+  target.attrs.hp = Math.floor(target.attrs.maxHp / 2);
+  expect(auto(b, m)[0].command).toMatchObject({
+    skillId: 'jiujie.skill.thunder_edict',
+    targets: [target.id],
+  });
+});

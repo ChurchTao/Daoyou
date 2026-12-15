@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 13,
+  "contentRevision": 15,
   "baseSkillIds": [
     "wanqiao.skill.chorus",
     "wanqiao.skill.pierce",
@@ -63,8 +63,8 @@
               "finalDamageAdd": "targetGroupValue.echoAdd",
               "type": "strike",
               "kind": "spell",
-              "power": "(0.70+0.10*targetGroupValue.q)*skillLevel",
-              "coeff": "0.78 * (1 + 0.035 * targetGroupValue.q)",
+              "power": "(1+0.10*targetGroupValue.q)*skillLevel",
+              "coeff": "0.86 * (1 + 0.05 * targetGroupValue.q)",
               "afterStrike": [{"use": "gatheredOverflow"}],
               "afterAttempt": [{"use": "pierceFollowUp"},{"use": "finishAttack"}]
             }
@@ -118,8 +118,8 @@
               "finalDamageAdd": "targetGroupValue.echoAdd",
               "type": "strike",
               "kind": "spell",
-              "power": "0.45*skillLevel",
-              "coeff": 1.25,
+              "power": "1.25 * skillLevel",
+              "coeff": 1.55,
               "afterStrike": [{"use": "gatheredOverflow"}],
               "afterAttempt": [{"use": "pierceFollowUp"},{"use": "finishAttack"}]
             }
@@ -265,7 +265,7 @@
       "id": "wanqiao.skill.resonate",
       "name": "鲲翻沧海",
       "school": "wanqiao",
-      "description": "消耗蓄满的窍息，对1名敌人造成法术伤害。直接击倒目标时，超出其剩余气血的部分以法术伤害溅射至速度最高的至多4名其他敌人。施放后调息1回合。",
+      "description": "消耗蓄满的窍息，对1名敌人造成法术伤害。直接击倒目标时，超出其剩余气血的部分按100%以法术伤害溅射至速度最高的至多4名其他敌人。施放后调息1回合。",
       "tags": ["spell"],
       "targeting": {"side": "enemy", "mode": "fill", "count": 1,"maxSelected": 1},
       "effects": [
@@ -301,8 +301,8 @@
               "finalDamageAdd": "targetGroupValue.echoAdd",
               "type": "strike",
               "kind": "spell",
-              "power": "1.30*skillLevel",
-              "coeff": 1.8,
+              "power": "1.80 * skillLevel",
+              "coeff": 3.3,
               "afterStrike": [{"use": "gatheredOverflow"}],
               "afterAttempt": [{"use": "pierceFollowUp"},{"use": "finishAttack"}]
             }
@@ -357,8 +357,8 @@
               "finalDamageAdd": "targetGroupValue.echoAdd",
               "type": "strike",
               "kind": "spell",
-              "power": "1.60*skillLevel",
-              "coeff": 2.2,
+              "power": "2 * skillLevel",
+              "coeff": 3.8,
               "afterStrike": [{"use": "gatheredOverflow"}],
               "afterAttempt": [{"use": "pierceFollowUp"},{"use": "finishAttack"}]
             }
@@ -649,8 +649,8 @@
         {
           "type": "strike",
           "kind": "spell",
-          "power": "0.45 * skillLevel",
-          "coeff": 1.25,
+          "power": "1.25 * skillLevel",
+          "coeff": 1.55,
           "resultFactor": "actionFact.wanqiao_cast_result * 0.40",
           "resultPercent": "if(targetGroupValue.chorus * targetGroupValue.answered, 115, if(targetGroupValue.pierce * (1 - targetIsPlayer) * known.wanqiao.passive.subtlety.hunter, 108, 100))",
           "magicAttackAdd": "targetGroupValue.magicAtk + floor(0.10 * level * targetGroupValue.q) * known.wanqiao.passive.subtlety.listen + targetGroupValue.gathered * targetGroupValue.bloodAtk - effective.magicAtk",
@@ -665,8 +665,8 @@
                 {
                   "type": "strike",
                   "kind": "spell",
-                  "power": "0.45 * skillLevel",
-                  "coeff": 1.25,
+                  "power": "1.25 * skillLevel",
+                  "coeff": 1.55,
                   "resultFactor": "actionFact.wanqiao_cast_result * 0.20",
                   "resultPercent": "if(targetGroupValue.chorus * targetGroupValue.answered, 115, if(targetGroupValue.pierce * (1 - targetIsPlayer) * known.wanqiao.passive.subtlety.hunter, 108, 100))",
                   "magicAttackAdd": "targetGroupValue.magicAtk + floor(0.10 * level * targetGroupValue.q) * known.wanqiao.passive.subtlety.listen + targetGroupValue.gathered * targetGroupValue.bloodAtk - effective.magicAtk",

@@ -1,6 +1,8 @@
 import { isStanding, skillOf, statusCandidates } from '@daoyou/combat-core';
 import { CommandType, UnitKind } from '@daoyou/combat-core/enums';
 import { skillReadModel } from '@daoyou/combat-core/read-model';
+import { skillLevelOf } from '@daoyou/combat-core/expr';
+import { estimateVisibleResources, visibleOutgoingDamage } from './auto-scoring.js';
 import type { BattleState, CombatV6CommandOptions, Command, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
 import { statusesOf } from '@daoyou/combat-core/units';
 import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
@@ -25,6 +27,7 @@ export function chooseJiujieDefault(
   options: CombatV6CommandOptions,
   statuses: ReadonlyMap<string, StatusDef>,
   skills: ReadonlyMap<string, SkillDef>,
+  pending?: ReadonlySet<string>,
 ): DefaultCommand {
   const observation = observeAutoBattle(state, source.id, [...statuses.values()]);
   const standing = observation.units.filter(isStanding)
@@ -36,9 +39,20 @@ export function chooseJiujieDefault(
 
   const clarity = skillOf(skills, source, Skill.ClarityRite);
   const cleanse = clarity && skillReadModel(clarity).action.first('changeStatuses');
-  const ally = cleanse && pool(Skill.ClarityRite).find(unit => statusCandidates(
-    { state: observation, statusDefs: statuses }, unit, cleanse.selection, { source, mode: 'eligible' },
-  ).length > 0);
+  const teammates = standing.filter(u => u.side === source.side && u.kind === UnitKind.Player && u.id !== source.id);
+  const ally = cleanse && pool(Skill.ClarityRite).find(unit => {
+    const candidates = statusCandidates(
+      { state: observation, statusDefs: statuses }, unit, cleanse.selection, { source, mode: 'eligible' },
+    );
+    if (!teammates.length) return candidates.length > 0;
+    // 队伍战中优先抢救行动或濒危队友，避免每回合为普通降防消耗出手。
+    return candidates.some(status => {
+      const def = statuses.get(status.id);
+      if (def?.category === 'control' || def?.isSeal)
+        return status.remainingRounds > 1 || !pending || pending.has(unit.id);
+      return def?.category === 'dot' && healthRatio(unit) <= 0.25;
+    });
+  });
   if (ally) return cast(Skill.ClarityRite, ally);
 
   const enemies = standing.filter(unit => options.attackTargetIds.includes(unit.id));
@@ -49,11 +63,26 @@ export function chooseJiujieDefault(
     return cast(Skill.DrawLightning, source);
 
   const rumble = pool(Skill.SkyRumble);
-  // 只用公开法力条判断。灵兽和普通怪有法力条也不代表依赖施法。
-  if (path === Path.Thunder && !source.skillUses?.[Skill.SkyRumble]) {
-    const lowManaPlayers = rumble.filter(unit => unit.kind === UnitKind.Player &&
-      unit.attrs.mp > 0 && unit.attrs.mp <= unit.attrs.maxMp / 4);
+  if (path === Path.Thunder && rumble.length && !source.skillUses?.[Skill.SkyRumble]) {
+    // 以己方法力上限折算公开蓝条，估计能否从一招的余量压到不足施法。
+    const caster = observation.units.find(u => u.id === source.id)!;
+    const level = skillLevelOf(source, Skill.SkyRumble);
+    const cost = options.skills.find(s => s.skillId === Skill.SkyRumble)!.costs.mp;
+    const drain = visibleOutgoingDamage({ source: caster, family: 'spell', coeff: 0.1,
+      power: 15 * level, skillLevel: level, targetCount: rumble.length }) * 0.1;
+    const lowManaPlayers = rumble.filter(unit => {
+      if (unit.kind !== UnitKind.Player || pending && !pending.has(unit.id)) return false;
+      const mp = estimateVisibleResources(caster, unit).attrs.mp;
+      return mp > 0 && unit.attrs.mp <= unit.attrs.maxMp * 0.05 && mp <= cost + drain;
+    });
     if (lowManaPlayers.length >= 2) return cast(Skill.SkyRumble, lowManaPlayers[0]);
+  }
+  if (path === Path.Thunder && teammates.filter(u => !u.flags.skipNextAction &&
+      (!pending || pending.has(u.id))).length >= 2) {
+    const focus = pool(Skill.ThunderEdict).find(u => u.kind === UnitKind.Player &&
+      healthRatio(u) > 0.3 && healthRatio(u) <= 0.7 &&
+      !statusesOf(u).some(s => s.id === Status.SeveredMeridians));
+    if (focus) return cast(Skill.ThunderEdict, focus);
   }
 
   const group = pool(Skill.ThunderPrison);

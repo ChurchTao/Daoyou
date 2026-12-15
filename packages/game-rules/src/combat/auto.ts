@@ -28,6 +28,7 @@ import {
 import { controlledUnits } from './controlled-commands.js';
 import { chooseGuanghanDefault, guanghanDefaultPolicy, isGuanghanPolicy } from './auto-guanghan.js';
 import { chooseJiujieDefault, jiujieDefaultPolicy } from './auto-jiujie.js';
+import { isSpellPolicy, refineSpellCommand, spellDefaultPolicy, spellRetargetSkills } from './auto-spell.js';
 import { JIUJIE_PATH_ID } from '@daoyou/game-content/sects/jiujie';
 import { chooseYouduDefault, youduDefaultPolicy } from './auto-youdu.js';
 import { chooseDaleiyinDefault, daleiyinDefaultPolicy } from './auto-daleiyin.js';
@@ -75,7 +76,7 @@ export function reselectSectDefaultCommand(view: CommandPolicyView, policy: stri
   if (isGuanghanPolicy(policy))
     return chooseGuanghanDefault(state, source, policy, options, [...statusDefs.values()], view.pendingActionIds);
   if (policy === JIUJIE_PATH_ID.Law || policy === JIUJIE_PATH_ID.Thunder)
-    return chooseJiujieDefault(state, source, policy, options, statusDefs, skills);
+    return chooseJiujieDefault(state, source, policy, options, statusDefs, skills, view.pendingActionIds);
   if (policy === DALEIYIN_PATH_ID.Mercy || policy === DALEIYIN_PATH_ID.Vigil)
     return chooseDaleiyinDefault(state, source, policy, options, statusDefs, view.pendingActionIds,
       view.statusChangeCounts.get(DALEIYIN_SKILL_ID.Transfer) ?? new Map(), view.turnOrderIds);
@@ -83,6 +84,12 @@ export function reselectSectDefaultCommand(view: CommandPolicyView, policy: stri
     return chooseYouduDefault(state, source, policy, options, skills, statusDefs);
   if (policy === TIANYAN_PATH_ID.Hetu || policy === TIANYAN_PATH_ID.Luoshu)
     return chooseTianyanDefault(state, source, options, skills, statusDefs);
+  if (isSpellPolicy(policy)) {
+    const planned = source.command;
+    if (planned?.type !== 'skill') return;
+    const observation = observeAutoBattle(state, source.id, [...statusDefs.values()]);
+    return refineSpellCommand(observation, source.id, policy, options, planned, view);
+  }
   if (policy !== XIAOYUE_PATH_ID.Blood && policy !== XIAOYUE_PATH_ID.Bond) return;
   const strategy = defaultAutoStrategy(policy, passiveIds(source).includes(XIAOYUE_GATHER_PASSIVE_ID));
   const skillList = [...skills.values()];
@@ -205,6 +212,7 @@ export function automaticCommands(
         ),
       );
     });
+    const spellPolicy = spellDefaultPolicy(unit, strategy);
     const reselectPolicy = xiaoyueDefaultPolicy(unit, strategy);
     // Reserve eligibility is private to this owner and only used by explicit
     // summon rules. It must never alter ordinary utility or NPC decisions.
@@ -243,6 +251,11 @@ export function automaticCommands(
       });
     if (selected) intents.push(...selected.intents);
     const command = (selected?.command ?? { type: 'defend' }) as CombatV6CommandGroup[number]['command'];
+    if (spellPolicy && command.type === 'skill') {
+      const planned = refineSpellCommand(observation, unit.id, spellPolicy, commandOptions, command);
+      return { unitId: unit.id, command: spellRetargetSkills.has(planned.skillId)
+        ? { ...planned, reselectPolicy: spellPolicy } : planned };
+    }
     return { unitId: unit.id, command: reselectPolicy ? { ...command, reselectPolicy } : command };
   });
 }

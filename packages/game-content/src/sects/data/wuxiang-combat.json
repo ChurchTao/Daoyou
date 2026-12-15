@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 14,
+  "contentRevision": 15,
   "baseSkillIds": [
     "wuxiang.skill.mind",
     "wuxiang.skill.pierce",
@@ -432,8 +432,8 @@
       "effects": [
         {
           "type": "strike", "kind": "spell",
-          "defenseIgnore": "min(0.35, if(statusRounds.wuxiang.open_vessel > 0, 0.12, 0) + 0.02 * statusStacks.wuxiang.brand + if(skillLevel >= 90, 0.10, if(skillLevel >= 70, 0.06, if(skillLevel >= 60, 0.03, 0))) + 0.03 * resource.wuxiang.resource.still * known.wuxiang.passive.compassion.piercing + if(targets >= 5, 0.06, 0) * known.wuxiang.passive.compassion.wide)",
-          "coeff": "(855 + 93 * resource.wuxiang.resource.still) / 1000",
+          "defenseIgnore": "min(0.35, if(statusRounds.wuxiang.open_vessel > 0, 0.12, 0) + 0.02 * statusStacks.wuxiang.brand + if(skillLevel >= 90, 0.18, if(skillLevel >= 70, 0.12, if(skillLevel >= 60, 0.06, 0))) + 0.03 * resource.wuxiang.resource.still * known.wuxiang.passive.compassion.piercing + if(targets >= 5, 0.06, 0) * known.wuxiang.passive.compassion.wide)",
+          "coeff": "(940 + 120 * resource.wuxiang.resource.still) / 1000",
           "power": "0.85 * skillLevel"
         }
       ],
@@ -524,7 +524,7 @@
         {
           "type": "strike", "kind": "spell",
           "defenseIgnore": "min(0.35, if(statusRounds.wuxiang.open_vessel > 0, 0.12, 0) + 0.02 * statusStacks.wuxiang.brand + if(resource.wuxiang.resource.still > 0, 0.05, 0) * known.wuxiang.passive.wrath.mix)",
-          "coeff": "(450 + 54 * resource.wuxiang.resource.fierce) / 1000",
+          "coeff": "(310 + 80 * resource.wuxiang.resource.fierce) / 1000",
           "power": "0.60 * skillLevel",
           "hits": "3 + resource.wuxiang.resource.fierce",
           "finalDamageAdd": "if(skillLevel >= 90, floor(0.25 * skillLevel), 0) + known.wuxiang.passive.wrath.force * resource.wuxiang.resource.fierce * floor(0.15 * level)"

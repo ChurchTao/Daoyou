@@ -60,10 +60,10 @@ describe('九劫雷法', () => {
         .toEqual(level === 90 ? [expect.objectContaining({ unitId: 'target8' })] : []);
     });
 
-  it.each([[1, 1343], [2, 1216], [5, 835], [7, 835]])('万钧雷狱按实际 %i 靶分灵，固定结果不分灵', (count, amount) => {
+  it.each([[1, 1023], [2, 916], [5, 595], [7, 595]])('万钧雷狱按实际 %i 靶分灵，固定结果不分灵', (count, amount) => {
     const battle = setup(100, Array.from({ length: count }, (_, index) => enemy('t' + index, index)));
     const events = round(battle, cast(Skill.ThunderPrison, 't0'));
-    // (600 × 1.7 − 100 + 350) × 分灵 + 200
+    // (600 × 1.7 − 100 + 150) × 分灵 + 60
     expect(events.flatMap(event => event.type === 'damage' ? [event.amount] : [])).toEqual(Array(count).fill(amount));
   });
 
@@ -73,7 +73,7 @@ describe('九劫雷法', () => {
     battle.unit('source').attrs.spellCritRate = 1;
     const events = round(battle, cast(Skill.FivefoldJudgment, 'target'));
     expect(events.find(event => event.type === 'damage'))
-      .toMatchObject({ amount: (102 + 600) * daoyouRulesetV6.formulas.critMultiplier + 300 });
+      .toMatchObject({ amount: (102 + 450) * daoyouRulesetV6.formulas.critMultiplier + 200 });
   });
 
   it('五雷天罚和引雷入体的固定结果叠加在法术减伤之后', () => {
@@ -81,13 +81,13 @@ describe('九劫雷法', () => {
     battle.applyStatus('target', spellWard.id, 3, 'target');
     round(battle, cast(Skill.DrawLightning, 'source'));
     const events = round(battle, cast(Skill.FivefoldJudgment, 'target'));
-    expect(events.find(event => event.type === 'damage' && event.sourceId === 'source')).toMatchObject({ amount: 1110 });
+    expect(events.find(event => event.type === 'damage' && event.sourceId === 'source')).toMatchObject({ amount: 935 });
   });
 
   it('五雷天罚首次施加两层劫痕，累积降疗按每层十个百分点计算', () => {
     const battle = setup(100);
     const events = round(battle, cast(Skill.FivefoldJudgment, 'target'));
-    expect(events.find(event => event.type === 'damage' && event.sourceId === 'source')).toMatchObject({ amount: 1820 });
+    expect(events.find(event => event.type === 'damage' && event.sourceId === 'source')).toMatchObject({ amount: 1570 });
     expect(events.filter(event => event.type === 'statusApplied' && event.statusId === Status.TribulationMark))
       .toEqual([expect.objectContaining({ stacks: 2 })]);
     const mark = () => statusesOf(battle.unit('target')).find(status => status.id === Status.TribulationMark);
@@ -107,7 +107,7 @@ describe('九劫雷法', () => {
     expect(statusesOf(battle.unit('source')).some(status => status.id === Status.Clarity)).toBe(true);
     const events = round(battle, cast(Skill.FivefoldJudgment, 'target'));
     expect(events.flatMap(event => event.type === 'damage' && event.sourceId === 'source' ? [event.amount] : []))
-      .toEqual([1820, 1060]);
+      .toEqual([1570, 885]);
     expect(events.filter(event => event.type === 'mpCost' && event.unitId === 'source')).toHaveLength(1);
     expect(statusesOf(battle.unit('source')).some(status => status.id === Status.Clarity)).toBe(false);
   });
@@ -115,7 +115,7 @@ describe('九劫雷法', () => {
   it('青霆的偶数伤害引出紫霆，第二次偶数止住连击且只休息一次', () => {
     const battle = setup(100);
     const events = round(battle, cast(Skill.TwinThunder, 'target'));
-    expect(events.flatMap(event => event.type === 'damage' ? [event.amount] : [])).toEqual([1600, 1600]);
+    expect(events.flatMap(event => event.type === 'damage' ? [event.amount] : [])).toEqual([1556, 1556]);
     expect(events.flatMap(event => event.type === 'mechanicTriggered' && event.mechanicId.startsWith(Skill.TwinThunder)
       ? [event.name] : [])).toEqual(['青霆', '紫霆']);
     expect(round(battle, cast(Skill.TwinThunder, 'target'))).toContainEqual(expect.objectContaining({
@@ -126,7 +126,7 @@ describe('九劫雷法', () => {
   it('阴阳双霆法连从青霆重开，两轮各自最多六段且只收费和休息一次', () => {
     const target = enemy('target', 0);
     target.attrs.hp = target.attrs.maxHp = 50000;
-    target.attrs.magicDef = 520; // 固定有效攻防差为 500，重现种子 1 的两轮六段奇偶序列。
+    target.attrs.magicDef = 1200 - 860 / 1.3; // 固定倍率后可变伤害为 860，重现种子 1 的两轮六段奇偶序列。
     const battle = setup(90, [target], 600, 1);
     battle.applyStatus('source', Status.Clarity, 3, 'source');
     const events = round(battle, cast(Skill.TwinThunder, 'target'));
@@ -156,7 +156,7 @@ describe('九劫雷法', () => {
     expect(battle.unit('shielded').attrs.mp).toBe(1000);
   });
 
-  it.each([[50, 976, 1952], [70, 1072, 2465], [90, 1168, 2920]])('渡劫天雷 %i 级按各目标缺蓝增幅', (level, full, empty) => {
+  it.each([[50, 826, 1652], [70, 862, 1982], [90, 898, 2245]])('渡劫天雷 %i 级按各目标缺蓝增幅', (level, full, empty) => {
     const battle = setup(level, [enemy('full', 0), enemy('empty', 1, 0)]);
     const events = round(battle, cast(Skill.HeavenlyTribulation, 'full'));
     expect(events.flatMap(event => event.type === 'damage' && event.sourceId === 'source' ? [[event.targetId, event.amount]] : []))

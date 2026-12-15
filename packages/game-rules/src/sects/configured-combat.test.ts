@@ -286,10 +286,10 @@ describe('宗门效果配置迁移', () => {
       return [];
     });
     expect(order).toEqual([
-      ['damage', 'primary'], ['mechanicTriggered', 'sword'], ['barrierChanged', 'sword'],
+      ['damage', 'primary'], ['mechanicTriggered', 'sword'], ['barrierChanged', 'sword'], ['damage', 'sword'],
       ['mechanicTriggered', 'protector'], ['damage', 'protector'],
     ]);
-    expect(barriersOf(state.units.find(unit => unit.id === 'sword'))[0]?.current).toBeLessThan(2400);
+    expect(barriersOf(state.units.find(unit => unit.id === 'sword'))).toHaveLength(0);
   });
 
   it('保留固定伤、状态施加与百兽自身降速的固定种子战报及回放', () => {

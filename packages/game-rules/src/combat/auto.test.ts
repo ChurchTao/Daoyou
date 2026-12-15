@@ -218,6 +218,7 @@ describe('当前场次托管', () => {
     const statuses: StatusDef[] = [
       ...JIUJIE_V6_DEFINITION.statuses,
       { id: 'harmful', name: '伤势', kind: 'harmful', category: 'debuff', dispellable: true },
+      { id: 'locked', name: '拘束', kind: 'locked', category: 'control', dispellable: true },
     ];
     const battle = fixture(definitions.map(skill => skill.id), definitions, true, undefined, statuses);
     const source = battle.unit('player');
@@ -250,6 +251,8 @@ describe('当前场次托管', () => {
     second.attrs.mp = 26;
     expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject(group);
     second.attrs.mp = 25;
+    expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject(group);
+    first.attrs.mp = second.attrs.mp = 2;
     expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject({ type: 'skill', skillId: JIUJIE_SKILL_ID.SkyRumble });
     source.skillUses = { [JIUJIE_SKILL_ID.SkyRumble]: 1 };
     expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject(group);
@@ -257,7 +260,9 @@ describe('当前场次托管', () => {
     battle.unit('enemy').attrs.mp = 0;
     expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject({ type: 'skill', skillId: JIUJIE_SKILL_ID.ThunderPrison });
     battle.applyStatus('ally', 'harmful', 3);
-    expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject({ type: 'skill', skillId: JIUJIE_SKILL_ID.ClarityRite, targets: ['ally'] });
+    expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject(group);
+    battle.applyStatus('player', 'locked', 3);
+    expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject({ type: 'skill', skillId: JIUJIE_SKILL_ID.ClarityRite, targets: ['player'] });
     source.attrs.mp = 0;
     expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject({ type: 'attack' });
   });

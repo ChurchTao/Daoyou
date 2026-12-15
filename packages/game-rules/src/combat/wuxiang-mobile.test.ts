@@ -97,8 +97,8 @@ describe('无相禅宗手游规则', () => {
       `);
     expect([hash(battle.log()), hash(timeline), battle.snapshot().rngState]).toMatchInlineSnapshot(`
       [
-        "41711dbb917b6c3db21931503bc92b975edd26acd7bbd68c01a6f6106789a2ae",
-        "d8034b456927e3f5d5b4a2e8ad01ac868bf95fe7d6abc255ebd897a9ce3ae5fa",
+        "5b15ae6dd2981c083bd0f6b5e84297a95790aa83ddcd522bc88c4f642df94813",
+        "fda33af521201c45cbbea16125f30ad893dacf6c349e0c3169e2a76da8d7e757",
         1199730214,
       ]
     `);
@@ -187,8 +187,8 @@ describe('无相禅宗手游规则', () => {
           2335519160,
         ],
         [
-          "2c7b8fa950fc5e9c53fa298530a90f831b1737fd75ac9567a33bedee9453add5",
-          "5f1cf021cf0605cbcc3b7cdcb5a4e1c8ee5093a14dea6a7c2ea82ece7f5873a5",
+          "a37279c9f226de0198ae0e40fe5132dd94bf2175565bc10c0131ed23e94d72c8",
+          "eddfc2f7416e530170d72ba932c26c3143721d8134a35aacbfce01eb6857d000",
           71,
         ],
       ]
@@ -304,7 +304,7 @@ describe('无相禅宗手游规则', () => {
   });
 
   it.each([
-    [59, 427, 218], [60, 438, 218], [69, 445, 221], [70, 456, 221], [89, 469, 226], [90, 484, 248],
+    [59, 470, 150], [60, 493, 150], [69, 500, 152], [70, 524, 152], [89, 539, 156], [90, 562, 178],
   ])('心法 %i 级的群法忽防与单法逐段附伤按各自阈值生效', (level, stars, burn) => {
     for (const [skill, amount] of [[SKILL.Stars, stars], [SKILL.Burn, burn]] as const) {
       const battle = createBattle(setup(1, PATH.Compassion, [], level));
@@ -316,7 +316,7 @@ describe('无相禅宗手游规则', () => {
 
   it.each([
     // 三念需要开藏，额外忽视 12% 法防。
-    [0, 506, 264], [1, 561, 293], [2, 616, 321], [3, 725, 378],
+    [0, 586, 191], [1, 661, 233], [2, 736, 275], [3, 873, 343],
   ])('消耗 %i 枚同色念，群法各靶不分灵，单法各段等倍率', (stacks, stars, burn) => {
     for (const [builder, spender, amount] of [
       [SKILL.Pierce, SKILL.Stars, stars], [SKILL.Strike, SKILL.Burn, burn],
@@ -330,7 +330,7 @@ describe('无相禅宗手游规则', () => {
     }
   });
 
-  it.each([[SKILL.Pierce, SKILL.Stars, 702], [SKILL.Strike, SKILL.Burn, 375]] as const)(
+  it.each([[SKILL.Pierce, SKILL.Stars, 834], [SKILL.Strike, SKILL.Burn, 324]] as const)(
     '%s 蓄两念后，耗念倍率先于修炼结算，修炼平值不随念数放大', (builder, spender, amount) => {
       const battle = createBattle(setup());
       battle.unit('s').attrs.spellCultivate = 12;
@@ -346,7 +346,7 @@ describe('无相禅宗手游规则', () => {
     const quote = battle.queryCommands('s').skills.find(option => option.skillId === SKILL.Stars)!;
     expect([quote.targetCount, quote.costs.mp]).toEqual([5, 250]);
     const events = round(battle, cast(SKILL.Stars, 'e'));
-    expect(events.filter(e => e.type === 'damage' && e.sourceId === 's').map(e => e.amount)).toEqual([616, 616, 616, 616, 616]);
+    expect(events.filter(e => e.type === 'damage' && e.sourceId === 's').map(e => e.amount)).toEqual([736, 736, 736, 736, 736]);
     expect(count(battle, RESOURCE.Still).current).toBe(0);
   });
 
@@ -381,7 +381,7 @@ describe('无相禅宗手游规则', () => {
     input.units[2].passives = [mitigation.id];
     const events = round(createBattle(input), cast(SKILL.Burn, 'e'));
     expect(events.filter(event => event.type === 'damage' && event.sourceId === 's').map(event => event.amount))
-      .toEqual([242, 242, 242]);
+      .toEqual([175, 175, 175]);
   });
 
   it('自动估分只给魔临无间命中本人火纹的寂念伤害加成', () => {
@@ -545,14 +545,14 @@ describe('无相禅宗手游规则', () => {
     expect(results).toMatchInlineSnapshot(`
       [
         [
-          "b995975fb7b105d38a873d81d51f0581a17e471f28161ad343ead81993592786",
-          "97a8c119a52f144e4fdfb2ceb3fd20a22074c1564b61c2fbd3e7e3f291a55ab1",
+          "58dda3f016595a147343a8ce1604c5ba253f6615dc3e178328598ba28661128c",
+          "466fdab448d314887884c926f8ae48ccec7da949b1ecd271c8ba4d9065c15a86",
           3663131633,
           2,
         ],
         [
-          "b28e8b8773d1c0e197fd879e996a97566048b08f3ec47f83c3d22aebfae908be",
-          "1ead61c8724e47685bd10cd68abbb2e1845c49895a173c39f6b02f33042cda3f",
+          "75bd18181a4ca51e53b0684f9674874cf7c4e0aec98a72efaafd5aa460bc73a0",
+          "62fa65ce4d6177105d03f836d55e533fe335ddb2eb995f4a61b17215bb4515f9",
           3663131633,
           0,
         ],
