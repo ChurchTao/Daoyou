@@ -19,7 +19,7 @@ const ruleset = { ...createDaoyouRuleset({ formulas: {
   physicalFluctuationMin: 1, physicalFluctuationMax: 1,
   fluctuationMin: 1, fluctuationMax: 1, defendPhysicalFactor: 1,
   baseDamage: ({ source, target, coeff, power, kind }) => kind === 'fixed' || kind === 'spell' ? power
-    : Math.max(1, (source.attrs.physicalAtk - target.attrs.physicalDef) * coeff + power),
+    : Math.max(1, Math.floor((source.attrs.physicalAtk - target.attrs.physicalDef + power) * coeff)),
 } }), deferredPlayerCommands: true, protectionTargetRatio: .5 };
 const magic: SkillDef = { id: 'spell', name: '破盾法术', tags: ['spell'], targeting: { side: 'enemy' }, effects: [{ type: 'strike', kind: 'spell', power: 2700 }] };
 const revive: SkillDef = { id: 'revive', name: '复活', tags: ['support'], targeting: { side: 'ally', includeDowned: true }, effects: [{ type: 'revive', hpRatio: .5 }] };
@@ -63,7 +63,24 @@ const round = (b: Battle, command = defend, others: Record<string, Command> = {}
 };
 
 describe('红尘剑宗手游机制', () => {
-  it('断尘半血可用，费用只抽一次，逐段先乘物攻再扣防，下一回合剑息', () => {
+  it('正式公式下断尘各段共用破防门槛，临渊分伤先于修炼平值', () => {
+    const run = (name: string) => {
+      const { input } = setup();
+      const b = createBattle({ ...input, ruleset: createDaoyouRuleset({ formulas: {
+        physicalFluctuationMin: 1, physicalFluctuationMax: 1, defendPhysicalFactor: 1,
+      } }) });
+      b.unit('s').attrs.attackCultivate = 12;
+      for (const id of ['t0', 't1', 't2', 't3']) b.unit(id).attrs.physicalDef = 950;
+      round(b, cast(name));
+      return b.log().flatMap(e => e.type === 'damage' && e.sourceId === 's' ? [e.amount] : []);
+    };
+    // 物攻 1000 保底 100，乘 1.3 后加 120。修炼乘 1.1 后加 25。
+    const expected = (factor: number) => Math.floor(250 * factor * 1.1 + 25);
+    expect(run('triple')).toEqual([1, 1.1, 1.2].map(expected));
+    expect(run('formation')).toEqual([1, 0.85, 0.6, 0.5].map(expected));
+  });
+
+  it('断尘半血可用，费用只抽一次，逐段先扣防加附伤再乘倍率，下一回合剑息', () => {
     const { b } = setup();
     b.unit('s').attrs.hp = 4999;
     expect(option(b, 'triple').executionReasons).toContain('hp-requirement');
@@ -73,7 +90,7 @@ describe('红尘剑宗手游机制', () => {
     b.unit('s').attrs.hp = 5000;
     expect(option(b, 'triple').costs).toMatchObject({ hp: 1300, hpRange: [700, 1300], mp: 0 });
     round(b, cast('triple'));
-    expect(damage(b, 's', 't0')).toEqual([1020, 1120, 1220]);
+    expect(damage(b, 's', 't0')).toEqual([1020, 1122, 1224]);
     expect(b.log().filter(event => event.type === 'hpCost')).toHaveLength(1);
     expect((5000 - b.unit('s').attrs.hp) % 100).toBe(0);
     expect(b.unit('s').flags.skipNextAction).toBe(true);
@@ -106,7 +123,7 @@ describe('红尘剑宗手游机制', () => {
   it('无敌替换整组倍率，山河每次施放仅判一次且保持三段', () => {
     const four = setup({ path: 'zhanchen', nodes: ['invincible'] }).b;
     round(four, cast('triple'));
-    expect(damage(four, 's', 't0')).toEqual([870, 970, 1070, 1170]);
+    expect(damage(four, 's', 't0')).toEqual([867, 969, 1071, 1173]);
     expect(four.unit('s').flags.skipNextAction).toBe(true);
     const outcomes = new Set<boolean>();
     for (let seed = 1; seed <= 24; seed += 1) {
@@ -200,7 +217,7 @@ describe('红尘剑宗手游机制', () => {
     const { b } = setup({ path: 'zhanchen', nodes: ['north_wind'] });
     round(b);
     round(b, cast('triple'));
-    expect(damage(b, 's', 't0')).toEqual([1101, 1209, 1317]);
+    expect(damage(b, 's', 't0')).toEqual([1101, 1211, 1321]);
     const protectedBattle = setup().b;
     protectedBattle.unit('t1').attrs.hp = 10;
     round(protectedBattle, attack('t0'), { t1: { type: 'protect', target: 't0' } });
@@ -243,7 +260,7 @@ describe('红尘剑宗手游机制', () => {
     b.unit('t2').attrs.hp = 700;
     round(b, cast('triple'));
     expect(damage(b, 's', 't0')).toEqual([1140]);
-    expect(damage(b, 's', 't1')).toEqual([570, 626]);
+    expect(damage(b, 's', 't1')).toEqual([570, 627]);
     expect(damage(b, 's', 't2')).toEqual([]);
     expect(b.unit('t1').flags.downed).toBe(true);
     expect(readMemory(b.unit('s'), 'lastDirectPhysicalKillRound')).toBe(2);
@@ -260,7 +277,7 @@ describe('红尘剑宗手游机制', () => {
     for (let i = 0; i < 4; i++) round(b);
     expect(b.state.round).toBe(6);
     round(b, cast('long_drive', 't1'));
-    expect(damage(b, 's', 't1')).toEqual([1220, 420]);
+    expect(damage(b, 's', 't1')).toEqual([1224, 420]);
     expect(healTakenFactor(b.unit('t1'))).toBe(.7);
     b.applyStatus('t1', T('wound_short'), 3, 't2');
     expect(status(b, 't1', 'wound_heavy')?.remainingRounds).toBe(3);

@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 8,
+  "contentRevision": 9,
   "effectImports": ["common"],
   "effectBlocks": {
     "expireSelfStatus": {
@@ -343,12 +343,8 @@
                       "successEffects": [
                         {
                           "type": "strike", "kind": "physical",
-                          "coeff": 1,
-                          "power": 0,
-                          "attackFactors": [
-                            1.15
-                          ],
-                          "attackAdd": "skillLevel + known.xiaoyue.passive.mobile.lion_power * floor(1.5 * level)",
+                          "coeff": 1.15,
+                          "power": "skillLevel + known.xiaoyue.passive.mobile.lion_power * floor(1.5 * level)",
                           "resultFactor": 0.3,
                           "origin": "hook-derived"
                         }
@@ -534,11 +530,8 @@
       "effects": [
         {
           "type": "strike", "kind": "physical",
-          "coeff": 1,
-          "attackAdd": "skillLevel + known.xiaoyue.passive.mobile.lion_power * floor(1.5 * level)",
-          "attackFactors": [
-            1.15
-          ]
+          "coeff": 1.15,
+          "power": "skillLevel + known.xiaoyue.passive.mobile.lion_power * floor(1.5 * level)"
         }
       ],
       "failWithoutFallback": true,
@@ -612,7 +605,7 @@
             0.65,
             0.65
           ],
-          "attackAdd": "skillLevel",
+          "power": "skillLevel",
           "finalDamageAdd": "known.xiaoyue.passive.mobile.blood * targetIsPlayer * min(floor(maxHp * 0.03), 3 * level)"
         },
         {
@@ -660,7 +653,7 @@
             0.45,
             0.37
           ],
-          "attackAdd": "skillLevel"
+          "power": "skillLevel"
         },
         {
           "type": "skipNextAction"
@@ -692,11 +685,8 @@
       "effects": [
         {
           "type": "strike", "kind": "physical",
-          "coeff": 1,
-          "attackAdd": "skillLevel",
-          "attackFactors": [
-            0.9
-          ]
+          "coeff": 0.9,
+          "power": "skillLevel"
         },
         {
           "type": "applyStatus",
@@ -905,7 +895,7 @@
             0.65,
             0.65
           ],
-          "attackAdd": "skillLevel"
+          "power": "skillLevel"
         },
         {
           "type": "skipNextAction"

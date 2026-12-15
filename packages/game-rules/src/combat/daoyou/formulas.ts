@@ -50,6 +50,19 @@ export function physicalBase(atk: number, def: number): number {
   return Math.max(DaoyouRule.minDamage, raw * DaoyouRule.physicalCoefficient)
 }
 
+/** 人物技能附伤与攻防差一起吃技能、段数和分伤倍率，不吃狂暴或物理系数。 */
+export function physicalDamage(
+  input: Pick<StrikeFormulaInput, 'source' | 'coeff' | 'power' | 'fury' | 'furyMultiplier'>,
+  defense: number,
+  defenseCultivate: number,
+): number {
+  const { source, coeff, power } = input
+  const attack = source.attrs.physicalAtk * (input.fury ? input.furyMultiplier ?? DaoyouRule.physicalFuryAtkMultiplier : 1)
+  const base = physicalBase(attack, defense)
+  const raw = source.kind === UnitKind.Player ? (base + power) * coeff : base * coeff + power
+  return finish(applyCultivate(raw, source.attrs.attackCultivate - defenseCultivate))
+}
+
 export function attackDifferenceBase(attack: number, defense: number, difference: number, cap: number): number {
   return (attack - defense + Math.min(difference, cap)) * (difference > 0 ? 1.5 : 0.5)
 }
@@ -93,19 +106,8 @@ const families: Record<string, (input: StrikeFormulaInput) => number> = {
     const raw = attackDifferenceBase(attack, input.target.attrs.physicalDef, difference, input.power) * input.coeff
     return finish(applyCultivate(raw, input.source.attrs.attackCultivate - input.target.attrs.defenseCultivate))
   },
-  [FormulaFamily.Physical]: (input) => {
-    const furyMultiplier = input.fury
-      ? (input.furyMultiplier ?? DaoyouRule.physicalFuryAtkMultiplier)
-      : 1
-    const attack = input.source.attrs.physicalAtk * furyMultiplier
-    const raw = physicalBase(attack, input.target.attrs.physicalDef) * input.coeff + input.power
-    return finish(
-      applyCultivate(
-        raw,
-        input.source.attrs.attackCultivate - input.target.attrs.defenseCultivate,
-      ),
-    )
-  },
+  [FormulaFamily.Physical]: (input) =>
+    physicalDamage(input, input.target.attrs.physicalDef, input.target.attrs.defenseCultivate),
   [FormulaFamily.Spell]: magicStrike,
   [FormulaFamily.Judge]: (input) => finish(input.power),
   [FormulaFamily.Fixed]: (input) => finish(

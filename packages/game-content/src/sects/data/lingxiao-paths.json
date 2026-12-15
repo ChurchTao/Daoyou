@@ -811,7 +811,7 @@
           "name": "无敌",
           "layer": 7,
           "slot": 2,
-          "description": "断尘改为4段，物攻倍率依次为85%、95%、105%、115%。",
+          "description": "断尘改为4段，每段技能倍率依次为85%、95%、105%、115%。",
           "passives": [
             "lingxiao.passive.zhanchen.invincible"
           ]

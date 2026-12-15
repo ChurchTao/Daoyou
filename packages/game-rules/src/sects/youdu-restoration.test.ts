@@ -112,9 +112,9 @@ describe('幽都手游神通', () => {
         ],
         [
           "physical",
-          "0b1badc9cffa5d4bad3f1b61ae381e4d103bef46905da2e6bfefdec71b2bb9c5",
-          "e71505c55007c636fd43e6bac941ebcc955a1d954833b4163fcf0a297382854f",
-          "18ab62b71128fbca45f95a6b2766676be67338fb70958cf91c9cd4e88fa2d244",
+          "64526a833585bfdea9294ff9b0bbff70ae7fd7c681f3f3922b07ec7abf68c03f",
+          "9f3a86b31131b295d53b92d1a998054a871ae010f85c5a159e54805956682b64",
+          "ea6448b8948d05cb4f4476282221f10156e802106e4abe590e00f65cd7bbd7f3",
         ],
         [
           "npc",

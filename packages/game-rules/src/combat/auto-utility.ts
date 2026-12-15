@@ -2,7 +2,7 @@ import { clearMemory, copyMemory, expireMemory, memoryValue, snapshotUnitMemory,
 import { barriersOf, statusesOf } from '@daoyou/combat-core/units';
 import { combatSkillLabel } from './seal-description.js';
 import type { ActionImpact, CombatV6CommandOptions, Command, ExprEnv, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
-import { captureTargetGroup, evalExpr, fixedHitPower, healingBase, resolveSpellStrike, sampleCountEnv, sampleCountParameters, skillLevelOf, strikeCoefficient } from '@daoyou/combat-core/expr';
+import { captureTargetGroup, evalExpr, fixedHitPower, healingBase, resolveSpellStrike, sampleCountEnv, sampleCountParameters, skillLevelOf, strikeCoefficient, strikeFactors } from '@daoyou/combat-core/expr';
 import { emptyAttackOutcome, recordAttackHits, skillReadModel } from '@daoyou/combat-core/read-model';
 import { passiveIds, expandTargetSelection, isActiveAttackSkill, isInvokableAttackSkill, isStrikeEffect,
   poolFor, quoteEffectTargets, selectEffectBranch, statusCandidates } from '@daoyou/combat-core';
@@ -444,11 +444,11 @@ export function rankAutoActions(
             const finalSpellDamage = value(spell?.finalDamageAdd);
             const finalPhysicalDamage = value(physical?.finalDamageAdd);
             for (let hit = 0; hit < hits; hit++) {
-              const coeff = strikeCoefficient(coeffExpr, hit, env);
-              const resultFactor = (effect.resultFactors?.[hit] ?? 1) *
-                perStrikeFactor * resultPercentFactor * targetFactor * groupFactor;
+              const { coeff, attackFactor, resultFactor } = strikeFactors(source, family,
+                strikeCoefficient(coeffExpr, hit, env), attackFactors?.[hit], effect.resultFactors?.[hit] ?? 1,
+                targetFactor, perStrikeFactor * resultPercentFactor * groupFactor);
               const attacker = adjustsAttack ? {
-                ...source, attrs: { ...source.attrs, physicalAtk: source.attrs.physicalAtk * (attackFactors?.[hit] ?? 1) + attackAdd,
+                ...source, attrs: { ...source.attrs, physicalAtk: source.attrs.physicalAtk * (attackFactor ?? 1) + attackAdd,
                   magicAtk: magicAttack },
               } : source;
               const amount = (friendly

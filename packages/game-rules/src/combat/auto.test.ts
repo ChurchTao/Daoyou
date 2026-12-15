@@ -618,6 +618,22 @@ describe('当前场次托管', () => {
 });
 
 describe('通用效用策略与观察边界', () => {
+  it('人物物理估分把附伤、段系数与目标衰减放在修炼之前', () => {
+    const skill: SkillDef = {
+      id: 'sweep', name: '横扫', tags: ['physical'],
+      targeting: { side: 'enemy', mode: 'fill', count: 2 },
+      effects: [{ type: 'strike', kind: 'physical', power: 35, attackFactors: [1, 1.2],
+        resultFactors: [1, 0.5], targetResultFactors: [1, 0.5] }],
+    };
+    const battle = fixture([skill.id], [...skills, skill], true);
+    battle.unit('player').attrs.attackCultivate = 12;
+    const observation = observeAutoBattle(battle.snapshot(), 'player', []);
+    const candidate = rankAutoActions(observation, 'player', [skill], [], battle.queryCommands('player'))
+      .find(({ command }) => command.type === 'skill' && command.skillId === skill.id);
+    // 以零防估分，基础为 50 × 1.3 + 35。两段各自乘 1.1，再加 25。
+    expect(candidate?.intents.map(i => i.damage)).toEqual([135 + 91, 80 + 58]);
+  });
+
   it('改变敌方隐藏属性、技能、指令和 RNG，不影响观察和评分', () => {
     const battle = fixture();
     const before = battle.snapshot();

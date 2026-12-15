@@ -181,11 +181,11 @@ describe('广寒宫', () => {
   it('同一月相结算月刃两段，原有标记从下次攻击起增伤', () => {
     const { round, unit } = fixture();
     round(cast('blade'));
-    expect(unit('e0').attrs.hp).toBe(4000 - 2 * 496);
+    expect(unit('e0').attrs.hp).toBe(4000 - 2 * 475);
     round(cast('blade'));
-    expect(unit('e0').attrs.hp).toBe(4000 - 2 * (496 + 607));
+    expect(unit('e0').attrs.hp).toBe(4000 - 2 * (475 + 580));
     round(cast('radiance', 'e1'));
-    expect(unit('e1').attrs.hp).toBe(4000 - 836);
+    expect(unit('e1').attrs.hp).toBe(4000 - 825);
   });
 
   it('桂花醉和满月终点独立掷骰，加人不加费，法力不足不掷骰', () => {
@@ -284,7 +284,7 @@ describe('广寒宫', () => {
     round(cast('osmanthus', ''));
     expect(find('frost')?.remainingRounds).toBe(1);
     round(cast('blade', 'e1'));
-    expect(unit('e1').attrs.hp).toBe(4000 - 2 * (673 + 120));
+    expect(unit('e1').attrs.hp).toBe(4000 - 2 * (644 + 120));
     expect(find('frost')).toBeUndefined();
   });
 

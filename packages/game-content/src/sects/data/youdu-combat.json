@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 18,
+  "contentRevision": 19,
   "baseSkillIds": [
     "youdu.skill.edict",
     "youdu.skill.wither",

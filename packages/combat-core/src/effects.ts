@@ -8,7 +8,7 @@ import { actionDefeatIds, effectOrigin, failAction, runReaction, type BattleCont
 import { absorbBarriers, applyBarrier } from "./barriers.js"
 import { applyDotDamage, applySplashDamage, canRevive, changeWound, recoverHp, resolveStrike } from "./damage.js"
 import { DamageKind, DamageOrigin, EffectType, EventType, FailReason, FormulaFamily, StatusCategory, StatusHit, StatusRemoveReason, UnitKind } from "./enums.js"
-import { captureExprValues, captureTargetGroup, evalExpr, fixedHitPower, healingBase, resolveSpellStrike, sampleCountEnv, sampleCountParameters, skillLevelOf, strikeCoefficient } from "./expr.js"
+import { captureExprValues, captureTargetGroup, evalExpr, fixedHitPower, healingBase, resolveSpellStrike, sampleCountEnv, sampleCountParameters, skillLevelOf, strikeCoefficient, strikeFactors } from "./expr.js"
 import { atLeast, floorAtLeast } from "./math.js"
 import { advanceRoundEndDot, applyStatus, canReserveStatusHp, changeStatusInstances, clearActionRest, envFor, isOrdinarySchoolSeal, isStatusImmune } from './status.js';
 import { interceptHostileAction } from './action-guard.js';
@@ -879,13 +879,12 @@ function handleHit(
       const lateCrit = evalExpr(physical?.lateCritMultiplierAdd, strikeEnv);
       return {
         source, target: t, kind, percentageDamage,
-        coeff: strikeCoefficient(formulaValues.coeff, i, strikeEnv),
-        resultFactor: (effect.resultFactors?.[i] ?? 1) * evalExpr(formulaValues.resultFactor ?? 1, strikeEnv) * targetFactor,
+        ...strikeFactors(source, formula ?? kind, strikeCoefficient(formulaValues.coeff, i, strikeEnv),
+          attackFactors?.[i], effect.resultFactors?.[i] ?? 1, targetFactor, evalExpr(formulaValues.resultFactor ?? 1, strikeEnv)),
         resultAddBeforeMitigation: evalExpr(effect.finalDamageAdd, targetEnv),
         resultPercent: percent === 100 ? undefined : percent,
         magicAttackAdd: evalExpr(profile?.magicAttackAdd, strikeEnv),
         critChanceAdd: evalExpr(profile?.critChanceAdd, strikeEnv),
-        attackFactor: attackFactors?.[i],
         attackAdd: physical?.attackAdd === undefined ? undefined : evalExpr(physical.attackAdd, targetEnv),
         critMultiplier: lateCrit ? (physical?.critMultiplier ?? ctx.rules.formulas.critMultiplier) + lateCrit : physical?.critMultiplier,
         healInstead: physical?.healInstead,

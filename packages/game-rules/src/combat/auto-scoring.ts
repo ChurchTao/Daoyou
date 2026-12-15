@@ -2,7 +2,7 @@ import { DamageOrigin, FormulaFamily } from '@daoyou/combat-core/enums';
 import type { DamageOrigin as DamageOriginType } from '@daoyou/combat-core/enums';
 import type { SchoolTerm, SplashSpec, Unit } from '@daoyou/combat-core/types';
 import { DaoyouRule } from '@daoyou/game-content/combat/tuning';
-import { applyCultivate, attackDifferenceBase, normalAttackChanceFromDelta, spellDamage } from './daoyou/formulas.js';
+import { applyCultivate, attackDifferenceBase, normalAttackChanceFromDelta, physicalDamage, spellDamage } from './daoyou/formulas.js';
 import { cultivationModifiers } from './daoyou/cultivation.js';
 
 /** 公开气血比例低于此值时，给自动估分一小段收尾加分。 */
@@ -43,17 +43,6 @@ function finish(raw: number): number {
   return Math.max(DaoyouRule.minDamage, Math.floor(raw));
 }
 
-function ownPhysical(source: Unit, coeff: number, power: number): number {
-  const atk = source.attrs.physicalAtk;
-  const base =
-    atk <= 0
-      ? DaoyouRule.minDamage
-      : Math.max(DaoyouRule.minDamage, atk * DaoyouRule.physicalCoefficient);
-  return finish(
-    applyCultivate(base * coeff + power, source.attrs.attackCultivate),
-  );
-}
-
 /**
  * 对敌伤害只保留施法者自己的输出。
  * 对方防御、攻击及其决定的伤害分支不参与估分。
@@ -84,10 +73,9 @@ export function visibleOutgoingDamage(input: {
     const base = attackDifferenceBase(attack, 0, attack, power);
     return finish(applyCultivate(base * coeff, source.attrs.attackCultivate));
   }
-  if (family === FormulaFamily.GuardBreak) return ownPhysical(source, 1, power);
   if (family === FormulaFamily.Spell)
     return spellDamage(input, 0, 0);
-  return ownPhysical(source, coeff, power);
+  return physicalDamage({ source, coeff: family === FormulaFamily.GuardBreak ? 1 : coeff, power, fury: false }, 0, 0);
 }
 
 /** 命中只保留自己的命中和双方可见等级，不减对方闪避。 */

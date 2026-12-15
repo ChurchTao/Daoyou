@@ -355,7 +355,7 @@ describe('宗门效果配置迁移', () => {
         [
           "damage",
           "enemy",
-          814,
+          768,
         ],
         [
           "statusApplied",

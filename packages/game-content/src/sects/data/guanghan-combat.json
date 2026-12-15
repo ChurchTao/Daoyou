@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 2,
+  "contentRevision": 3,
   "effectBlocks": {
     "freeze": {
       "type": "applyStatus",

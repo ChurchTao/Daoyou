@@ -93,6 +93,23 @@ it('对敌物攻不减防御，人物法攻保留自身放大', () => {
   ).toBe(160);
 });
 
+it('人物物理先扣防加附伤再乘倍率，狂暴不放大附伤，非人物保留原顺序', () => {
+  const target = unit({ kind: 'npc' });
+  target.attrs.physicalDef = 60;
+  target.attrs.defenseCultivate = 0;
+  const input = { source: unit({ kind: 'player' }), family: 'physical', kind: 'physical' as const,
+    coeff: 0.5, power: 20, skillLevel: 60, targetCount: 1, target, fury: false };
+  expect(daoyouFormulas.baseDamage(input)).toBe(36); // ((100 - 60) × 1.3 + 20) × 0.5
+  expect(daoyouFormulas.baseDamage({ ...input, fury: true })).toBe(68);
+  for (const kind of ['npc', 'pet'] as const)
+    expect(daoyouFormulas.baseDamage({ ...input, source: unit({ kind }) })).toBe(46);
+  target.attrs.physicalDef = 900;
+  expect(daoyouFormulas.baseDamage(input)).toBe(16);
+  target.attrs.physicalDef = 0;
+  expect(visibleOutgoingDamage(input)).toBe(75);
+  expect(daoyouFormulas.baseDamage(input)).toBe(75);
+});
+
 it('法术估分等于零防零抗目标的基础伤害', () => {
   const source = unit({ kind: 'player' });
   const target = unit({ kind: 'npc' });
