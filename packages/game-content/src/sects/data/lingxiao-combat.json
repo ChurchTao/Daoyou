@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 16,
+  "contentRevision": 17,
   "baseSkillIds": [
     "lingxiao.skill.triple",
     "lingxiao.skill.waiting",
@@ -198,7 +198,7 @@
       "id": "lingxiao.skill.rage_finisher",
       "name": "万锋归一",
       "school": "lingxiao",
-      "description": "消耗130点战意，气血越低段数越多，共造成5～9段物理伤害，每段为普攻的60%。无视保护，下回合剑息。心法90级起击倒附重创，120级起同时恢复自身20%最大气血。",
+      "description": "消耗130点战意，气血越低段数越多，共造成5～9段物理伤害，每段先附加心法等级100%的物理伤害，再按60%结算。无视保护，下回合剑息。心法90级起击倒附重创，120级起同时恢复自身20%最大气血。",
       "tags": [
         "physical"
       ],
@@ -209,7 +209,8 @@
         {
           "type": "strike", "kind": "physical",
           "hits": "5 + (hp * 5 <= maxHp * 4) + (hp * 5 <= maxHp * 3) + (hp * 5 <= maxHp * 2) + (hp * 5 <= maxHp)",
-          "coeff": 0.6
+          "coeff": 0.6,
+          "power": "skillLevel"
         },
         {
           "type": "applyStatus",
