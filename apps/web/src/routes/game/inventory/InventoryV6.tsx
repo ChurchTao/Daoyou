@@ -6,7 +6,6 @@ import {
   DialogActions,
 } from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
-import { Menu } from '@app/components/design-system/menu';
 import { Pagination } from '@app/components/design-system/pagination';
 import { OptionStrip } from '@app/components/design-system/tabs';
 import { Toast } from '@app/components/design-system/toast';
@@ -231,6 +230,7 @@ export default function InventoryV6() {
     if (filtered) return '先清除筛选';
     if (sort) return '先清除排序';
   }
+  const organizeReason = location === 'bag' ? organizeNote() : undefined;
   const visibleData = data ?? (location === 'bag' ? bag : undefined);
   function matches(item: Item) {
     return (
@@ -466,7 +466,10 @@ export default function InventoryV6() {
                   </Toolbar.Button>
                 </Toolbar.Root>
               ) : (
-                <Toolbar.Root aria-label="物品操作">
+                <Toolbar.Root
+                  aria-label="物品操作"
+                  className="gap-x-1 sm:gap-x-3"
+                >
                   <InventoryFilters
                     trigger={
                       <Toolbar.Button
@@ -511,47 +514,45 @@ export default function InventoryV6() {
                   >
                     多选
                   </Toolbar.Button>
-                  <Menu.Root>
+                  <Toolbar.Button
+                    className="ml-auto"
+                    render={<Button variant="secondary" />}
+                    disabled={pending}
+                    onClick={() => {
+                      clearSelection();
+                      void bagQuery.reload();
+                      setData(undefined);
+                      setRefresh((value) => value + 1);
+                    }}
+                  >
+                    刷新
+                  </Toolbar.Button>
+                  {location === 'bag' && (
                     <Toolbar.Button
-                      className="ml-auto"
-                      render={
-                        <Menu.Trigger render={<Button variant="secondary" />} />
+                      render={<Button variant="secondary" />}
+                      disabled={unavailable || filtered || !!sort}
+                      aria-description={organizeReason}
+                      onClick={() =>
+                        void act({
+                          action: 'sort',
+                          items: (data?.items ?? []).map(
+                            ({ id, revision }) => ({
+                              id,
+                              revision,
+                            }),
+                          ),
+                        })
                       }
                     >
-                      管理
+                      整理
                     </Toolbar.Button>
-                    <Menu.Surface align="end">
-                      <Menu.Item
-                        disabled={pending}
-                        note={pending ? '处理中' : undefined}
-                        onClick={() => {
-                          clearSelection();
-                          void bagQuery.reload();
-                          setData(undefined);
-                          setRefresh((value) => value + 1);
-                        }}
-                      >
-                        刷新
-                      </Menu.Item>
-                      {location === 'bag' && (
-                        <Menu.Item
-                          disabled={unavailable || filtered || !!sort}
-                          note={organizeNote()}
-                          onClick={() =>
-                            void act({
-                              action: 'sort',
-                              items: (data?.items ?? []).map(
-                                ({ id, revision }) => ({ id, revision }),
-                              ),
-                            })
-                          }
-                        >
-                          整理
-                        </Menu.Item>
-                      )}
-                    </Menu.Surface>
-                  </Menu.Root>
+                  )}
                 </Toolbar.Root>
+              )}
+              {!selecting && !unavailable && organizeReason && (
+                <p className="text-ink-secondary text-right text-xs">
+                  整理物品需{organizeReason}
+                </p>
               )}
             </div>
             {bagQuery.error ? (
