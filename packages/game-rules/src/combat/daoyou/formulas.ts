@@ -43,11 +43,8 @@ export function applyCultivate(base: number, diff: number): number {
 
 export function physicalBase(atk: number, def: number): number {
   if (atk <= 0) return DaoyouRule.minDamage
-  const raw =
-    def >= atk * DaoyouRule.unbrokenDefRatio
-      ? atk * DaoyouRule.unbrokenAtkRatio
-      : Math.max(0, atk - def)
-  return Math.max(DaoyouRule.minDamage, raw * DaoyouRule.physicalCoefficient)
+  const attack = atk * DaoyouRule.physicalAttackScale
+  return Math.max(DaoyouRule.minDamage, attack - def, attack * DaoyouRule.unbrokenAtkRatio)
 }
 
 /** 人物技能附伤与攻防差一起吃技能、段数和分伤倍率，不吃狂暴或物理系数。 */

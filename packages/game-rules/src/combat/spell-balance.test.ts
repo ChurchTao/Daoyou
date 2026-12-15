@@ -1,6 +1,11 @@
 import { createBattle } from '@daoyou/combat-core/session';
 import type { Command, LineupUnit } from '@daoyou/combat-core/types';
-import { placeBarrierInstance, statusesOf } from '@daoyou/combat-core/units';
+import {
+  barriersOf,
+  isStanding,
+  placeBarrierInstance,
+  statusesOf,
+} from '@daoyou/combat-core/units';
 import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
 import { DaoyouRule } from '@daoyou/game-content/combat/tuning';
 import { COMBAT_V6_SECT_DEFINITIONS } from '@daoyou/game-content/sects';
@@ -14,6 +19,7 @@ import { MERIDIAN_LEVELS } from '../sects/progression.js';
 import { towerReferenceBuild } from '../tower/reference-fixtures.js';
 import { automaticCommands } from './auto.js';
 import { daoyouRulesetV6 } from './daoyou/index.js';
+import { chooseEnemyCommand } from './enemies/commands.js';
 import { compileRankingBattle } from './ranking/battle.js';
 
 const schools = [
@@ -23,6 +29,7 @@ const schools = [
   'daleiyin',
   'lingxiao',
   'xiaoyue',
+  'guanghan',
 ] as const;
 const paths = Array.from({ length: 8 }, (_, i) => i);
 // Vitest injects the report flag. Routine runs use a small deterministic sample.
@@ -559,14 +566,14 @@ function geared(i: number, id: number, level: number, pet: boolean) {
   equip(p, level);
   return p;
 }
-function equip(p: ReturnType<typeof build>, level: number) {
+function equip(p: ReturnType<typeof build>, level: number, seed = 128) {
   for (const [slot, item] of Object.entries(p.equipment ?? {})) {
     const g = generateDaoEquipmentV1({
       id: item.id,
       templateId: item.templateId,
       equipmentLevel: level - 10,
       baseQuality: 1,
-      seed: 128,
+      seed,
       createdAt: item.createdAt,
       generatorVersion: DAO_EQUIPMENT_GENERATOR_VERSION,
     });
@@ -1539,7 +1546,7 @@ it
               draws = 0,
               rounds = 0;
             for (const reverse of [false, true]) {
-              const players = [
+              const players: Parameters<typeof compileRankingBattle>[0] = [
                 build(reverse ? j : i, 1, level, pet),
                 build(reverse ? i : j, 2, level, pet),
               ];
@@ -1674,3 +1681,342 @@ it('踏雷有两名队友可协同时优先对半血人物施加断脉', () => {
     targets: [target.id],
   });
 });
+
+// 物法横评使用同档装备与分系主属性，辅助宗门只作为固定队友。
+const crossFull = env.CROSS_REPORT === '1';
+const casters = [0, 1, 2, 3, 4, 5];
+const fighters = [8, 9, 10, 11, 12, 13];
+function crossBuild(i: number, id: number, level: number, mode: string) {
+  const p = build(i, id, level, Number(mode === 'pet'));
+  // 塔的默认模板未把广寒列入力量加点，横评中与其余两物理宗门统一。
+  if (i >= 12)
+    p.cultivator.attributes = build(8, id, level).cultivator.attributes;
+  if (i < 6 && mode === 'endurance') {
+    const a = p.cultivator.attributes;
+    [a.endurance, a.willpower] = [a.willpower, a.endurance];
+  }
+  equip(p, level, mode === 'gear32' ? 32 : mode === 'gear512' ? 512 : 128);
+  p.autoStrategy = defaultAutoStrategy(
+    p.sect!.activePathId,
+    i === 11 && p.sect!.meridianDepth === 7,
+  );
+  return p;
+}
+function crossMatch(
+  i: number,
+  j: number,
+  level: number,
+  reverse: boolean,
+  mode: string,
+) {
+  const m = compileRankingBattle(
+    [
+      crossBuild(reverse ? j : i, 1, level, mode),
+      crossBuild(reverse ? i : j, 2, level, mode),
+    ],
+    1,
+  );
+  if (['speed', 'defense', 'flat'].includes(mode))
+    for (const u of m.units) u.attrs.speed = 500;
+  if (mode === 'defense') {
+    const caster = m.units[Number(reverse)],
+      fighter = m.units[Number(!reverse)];
+    caster.attrs.physicalDef = fighter.attrs.magicDef!;
+  }
+  if (mode === 'flat')
+    for (const u of m.units) {
+      Object.assign(u.attrs, {
+        physicalDef: 900,
+        magicDef: 900,
+        hp: 10000,
+        maxHp: 10000,
+        mp: 10000,
+        maxMp: 10000,
+        critRate: 0.1,
+        spellCritRate: 0.1,
+        physicalAtk: u.side === Number(reverse) ? 0 : 1800,
+        magicAtk: u.side === Number(reverse) ? 1800 : 0,
+      });
+    }
+  if (mode === 'health') {
+    for (const u of m.units) {
+      u.attrs.hp *= 2;
+      u.attrs.maxHp = u.attrs.hp;
+    }
+  }
+  if (mode === 'lead') m.units[Number(reverse)].attrs.speed = 1250;
+  if (mode === 'team') {
+    for (const [slot, sect] of (['daleiyin', 'youdu'] as const).entries()) {
+      const ally = (side: number) => {
+        const { realm, stage } = getLevelRealmStage(level);
+        const p = towerReferenceBuild(sect, realm, stage, 0);
+        p.cultivator.id = build(0, 10 * (slot + 1) + side, level).cultivator.id;
+        p.autoStrategy = defaultAutoStrategy(p.sect!.activePathId);
+        p.beasts = undefined;
+        equip(p, level);
+        return p;
+      };
+      const other = compileRankingBattle([ally(1), ally(2)], 1);
+      Object.assign(m.autoStrategies!, other.autoStrategies);
+      m.units.push(...other.units.map((u) => ({ ...u, slot: slot + 1 })));
+      for (const s of other.skills!)
+        if (!m.skills!.some((x) => x.id === s.id)) m.skills!.push(s);
+      for (const s of other.statusDefs!)
+        if (!m.statusDefs!.some((x) => x.id === s.id)) m.statusDefs!.push(s);
+    }
+  }
+  return m;
+}
+for (const mode of [
+  'solo',
+  'mid',
+  'pet',
+  'speed',
+  'team',
+  'defense',
+  'flat',
+  'lead',
+  'endurance',
+  'gear32',
+  'gear512',
+  'health',
+] as const)
+  it.each(crossFull ? casters : [0])(
+    '跨系 ' + mode + ' %i 换边自动对战',
+    (i) => {
+      const level = mode === 'mid' ? 120 : 180;
+      for (const j of crossFull ? fighters : [12]) {
+        const stats = {
+          mode,
+          i,
+          j,
+          w: 0,
+          l: 0,
+          d: 0,
+          rounds: 0,
+          first: 0,
+          one: 0,
+          acted: 0,
+        };
+        for (const reverse of [false, true]) {
+          const m = crossMatch(i, j, level, reverse, mode);
+          const side = Number(reverse);
+          expect(m.units.length).toBe(
+            mode === 'team' ? 6 : mode === 'pet' ? 4 : 2,
+          );
+          const seeds = crossFull ? (mode === 'team' ? 25 : 50) : 1;
+          for (let k = 0; k < seeds; k++) {
+            const b = createBattle({
+              ...m,
+              seed: 1001 + k,
+              ruleset: daoyouRulesetV6,
+            });
+            let first = false,
+              acted = false;
+            while (!b.finished) {
+              for (const e of auto(b, m)) b.submit(e.unitId, e.command);
+              const start = b.log().length;
+              b.lockAndResolve();
+              if (!acted)
+                acted = b
+                  .log()
+                  .slice(start)
+                  .some(
+                    (e) =>
+                      e.type === 'actionStart' &&
+                      b.unit(e.unitId).kind === 'player' &&
+                      b.unit(e.unitId).side === side &&
+                      b.unit(e.unitId).slot === 0,
+                  );
+              if (!first)
+                for (const e of b.log().slice(start)) {
+                  if (
+                    e.type === 'actionStart' &&
+                    b.unit(e.unitId).kind === 'player' &&
+                    b.unit(e.unitId).slot === 0
+                  ) {
+                    first = true;
+                    if (b.unit(e.unitId).side === side) stats.first++;
+                    break;
+                  }
+                }
+            }
+            const w = b.state.result!.winner;
+            if (w === side) stats.w++;
+            else if (w === 1 - side) stats.l++;
+            else stats.d++;
+            stats.rounds += b.state.round;
+            if (b.state.round === 1) stats.one++;
+            if (acted) stats.acted++;
+          }
+        }
+        expect(stats.w + stats.l + stats.d).toBe(
+          crossFull ? (mode === 'team' ? 50 : 100) : 2,
+        );
+        if (crossFull) console.log('CROSS ' + JSON.stringify(stats));
+      }
+    },
+    600000,
+  );
+it('跨系参照角色经脉与主攻方向', () => {
+  for (const i of [...casters, ...fighters]) {
+    const m = crossMatch(i, i === 0 ? 8 : 0, 180, false, 'solo');
+    const a = m.units[0].attrs;
+    const {
+      hp,
+      mp,
+      physicalAtk,
+      magicAtk,
+      physicalDef,
+      magicDef,
+      speed,
+      critRate,
+      spellCritRate,
+    } = a;
+    expect(m.autoStrategies?.[m.units[0].id!]).toBeDefined();
+    expect(i < 6 ? magicAtk! : physicalAtk).toBeGreaterThan(
+      i < 6 ? physicalAtk : magicAtk!,
+    );
+    if (crossFull)
+      console.log(
+        'PANEL ' +
+          JSON.stringify({
+            i,
+            hp,
+            mp,
+            physicalAtk,
+            magicAtk,
+            physicalDef,
+            magicDef,
+            speed,
+            critRate,
+            spellCritRate,
+          }),
+      );
+  }
+});
+
+// 同一批守卫使用相同双防，静桩显式空行动，避免默认普攻污染承伤和战意。
+for (const mode of ['dummy', 'hard', 'wave'] as const)
+  it.each(crossFull ? [...casters, ...fighters] : [0, 11])(
+    '跨系 ' + mode + ' %i 统一靶场',
+    (i) => {
+      const m = crossMatch(i, i === 0 ? 8 : 0, 180, false, 'solo');
+      m.versions = {
+        ...m.versions,
+        rulesetVersion: COMBAT_V6_SEAL_CURVE_TRAINING_VERSIONS.rulesetVersion,
+      };
+      const idle = 'test.cross_idle';
+      m.skills!.push({
+        id: idle,
+        name: '静候',
+        tags: ['support'],
+        targeting: { side: 'self' },
+        effects: [],
+      });
+      const live = mode === 'wave';
+      const def = mode === 'hard' ? 1800 : 1350;
+      const id = m.units[0].id!;
+      for (const n of crossFull
+        ? mode === 'hard'
+          ? [1, 7]
+          : live
+            ? [3, 5, 7]
+            : [1, 3, 5, 7]
+        : [3]) {
+        const enemies = Array.from({ length: n }, (_, slot) => {
+          const u = dummy(slot, def, live ? 4500 : 1000000, live ? 1450 : 0);
+          u.level = 180;
+          u.attrs.physicalDef = def;
+          u.attrs.speed = 400;
+          u.skills = live ? [] : [idle];
+          return u;
+        });
+        const samples = crossFull ? 50 : 1;
+        const sums = [0, 0, 0, 0, 0];
+        let wins = 0,
+          clear = 0,
+          mp = 0,
+          hp = 0;
+        const casts: Record<string, number> = {};
+        for (let k = 0; k < samples; k++) {
+          const b = createBattle({
+            ...m,
+            units: [m.units[0], ...enemies],
+            seed: 1001 + k,
+            ruleset: daoyouRulesetV6,
+          });
+          let rounds = 0;
+          while (!b.finished && rounds < (live ? 40 : 20)) {
+            rounds++;
+            for (const e of auto(b, m)) b.submit(e.unitId, e.command);
+            for (const t of enemies) {
+              const u = b.unit(t.id!);
+              if (!isStanding(u)) continue;
+              const q = b.queryCommands(u.id, 'current');
+              if (!q.canSubmit) continue;
+              const cmd: Command | undefined = live
+                ? chooseEnemyCommand(
+                    b.state,
+                    u,
+                    { version: 1, actions: [], bindings: {} },
+                    q,
+                  )
+                : { type: 'skill', skillId: idle, targets: [] };
+              if (cmd) b.submit(u.id, cmd);
+            }
+            const start = b.log().length;
+            b.lockAndResolve();
+            for (const e of b.log().slice(start))
+              if (e.type === 'actionStart' && e.unitId === id) {
+                const key =
+                  e.command.type === 'skill'
+                    ? e.command.skillId.split('.').at(-1)!
+                    : e.command.type;
+                casts[key] = (casts[key] ?? 0) + 1;
+              }
+            const checkpoint = [1, 3, 5, 10, 20].indexOf(rounds);
+            if (checkpoint !== -1)
+              sums[checkpoint] += enemies.reduce((s, t) => {
+                const u = b.unit(t.id!);
+                return (
+                  s +
+                  t.attrs.hp -
+                  u.attrs.hp -
+                  barriersOf(u).reduce(
+                    (v, x) => v + (x.absorbsHealing ? x.current : 0),
+                    0,
+                  )
+                );
+              }, 0);
+          }
+          if (!live) expect(rounds).toBe(20);
+          if (b.state.result?.winner === 0) {
+            wins++;
+            clear += rounds;
+            hp += b.unit(id).attrs.hp;
+          }
+          mp += m.units[0].attrs.mp! - b.unit(id).attrs.mp;
+        }
+        expect(Object.keys(casts).length).toBeGreaterThan(0);
+        if (crossFull)
+          console.log(
+            'FIELD ' +
+              JSON.stringify({
+                mode,
+                i,
+                n,
+                wins,
+                clear,
+                hp,
+                mp: Math.round(mp / samples),
+                damage: live
+                  ? undefined
+                  : sums.map((v) => Math.round(v / samples)),
+                casts,
+              }),
+          );
+      }
+    },
+    600000,
+  );

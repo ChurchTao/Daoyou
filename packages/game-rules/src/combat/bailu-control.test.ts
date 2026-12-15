@@ -129,10 +129,10 @@ describe('白鹿手游神通', () => {
           "state": "41339e997834268e604b59a08db35831673d6d05232b0ac2885bc2402c2a0a32",
         },
         {
-          "events": "b4e650a4ece087fd501f4a94e95c71071066116c50f817a0ee03f23b91ef8fc7",
+          "events": "62960cd21bbf70552dec341be841dafaf03729e6e6d56a5aff60a1271987e8df",
           "name": "定身下回合惩罚与乱神逐目标累计",
-          "replay": "4d44bd2b8f1eb04d24f00acbca4b44d6998cd3c71347c64d8150d56655f13512",
-          "state": "e7897d13eac8c74c81865d44fcdabbb071965aa622622defd78285723920d15f",
+          "replay": "218b4d58d9963e43177fc01129975ac24e4f10875e479fc734a9f81c15da0f4d",
+          "state": "cd9dd0db85386fadc622578a0fe07c6b73a1d54ce143f94631134ee490a978d1",
         },
         {
           "events": "2ef5334366df828de515f910af6a43f8cb2a0a7f4cdf18515417a3acd90329ef",
@@ -407,10 +407,10 @@ describe('白鹿手游经脉联动', () => {
           "state": "2fa7a502fd83992f25fb3df3eb9a7497fe5b003ce4ff0788b0357102ca90d981",
         },
         {
-          "events": "bdc316d5a1b6c061c67a674b805a1a5865d1aa390d8382d5104c47695a632329",
+          "events": "b7ebb4bcef9512686d7069895cab31f07641d7de0733147a3f609bbc86cf7624",
           "mode": "phantom",
-          "replay": "4358168f41e659233baff226f08910bdf3b75016ab2100850403578fbeda8d88",
-          "state": "e6353d8df137e5c86da30394cf69c2432f524e8e33ca8e3ae90aff33b0a4ea24",
+          "replay": "355b741a3d83dbec54bbee63eeb1f1d906f0a822d7496ab9b39878155cef586b",
+          "state": "0cb91e7381905ca916e45908a56b3029387ff28ce7bd315c43307d4011c1aed7",
         },
         {
           "events": "1dbc3332c5b40eb3da7b40b39ead2182ea14aa28481543f3e359368565603a68",
