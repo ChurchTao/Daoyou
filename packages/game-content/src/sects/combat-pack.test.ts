@@ -37,10 +37,26 @@ it('拒绝已退役的原选主目标表达式和无触发点的目标丢失钩�
   expect(() => parseCombatPack(pack({ ...strike, power: 'targetMatchesRequestedPrimary' }), 'practice', learning)).toThrow();
 });
 
+it('持续扣血明确普通护盾规则，快照与资源类型一致', () => {
+  const data = pack({ type: 'strike', kind: 'fixed', power: 10 });
+  const onTick = { type: 'dot', hpPower: 10, snapshot: 'hp' };
+  Object.assign(data.statuses[0], { ticks: 'roundEnd', onTick });
+  const parse = () => parseCombatPack(data, 'practice', learning);
+  expect(parse).toThrow('affectsBarriers');
+  Object.assign(onTick, { affectsBarriers: false });
+  expect(parse).not.toThrow();
+  onTick.snapshot = 'mp';
+  expect(parse).toThrow('snapshot');
+});
+
 it('固伤只用打击类型声明，拒绝退役公式和旧附伤字段', () => {
   const strike = { type: 'strike', kind: 'fixed', power: 10 };
   const parse = (data: unknown) => parseCombatPack(data, 'practice', learning);
   expect(() => parse(pack(strike))).not.toThrow();
+  const capped = { ...strike, spellCultivationCap: '15 * skillLevel' };
+  expect(() => parse(pack(capped))).not.toThrow();
+  for (const extra of [{ origin: 'hook-derived' }, { origin: 'status' }, { percentageDamage: true }])
+    expect(() => parse(pack({ ...capped, ...extra }))).toThrow();
   for (const formula of ['fixed', 'judge']) {
     const data = pack(strike);
     Object.assign(data.skills[0], { formula });

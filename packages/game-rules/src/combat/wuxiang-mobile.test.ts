@@ -568,8 +568,17 @@ describe('无相禅宗手游规则', () => {
       expect(charge.find(event => event.type === 'chanceResolved' && event.branchId === 'wuxiang.extra_thought')).toMatchObject({ chance: 0.30 });
       const next = round(battle, cast(SKILL.Stars, 'e'));
       marked = next.some(event => event.type === 'statusApplied' && event.statusId === STATUS.Fire);
-      if (marked) expect(next.filter(e => e.type === 'statusApplied' && e.statusId === STATUS.Fire)).toEqual([{ type: 'statusApplied', unitId: 'e', statusId: STATUS.Fire, duration: 4 }]);
+      if (marked) {
+        expect(next.filter(e => e.type === 'statusApplied' && e.statusId === STATUS.Fire)).toEqual([{ type: 'statusApplied', unitId: 'e', statusId: STATUS.Fire, duration: 4 }]);
+        const mark = statusesOf(battle.unit('e')).find(status => status.id === STATUS.Fire)!;
+        expect(mark.tickSkillLevel).toBe(battle.unit('s').skillLevels[SKILL.Stars]);
+        expect(mark.tickHpPower).toBe(50);
+        battle.unit('s').attrs.magicAtk = 1000;
+      }
       const castUltimate = round(battle, cast(SKILL.Overload, 'e'));
+      if (marked) expect(castUltimate).toContainEqual(expect.objectContaining({
+        type: 'damage', kind: 'fixed', amount: 50, targetId: 'e',
+      }));
       expect(castUltimate.some(event => event.type === 'mechanicTriggered' && event.mechanicId === 'wuxiang.ultimate')).toBe(true);
       expect(castUltimate.find(e => e.type === 'resourceChanged' && e.resourceId === 'combat.resource.rage')).toMatchObject({ before: 130, after: 0 });
     }

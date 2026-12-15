@@ -36,9 +36,14 @@ export const combatStatusShape = z.strictObject({
     ratioOfMaxHp: z.number().positive().max(1).optional(), ratioOfMaxMp: z.number().positive().max(1).optional(),
     hpPower: combatExpression.optional(), mpPower: combatExpression.optional(),
     hpCap: combatExpression.optional(), mpCap: combatExpression.optional(),
-    snapshot: z.boolean().optional(), affectsBarriers: z.boolean().optional(),
+    snapshot: z.enum(['hp', 'mp']).optional(), affectsBarriers: z.boolean().optional(),
     preserveScheduleOnRefresh: z.literal(true).optional(),
     damageMechanic: z.strictObject({ mechanicId: z.string().min(1), name: z.string().min(1) }).optional(),
+  }).superRefine((tick, ctx) => {
+    if ((tick.hpPower !== undefined || tick.ratioOfMaxHp !== undefined) && tick.affectsBarriers === undefined)
+      ctx.addIssue({ code: 'custom', path: ['affectsBarriers'], message: '持续扣血必须指定普通护盾是否吸收' });
+    if (tick.snapshot && (tick.snapshot === 'hp' ? tick.hpPower : tick.mpPower) === undefined)
+      ctx.addIssue({ code: 'custom', path: ['snapshot'], message: '快照必须指定对应的点数表达式' });
   }).optional(),
   onExpire: z.strictObject({ statusId: z.string().min(1), duration: z.number().int().positive() }).optional(),
   consumeBeforeSkills: z.array(z.enum(SkillTag)).min(1).optional(),

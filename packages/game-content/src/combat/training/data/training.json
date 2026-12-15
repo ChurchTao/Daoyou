@@ -270,10 +270,7 @@
       },
       "effects": [
         {
-          "type": "strike",
-          "kind": "fixed",
-          "power": "target.maxHp",
-          "origin": "action-direct"
+          "type": "depleteHp"
         }
       ]
     },
@@ -321,6 +318,7 @@
       "ticks": "roundEnd",
       "onTick": {
         "type": "dot",
+        "affectsBarriers": false,
         "ratioOfMaxHp": 0.02
       }
     }

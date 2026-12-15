@@ -1,5 +1,5 @@
 import { readMemory } from '@daoyou/combat-core/memory';
-import { statusesOf } from '@daoyou/combat-core/units';
+import { barriersOf, placeBarrierInstance, statusesOf } from '@daoyou/combat-core/units';
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { createBattle, effectiveAttrs, restoreBattle } from '@daoyou/combat-core';
@@ -136,6 +136,29 @@ describe('幽都手游神通', () => {
         ],
       ]
     `);
+  });
+
+  it.each([
+    [10000, 60, 1362], [10000, -60, 1112], [20000, 60, 1500], [20000, -60, 1500],
+  ])('销魂初伤先加法修差点数再封顶，群疗独立计算 H=%i Δ=%i', (hp, diff, hit) => {
+    const { battle } = fixture(100);
+    Object.assign(battle.unit('s').attrs, { magicAtk: 1000, spellCultivate: Math.max(0, diff), hp: 5000 });
+    Object.assign(battle.unit('t').attrs, { hp, maxHp: hp, resistSpellCultivate: Math.max(0, -diff) });
+    round(battle, { s: cast(Skill.Wither, 't') });
+    expect(battle.unit('t').attrs.hp).toBe(hp - hit - 300);
+    expect(battle.unit('s').attrs.hp).toBe(5000 + Math.floor(0.35 * Math.min(1500, hp / 10 + 237) + 320));
+  });
+
+  it('普通盾吸收初伤和魂毒，群疗仍然生效', () => {
+    const { battle } = fixture();
+    battle.unit('s').attrs.hp = 5000;
+    const target = battle.unit('t');
+    placeBarrierInstance(target, { id: 'shield', name: '盾', kind: 'test', current: 1000,
+      remainingRounds: 3, appliedRound: 1, sourceId: 't' });
+    round(battle, { s: cast(Skill.Wither, 't') });
+    expect(target.attrs.hp).toBe(4000);
+    expect(barriersOf(target)[0]?.current).toBe(1000 - 542 - 180);
+    expect(battle.unit('s').attrs.hp).toBe(5429);
   });
 
   it('群疗使用敌方当前气血快照，灵兽无治疗，魂毒精确扣五次，恢复快照不重置期限', () => {

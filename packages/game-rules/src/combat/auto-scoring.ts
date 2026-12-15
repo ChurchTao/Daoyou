@@ -48,7 +48,7 @@ function finish(raw: number): number {
  */
 export function visibleOutgoingDamage(input: Pick<StrikeFormulaInput,
   'source' | 'family' | 'coeff' | 'power' | 'postSplashPower' | 'percentageDamage' | 'origin' |
-  'schoolTerm' | 'splash'> & Required<Pick<StrikeFormulaInput, 'skillLevel' | 'targetCount'>>): number {
+  'schoolTerm' | 'splash' | 'spellCultivationCap'> & Required<Pick<StrikeFormulaInput, 'skillLevel' | 'targetCount'>>): number {
   const { source, family, coeff, power } = input;
   if (family === FormulaFamily.Fixed) return fixedDamage(input, 0);
   if (family === FormulaFamily.AttackDifference) {

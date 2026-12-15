@@ -6,7 +6,7 @@ import { combatModifiers, modifierValue, sealHitTakenFactor } from './modifiers.
 import { DEFAULT_HITS, MIN_HP } from "./constants.js"
 import { actionDefeatIds, effectOrigin, failAction, runReaction, type BattleContext } from "./context.js"
 import { absorbBarriers, applyBarrier } from "./barriers.js"
-import { applyDotDamage, applySplashDamage, canRevive, changeWound, recoverHp, resolveStrike } from "./damage.js"
+import { applyDotDamage, applySplashDamage, canRevive, changeWound, depleteHp, recoverHp, resolveStrike } from "./damage.js"
 import { DamageKind, DamageOrigin, EffectType, EventType, FailReason, StatusCategory, StatusHit, StatusRemoveReason, UnitKind } from "./enums.js"
 import { captureExprValues, captureTargetGroup, evalExpr, fixedHitPower, healingBase, resolveSpellStrike, sampleCountEnv, sampleCountParameters, skillLevelOf, strikeCoefficient, strikeFactors, strikeFormula } from "./expr.js"
 import { atLeast, floorAtLeast } from "./math.js"
@@ -172,6 +172,9 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
     for (const target of targets) changeResource(ctx, source, target, {
       kind: 'hp', operation: 'pay', amount: evalExpr(effect.power, { ...env, source, target }),
     });
+  },
+  [EffectType.DepleteHp]: (ctx, source, _skill, _effect, targets) => {
+    for (const target of targets) depleteHp(ctx, source, target)
   },
   [EffectType.LoseHp]: (ctx, source, _skill, effect, targets, env) => {
     for (const target of targets) applyDotDamage(ctx, source, target, Math.max(0, Math.floor(evalExpr(effect.power, { ...env, target }))), false)
@@ -889,6 +892,7 @@ function handleHit(
         mpDamageRatio: physical?.mpDamageRatio,
         defenseSubtract: physical && evalExpr(physical.defenseSubtract, targetEnv),
         defendFactor: physical?.defendFactor,
+        spellCultivationCap: fixed?.spellCultivationCap === undefined ? undefined : evalExpr(fixed.spellCultivationCap, strikeEnv),
         power: fixed ? fixedHitPower(fixed, strikeEnv) : evalExpr(formulaValues.power, strikeEnv),
         postSplashPower: profile?.postSplashPower === undefined ? undefined : evalExpr(profile.postSplashPower, strikeEnv),
         defenseIgnore: evalExpr(profile?.defenseIgnore ?? physical?.defenseIgnore, strikeEnv),
@@ -916,7 +920,7 @@ function handleHit(
     for (let i = 0; i < hits; i++) {
       if ((!effect.completeAfterSourceDown && !isStanding(source)) || !isStanding(t) || ctx.state.result) break
       const strike = makeStrike(i)
-      if (fixed?.targetHpFraction && strike.power <= 0) continue
+      if (fixed && strike.spellCultivationCap === undefined && strike.power <= 0) continue
       const result = resolveStrike(ctx, strike);
       if ((result.targetBalanceLoss ?? 0) > 0) resolvedHits++;
       if (result.outcome !== 'hit') {

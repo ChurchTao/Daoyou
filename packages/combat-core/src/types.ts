@@ -260,6 +260,7 @@ export type StatusInstance = TimedEffect & {
   lastDamageReactionRound?: number;
   /** Applied strength and periodic MP loss remain stable after snapshot restoration. */
   priority?: number;
+  tickHpPower?: number;
   tickMpPower?: number;
   periodicHeal?: {
     power: number;
@@ -680,11 +681,22 @@ type StrikeEffectCore = {
   | {
       kind: 'fixed';
       power: Expr;
+      spellCultivationCap?: never;
       percentageDamage?: boolean;
       targetHpFraction?: never;
     }
   | {
       kind: 'fixed';
+      power: Expr;
+      origin?: 'action-direct';
+      /** Add the flat spell cultivation difference before applying this limit. */
+      spellCultivationCap: Expr;
+      percentageDamage?: never;
+      targetHpFraction?: never;
+    }
+  | {
+      kind: 'fixed';
+      spellCultivationCap?: never;
       power?: never;
       percentageDamage?: never;
       /** Percentage damage with an optional cap. Zero damage produces no strike. */
@@ -889,6 +901,7 @@ type EffectCore =
   | { type: typeof EffectType.ModifyCooldown; skillId: string; amount: Expr; timing?: 'afterCommand' }
   | { type: typeof EffectType.SpendHp; power: Expr }
   | StatusChangeEffect
+  | { type: typeof EffectType.DepleteHp }
   | { type: typeof EffectType.LoseHp; power: Expr }
   | { type: typeof EffectType.SurviveFatal }
   | { type: typeof EffectType.ClearSkipNextAction };
@@ -1356,7 +1369,8 @@ export type StatusDef = {
     mpCap?: Expr;
     hpPower?: Expr;
     mpPower?: Expr;
-    snapshot?: boolean;
+    /** Freeze the selected expression at application. Skill level is always retained. */
+    snapshot?: 'hp' | 'mp';
     affectsBarriers?: boolean;
     damageMechanic?: { mechanicId: string; name: string };
   };
@@ -1392,6 +1406,7 @@ export type ActionScope = {
 };
 
 export type StrikeFormulaInput = {
+  spellCultivationCap?: number;
   percentageDamage?: boolean;
   origin?: DamageOrigin;
   family: FormulaFamily;

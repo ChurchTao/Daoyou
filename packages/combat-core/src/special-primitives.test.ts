@@ -313,7 +313,7 @@ describe('generic special-skill primitives', () => {
         onTick: {
           type: TickKind.Dot,
           mpPower: 'floor(fact.strength / 12 + 1)',
-          snapshot: true,
+          snapshot: 'mp',
         },
       },
     ];

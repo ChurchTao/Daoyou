@@ -1,4 +1,4 @@
-import { statusesOf } from '@daoyou/combat-core/units';
+import { barriersOf, placeBarrierInstance, statusesOf } from '@daoyou/combat-core/units';
 import { expect, it } from 'vitest';
 import { CommandType, StatusCategory } from '@daoyou/combat-core/enums';
 import { createBattle } from '@daoyou/combat-core/session';
@@ -112,6 +112,21 @@ function turn(
   b.submit('b', { type: CommandType.Defend });
   b.lockAndResolve();
 }
+it.each(['beast.poison.status', 'beast.advanced-poison.status'])('%s 按目标最大气血的 2% 扣血，无上限且穿透普通盾', id => {
+  for (const [maxHp, damage] of [[10000, 200], [1000000, 20000]]) {
+    const battle = createBattle(input([]));
+    const target = battle.unit('b');
+    Object.assign(target.attrs, { hp: maxHp, maxHp });
+    placeBarrierInstance(target, { id: 'shield', name: '盾', kind: 'test', current: 500,
+      remainingRounds: 3, appliedRound: 1, sourceId: 'b' });
+    battle.applyStatus('b', id, 3, 'a');
+    turn(battle);
+    expect(target.attrs.hp).toBe(maxHp - damage);
+    expect(target.attrs.mp).toBe(99);
+    expect(barriersOf(target)[0]?.current).toBe(500);
+  }
+});
+
 it('毒由普攻触发，三回合气血与法力损耗，刷新不叠层', () => {
   const b = createBattle(input(['beast.poison']));
   turn(b, true);

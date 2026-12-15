@@ -3296,6 +3296,7 @@
       "ticks": "roundEnd",
       "onTick": {
         "type": "dot",
+        "affectsBarriers": false,
         "ratioOfMaxHp": 0.02,
         "ratioOfMaxMp": 0.01
       }
@@ -3310,6 +3311,7 @@
       "ticks": "roundEnd",
       "onTick": {
         "type": "dot",
+        "affectsBarriers": false,
         "ratioOfMaxHp": 0.02,
         "ratioOfMaxMp": 0.01
       }
@@ -3335,7 +3337,7 @@
       "onTick": {
         "type": "dot",
         "mpPower": "floor(fact.strength / 12 + 1)",
-        "snapshot": true
+        "snapshot": "mp"
       }
     },
     {

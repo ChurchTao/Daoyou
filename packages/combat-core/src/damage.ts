@@ -26,6 +26,7 @@ import type { CombatModifier, SchoolTerm, SkillDef, SpellImpactStatusEffects, Sp
 import { damageTakenFactor, effectiveAttrs, healDealtFactor, healTakenFactor, isStanding, recoverableHp } from "./units.js"
 
 export type StrikeInput = {
+  spellCultivationCap?: number
   percentageDamage?: boolean
   source: Unit
   target: Unit
@@ -452,6 +453,7 @@ function computeBase(
     percentageDamage: input.percentageDamage,
     origin: input.origin,
     family,
+    spellCultivationCap: input.spellCultivationCap,
     kind: input.kind,
     source: withAttrs(source, input.attackFactor === undefined && input.attackAdd === undefined ? src : {
       ...src, physicalAtk: src.physicalAtk * (input.attackFactor ?? 1) + (input.attackAdd ?? 0),
@@ -620,6 +622,13 @@ export function settleDeferredRetaliationFatal(ctx: BattleContext, target: Unit)
   const source = ctx.state.units.find(unit => unit.id === pending.sourceId)
   commitHpDamage(ctx, source, target, 0, target.attrs.hp, target.attrs.hp, DamageKind.Fixed, undefined,
     { skillId: pending.skillId, kind: DamageKind.Fixed, origin: DamageOrigin.HookDerived });
+}
+
+/** Scripted HP depletion bypasses mitigation but retains the normal zero-HP and revival pipeline. */
+export function depleteHp(ctx: BattleContext, source: Unit, target: Unit): void {
+  if (!isStanding(target)) return;
+  commitHpDamage(ctx, source, target, 0, target.attrs.hp, target.attrs.hp, DamageKind.Fixed, undefined,
+    { kind: DamageKind.Fixed, origin: DamageOrigin.ActionDirect });
 }
 
 function commitHpDamage(

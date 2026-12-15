@@ -338,6 +338,7 @@
       "ticks": "roundEnd",
       "onTick": {
         "type": "dot",
+        "affectsBarriers": false,
         "hpPower": "3 * skillLevel"
       },
       "healTaken": 0.7,
@@ -355,6 +356,7 @@
       "ticks": "roundEnd",
       "onTick": {
         "type": "dot",
+        "affectsBarriers": false,
         "hpPower": "3 * skillLevel + floor(skillLevel * 0.5)"
       },
       "healTaken": 0.7,

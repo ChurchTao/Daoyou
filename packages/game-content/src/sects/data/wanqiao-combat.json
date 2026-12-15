@@ -45,12 +45,12 @@
             "hadAid": "hasStatus.wanqiao.status.flow_self + hasStatus.wanqiao.status.wind_self",
             "magicAtk": "effective.magicAtk",
             "bloodAtk": "fact.wanqiao_blood_attack",
-            "echoAdd": "statusStacks.wanqiao.status.echo_power * floor(if(known.wanqiao.passive.subtlety.star_voice, 0.45, 0.30) * level) + statusStacks.wanqiao.status.many_voices * floor(0.30 * level)",
             "accumulatedCrit": "statusStacks.wanqiao.status.stacking_echo * 0.03",
             "answered": "fact.wanqiao_answer"
           },
           "memberSnapshots": {"speed": "targetEffective.speed"},
           "beforeEffects": [
+            {"use": "saveEchoBonus"},
             {"use": "clearChorusAnswer"},
             {"use": "clearBloodRefill"},
             {"use": "exitGathered"},
@@ -60,7 +60,7 @@
               "critChanceAdd": "targetGroupValue.accumulatedCrit + targetGroupValue.gathered * (0.05 * known.wanqiao.passive.subtlety.wave_shock + 0.10 * known.wanqiao.passive.subtlety.shake + 0.10 * targetGroupValue.harmonized * (known.wanqiao.passive.resonance.long_song + known.wanqiao.passive.subtlety.long_song > 0)) + targetGroupValue.pierce * (if(targetGroupValue.q == 0, 0.05, if(targetGroupValue.q == 1, 0.07, if(targetGroupValue.q == 2, 0.09, if(targetGroupValue.q == 3, 0.11, if(targetGroupValue.q == 4, 0.14, if(targetGroupValue.q == 5, 0.18, 0.22)))))) + (1 - targetIsPlayer) * 0.07 * known.wanqiao.passive.subtlety.keen)",
               "resultPercent": "if(targetGroupValue.chorus * targetGroupValue.answered, 115, if(targetGroupValue.pierce * (1 - targetIsPlayer) * known.wanqiao.passive.subtlety.hunter, 108, 100))",
               "resultFactor": "actionFact.wanqiao_cast_result * if(targetGroupValue.chorus * (actionTargetIndex == 0) * known.wanqiao.passive.resonance.opening, 1.06, 1)",
-              "resultAddBeforeMitigation": "targetGroupValue.echoAdd",
+              "resultAddBeforeMitigation": "actionFact.wanqiao_echo_bonus",
               "type": "strike",
               "kind": "spell",
               "power": "(1+0.10*targetGroupValue.q)*skillLevel",
@@ -100,12 +100,12 @@
             "hadAid": "hasStatus.wanqiao.status.flow_self + hasStatus.wanqiao.status.wind_self",
             "magicAtk": "effective.magicAtk",
             "bloodAtk": "fact.wanqiao_blood_attack",
-            "echoAdd": "statusStacks.wanqiao.status.echo_power * floor(if(known.wanqiao.passive.subtlety.star_voice, 0.45, 0.30) * level) + statusStacks.wanqiao.status.many_voices * floor(0.30 * level)",
             "accumulatedCrit": "statusStacks.wanqiao.status.stacking_echo * 0.03",
             "answered": "fact.wanqiao_answer"
           },
           "memberSnapshots": {"speed": "targetEffective.speed"},
           "beforeEffects": [
+            {"use": "saveEchoBonus"},
             {"use": "clearChorusAnswer"},
             {"use": "clearBloodRefill"},
             {"use": "exitGathered"},
@@ -115,7 +115,7 @@
               "critChanceAdd": "targetGroupValue.accumulatedCrit + targetGroupValue.gathered * (0.05 * known.wanqiao.passive.subtlety.wave_shock + 0.10 * known.wanqiao.passive.subtlety.shake + 0.10 * targetGroupValue.harmonized * (known.wanqiao.passive.resonance.long_song + known.wanqiao.passive.subtlety.long_song > 0)) + targetGroupValue.pierce * (if(targetGroupValue.q == 0, 0.05, if(targetGroupValue.q == 1, 0.07, if(targetGroupValue.q == 2, 0.09, if(targetGroupValue.q == 3, 0.11, if(targetGroupValue.q == 4, 0.14, if(targetGroupValue.q == 5, 0.18, 0.22)))))) + (1 - targetIsPlayer) * 0.07 * known.wanqiao.passive.subtlety.keen)",
               "resultPercent": "if(targetGroupValue.chorus * targetGroupValue.answered, 115, if(targetGroupValue.pierce * (1 - targetIsPlayer) * known.wanqiao.passive.subtlety.hunter, 108, 100))",
               "resultFactor": "actionFact.wanqiao_cast_result * if(targetGroupValue.chorus * (actionTargetIndex == 0) * known.wanqiao.passive.resonance.opening, 1.06, 1)",
-              "resultAddBeforeMitigation": "targetGroupValue.echoAdd",
+              "resultAddBeforeMitigation": "actionFact.wanqiao_echo_bonus",
               "type": "strike",
               "kind": "spell",
               "power": "1.25 * skillLevel",
@@ -283,12 +283,12 @@
             "hadAid": "hasStatus.wanqiao.status.flow_self + hasStatus.wanqiao.status.wind_self",
             "magicAtk": "effective.magicAtk",
             "bloodAtk": "fact.wanqiao_blood_attack",
-            "echoAdd": "statusStacks.wanqiao.status.echo_power * floor(if(known.wanqiao.passive.subtlety.star_voice, 0.45, 0.30) * level) + statusStacks.wanqiao.status.many_voices * floor(0.30 * level)",
             "accumulatedCrit": "statusStacks.wanqiao.status.stacking_echo * 0.03",
             "answered": "fact.wanqiao_answer"
           },
           "memberSnapshots": {"speed": "targetEffective.speed"},
           "beforeEffects": [
+            {"use": "saveEchoBonus"},
             {"use": "clearChorusAnswer"},
             {"use": "clearBloodRefill"},
             {"use": "exitGathered"},
@@ -298,7 +298,7 @@
               "critChanceAdd": "targetGroupValue.accumulatedCrit + targetGroupValue.gathered * (0.05 * known.wanqiao.passive.subtlety.wave_shock + 0.10 * known.wanqiao.passive.subtlety.shake + 0.10 * targetGroupValue.harmonized * (known.wanqiao.passive.resonance.long_song + known.wanqiao.passive.subtlety.long_song > 0)) + targetGroupValue.pierce * (if(targetGroupValue.q == 0, 0.05, if(targetGroupValue.q == 1, 0.07, if(targetGroupValue.q == 2, 0.09, if(targetGroupValue.q == 3, 0.11, if(targetGroupValue.q == 4, 0.14, if(targetGroupValue.q == 5, 0.18, 0.22)))))) + (1 - targetIsPlayer) * 0.07 * known.wanqiao.passive.subtlety.keen)",
               "resultPercent": "if(targetGroupValue.chorus * targetGroupValue.answered, 115, if(targetGroupValue.pierce * (1 - targetIsPlayer) * known.wanqiao.passive.subtlety.hunter, 108, 100))",
               "resultFactor": "actionFact.wanqiao_cast_result * if(targetGroupValue.chorus * (actionTargetIndex == 0) * known.wanqiao.passive.resonance.opening, 1.06, 1)",
-              "resultAddBeforeMitigation": "targetGroupValue.echoAdd",
+              "resultAddBeforeMitigation": "actionFact.wanqiao_echo_bonus",
               "type": "strike",
               "kind": "spell",
               "power": "1.80 * skillLevel",
@@ -339,12 +339,12 @@
             "hadAid": "hasStatus.wanqiao.status.flow_self + hasStatus.wanqiao.status.wind_self",
             "magicAtk": "effective.magicAtk",
             "bloodAtk": "fact.wanqiao_blood_attack",
-            "echoAdd": "statusStacks.wanqiao.status.echo_power * floor(if(known.wanqiao.passive.subtlety.star_voice, 0.45, 0.30) * level) + statusStacks.wanqiao.status.many_voices * floor(0.30 * level)",
             "accumulatedCrit": "statusStacks.wanqiao.status.stacking_echo * 0.03",
             "answered": "fact.wanqiao_answer"
           },
           "memberSnapshots": {"speed": "targetEffective.speed"},
           "beforeEffects": [
+            {"use": "saveEchoBonus"},
             {"use": "clearChorusAnswer"},
             {"use": "clearBloodRefill"},
             {"use": "exitGathered"},
@@ -354,7 +354,7 @@
               "critChanceAdd": "targetGroupValue.accumulatedCrit + targetGroupValue.gathered * (0.05 * known.wanqiao.passive.subtlety.wave_shock + 0.10 * known.wanqiao.passive.subtlety.shake + 0.10 * targetGroupValue.harmonized * (known.wanqiao.passive.resonance.long_song + known.wanqiao.passive.subtlety.long_song > 0)) + targetGroupValue.pierce * (if(targetGroupValue.q == 0, 0.05, if(targetGroupValue.q == 1, 0.07, if(targetGroupValue.q == 2, 0.09, if(targetGroupValue.q == 3, 0.11, if(targetGroupValue.q == 4, 0.14, if(targetGroupValue.q == 5, 0.18, 0.22)))))) + (1 - targetIsPlayer) * 0.07 * known.wanqiao.passive.subtlety.keen)",
               "resultPercent": "if(targetGroupValue.chorus * targetGroupValue.answered, 115, if(targetGroupValue.pierce * (1 - targetIsPlayer) * known.wanqiao.passive.subtlety.hunter, 108, 100))",
               "resultFactor": "actionFact.wanqiao_cast_result * if(targetGroupValue.chorus * (actionTargetIndex == 0) * known.wanqiao.passive.resonance.opening, 1.06, 1)",
-              "resultAddBeforeMitigation": "targetGroupValue.echoAdd",
+              "resultAddBeforeMitigation": "actionFact.wanqiao_echo_bonus",
               "type": "strike",
               "kind": "spell",
               "power": "2 * skillLevel",
@@ -603,6 +603,12 @@
       "guard": "effect",
       "when": { "expression": "targetGroupValue.gathered" },
       "targeting": { "side": "self" }
+    },
+    "saveEchoBonus": {
+      "type": "modifyFact",
+      "key": "wanqiao_echo_bonus", "valueType": "number", "lifetime": "action",
+      "value": "statusStacks.wanqiao.status.echo_power * floor(if(known.wanqiao.passive.subtlety.star_voice, 0.45, 0.30) * level) + statusStacks.wanqiao.status.many_voices * floor(0.30 * level)",
+      "scope": "action"
     },
     "saveAttackProfile": {
       "type": "modifyFact",

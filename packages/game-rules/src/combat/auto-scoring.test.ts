@@ -134,7 +134,10 @@ it('固伤估分与零抗目标结算一致，比例与派生伤害不重复计�
   const target = unit({ kind: 'npc' });
   target.attrs.resistSpellCultivate = 0;
   for (const { expected, ...options } of [
-    { expected: 1625 },
+    { expected: 1000 },
+    { power: 0, expected: 0 },
+    { spellCultivationCap: 1200, expected: 1125 },
+    { spellCultivationCap: 1100, expected: 1100 },
     { percentageDamage: true, expected: 1000 },
     { origin: 'hook-derived' as const, expected: 1000 },
   ]) {

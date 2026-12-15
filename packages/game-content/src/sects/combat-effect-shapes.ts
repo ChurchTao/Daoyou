@@ -383,6 +383,11 @@ const fixedStrike = z.strictObject({
 });
 
 const fixedDamage = z.union([
+  fixedStrike.extend({
+    power: expression,
+    origin: z.literal(DamageOrigin.ActionDirect).optional(),
+    spellCultivationCap: expression,
+  }),
   fixedStrike.extend({ power: expression, percentageDamage: z.boolean().optional() }),
   fixedStrike.extend({
     targetHpFraction: z.strictObject({

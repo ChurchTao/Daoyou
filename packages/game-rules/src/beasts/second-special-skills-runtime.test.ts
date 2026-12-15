@@ -133,6 +133,7 @@ describe('灵兽特殊技能第二轮战斗', () => {
               ...actor('target', 1).attrs,
               physicalDef: 9000,
               magicDef: 9000,
+              resistSpellCultivate: 60,
             },
           },
         ),

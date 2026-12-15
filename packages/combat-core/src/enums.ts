@@ -265,6 +265,7 @@ export const EffectType = {
   SpendHp: 'spendHp',
   ModifyChance: 'modifyChance',
   ModifyCooldown: 'modifyCooldown',
+  DepleteHp: 'depleteHp',
   LoseHp: 'loseHp',
   ClearSkipNextAction: 'clearSkipNextAction',
   SurviveFatal: 'surviveFatal',

@@ -1,3 +1,5 @@
+import { COMBAT_V6_TRAINING_SKILLS_V1 } from '@daoyou/game-content/combat/training';
+import { placeBarrierInstance } from '@daoyou/combat-core/units';
 import { describe, expect, it } from 'vitest';
 import { COMBAT_V6_BASE_PROJECTION_VERSIONS } from '@daoyou/game-domain/combat';
 import {
@@ -160,11 +162,32 @@ describe('Daoyou formulas', () => {
 });
 
 describe('Daoyou ruleset integration', () => {
-  it('仅普通固定伤害应用相应法修修正', () => {
+  it('训练击倒直接耗尽剩余气血，不受抗法修炼和护盾影响', () => {
+    const skill = COMBAT_V6_TRAINING_SKILLS_V1.find(skill => skill.id === 'combat.training.skill.execute')!;
+    const battle = createBattle({
+      seed: 1, versions: COMBAT_V6_BASE_PROJECTION_VERSIONS, ruleset: daoyouDeterministicRuleset,
+      skills: [skill], units: [
+        lineup({ id: 'source', side: 0, skills: [skill.id] }),
+        lineup({ id: 'target', side: 1, kind: UnitKind.Player, attrs: { hp: 800, maxHp: 1000, resistSpellCultivate: 60 } }),
+      ],
+    });
+    placeBarrierInstance(battle.unit('target'), { id: 'wall', name: '盾', kind: 'test', current: 2000,
+      remainingRounds: 3, appliedRound: 1, sourceId: 'target' });
+    battle.submit('source', { type: 'skill', skillId: skill.id, targets: ['target'] });
+    battle.submit('target', { type: 'defend' });
+    battle.lockAndResolve();
+    expect(battle.unit('target').attrs.hp).toBe(0);
+    expect(battle.log().filter(event => event.type === 'damage')).toMatchObject([{ amount: 800 }]);
+  });
+
+  it('固伤默认不吃修炼，仅显式法修点数在加算后封顶', () => {
     for (const { attack, defense, expected, ...metadata } of [
-      { attack: 60, defense: 0, expected: 1625 },
-      { attack: 0, defense: 60, expected: 375 },
+      { attack: 60, defense: 0, expected: 1000 },
+      { attack: 0, defense: 60, expected: 1000 },
       { attack: 60, defense: 60, expected: 1000 },
+      { attack: 60, defense: 0, spellCultivationCap: 2000, expected: 1125 },
+      { attack: 60, defense: 0, spellCultivationCap: 1050, expected: 1050 },
+      { attack: 0, defense: 60, spellCultivationCap: 2000, expected: 875 },
       { attack: 60, defense: 0, percentageDamage: true, expected: 1000 },
       {
         attack: 60,
@@ -218,7 +241,7 @@ describe('Daoyou ruleset integration', () => {
       expect(battle.unit('target').attrs.hp).toBe(10000 - expected);
     }
   });
-  it.each([[300, 0, 650], [0, 300, 800]])('减伤前附加 %i、减伤后附加 %i 仍只结算一次', (before, after, expected) => {
+  it.each([[300, 0, 650], [0, 300, 800], [300, 300, 950]])('减伤前附加 %i、减伤后附加 %i 仍只结算一次', (before, after, expected) => {
     const skill: SkillDef = {
       id: 'test.add', name: '附伤', tags: ['spell'], targeting: { side: 'enemy' },
       effects: [{ type: 'strike', kind: 'spell', power: 1000, resultAddBeforeMitigation: before }],

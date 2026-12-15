@@ -410,6 +410,8 @@ export function rankAutoActions(
             const fraction = effect.kind === 'fixed' && effect.targetHpFraction;
             const formulaTargets = effect.kind === 'spell' && effect.formulaTargets !== undefined
               ? Math.max(1, Math.floor(value(effect.formulaTargets))) : selected.length;
+            const spellCultivationCap = effect.kind === 'fixed' && effect.spellCultivationCap !== undefined
+              ? value(effect.spellCultivationCap) : undefined;
             const powerExpr = profile ? profile.power : effect.power;
             const power = effect.kind === 'fixed' && fraction
               ? fixedHitPower(effect, { ...env, target: friendly ? target : estimateVisibleResources(source, target) })
@@ -418,7 +420,7 @@ export function rankAutoActions(
               expressionReadsHiddenTarget(powerExpr)
                 ? 0
                 : value(powerExpr);
-            if (fraction && power <= 0) continue;
+            if (effect.kind === 'fixed' && spellCultivationCap === undefined && power <= 0) continue;
             const ignore = friendly
               ? Math.max(0, Math.min(1, value(profile?.defenseIgnore ?? physical?.defenseIgnore) + modifier('defenseIgnoreAdd')))
               : 0;
@@ -447,6 +449,7 @@ export function rankAutoActions(
                   magicAtk: magicAttack },
               } : source;
               const input = {
+                spellCultivationCap,
                 percentageDamage,
                 origin: effect.kind === 'fixed' ? effect.origin : undefined,
                 source: attacker,

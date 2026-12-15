@@ -137,6 +137,20 @@ describe('万窍山手游神通与经脉', () => {
     expect(spellDamage(pierce)).toMatchObject([{ amount: 1511 }]);
   });
 
+  it('四项直接法术共用回响快照，每层按境界等级追加一次', () => {
+    roll();
+    for (const [skill, q] of [[skillId.Chorus, 0], [skillId.Pierce, 0], [skillId.Resonate, 7], [skillId.Ultimate, 7]] as const) {
+      const damage = (echo: boolean) => {
+        const battle = createBattle(setup().input);
+        chime(battle).current = q;
+        if (echo) battle.applyStatus('s', statusId.Echo, 1);
+        round(battle, { s: cast(skill) });
+        return spellDamage(battle)[0].amount;
+      };
+      expect(damage(true) - damage(false)).toBe(54);
+    }
+  });
+
   it('潮势只对修炼后的万壑结果加成，回响平值最后加入', () => {
     roll();
     const battle = createBattle(setup().input);

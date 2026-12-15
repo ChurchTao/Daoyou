@@ -453,8 +453,7 @@
               "type": "applyStatus",
               "statusId": "wuxiang.status.fire_mark",
               "duration": 4,
-              "delivery": "attached",
-              "applicationLevel": "source.magicAtk"
+              "delivery": "attached"
             }
           ],
           "failureEffects": []
@@ -808,7 +807,9 @@
       "ticks": "roundEnd",
       "onTick": {
         "type": "dot",
-        "hpPower": "floor(0.10 * skillLevel)",
+        "affectsBarriers": false,
+        "snapshot": "hp",
+        "hpPower": "floor(0.10 * source.magicAtk)",
         "damageMechanic": { "mechanicId": "wuxiang.fire_tick", "name": "火纹灼伤" }
       }
     },

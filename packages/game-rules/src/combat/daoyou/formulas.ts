@@ -95,12 +95,13 @@ function magicStrike(input: StrikeFormulaInput): number {
 
 /** 自动估分按零抗法修炼计算，派生与比例伤害直接使用给定点数。 */
 export function fixedDamage(
-  input: Pick<StrikeFormulaInput, 'source' | 'power' | 'origin' | 'percentageDamage'>,
+  input: Pick<StrikeFormulaInput, 'source' | 'power' | 'origin' | 'percentageDamage' | 'spellCultivationCap'>,
   resistSpellCultivate: number,
 ): number {
-  if (input.percentageDamage || (input.origin ?? DamageOrigin.ActionDirect) !== DamageOrigin.ActionDirect)
-    return finish(input.power)
-  return finish(applyCultivate(input.power, input.source.attrs.spellCultivate - resistSpellCultivate))
+  if (input.spellCultivationCap === undefined || input.percentageDamage || (input.origin ?? DamageOrigin.ActionDirect) !== DamageOrigin.ActionDirect)
+    return input.power <= 0 ? 0 : finish(input.power)
+  const { damageFlat } = cultivationModifiers(input.source.attrs.spellCultivate - resistSpellCultivate)
+  return finish(Math.min(input.spellCultivationCap, input.power + damageFlat))
 }
 
 const families: Record<FormulaFamily, (input: StrikeFormulaInput) => number> = {
