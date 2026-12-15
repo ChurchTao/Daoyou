@@ -41,7 +41,6 @@ export function FriendDetailsModal({
       id={cardId ?? null}
       fallback={fallback}
       knownFriend={friend}
-      closeLabel={conversation ? '返回聊天' : '关闭名片'}
       onClose={onClose}
       actions={
         <>

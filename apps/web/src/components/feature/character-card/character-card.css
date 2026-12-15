@@ -1,3 +1,6 @@
+footer:has(> .character-card-actions:empty) {
+  display: none;
+}
 .character-card-summary {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

@@ -49,11 +49,15 @@ export function TradeCardAction({ friend }: { friend: FriendListEntry }) {
   );
   if (incoming && trade?.status !== 'open')
     return (
-      <ButtonLink href={'/game/trades/' + incoming.id}>查看交易申请</ButtonLink>
+      <ButtonLink href={'/game/trades/' + incoming.id}>
+        <span className="@max-[19rem]:sr-only">查看</span>交易申请
+      </ButtonLink>
     );
   if (trade)
     return (
-      <ButtonLink href={'/game/trades/' + trade.id}>返回当前交易</ButtonLink>
+      <ButtonLink href={'/game/trades/' + trade.id}>
+        <span className="@max-[19rem]:sr-only">返回</span>当前交易
+      </ButtonLink>
     );
   async function invite(useTradeTalisman = false) {
     setBusy(true);
