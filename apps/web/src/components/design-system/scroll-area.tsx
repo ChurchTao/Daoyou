@@ -41,7 +41,7 @@ export function VerticalScroll({
   className?: string;
 } & Pick<
   ComponentPropsWithRef<'div'>,
-  'ref' | 'role' | 'tabIndex' | 'onScroll' | 'aria-busy'
+  'ref' | 'role' | 'tabIndex' | 'onScroll' | 'aria-busy' | 'aria-live'
 >) {
   return (
     <BaseScrollArea.Root
