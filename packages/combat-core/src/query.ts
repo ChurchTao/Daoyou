@@ -8,7 +8,7 @@ import { skillDomain } from './seal.js';
 import { commandSkill, skillOf } from './skills.js';
 import { commandPolicyOf, commandRestrictions, skillCanSelfCleanse } from './status.js';
 import { statusCandidates } from './status-selection.js';
-import { isUntargetableBy, poolFor, quoteSkillTargets } from './targeting.js';
+import { canAttackTarget, poolFor, quoteSkillTargets } from './targeting.js';
 import type { CombatV6CommandOptions, Command, CommandPolicyView, CommandQueryMode, SkillId, Unit, UnitId } from './types.js';
 import { alliesOf, enemiesOf, unitById } from './unit-query.js';
 import { canCollectCommand, isStanding, snapshotUnit } from './units.js';
@@ -159,7 +159,7 @@ export function commandOptions(
       ? []
       : enemies
     )
-      .filter((target) => !isUntargetableBy(ctx, unit, target))
+      .filter((target) => canAttackTarget(ctx, unit, target))
       .map((target) => target.id),
     protectTargetIds: (!offerCommands || forcedAtSelection || blocked('protect')
       ? []

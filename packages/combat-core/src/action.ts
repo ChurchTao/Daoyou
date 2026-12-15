@@ -14,7 +14,7 @@ import {
 } from './commands.js';
 import { BUILTIN_SKILL_ID, MIN_HP, NORMAL_ATTACK_COEFF } from './constants.js';
 import { actionDefeatIds, failAction, hasActionDefeat, type BattleContext, type InvokedSkillOptions } from './context.js';
-import { finishPhysicalKillFollowUp, resolveAliveTarget, resolveNormalAttack, settleDeferredRetaliationFatal } from './damage.js';
+import { finishPhysicalKillFollowUp, resolveNormalAttack, settleDeferredRetaliationFatal } from './damage.js';
 import { snapshotUnitMemory, storeMemory } from './memory.js';
 import { changeResource } from './resources.js';
 import { executeEffects, makeEnv } from './effects.js';
@@ -47,7 +47,7 @@ import { skillDomain } from './seal.js';
 import { passiveIds, commandSkill, invokesAttackSkills, isActiveAttackSkill, isInvokableAttackSkill, skillOf } from './skills.js';
 import { clearActionRest, commandBlockReason, commandPolicyOf, commandRestrictions, envFor, hasStatusFlag, skillCanSelfCleanse } from './status.js';
 import { removeStatus } from './status-removal.js';
-import { isUntargetableBy, poolFor, resolveCommandTargetIds, resolveSkillTargets, type SkillTargets } from './targeting.js';
+import { isUntargetableBy, poolFor, resolveAttackTarget, resolveSkillTargets, type SkillTargets } from './targeting.js';
 import type { Command, SkillDef, Unit } from './types.js';
 import {
   canCollectCommand,
@@ -350,7 +350,7 @@ const commandHandlers: Partial<
 function applyCommandPolicy(ctx: BattleContext, unit: Unit): void {
   const { policy, storedTargetId } = commandPolicyOf(ctx, unit);
   if (policy === CommandPolicy.StoredAttack) {
-    const target = resolveAliveTarget(
+    const target = resolveAttackTarget(
       ctx,
       unit,
       storedTargetId ?? unit.lastTargetId,
@@ -438,7 +438,7 @@ function resolvePhysicalAttack(
   const target =
     allowAlly && direct && direct.id !== unit.id && isStanding(direct)
       ? direct
-      : resolveAliveTarget(ctx, unit, targetId);
+      : resolveAttackTarget(ctx, unit, targetId);
   if (!target) {
     failAction(ctx, unit.id, FailReason.NoTarget);
     return;
@@ -541,7 +541,7 @@ function resolveSkillCommand(
 
 type InvokedCast = SkillTargets & Pick<InvokedSkillOptions, 'initialActionFacts'> & { kind: 'skill' | 'attack-sequence' };
 type ActionOutcome = 'success' | 'failed' | 'skipped';
-type SkillCast = { skill: SkillDef; targetIds: string[]; quote: SkillRequirementCheck } & Pick<InvokedCast, 'initialActionFacts'>;
+type SkillCast = { skill: SkillDef; targetIds: readonly string[]; quote: SkillRequirementCheck } & Pick<InvokedCast, 'initialActionFacts'>;
 
 /** A triggered cast respects skill eligibility and uses normal settlement without taking a turn. */
 export function invokeSkill(ctx: BattleContext, unit: Unit, skillId: string, targets: Unit[], options?: InvokedSkillOptions): void {
@@ -617,8 +617,8 @@ function resolveSkillAction(
 
   const locked = !ctx.invocations?.length && unit.lockedSkillPayment;
   const payment = locked && locked.skillId === skill.id ? locked.payment : undefined;
-  const commandIds = invocation || forcedPrimaryId ? targetIds : resolveCommandTargetIds(ctx, unit, skill, targetIds);
-  const { targets, ordinary } = invocation ?? resolveSkillTargets(ctx, unit, skill, commandIds, { forcedPrimaryId, payment });
+  const { targets, ordinary, commandIds } = invocation ? { ...invocation, commandIds: targetIds }
+    : resolveSkillTargets(ctx, unit, skill, targetIds, { command: true, forcedPrimaryId, payment });
   const quote = checkSkillRequirements(ctx, unit, skill, targets, payment);
   const { reasons, missingResource } = quote;
 
@@ -852,9 +852,6 @@ function resolveOffensiveAction(
     sourceId: unit.id,
     skillId: skill?.id ?? BUILTIN_SKILL_ID.Attack,
     primaryTargetId: targets[0]?.id,
-    requestedPrimaryId: skill && !ctx.invocations?.length &&
-      unit.command?.type === CommandType.Skill && unit.command.skillId === skill.id
-      ? unit.command.targets[0] : undefined,
     targetIds: targets.map(target => target.id),
     normalTargetIds,
     initialSourceStatusIds: statusesOf(unit).map(status => status.id),
@@ -949,7 +946,7 @@ function fallbackToAttack(
       resolveOffensiveAction(ctx, unit, [target], [target.id]);
     return;
   }
-  const fallback = resolveAliveTarget(ctx, unit, targetIds[0] ?? unit.lastTargetId);
+  const fallback = resolveAttackTarget(ctx, unit, targetIds[0] ?? unit.lastTargetId);
   if (fallback) resolveOffensiveAction(ctx, unit, [fallback], [fallback.id]);
 }
 

@@ -5639,7 +5639,6 @@
         "afterDown",
         "onRoundStart",
         "onRoundEnd",
-        "onTargetLost",
         "afterAction",
         "onCritRoll",
         "onHitRoll",

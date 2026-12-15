@@ -68,7 +68,6 @@ export type BattleContext = {
     skillId: SkillId
     sourceId: UnitId
     primaryTargetId?: UnitId
-    requestedPrimaryId?: UnitId
     targetIds: UnitId[]
     /** 独立气血恢复的行动内累计量；行动结束即销毁。 */
     hpRestoreGains: Record<string, number>

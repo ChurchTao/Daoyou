@@ -3,7 +3,7 @@ import { combatModifiers, modifierValue, isReviveBlocked } from './modifiers.js'
 import { DEFAULT_TARGET_COUNT } from './constants.js';
 import type { BattleContext, BattleReadContext } from './context.js';
 import { resolveChance } from './chance.js';
-import { TargetMode, TargetSide, UnitKind } from './enums.js';
+import { EventType, TargetMode, TargetSide, UnitKind } from './enums.js';
 import { evalExpr, skillLevelOf } from './expr.js';
 import { acceptsHpRecovery, alliesOf, enemiesOf, injuredAllyTargets, isUntargetableBy } from './unit-query.js';
 import { passiveSkills } from './skills.js';
@@ -27,15 +27,27 @@ export function rankTargets(targets: readonly Unit[], rankBy: Expr, env: ExprEnv
 }
 
 /** Only presence, life state and visibility cause target loss, not tactical changes such as a new seal. */
-function targetLost(ctx: BattleReadContext, source: Unit, target: Unit, { targeting }: SkillDef): boolean {
+function targetLost(ctx: BattleReadContext, source: Unit, target: Unit, targeting?: SkillDef['targeting']): boolean {
   const { capturedBy, benched, escaped, dead, downed } = target.flags;
   if (capturedBy || benched || escaped) return true;
-  if ((dead && !targeting.includeDead) || (downed && !targeting.includeDowned)) return true;
-  if ((targeting.onlyDowned || targeting.recoveryTarget === 'reviveNow') && !downed && !dead) return true;
-  return targeting.side !== TargetSide.Self && !targeting.includeUntargetable && isUntargetableBy(ctx, source, target);
+  if ((dead && !targeting?.includeDead) || (downed && !targeting?.includeDowned)) return true;
+  if ((targeting?.onlyDowned || targeting?.recoveryTarget === 'reviveNow') && !downed && !dead) return true;
+  return targeting?.side !== TargetSide.Self && !targeting?.includeUntargetable && isUntargetableBy(ctx, source, target);
 }
 
-export function canSelect(
+export function canAttackTarget(ctx: BattleReadContext, source: Unit, target: Unit): boolean {
+  return source.side !== target.side && !targetLost(ctx, source, target);
+}
+
+export function resolveAttackTarget(ctx: BattleContext, source: Unit, id?: string): Unit | undefined {
+  const current = ctx.state.units.find(unit => unit.id === id);
+  if (current && canAttackTarget(ctx, source, current)) return current;
+  const next = enemiesOf(ctx.state, source).find(unit => canAttackTarget(ctx, source, unit));
+  if (next && id) ctx.emit({ type: EventType.Retarget, unitId: source.id, from: id, to: next.id });
+  return next;
+}
+
+function canSelect(
   ctx: BattleReadContext,
   source: Unit,
   target: Unit,
@@ -50,7 +62,7 @@ export function canSelect(
   if (skill.targeting.requireKind && target.kind !== skill.targeting.requireKind) return false;
   if (skill.targeting.requireKinds && !skill.targeting.requireKinds.includes(target.kind)) return false;
   if (skill.targeting.requireOwnedPet && (target.kind !== 'pet' || target.ownerId !== source.id)) return false;
-  if (targetLost(ctx, source, target, skill)) return false;
+  if (targetLost(ctx, source, target, skill.targeting)) return false;
   if (skill.targeting.requireRevivable &&
     (isReviveBlocked(ctx, target) ||
       passiveSkills(ctx.skills, target).some(s => s.innate?.rejectHpRecovery))) return false;
@@ -141,6 +153,7 @@ export function targetCount(
 type TargetPlan = { count: number; pool: Unit[] };
 export type SkillTargets = { targets: Unit[]; ordinary: Unit[] };
 type TargetSelectionOptions = {
+  command?: true;
   forcedPrimaryId?: string;
   effectEnv?: ExprEnv;
   excludeIds?: readonly string[];
@@ -158,11 +171,11 @@ export function quoteSkillTargets(ctx: BattleContext, source: Unit, skill: Skill
 }
 
 /** Only repair submitted seats at action start. Effects and repeats keep the resolved seats. */
-export function resolveCommandTargetIds(
-  ctx: BattleContext, source: Unit, skill: SkillDef, ids: string[],
-): string[] {
+function resolveCommandTargetIds(
+  ctx: BattleContext, source: Unit, skill: SkillDef, ids: readonly string[], pool: Unit[],
+): readonly string[] {
   const { side, mode = TargetMode.Explicit, maxSelected } = skill.targeting;
-  if (!ids.length || side === TargetSide.Self || (mode !== TargetMode.Explicit && mode !== TargetMode.Fill)) return ids;
+  if (!ids.length || (mode !== TargetMode.Explicit && mode !== TargetMode.Fill)) return ids;
 
   const selected = [...new Set(ids.slice(0, maxSelected))];
   const retained = selected.filter(id => {
@@ -170,26 +183,28 @@ export function resolveCommandTargetIds(
     // Leave unknown and wrong-side IDs to the normal command validation path.
     if (!unit || (side === TargetSide.Enemy && unit.side === source.side) ||
         (side === TargetSide.Ally && unit.side !== source.side)) return true;
-    return !targetLost(ctx, source, unit, skill);
+    return !targetLost(ctx, source, unit, skill.targeting);
   });
   if (retained.length === selected.length) return ids;
 
   // Preserve other submitted targets, then replace missing seats in slot order.
-  const replacements = poolFor(ctx, source, skill).filter(unit => !retained.includes(unit.id));
+  const replacements = pool.filter(unit => !retained.includes(unit.id));
   return [...retained, ...replacements.slice(0, selected.length - retained.length).map(unit => unit.id)];
 }
 
 export function resolveSkillTargets(
   ctx: BattleContext, source: Unit, skill: SkillDef, targetIds: readonly string[],
-  { forcedPrimaryId, effectEnv, excludeIds, payment }: TargetSelectionOptions = {},
-): SkillTargets {
+  { command, forcedPrimaryId, effectEnv, excludeIds, payment }: TargetSelectionOptions = {},
+): SkillTargets & { commandIds: readonly string[] } {
   if (skill.targeting.side === TargetSide.Self)
-    return { targets: excludeIds?.includes(source.id) ? [] : [source], ordinary: [] };
+    return { targets: excludeIds?.includes(source.id) ? [] : [source], ordinary: [], commandIds: targetIds };
 
-  const count = effectEnv ? effectTargetCount(skill.targeting, effectEnv) : targetCount(source, skill, targetIds.length || 1, ctx);
-  const plan = targetPlan(ctx, source, skill, count, poolFor(ctx, source, skill), effectEnv, excludeIds);
-  const ordinary = selectBaseTargets(ctx, source, skill, plan, targetIds, excludeIds, forcedPrimaryId, ctx.rng);
-  return { targets: ordinary ? addExtra(ctx, source, skill, plan, ordinary, ctx.rng, payment) : [], ordinary: ordinary ?? [] };
+  const pool = poolFor(ctx, source, skill);
+  const commandIds = command && !forcedPrimaryId ? resolveCommandTargetIds(ctx, source, skill, targetIds, pool) : targetIds;
+  const count = effectEnv ? effectTargetCount(skill.targeting, effectEnv) : targetCount(source, skill, commandIds.length || 1, ctx);
+  const plan = targetPlan(ctx, source, skill, count, pool, effectEnv, excludeIds);
+  const ordinary = selectBaseTargets(ctx, source, skill, plan, commandIds, excludeIds, forcedPrimaryId, ctx.rng);
+  return { commandIds, targets: ordinary ? addExtra(ctx, source, skill, plan, ordinary, ctx.rng, payment) : [], ordinary: ordinary ?? [] };
 }
 
 /** Select within visible facts, taking the established pool order at random choices. */
@@ -255,7 +270,8 @@ function selectBaseTargets(
     if (picked.length >= count) break;
     const unit = ctx.state.units.find((u) => u.id === id);
     if (!unit || seen.has(unit.id) || excludeIds?.includes(unit.id)) continue;
-    if (!canSelect(ctx, source, unit, skill) || (skill.targeting.preferInjured && !pool.includes(unit))) continue;
+    // Explicit includeDead can address a corpse outside the automatic fill pool.
+    if (!pool.includes(unit) && (skill.targeting.preferInjured || !canSelect(ctx, source, unit, skill))) continue;
     picked.push(unit);
     seen.add(unit.id);
     if (picked.length >= count) break;

@@ -466,7 +466,7 @@ export type SkillTargeting = {
   extraWhenAffordable?: boolean;
   /** Maximum manually selected targets; fill chooses the remainder. */
   maxSelected?: number;
-  /** A submitted primary must still be legal at execution. */
+  /** After retargeting, reject an ineligible primary before filling any remaining seats. */
   requireSelectedPrimary?: boolean;
   excludeSelf?: boolean;
   excludeStatusKinds?: string[];
@@ -1672,7 +1672,6 @@ export type ExprEnv = {
   targetAlreadyActed?: boolean;
   paidMpCost?: number;
   paidBarrierId?: string;
-  requestedPrimaryId?: UnitId;
   initialOwnedStatusKindsByTarget?: Readonly<Record<UnitId, readonly string[]>>;
   primaryTargetId?: UnitId;
   statusImproved?: boolean;

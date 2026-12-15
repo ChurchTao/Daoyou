@@ -457,8 +457,6 @@ function lookup(name: string, env: ExprEnv): number {
   if (name.startsWith('initialOwnedTargetStatus.')) return env.target &&
     env.initialOwnedStatusKindsByTarget?.[env.target.id]?.includes(name.slice('initialOwnedTargetStatus.'.length)) ? 1 : 0
   if (name.startsWith('paidBarrier.')) return env.paidBarrierId === name.slice('paidBarrier.'.length) ? 1 : 0
-  if (name === 'targetMatchesRequestedPrimary') return env.requestedPrimaryId === undefined ||
-    env.target?.id === env.requestedPrimaryId ? 1 : 0
   if (name.startsWith('ownedTargetStatusStacks.') && env.target) {
     const target = env.target;
     const match = { kinds: [name.slice('ownedTargetStatusStacks.'.length)], source: 'caster' as const };

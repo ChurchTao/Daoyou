@@ -126,7 +126,6 @@ export const HookName = {
   AfterDown: 'afterDown',
   OnRoundStart: 'onRoundStart',
   OnRoundEnd: 'onRoundEnd',
-  OnTargetLost: 'onTargetLost',
   /** 一次出手（普攻或技能）全部效果结束后。skillId 在 HookContext 上。 */
   AfterAction: 'afterAction',
   /** 必杀判定之后、乘倍之前。钩子可把 crit 置真。 */

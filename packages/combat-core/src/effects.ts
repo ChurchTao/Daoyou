@@ -319,7 +319,7 @@ export function selectEffectBranch(ctx: Parameters<typeof matchesWhen>[0], sourc
 }
 
 type EffectListOptions = {
-  commandTargets?: string[];
+  commandTargets?: readonly string[];
   settling?: boolean;
   whileStanding?: boolean;
   event?: { scope: WhenScope; hook: SkillHook; calculation: HookContext };

@@ -27,6 +27,16 @@ function pack(effect: unknown, effectBlocks: Record<string, unknown> = {}) {
   };
 }
 
+it('拒绝已退役的原选主目标表达式和无触发点的目标丢失钩子', () => {
+  const strike = { type: 'strike', kind: 'spell', power: 10 };
+  const data = pack(strike);
+  const withHook = (on: string) => ({ ...data, skills: [{ ...data.skills[0],
+    hooks: [{ on, aim: 'self', effects: [strike] }] }] });
+  expect(() => parseCombatPack(withHook('afterAction'), 'practice', learning)).not.toThrow();
+  expect(() => parseCombatPack(withHook('onTargetLost'), 'practice', learning)).toThrow();
+  expect(() => parseCombatPack(pack({ ...strike, power: 'targetMatchesRequestedPrimary' }), 'practice', learning)).toThrow();
+});
+
 it('技能配置不能开启普攻闪避判定', () => {
   const strike = { type: 'strike', kind: 'physical', power: 10 };
   expect(() => parseCombatPack(pack(strike), 'practice', learning)).not.toThrow();

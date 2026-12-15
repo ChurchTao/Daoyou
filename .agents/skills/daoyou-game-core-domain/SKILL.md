@@ -40,6 +40,8 @@ Arena rules project an `ArenaSnapshot`; the API's `combat/arena-view.ts` adds AP
 
 ## Engine Boundary
 
+- 普攻和点选技能在实际出手时由 `combat-core/targeting.ts` 统一判定目标是否消失。原目标已复活且可选时保留，失效时按合法站位转火，再按技能规则补位。出手后冻结本次实际目标，剩余攻击段不自动转移。保留独立追击与强制选敌规则。宗门、灵兽、装备和自动策略复用内核逻辑，不新增技能级转火开关。`requireSelectedPrimary` 只校验转火后的主目标资格。
+
 - Only the normal attack command rolls against dodge. Skill strikes, combo extras, counters and follow-ups skip the roll even when they reuse normal attack damage or change damage kind. Keep interception and protection before the normal attack roll, guards after it, and seal rolls independent. Never expose a skill-level dodge switch.
 
 - Keep Daoyou rules, projection and sect-specific behavior outside the pure we-go engine. Use the current V6 types and content pack validators for combat and items.

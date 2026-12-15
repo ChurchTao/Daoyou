@@ -59,6 +59,50 @@ describe('command targets at the start of an action', () => {
     return b;
   }
 
+  it.each(['attack', 'skill'] as const)('uses the same visible slot order for %s after a kill', type => {
+    const b = battle(single);
+    if (type === 'attack') b.submit('slow', { type, target: 'a' });
+    b.submit('fast', { type: 'attack', target: 'a' });
+    b.lockAndResolve();
+    expect(b.log().filter(event => event.type === 'retarget')).toEqual([
+      { type: 'retarget', unitId: 'slow', from: 'a', to: 'b' },
+    ]);
+    expect(b.unit('b').attrs.hp).toBe(90);
+    expect(b.unit('c').attrs.hp).toBe(100);
+  });
+
+  it('excludes a captured unit from both command previews and attack resolution', () => {
+    const { b } = fixture(single);
+    b.submit('source', { type: 'attack', target: 'enemy0' });
+    b.unit('enemy0').flags.capturedBy = 'source';
+    const options = b.queryCommands('source');
+    expect(options.attackTargetIds).toEqual(['enemy1', 'enemy2', 'enemy3', 'enemy4']);
+    expect(options.skills[0].selectableTargetIds).toEqual(options.attackTargetIds);
+    b.lockAndResolve();
+    expect(b.unit('enemy0').attrs.hp).toBe(1000);
+    expect(b.unit('enemy1').attrs.hp).toBe(990);
+  });
+
+  it('keeps strict fill eligibility when a visible primary acquires an excluded status', () => {
+    const { b, mark } = fixture({ ...strike, failWithoutFallback: true,
+      targeting: { ...strike.targeting, excludeStatusKinds: ['marker'], requireSelectedPrimary: true } });
+    b.submit('source', { type: 'skill', skillId: strike.id, targets: ['enemy1'] });
+    mark(1);
+    b.lockAndResolve();
+    expect(b.log()).toContainEqual(expect.objectContaining({ type: 'actionFailed', reason: 'no-target' }));
+    expect(b.unit('source').attrs.mp).toBe(150);
+    expect(b.log().some(event => event.type === 'retarget')).toBe(false);
+  });
+
+  it('chooses the replacement by slot before ranking secondary targets', () => {
+    const { b } = fixture({ ...strike, targeting: { ...strike.targeting, fillPriority: 'speed' } });
+    b.submit('source', { type: 'skill', skillId: strike.id, targets: ['enemy1'] });
+    b.unit('enemy1').flags.dead = true;
+    b.lockAndResolve();
+    expect(b.log()).toContainEqual(expect.objectContaining({ type: 'actionStart', unitId: 'source',
+      command: { type: 'skill', skillId: strike.id, targets: ['enemy0', 'enemy4'] } }));
+  });
+
   it.each(['dead', 'downed'] as const)('keeps the skill and redirects attached effects when the primary is %s', outcome => {
     const b = battle({ ...single, effects: [...strike.effects,
       { type: 'strike', kind: 'spell', coeff: 1, targeting: { side: 'enemy', requireSelectedPrimary: true } }] }, outcome);

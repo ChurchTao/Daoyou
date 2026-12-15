@@ -45,7 +45,9 @@
 - `applyStatus.delivery: "attached"` 用于已经确认接触后的附效，状态自身的免疫规则仍然生效。`refreshInPlace` 只更新同来源的现有状态期限，可用 `updateLevel` 同步施加等级，或用 `emit: false` 静默刷新。天罡护体在 `afterApplied` 用 `statusDuration` 读取实际状态时长，护盾、指令预览和托管估值共用这一声明。
 - `refreshInPlace.preserveAppliedRound` 保留原施加回合，`maxDuration` 限制施加和刷新时长。状态移除时，`removeLinkedStatuses` 同步移除同一持有者的关联状态。兽形据此续期，并在解除时卸除裂甲狂身。裂甲狂身施加时读取扣除旧状态后冻结的物防。
 - `roundEndEffects` 使用状态施加者与施加等级，在回合结束事件后按单位顺序执行。`expireSameRound` 让状态在最后一跳结算后扣时和移除。养息用普通回复法力与调整资源附效实现每跳收益。
-- `targetMatchesRequestedPrimary` 校验实际目标是否为指令原选首目标，无指定目标时以实际首目标为准。`paidBarrier.<护盾 ID>` 检查本次行动实际消耗的护盾。`modifyFact.scope: "targetFromSource"` 在目标身上分来源保存记录，通过 `targetFactFromSource.<名称>` 读取。
+- 普攻和点选技能在出手时检查目标。目标倒地、死亡、离场或隐身导致不可选时，先保留仍有效的已选目标，再按站位从合法目标中补缺。出手前已复活或能被识破的目标仍可选时，保留原指令。复活类技能按自身可选的生死状态判定。群攻随后按技能规则补位，附加效果沿用本次实际选定的目标。出手后击杀不自动转移剩余攻击段。
+- `requireSelectedPrimary` 在转火后校验主目标资格。若仍在场的主目标因技能限制失去资格，该检查会阻止直接用其他单位补位。普通单体点选无需重复声明。转火事件由引擎记录，技能无需自行监听目标消失。
+- `paidBarrier.<护盾 ID>` 检查本次行动实际消耗的护盾。`modifyFact.scope: "targetFromSource"` 在目标身上分来源保存记录，通过 `targetFactFromSource.<名称>` 读取。
 - `modifyFact.valueType` 可声明数值、整数或旗标，旗标用于公式时读作 0 或 1。`lifetime` 支持 `"action"`、`"battle"` 或包含写入当轮的存续回合数。行动记忆用 `scope: "action"`，轮内及跨轮记忆由回合时钟在期限后清除。只检查当前回合的计数写 `lifetime: 1`，需要读取上一回合结果写 `lifetime: 2`。同一作用域的同名槽使用一致的类型及期限。
 - `countsAsAttack: false` 适用于能直接造成伤害、同时需要独立施放的神通。它仍可按原指令条件施放，从普通攻击记录和调用已学攻击神通的候选池中排除。五气归元的两式各自配置伤害、战报和命中组附效，调息沿用 `skipNextAction` 和状态原语。
 - `applyStatus.applicationLevel` 把公式算出的量作为状态快照的 `skillLevel`，持续时间和命中仍按原神通求值。洞幽法眼据此按目标位置计算抗封。摄魂用 `targetBeforeRefresh.<属性>` 跳过将被替换的同类状态，避免旧降防压低本次计算基准。`sourceSkillLevel.<技能 ID>` 可引用另一项神通的等级，没有独立等级时取施术者等级。

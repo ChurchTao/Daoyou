@@ -1056,7 +1056,7 @@
       "costMp": 76,
       "cooldownRounds": 2,
       "failWithoutFallback": true,
-      "targeting": {"side": "ally", "mode": "explicit", "maxSelected": 1,"requireSelectedPrimary": true},
+      "targeting": {"side": "ally", "mode": "explicit", "maxSelected": 1},
       "effects": [
         {
           "type": "changeStatuses",

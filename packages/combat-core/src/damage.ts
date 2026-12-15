@@ -776,27 +776,3 @@ export function changeWound(ctx: BattleContext, source: Unit, target: Unit, amou
   recordHpLoss(ctx, target, hpBefore - target.attrs.hp)
   ctx.emit({ type: EventType.WoundChanged, sourceId: source.id, targetId: target.id, before, after: target.wound, hpAfter: target.attrs.hp, recoverableHpAfter: recoverableHp(target) })
 }
-
-/** 原目标死亡/隐身时转火：按敌方站位取下一个可打的存活者。 */
-export function resolveAliveTarget(
-  ctx: BattleContext,
-  source: Unit,
-  targetId: string | undefined,
-): Unit | undefined {
-  const current = targetId ? tryUnit(ctx.state, targetId) : undefined
-  if (
-    current &&
-    isStanding(current) &&
-    current.side !== source.side &&
-    !isUntargetableBy(ctx, source, current)
-  ) {
-    return current
-  }
-
-  const fallback = ctx.state.units
-    .filter((u) => u.side !== source.side && isStanding(u) && !isUntargetableBy(ctx, source, u))
-    .sort((a, b) => a.slot - b.slot)[0]
-  if (fallback && targetId && targetId !== fallback.id)
-    ctx.emit({ type: EventType.Retarget, unitId: source.id, from: targetId, to: fallback.id })
-  return fallback
-}
