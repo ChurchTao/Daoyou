@@ -13,7 +13,7 @@ export const DaoyouRule = {
   critMultiplier: 2,
   physicalFuryAtkMultiplier: 1.5,
   defendPhysicalFactor: 0.5,
-  physicalAttackScale: 1.05,
+  physicalAttackScale: 1.12,
   // 人物法攻先乘此系数再减法防。灵兽和敌人使用自身面板法攻。
   playerSpellAttackScale: 1.5,
   unbrokenDefRatio: 0.9,

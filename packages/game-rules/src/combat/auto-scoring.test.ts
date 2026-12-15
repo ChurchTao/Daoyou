@@ -71,7 +71,7 @@ it('对敌物攻不减防御，人物法攻保留自身放大', () => {
       skillLevel: 60,
       targetCount: 1,
     }),
-  ).toBe(105);
+  ).toBe(112);
   expect(
     visibleOutgoingDamage({
       source: pet,
@@ -100,15 +100,15 @@ it('人物物理先扣防加附伤再乘倍率，狂暴不放大附伤，非人�
   target.attrs.defenseCultivate = 0;
   const input = { source: unit({ kind: 'player' }), family: 'physical' as const, kind: 'physical' as const,
     coeff: 0.5, power: 20, skillLevel: 60, targetCount: 1, target, fury: false };
-  expect(daoyouFormulas.baseDamage(input)).toBe(32); // (105 - 60 + 20) × 0.5
-  expect(daoyouFormulas.baseDamage({ ...input, fury: true })).toBe(58);
+  expect(daoyouFormulas.baseDamage(input)).toBe(36); // (112 - 60 + 20) × 0.5
+  expect(daoyouFormulas.baseDamage({ ...input, fury: true })).toBe(64);
   for (const kind of ['npc', 'pet'] as const)
-    expect(daoyouFormulas.baseDamage({ ...input, source: unit({ kind }) })).toBe(42);
+    expect(daoyouFormulas.baseDamage({ ...input, source: unit({ kind }) })).toBe(46);
   target.attrs.physicalDef = 900;
   expect(daoyouFormulas.baseDamage(input)).toBe(15);
   target.attrs.physicalDef = 0;
-  expect(visibleOutgoingDamage(input)).toBe(62);
-  expect(daoyouFormulas.baseDamage(input)).toBe(62);
+  expect(visibleOutgoingDamage(input)).toBe(66);
+  expect(daoyouFormulas.baseDamage(input)).toBe(66);
 });
 
 it('特殊物理公式只覆盖物理段，按气血扣除的固伤自动标记为比例伤害', () => {

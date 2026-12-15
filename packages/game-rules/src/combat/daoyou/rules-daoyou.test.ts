@@ -46,11 +46,11 @@ function unit(
 
 describe('Daoyou formulas', () => {
   it('uses the physical broken and unbroken defense formulas', () => {
-    expect(physicalBase(20, 5)).toBeCloseTo(16);
-    expect(physicalBase(20, 18)).toBeCloseTo(3);
-    expect(physicalBase(1000, 940)).toBeCloseTo(110);
-    expect(physicalBase(1000, 945)).toBeCloseTo(105);
-    expect(physicalBase(1000, 1500)).toBeCloseTo(105);
+    expect(physicalBase(20, 5)).toBeCloseTo(17.4);
+    expect(physicalBase(20, 18)).toBeCloseTo(4.4);
+    expect(physicalBase(1000, 1000)).toBeCloseTo(120);
+    expect(physicalBase(1000, 1008)).toBeCloseTo(112);
+    expect(physicalBase(1000, 1500)).toBeCloseTo(112);
     expect(physicalBase(0, 0)).toBe(1);
     expect(physicalBase(5, 20)).toBe(1);
   });
@@ -303,7 +303,7 @@ describe('Daoyou ruleset integration', () => {
     battle.submit('defender', { type: CommandType.Defend });
     battle.lockAndResolve();
 
-    expect(battle.unit('defender').attrs.hp).toBe(363);
+    expect(battle.unit('defender').attrs.hp).toBe(352);
     expect(battle.log()).toContainEqual({
       type: 'hit',
       sourceId: 'attacker',
