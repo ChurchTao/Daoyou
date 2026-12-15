@@ -1,7 +1,7 @@
 {
   "$schema": "./skill-learning.schema.json",
   "formatVersion": 1,
-  "contentRevision": 24,
+  "contentRevision": 25,
   "skills": {
     "lingxiao.skill.triple": {
       "sourceMethodId": "lingxiao.method.canon",
@@ -467,13 +467,13 @@
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },
-    "jiujie.skill.thunder_prison": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 1, "maxEffectiveLevel": 120},
-    "jiujie.skill.fivefold_judgment": {"sourceMethodId": "jiujie.method.seal", "unlockMethodLevel": 1, "maxEffectiveLevel": 120},
-    "jiujie.skill.sky_rumble": {"sourceMethodId": "jiujie.method.thunder", "unlockMethodLevel": 1, "maxEffectiveLevel": 120},
-    "jiujie.skill.clarity_rite": {"sourceMethodId": "jiujie.method.guardian", "unlockMethodLevel": 1, "maxEffectiveLevel": 120},
-    "jiujie.skill.draw_lightning": {"sourceMethodId": "jiujie.method.pride", "unlockMethodLevel": 1, "maxEffectiveLevel": 120},
-    "jiujie.skill.twin_thunder": {"sourceMethodId": "jiujie.method.cloud", "unlockMethodLevel": 1, "maxEffectiveLevel": 120},
-    "jiujie.skill.heavenly_tribulation": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 50, "maxEffectiveLevel": 120, "levelSource": "lowestMethod"},
+    "jiujie.skill.thunder_prison": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 1},
+    "jiujie.skill.fivefold_judgment": {"sourceMethodId": "jiujie.method.seal", "unlockMethodLevel": 1},
+    "jiujie.skill.sky_rumble": {"sourceMethodId": "jiujie.method.thunder", "unlockMethodLevel": 1},
+    "jiujie.skill.clarity_rite": {"sourceMethodId": "jiujie.method.guardian", "unlockMethodLevel": 1},
+    "jiujie.skill.draw_lightning": {"sourceMethodId": "jiujie.method.pride", "unlockMethodLevel": 1},
+    "jiujie.skill.twin_thunder": {"sourceMethodId": "jiujie.method.cloud", "unlockMethodLevel": 1},
+    "jiujie.skill.heavenly_tribulation": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 50, "levelSource": "lowestMethod"},
     "jiujie.skill.thunder_edict": {"sourceMethodId": "jiujie.method.thunder", "unlockMethodLevel": 1},
     "jiujie.passive.thunder_rework.first_thunder": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
     "jiujie.passive.thunder_rework.guard": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},

@@ -47,7 +47,7 @@ function build(i: number, id: number, level = 120, pet = 0, lane = 2) {
   const progress = p.sect!;
   p.autoStrategy = defaultAutoStrategy(progress.activePathId);
   const path = COMBAT_V6_SECT_DEFINITIONS[sect].paths[index];
-  progress.meridianDepth = MERIDIAN_LEVELS.filter((n) => level >= n)
+  progress.meridianDepth = MERIDIAN_LEVELS.filter((n) => lane > 0 && level >= n)
     .length as typeof progress.meridianDepth;
   progress.meridianLoadouts[index].nodeIds = path.nodes
     .filter(
@@ -82,17 +82,19 @@ function fight(m: Match, seed: number) {
   }
   return b.state;
 }
-it.each(paths.slice(0, 7))(
-  'duel %i',
-  (i) => {
+it.each(
+  paths.slice(0, 7).flatMap((i) => [120, 180].map((level) => [i, level])),
+)(
+  'duel %i %i',
+  (i, level) => {
     for (const pet of [0, 1])
       for (const j of paths.slice(i + 1)) {
         const counts = [0, 0, 0, 0];
         for (const reverse of [false, true]) {
           const m = compileRankingBattle(
             [
-              build(reverse ? j : i, 1, 120, pet),
-              build(reverse ? i : j, 2, 120, pet),
+              contestant(reverse ? j : i, 1, level, pet),
+              contestant(reverse ? i : j, 2, level, pet),
             ],
             1,
           );
@@ -105,7 +107,7 @@ it.each(paths.slice(0, 7))(
           }
         }
         expect(counts[3]).toBeGreaterThan(0);
-        record('duel', pet, i, j, ...counts);
+        record('duel', level, pet, i, j, ...counts);
       }
   },
   3600000,
@@ -133,9 +135,9 @@ function dummy(
     attrs: { hp, mp: 3000, physicalAtk, physicalDef: 500, speed: 10, magicDef },
   };
 }
-function fixture(i: number, level = 120, lane = 2) {
+function fixture(i: number, level = 120, lane = 2, high = false) {
   const p = build(i, 1, level, 0, lane);
-  if (!lane) p.sect!.meridianDepth = 0;
+  if (high) equip(p, level);
   const m = compileRankingBattle([p, build(0, 2, level)], 1);
   m.units = m.units.slice(0, 1);
   m.versions = {
@@ -188,66 +190,69 @@ it.each(paths)('growth %i', (i) => {
     );
   }
 });
-it.each([0, 2, 4, 6])('panel %i', (i) => {
-  const m = fixture(i, 120, 0);
-  const u = m.units[0];
-  u.attrs = {
-    hp: 50000,
-    mp: 50000,
-    magicAtk: 1000,
-    speed: 200,
-    physicalAtk: 0,
-    physicalDef: 0,
-  };
-  const ruleset = {
-    ...daoyouRulesetV6,
-    formulas: {
-      ...daoyouRulesetV6.formulas,
-      fluctuationMin: 1,
-      fluctuationMax: 1,
-    },
-  };
-  for (const d of full ? [300, 600, 900, 1200, 1500, 1800] : [600])
-    for (const n of full ? [1, 2, 3, 5, 7, 10] : [1, 7]) {
-      const units = [u, ...Array.from({ length: n }, (_, j) => dummy(j, d))];
-      for (const name of [
-        [
-          'thunder_prison',
-          'fivefold_judgment',
-          'sky_rumble',
-          'twin_thunder',
-          'heavenly_tribulation',
-        ],
-        ['pierce', 'strike', 'stars', 'burn', 'overload'],
-        ['chorus', 'pierce', 'resonate', 'rage_finisher'],
-        ['bell_strike'],
-      ][i / 2]) {
-        const b = createBattle({ ...m, units, ruleset, seed: 413 });
-        const id = u.id!;
-        for (const r of b.unit(id).resources)
-          if (
-            r.id.endsWith('rage') ||
-            ['resonate', 'rage_finisher'].includes(name)
-          )
-            r.current = r.max ?? 0;
-        const c = cast(b, id, [name]);
-        if (c.type !== 'skill') throw Error(name);
-        b.submit(id, c);
-        b.lockAndResolve();
-        const hits = b
-          .log()
-          .flatMap((e) =>
-            e.type === 'damage' && e.sourceId === id ? [e.amount] : [],
-          );
-        expect(hits.length).toBeGreaterThan(0);
-        if (d === 600 && name === 'thunder_prison' && n === 7)
-          expect(hits).toEqual(Array(7).fill(1000));
-        if (d === 600 && name === 'fivefold_judgment')
-          expect(hits).toEqual([2180]);
-        record('panel', i, d, n, name, hits);
+it.each([0, 2, 4, 6].flatMap((i) => [120, 180].map((level) => [i, level])))(
+  'panel %i %i',
+  (i, level) => {
+    const m = fixture(i, level, 0);
+    const u = m.units[0];
+    u.attrs = {
+      hp: 50000,
+      mp: 50000,
+      magicAtk: 1000,
+      speed: 200,
+      physicalAtk: 0,
+      physicalDef: 0,
+    };
+    const ruleset = {
+      ...daoyouRulesetV6,
+      formulas: {
+        ...daoyouRulesetV6.formulas,
+        fluctuationMin: 1,
+        fluctuationMax: 1,
+      },
+    };
+    for (const d of full ? [300, 600, 900, 1200, 1500, 1800] : [600])
+      for (const n of full ? [1, 2, 3, 5, 7, 10] : [1, 7]) {
+        const units = [u, ...Array.from({ length: n }, (_, j) => dummy(j, d))];
+        for (const name of [
+          [
+            'thunder_prison',
+            'fivefold_judgment',
+            'sky_rumble',
+            'twin_thunder',
+            'heavenly_tribulation',
+          ],
+          ['pierce', 'strike', 'stars', 'burn', 'overload'],
+          ['chorus', 'pierce', 'resonate', 'rage_finisher'],
+          ['bell_strike'],
+        ][i / 2]) {
+          const b = createBattle({ ...m, units, ruleset, seed: 413 });
+          const id = u.id!;
+          for (const r of b.unit(id).resources)
+            if (
+              r.id.endsWith('rage') ||
+              ['resonate', 'rage_finisher'].includes(name)
+            )
+              r.current = r.max ?? 0;
+          const c = cast(b, id, [name]);
+          if (c.type !== 'skill') throw Error(name);
+          b.submit(id, c);
+          b.lockAndResolve();
+          const hits = b
+            .log()
+            .flatMap((e) =>
+              e.type === 'damage' && e.sourceId === id ? [e.amount] : [],
+            );
+          expect(hits.length).toBeGreaterThan(0);
+          if (d === 600 && name === 'thunder_prison' && n === 7)
+            expect(hits).toEqual(Array(7).fill(level === 120 ? 1000 : 1225));
+          if (d === 600 && name === 'fivefold_judgment')
+            expect(hits).toEqual([level === 120 ? 2180 : 2720]);
+          record('panel', level, i, d, n, name, hits);
+        }
       }
-    }
-});
+  },
+);
 
 function rotation(i: number, n: number, round: number, policy: number) {
   const s = Math.floor(i / 2);
@@ -281,7 +286,17 @@ function trial(
       );
     }),
   ];
-  for (const t of units.slice(1)) t.attrs.mp = mana;
+  for (const t of units.slice(1)) {
+    t.attrs.mp = mana;
+    if (scene && m.units[0].level === 180) {
+      // Same encounter ratios, scaled from 120 to 180 for the late-game comparison.
+      t.level = 180;
+      t.attrs.hp *= 1.5;
+      t.attrs.physicalAtk *= 1.5;
+      t.attrs.magicDef = (t.attrs.magicDef ?? 0) * 1.5;
+      t.attrs.mp *= 1.5;
+    }
+  }
   const b = createBattle({ ...m, units, seed, ruleset: daoyouRulesetV6 });
   const id = units[0].id!;
   let first = 0;
@@ -397,10 +412,10 @@ it.each(paths)(
   },
   600000,
 );
-it.each(paths)(
-  'wave %i',
-  (i) => {
-    const m = fixture(i);
+it.each(paths.flatMap((i) => [120, 180].map((level) => [i, level])))(
+  'wave %i %i',
+  (i, level) => {
+    const m = fixture(i, level, 2, level === 180);
     for (const [scene, n] of [
       [1, 5],
       [1, 7],
@@ -413,6 +428,7 @@ it.each(paths)(
       expect(runs.every((x) => x.rounds > 0)).toBe(true);
       record(
         'wave',
+        level,
         i,
         scene,
         n,
@@ -428,14 +444,19 @@ it.each(paths)(
   600000,
 );
 
-function team(i: number, reverse: boolean) {
+function team(i: number, reverse: boolean, level: number) {
   const m = compileRankingBattle(
-    [build(reverse ? 2 : i, 1), build(reverse ? i : 2, 2)],
+    [
+      contestant(reverse ? 2 : i, 1, level),
+      contestant(reverse ? i : 2, 2, level),
+    ],
     1,
   );
   for (const [slot, sect] of (['lingxiao', 'youdu'] as const).entries()) {
     const pair = [1, 2].map((side) => {
-      const p = towerReferenceBuild(sect, '炼虚', '圆满', 0);
+      const { realm, stage } = getLevelRealmStage(level);
+      const p = towerReferenceBuild(sect, realm, stage, 0);
+      if (level === 180) equip(p, level);
       p.autoStrategy = defaultAutoStrategy(p.sect!.activePathId);
       p.cultivator.id = build(0, 10 * (slot + 1) + side).cultivator.id;
       p.beasts = undefined;
@@ -451,12 +472,12 @@ function team(i: number, reverse: boolean) {
   }
   return m;
 }
-it.each(paths)(
-  'team %i',
-  (i) => {
+it.each(paths.flatMap((i) => [120, 180].map((level) => [i, level])))(
+  'team %i %i',
+  (i, level) => {
     const rows = [];
     for (const reverse of [false, true]) {
-      const m = team(i, reverse);
+      const m = team(i, reverse, level);
       const id = m.units[Number(reverse)].id!;
       for (let k = 0; k < (full ? 250 : 1); k++) {
         const b = createBattle({
@@ -493,6 +514,7 @@ it.each(paths)(
     expect(rows.every((x) => x.round > 0)).toBe(true);
     record(
       'team',
+      level,
       i,
       rows.filter((x) => x.win).length,
       rows.filter((x) => x.draw).length,
@@ -506,6 +528,12 @@ it.each(paths)(
   600000,
 );
 
+// Keep the pet allocation identical for both sides in the cross-path matrix.
+function contestant(i: number, id: number, level: number, pet = 0) {
+  const p = build(i, id, level, pet);
+  if (level === 180) equip(p, level);
+  return p;
+}
 function geared(i: number, id: number, level: number, pet: boolean) {
   const p = build(i, id, level, Number(pet));
   if (p.beasts) {
@@ -518,6 +546,10 @@ function geared(i: number, id: number, level: number, pet: boolean) {
       a.strength += level;
     }
   }
+  equip(p, level);
+  return p;
+}
+function equip(p: ReturnType<typeof build>, level: number) {
   for (const [slot, item] of Object.entries(p.equipment ?? {})) {
     const g = generateDaoEquipmentV1({
       id: item.id,
@@ -531,7 +563,6 @@ function geared(i: number, id: number, level: number, pet: boolean) {
     if (!g.ok) throw Error(JSON.stringify(g.diagnostics));
     Object.assign(p.equipment!, { [slot]: g.instance });
   }
-  return p;
 }
 it.each(paths)(
   'gear %i',
@@ -731,7 +762,10 @@ it.each([0, 1])(
       drained = 0;
     for (const reverse of [false, true]) {
       const m = compileRankingBattle(
-        [build(reverse ? 2 : path, 1, 120, 1), build(reverse ? path : 2, 2, 120, 1)],
+        [
+          build(reverse ? 2 : path, 1, 120, 1),
+          build(reverse ? path : 2, 2, 120, 1),
+        ],
         1,
       );
       const id = m.units.find(
@@ -777,3 +811,41 @@ it('魔心对三个以上敌人积寂念再群攻，双目标保留烈念点杀'
     else expect(actions[0]).toBe('strike');
   }
 });
+
+// Keep the uncapped offensive and defensive stats. Isolate the level 121–180
+// speed gain against the two paths tied with Jiujie at 811 speed.
+it.each([0, 1])(
+  'initiative %i',
+  (i) => {
+    for (const j of [6, 7])
+      for (const pet of [0, 1]) {
+        let wins = 0,
+          draws = 0;
+        for (const reverse of [false, true]) {
+          const m = compileRankingBattle(
+            [
+              contestant(reverse ? j : i, 1, 180, pet),
+              contestant(reverse ? i : j, 2, 180, pet),
+            ],
+            1,
+          );
+          const player = m.units.find(
+            (u) => u.kind === 'player' && u.side === Number(reverse),
+          )!;
+          const opponent = m.units.find(
+            (u) => u.kind === 'player' && u.side !== player.side,
+          )!;
+          expect(player.attrs.speed).toBe(opponent.attrs.speed);
+          player.attrs.speed -= 30;
+          for (let k = 0; k < (full ? 250 : 1); k++) {
+            const w = fight(m, 100003 + 7919 * k).result!.winner;
+            if (w === Number(reverse)) wins++;
+            if (w !== 0 && w !== 1) draws++;
+          }
+        }
+        expect(wins + draws).toBeLessThanOrEqual(full ? 500 : 2);
+        record('initiative', i, j, pet, wins, draws);
+      }
+  },
+  600000,
+);

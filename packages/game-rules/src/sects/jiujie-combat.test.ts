@@ -1,5 +1,5 @@
 import { createBattle } from '@daoyou/combat-core/session';
-import type { Command, StatusDef, UnitTemplate } from '@daoyou/combat-core/types';
+import type { Command, LineupUnit, StatusDef } from '@daoyou/combat-core/types';
 import { healTakenFactor, placeBarrierInstance, statusesOf } from '@daoyou/combat-core/units';
 import { JIUJIE_METHOD_ID, JIUJIE_PATH_ID, JIUJIE_SKILL_ID as Skill, JIUJIE_STATUS_ID as Status, JIUJIE_V6_DEFINITION } from '@daoyou/game-content/sects/jiujie';
 import { COMBAT_V6_CHARACTER_BUILD_VERSIONS } from '@daoyou/game-domain/combat';
@@ -15,8 +15,8 @@ const spellWard: StatusDef = {
   id: 'test.spellWard', kind: 'test.spellWard', name: '测试减伤',
   resultModifiers: [{ phase: 'strike', holder: 'target', factor: 0.5, when: { requireKind: 'spell' } }],
 };
-const enemy = (id: string, slot: number, mp = 1000): UnitTemplate => ({
-  id, name: id, side: 1, slot, kind: 'npc', attrs: { hp: 10000, maxHp: 10000, maxMp: 1000, mp, magicDef: 100 },
+const enemy = (id: string, slot: number, mp = 1000): LineupUnit => ({
+  id, name: id, side: 1, slot, kind: 'npc', attrs: { hp: 10000, maxHp: 10000, speed: 0, physicalAtk: 0, physicalDef: 0, maxMp: 1000, mp, magicDef: 100 },
 });
 
 function setup(level: number, enemies = [enemy('target', 0)], attack = 600, fluctuationSeed?: number) {
@@ -33,7 +33,7 @@ function setup(level: number, enemies = [enemy('target', 0)], attack = 600, fluc
     skills,
     statusDefs: [poison, spellWard, ...JIUJIE_V6_DEFINITION.statuses],
     units: [{ id: 'source', name: '九劫修士', side: 0, slot: 0, kind: 'player', level,
-      attrs: { hp: 10000, maxHp: 10000, maxMp: 1000, mp: 1000, magicAtk: attack, speed: 200 },
+      attrs: { hp: 10000, maxHp: 10000, physicalAtk: 0, physicalDef: 0, maxMp: 1000, mp: 1000, magicAtk: attack, speed: 200 },
       skills: skills.map(skill => skill.id), skillLevels: Object.fromEntries(skills.map(skill => [skill.id, level])),
       resources: [{ id: DAO_RAGE_RESOURCE_ID, name: '战意', current: 130, max: 150 }],
     }, ...enemies],
@@ -106,7 +106,7 @@ describe('九劫雷法', () => {
     round(battle, cast(Skill.ClarityRite, 'source'));
     expect(statusesOf(battle.unit('source')).some(status => status.id === Status.Clarity)).toBe(true);
     const events = round(battle, cast(Skill.FivefoldJudgment, 'target'));
-    expect(events.filter(event => event.type === 'damage' && event.sourceId === 'source').map(event => event.amount))
+    expect(events.flatMap(event => event.type === 'damage' && event.sourceId === 'source' ? [event.amount] : []))
       .toEqual([1820, 1060]);
     expect(events.filter(event => event.type === 'mpCost' && event.unitId === 'source')).toHaveLength(1);
     expect(statusesOf(battle.unit('source')).some(status => status.id === Status.Clarity)).toBe(false);
@@ -116,8 +116,8 @@ describe('九劫雷法', () => {
     const battle = setup(100);
     const events = round(battle, cast(Skill.TwinThunder, 'target'));
     expect(events.flatMap(event => event.type === 'damage' ? [event.amount] : [])).toEqual([1600, 1600]);
-    expect(events.filter(event => event.type === 'mechanicTriggered' && event.mechanicId.startsWith(Skill.TwinThunder))
-      .map(event => event.name)).toEqual(['青霆', '紫霆']);
+    expect(events.flatMap(event => event.type === 'mechanicTriggered' && event.mechanicId.startsWith(Skill.TwinThunder)
+      ? [event.name] : [])).toEqual(['青霆', '紫霆']);
     expect(round(battle, cast(Skill.TwinThunder, 'target'))).toContainEqual(expect.objectContaining({
       type: 'actionSkip', unitId: 'source', reason: 'rest',
     }));
@@ -159,8 +159,27 @@ describe('九劫雷法', () => {
   it.each([[50, 976, 1952], [70, 1072, 2465], [90, 1168, 2920]])('渡劫天雷 %i 级按各目标缺蓝增幅', (level, full, empty) => {
     const battle = setup(level, [enemy('full', 0), enemy('empty', 1, 0)]);
     const events = round(battle, cast(Skill.HeavenlyTribulation, 'full'));
-    expect(events.filter(event => event.type === 'damage' && event.sourceId === 'source').map(event => [event.targetId, event.amount]))
+    expect(events.flatMap(event => event.type === 'damage' && event.sourceId === 'source' ? [[event.targetId, event.amount]] : []))
       .toEqual([['full', full], ['empty', empty]]);
+  });
+
+  it.each([121, 150, 180])('九劫七招和五项心法面板随实际修习等级成长到 %i', level => {
+    const levels = Object.fromEntries(JIUJIE_V6_DEFINITION.methods.map(method => [method.id, level]));
+    for (const path of JIUJIE_V6_DEFINITION.paths) {
+      const compiled = compileSectDefinitionV6({
+        definition: JIUJIE_V6_DEFINITION, characterLevel: 180,
+        progress: createEmptySectCombatProgressV6(JIUJIE_V6_DEFINITION.id, path.id, levels),
+      });
+      if (!compiled.ok) throw new Error(JSON.stringify(compiled.diagnostics));
+      const { skillLevels, panel } = compiled.projection;
+      for (const skill of [Skill.ThunderPrison, Skill.FivefoldJudgment, Skill.SkyRumble, Skill.ClarityRite,
+        Skill.DrawLightning, Skill.TwinThunder, Skill.HeavenlyTribulation]) {
+        expect(skillLevels[skill]).toBe(level);
+      }
+      expect(panel.map(entry => entry.value)).toEqual([
+        2 * level, Math.floor(level * 0.3), Math.floor(level * 0.6), Math.floor(level * 0.5), 2 * level,
+      ]);
+    }
   });
 
   it('六卷最低等级决定渡劫天雷解锁和等级，保留原五项永久面板来源', () => {
