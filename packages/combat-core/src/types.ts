@@ -759,7 +759,6 @@ type EffectCore =
       power: Expr;
       self?: boolean;
       fixedBase?: boolean;
-      includeHealPower?: boolean;
       recordActionTargets?: boolean;
       basePower?: Expr;
       afterHealed?: SkillEffect[];

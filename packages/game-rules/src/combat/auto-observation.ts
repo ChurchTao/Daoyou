@@ -119,8 +119,8 @@ export function observeAutoBattle(
               attrMods: {},
               damageTakenPhysical: 1,
               damageTakenSpell: 1,
-              healTaken: 1,
-              healDealt: 1,
+              healTaken: status.healTaken,
+              healDealt: status.healDealt,
             } })),
             ...barriersOf(unit).map((barrier) => ({ barrier: {
               id: barrier.id,

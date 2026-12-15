@@ -175,7 +175,6 @@
           "effects": [
             {
               "type": "heal",
-              "includeHealPower": false,
               "recordActionTargets": false,
               "basePower": "floor(0.35 * min(targetGroupValue.rawDamage, targetGroupValue.cap) + 2 * skillLevel + 0.60 * targetGroupValue.healPower)",
               "power": "healBase * if(targetGroupValue.triage * known.youdu.passive.poison_master.triage, 1.15, 1)",
@@ -290,7 +289,6 @@
             {
               "type": "heal",
               "power": "floor(1.5 * skillLevel)",
-              "includeHealPower": false,
               "when": {
                 "expression": "(paidMpCost > 0) * known.youdu.passive.soul_judge.veil_heal"
               }

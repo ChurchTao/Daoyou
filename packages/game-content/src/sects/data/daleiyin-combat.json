@@ -20,14 +20,12 @@
       "effects": [
         {
           "type": "heal",
-          "includeHealPower": false,
           "basePower": "20 + 2.4 * skillLevel + 0.65 * effective.healPower",
           "power": "floor(healBase * if(targets <= 2, 1, if(targets <= 4, 0.8, 0.65)) * if((actionTargetIndex == 0) * known.daleiyin.passive.triage * (target.hp <= 0.35 * max(1, target.maxHp - floor(target.wound))), 1.15, 1) * if(targets >= 3, 1 + 0.06 * known.daleiyin.passive.group_heal, 1 + 0.12 * known.daleiyin.passive.small_group) * (1 + 0.15 * targetIsPet * known.daleiyin.passive.pet_heal))",
           "afterHealed": [
             {
               "type": "heal",
               "power": "floor(0.6 * skillLevel)",
-              "includeHealPower": false,
               "origin": "hook-derived",
               "when": {
                 "targetSlot": "primary",
@@ -128,7 +126,6 @@
             {
               "type": "heal",
               "power": "floor(0.7 * skillLevel + 0.2 * effective.healPower)",
-              "includeHealPower": false,
               "origin": "hook-derived",
               "when": {
                 "targetSlot": "primary",
@@ -359,7 +356,6 @@
       "effects": [
         {
           "type": "heal",
-          "includeHealPower": false,
           "basePower": "source.maxHp * 0.2 * (1 + 0.1 * known.daleiyin.passive.rain_strength)",
           "power": "floor(min(healBase, 40 * target.level) * (1 - 0.25 * targetIsPet))",
           "afterHealed": [
@@ -423,7 +419,6 @@
             {
               "type": "heal",
               "power": "changedStatusCount * floor(0.15 * (20 + 2.4 * skillLevel + 0.65 * effective.healPower))",
-              "includeHealPower": false,
               "origin": "hook-derived",
               "targeting": { "side": "self" },
               "when": { "expression": "known.daleiyin.passive.transfer_heal" }
@@ -547,7 +542,6 @@
           {
             "type": "heal",
             "power": "floor(1.5 * skillLevel)",
-            "includeHealPower": false,
             "origin": "hook-derived"
           }
         ]

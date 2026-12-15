@@ -23,7 +23,7 @@ import { resolveChance, spendRoundFact } from './chance.js';
 import { clearMemory, memoryValue, readMemory, storeMemory } from './memory.js';
 import { emptyAttackOutcome, recordAttackHits } from './read-model.js';
 import type { ExprEnv, SkillDef, SkillEffect, SkillHook, StatusApplyResult, StatusInstance, StrikeEffect, Unit } from "./types.js"
-import { effectiveAttrs, healTakenFactor, isStanding, resourceOf } from "./units.js"
+import { effectiveAttrs, revivalPower, isStanding, resourceOf } from "./units.js"
 import { bindActionExpressionFacts, claimEffectGroup, claimWhen, consumeWhen, matchesWhen, targetStatusStacks, type WhenScope } from "./when.js"
 
 type EffectHandler<T extends SkillEffect = SkillEffect> = (
@@ -441,7 +441,7 @@ function handleHeal(ctx: BattleContext, source: Unit, skill: SkillDef,
 ): void {
   const base = healingBase(effect, env);
   const recipientList = effect.self ? [source] : targets;
-  const policy = { mode: 'heal' as const, fixedBase: effect.fixedBase, includeHealPower: effect.includeHealPower, origin: effect.origin };
+  const policy = { mode: 'heal' as const, fixedBase: effect.fixedBase, origin: effect.origin };
   const healingOutcome = { restoredCount: 0, restoredPlayerCount: 0 };
   for (const target of recipientList) {
     const power = evalExpr(effect.power, { ...env, target, healBase: base });
@@ -822,7 +822,7 @@ function handleRevive(
 ): void {
   for (const t of targets) {
     if (effect.standingHeal !== undefined && isStanding(t)) {
-      recoverHp(ctx, source, t, evalExpr(effect.standingHeal, { ...env, target: t }), { mode: 'heal', includeHealPower: false });
+      recoverHp(ctx, source, t, evalExpr(effect.standingHeal, { ...env, target: t }), { mode: 'heal' });
       if (effect.afterRecovery) executeEffects(ctx, source, skill, effect.afterRecovery, [t], { ...env, target: t });
       continue;
     }
@@ -835,7 +835,7 @@ function handleRevive(
       effect.hpRatio !== undefined
         ? t.attrs.maxHp * evalExpr(effect.hpRatio, { ...env, target: t })
         : evalExpr(effect.hp, { ...env, target: t })
-    const restore = effect.respectHealTaken ? Math.floor(hp) * healTakenFactor(t) : hp
+    const restore = revivalPower(t, hp, effect.respectHealTaken)
     const { revived } = recoverHp(ctx, source, t, restore, { mode: 'revive', natural: effect.natural });
     if (revived && effect.afterRevived) executeEffects(ctx, source, skill, effect.afterRevived, [t], { ...env, target: t });
     if (revived && effect.afterRecovery) executeEffects(ctx, source, skill, effect.afterRecovery, [t], { ...env, target: t });

@@ -77,13 +77,11 @@
                         "recoveryTarget": "injured",
                         "preferGreaterHpDeficit": true
                       },
-                      "snapshots": {"heal": "floor((85 * skillLevel + 10 * initialSource.magicAtk) / 100)"},
                       "effects": [
                         {
                           "type": "applyStatus",
                           "statusId": "tianyan.status.regrowth",
                           "duration": 2,
-                          "applicationLevel": "if(targetGroupIndex == 0, targetGroupValue.heal, floor(targetGroupValue.heal * 60 / 100))",
                           "delivery": "attached"
                         }
                       ],
@@ -939,7 +937,6 @@
                     {
                       "type": "heal",
                       "power": "if(targets == 2, floor(healBase * 75 / 100), healBase)",
-                      "includeHealPower": false,
                       "origin": "hook-derived",
                       "basePower": "floor((160 * skillLevel + 16 * initialSource.magicAtk) / 100)",
                       "targeting": {
@@ -1147,7 +1144,6 @@
             {
               "type": "heal",
               "power": "floor(1.6 * skillLevel + 0.24 * initialSource.magicAtk)",
-              "includeHealPower": false,
               "origin": "hook-derived",
               "targeting": {"side": "ally", "mode": "lowestHp", "count": 2,"recoveryTarget": "injured"}
             }
@@ -1307,7 +1303,7 @@
       "priority": "skillLevel",
       "priorityTie": "replace",
       "periodicHeal": {
-        "power": "skillLevel",
+        "power": "floor(floor((85 * skillLevel + 10 * initialSource.magicAtk) / 100) * if(targetGroupIndex > 0, 60, 100) / 100)",
         "immediateWhen": "known.tianyan.passive.mobile.first_tick",
         "redirectOnFullWhen": "known.tianyan.passive.mobile.transfer_tick",
         "preferGreaterHpDeficit": true,

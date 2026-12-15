@@ -227,7 +227,6 @@
           "power": "source.maxHp * 0.20",
           "self": true,
           "fixedBase": true,
-          "includeHealPower": false,
           "when": {
             "actionDirectPhysicalKill": true,
             "expression": "skillLevel >= 120"

@@ -46,7 +46,7 @@ const fixture = vi.hoisted(() => {
             additional: { side: 'ally', mode: 'lowestHp', count: 1, recoveryTarget: 'injured' },
             snapshots: { startingHp: 'target.hp' },
             effects: [
-              { type: 'heal', power: 75, includeHealPower: false },
+              { type: 'heal', power: 75 },
               { type: 'applyBarrier', id: `${sect}.barrier.practice`, kind: `${sect}.barrier.practice`, name: '试盾',
                 power: 'targetGroupValue.startingHp / 4', duration: 2, damageKinds: ['physical', 'spell'] },
               { type: 'applyStatus', statusId: healingId(sect), duration: 2,

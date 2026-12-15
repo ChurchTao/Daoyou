@@ -1,8 +1,8 @@
-import { DEFAULT_DAMAGE_TAKEN, DEFAULT_HIT, MIN_HP, MIN_MAX_HP } from "./constants.js"
-import { DamageKind } from "./enums.js"
-import { clamp01, finiteOr } from "./math.js"
-import { overridesFrom } from "./skills.js"
-import type { Attrs, CombatResourceState, LineupUnit, StatusInstance, Unit, UnitResource } from "./types.js"
+import { DEFAULT_DAMAGE_TAKEN, DEFAULT_HIT, MIN_DAMAGE, MIN_HP, MIN_MAX_HP } from "./constants.js"
+import { DamageKind, DamageOrigin } from "./enums.js"
+import { clamp01, finiteOr, floorAtLeast } from "./math.js"
+import { overridesFrom, passiveSkills } from "./skills.js"
+import type { Attrs, CombatResourceState, LineupUnit, SkillDef, SkillEffect, SkillId, StatusInstance, Unit, UnitResource } from "./types.js"
 import { statusesOf } from './effect-instances.js';
 export { appendStatusInstance, barrierRounds, barrierStatusOf, barriersOf, placeBarrierInstance, removeBarrierInstances, removeStatusInstances, statusesOf } from './effect-instances.js';
 
@@ -168,6 +168,22 @@ export function damageTakenFactor(unit: Unit, kind: DamageKind): number {
     factor *= kind === DamageKind.Physical ? status.damageTakenPhysical : status.damageTakenSpell
   }
   return factor
+}
+
+export type HealingPolicy = Pick<Extract<SkillEffect, { type: 'heal' }>, 'fixedBase' | 'origin'>
+
+// power 是完整技能公式。固定治疗保留常驻加成和受疗，派生治疗不重复吃常驻加成。
+export function healingAmounts(skills: ReadonlyMap<SkillId, SkillDef>, source: Unit, target: Unit, power: number,
+  policy: HealingPolicy = {}) {
+  const dealtAdd = policy.origin === DamageOrigin.HookDerived ? 0
+    : passiveSkills(skills, source).reduce((sum, skill) => sum + (skill.innate?.healDealtAdd ?? 0), 0)
+  const healBase = floorAtLeast(MIN_DAMAGE, power) * (1 + dealtAdd)
+  const factor = healTakenFactor(target) * (policy.fixedBase ? 1 : healDealtFactor(source))
+  return { healBase, heal: healBase * factor }
+}
+
+export function revivalPower(target: Unit, hp: number, respectHealTaken?: boolean): number {
+  return respectHealTaken ? Math.floor(hp) * healTakenFactor(target) : hp
 }
 
 export function healTakenFactor(unit: Unit): number {

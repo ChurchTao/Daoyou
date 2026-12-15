@@ -3215,9 +3215,6 @@
             "power": {
               "$ref": "#/$defs/combatExpression"
             },
-            "includeHealPower": {
-              "type": "boolean"
-            },
             "origin": {
               "type": "string",
               "enum": [
@@ -6540,9 +6537,6 @@
         },
         "power": {
           "$ref": "#/$defs/combatExpression"
-        },
-        "includeHealPower": {
-          "type": "boolean"
         },
         "origin": {
           "type": "string",

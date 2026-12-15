@@ -1240,7 +1240,7 @@ describe('天衍手游构筑', () => {
       input.ruleset = daoyouRulesetV6;
       const restoreSkill = 'test.restore_for_redirect';
       input.skills!.push({ id: restoreSkill, name: '回满气血', tags: ['support'],
-        targeting: { side: 'ally', count: 2 }, effects: [{ type: 'heal', power: 20000, includeHealPower: false }] });
+        targeting: { side: 'ally', count: 2 }, effects: [{ type: 'heal', power: 20000 }] });
       const ally = input.units.find(unit => unit.id === 'a')!;
       input.units.push({ ...ally, id: 'b', skills: [restoreSkill] }, { ...ally, id: 'c' });
       let battle = createBattle(input);

@@ -324,7 +324,7 @@ const releaseBorrowedPassives = z.strictObject({
 });
 
 const directHeal = z.strictObject({
-  type: z.literal(EffectType.Heal), power: expression, includeHealPower: z.boolean().optional(),
+  type: z.literal(EffectType.Heal), power: expression,
   origin: z.enum(DamageOrigin).optional(), when: condition.optional(),
 });
 

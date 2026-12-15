@@ -340,7 +340,7 @@ describe('幽都手游神通', () => {
     const fixed: SkillDef = { id: 'test.fixed', name: '定额攻击', tags: ['spell'], targeting: { side: 'enemy' },
       effects: [{ type: 'strike', kind: 'fixed', power: 1000 }] };
     const heal = (fixedBase: boolean): SkillDef => ({ id: 'test.heal', name: '回复', tags: ['support'], targeting: { side: 'self' },
-      effects: [{ type: 'heal', power: 1000, fixedBase, includeHealPower: false }] });
+      effects: [{ type: 'heal', power: 1000, fixedBase }] });
     const passives = definition.paths.flatMap(path => path.nodes.flatMap(node => node.passives ?? [])).map(skill => skill.definition);
     const modes = ['physical', 'applierDown', 'fixed', 'heal', 'fixedHeal'] as const;
     const summaries = modes.map(mode => {

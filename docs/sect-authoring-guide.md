@@ -56,6 +56,8 @@
 - `applyStatus.applicationLevel` 把公式算出的量作为状态快照的 `skillLevel`，持续时间和命中仍按原神通求值。洞幽法眼据此按目标位置计算抗封。摄魂用 `targetBeforeRefresh.<属性>` 跳过将被替换的同类状态，避免旧降防压低本次计算基准。`sourceSkillLevel.<技能 ID>` 可引用另一项神通的等级，没有独立等级时取施术者等级。
 - 状态的 `reduceNewBarrier` 在新盾创建并有实际扣减时结算，配置可限制伤害种类、排除控制盾并消耗状态。天衍拒护使用这个入口。
 - `applyStatus.duration` 可以逐目标计算。九龙驭风用 `ownedTargetStatus` 校验护持来源，决定该目标的时长。`applyBarrier.fixedBase` 直接采用配置算出的基础量，随后走共用的护盾创建与减量流程。舍命渡魂用血线条件限制该盾。
+- `heal.power` 写完整治疗量，治疗强度收益显式写为系数乘 `effective.healPower`，引擎不再自动相加。基础量取整后依次计算常驻施疗加成、施疗和受疗状态、治疗钩子、久战衰减，再取整消磨控疗盾并按可恢复气血封顶。同类受疗状态取最低系数，不同类相乘。
+- `fixedBase: true` 保留常驻加成及受疗，跳过施疗状态和钩子对本次治疗量的改写。`origin: "hook-derived"` 跳过常驻加成。`restoreHp` 直接恢复，复活按 `respectHealTaken` 决定是否计入受疗，两者都受久战衰减。存活目标的 `standingHeal` 走普通治疗。持续治疗将每跳公式写入 `periodicHeal.power`，可用 `targetGroupIndex` 区分主副目标，勿用 `applicationLevel` 传治疗量。
 - 治疗可用 `targeting.recoveryTarget: "injured"` 严格选择有可恢复缺口的伤员。`lowestHp` 按气血比例排序，`preferGreaterHpDeficit` 在比例相同时先选可恢复缺口较大的人。`targets` 读取本次实际选中的人数，`basePower` 先算基础量，再由 `power` 通过 `healBase` 计算分摊。`initialSource.<属性>` 读取付费和出手前状态处理完成时的有效面板。凝露与五气归元生式在命中组结束后才选伤员，包括完成终结一击后的治疗。
 - `withTargets` 一次选出目标供多个附效使用。`fallback: "self"` 在没有合格目标时以施法者为目标。`snapshots` 在第一项附效之前求值，后续附效通过 `targetGroupValue.<名称>` 读取。`applyBarrier.refreshIfNotWeaker` 仅在新盾量不少于同类旧盾时刷新。`afterAccepted` 响应通过该判定的正值护盾，受减盾状态扣减后也会结算。烬垒用这些原语冻结并盾条件，护周用 `selection.order: "longest"` 净化剩余时间最长的持续伤害。
 - `withTargets.additional` 从另一套筛选条件补足目标，已经选中的成员会跳过。`recoveryTarget: "healable"` 可选择能受疗的满血友方，`injured` 则要求存在可恢复气血缺口。`targetGroupIndex` 是目标在合并后的队列中的序号，从 0 起算。滋荣用 `initialFact.<名称>` 读取出手前的相生记录，再决定是否补选第二名伤员。

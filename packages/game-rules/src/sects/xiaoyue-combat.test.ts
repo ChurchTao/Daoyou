@@ -229,7 +229,7 @@ it('固定种子保留护主先于命中判定、并击整招、入伤倍率与�
       { id: 'test.magic', name: '法术', tags: ['spell'], targeting: { side: 'enemy' },
         effects: [{ type: 'strike', kind: 'spell', power: 500 }] },
       { id: 'test.heal', name: '治疗', tags: ['support'], targeting: { side: 'ally' },
-        effects: [{ type: 'heal', power: 700, includeHealPower: false }] });
+        effects: [{ type: 'heal', power: 700 }] });
     input.units.find(unit => unit.id === 'attacker')!.skills = ['test.multihit'];
     input.units.find(unit => unit.id === 'pet')!.skills = ['test.multihit'];
     input.units.find(unit => unit.id === 'foe-pet')!.skills = ['test.magic'];

@@ -1,12 +1,12 @@
 import { clearMemory, copyMemory, expireMemory, memoryValue, snapshotUnitMemory, storeMemory } from '@daoyou/combat-core/memory';
-import { barriersOf, statusesOf } from '@daoyou/combat-core/units';
+import { barriersOf, healingAmounts, type HealingPolicy, revivalPower, statusesOf } from '@daoyou/combat-core/units';
 import { combatSkillLabel } from './seal-description.js';
 import type { ActionImpact, CombatV6CommandOptions, Command, ExprEnv, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
 import { captureTargetGroup, evalExpr, fixedHitPower, healingBase, resolveSpellStrike, sampleCountEnv, sampleCountParameters, skillLevelOf, strikeCoefficient, strikeFactors, strikeFormula } from '@daoyou/combat-core/expr';
 import { emptyAttackOutcome, recordAttackHits, skillReadModel } from '@daoyou/combat-core/read-model';
 import { passiveIds, expandTargetSelection, isActiveAttackSkill, isInvokableAttackSkill, isStrikeEffect,
   poolFor, quoteEffectTargets, selectEffectBranch, statusCandidates } from '@daoyou/combat-core';
-import { FailReason, HookName } from '@daoyou/combat-core/enums';
+import { DamageOrigin, FailReason, HookName } from '@daoyou/combat-core/enums';
 import { matchesWhen, targetStatusStacks } from '@daoyou/combat-core/when';
 import { daoyouFormulas } from './daoyou/formulas.js';
 import { linkedBarrierEffect, linkedBarrierProfile } from './barrier-estimates.js';
@@ -102,7 +102,7 @@ export function rankAutoActions(
   }
   const taken = (
     target: Unit,
-    key: 'damageTakenPhysical' | 'damageTakenSpell' | 'healTaken' | 'healDealt',
+    key: 'damageTakenPhysical' | 'damageTakenSpell',
   ) =>
     statusesOf(target).reduce(
       (factor, status) => factor * (definitions.get(status.id)?.[key] ?? 1),
@@ -133,6 +133,8 @@ export function rankAutoActions(
     // Evaluate preparatory facts on a private actor copy, never on the observation.
     const actor = observation.units.find(unit => unit.id === sourceId)!;
     const source = { ...actor, memory: copyMemory(actor.memory) };
+    const estimatedHeal = (target: Unit, power: number, policy?: HealingPolicy) =>
+      Math.max(0, Math.floor(healingAmounts(skillDefinitions, source, target, power, policy).heal * recoveryFactor));
     const skillLevel = skillLevelOf(source, skill.id);
     const initialSourceFacts = snapshotUnitMemory(actor);
     const nativeSpell = {
@@ -470,9 +472,10 @@ export function rankAutoActions(
             }
             if (effect.kind === 'physical' && effect.healInstead) {
               const pool = friendly ? target.attrs.maxHp : source.attrs.maxHp;
+              const converted = estimatedHeal(target, damage, { fixedBase: true });
               const healing = friendly
-                ? Math.min(Math.max(0, target.attrs.maxHp - target.wound - target.attrs.hp), damage * recoveryFactor)
-                : damage * recoveryFactor;
+                ? Math.min(Math.max(0, target.attrs.maxHp - target.wound - target.attrs.hp), converted)
+                : converted;
               benefits.survival += probability * (friendly ? 1 : -1) * healing / Math.max(1, pool) * 100;
               intentions.push({ ...intent, healing: healing * probability });
               continue;
@@ -543,7 +546,7 @@ export function rankAutoActions(
             offense = (friendly ? -1 : 1) * damageValue(target, hpDamage);
             intent.damage = hpDamage * probability;
           } else if (
-            effect.type === 'revive' ||
+            (effect.type === 'revive' && (!alive(target) || effect.standingHeal === undefined)) ||
             (effect.type === 'restoreHp' && effect.revive && !alive(target))
           ) {
             if (
@@ -551,19 +554,17 @@ export function rankAutoActions(
               !target.flags.escaped &&
               !statusesOf(target).some((s) => definitions.get(s.id)?.blocksRevive)
             ) {
-              const hp =
-                effect.type === 'restoreHp'
-                  ? value(effect.power) / Math.max(1, target.attrs.maxHp)
-                  : effect.hpRatio === undefined
-                    ? value(effect.hp) / Math.max(1, target.attrs.maxHp)
-                    : value(effect.hpRatio);
+              const maxHp = Math.max(1, target.attrs.maxHp);
+              const hp = (effect.type === 'restoreHp' ? value(effect.power)
+                : revivalPower(target, effect.hpRatio === undefined ? value(effect.hp) : maxHp * value(effect.hpRatio),
+                  effect.respectHealTaken)) / maxHp;
               survival =
                 (friendly ? 1 : -1) *
                 (25 + Math.min(1, Math.max(0, hp * recoveryFactor)) * 60) *
                 (planned(target).some((i) => i.revive) ? 0.25 : 1);
               intent.revive = probability >= 0.5;
             }
-          } else if (effect.type === 'heal' || effect.type === 'restoreHp') {
+          } else if (effect.type === 'heal' || effect.type === 'restoreHp' || effect.type === 'revive') {
             if (alive(target)) {
               const incoming = planned(target).reduce(
                 (n, i) => n + i.healing * 0.5,
@@ -573,15 +574,9 @@ export function rankAutoActions(
                 0,
                 target.attrs.maxHp - target.wound - target.attrs.hp - incoming,
               );
-              const power =
-                value(effect.power) +
-                (effect.type === 'heal' && effect.includeHealPower !== false ? source.attrs.healPower : 0);
-              const adjustedPower = recoveryFactor * (
-                effect.type === 'heal'
-                  ? power *
-                    taken(target, 'healTaken') *
-                    taken(source, 'healDealt')
-                  : power);
+              const adjustedPower = effect.type === 'restoreHp' ? Math.floor(value(effect.power) * recoveryFactor)
+                : effect.type === 'revive' ? estimatedHeal(target, value(effect.standingHeal))
+                : estimatedHeal(target, value(effect.power), effect);
               const healing = friendly
                 ? Math.min(available, Math.max(0, adjustedPower))
                 : Math.max(0, adjustedPower);
@@ -630,8 +625,9 @@ export function rankAutoActions(
               // A small panel buff is not worth the same as a full control turn.
               // Estimate its relative contribution using the recipient's panel.
               if (def?.periodicHeal) {
-                const amount = evalExpr(def.periodicHeal.power, { ...env, skillLevel: effect.applicationLevel === undefined ? env.skillLevel : value(effect.applicationLevel) }) *
-                  duration * taken(source, 'healDealt') * taken(target, 'healTaken') * recoveryFactor;
+                const power = evalExpr(def.periodicHeal.power, { ...env,
+                  skillLevel: effect.applicationLevel === undefined ? env.skillLevel : value(effect.applicationLevel) });
+                const amount = duration * estimatedHeal(target, power, { origin: def.periodicHeal.origin ?? DamageOrigin.Status });
                 const healing = friendly
                   ? Math.min(Math.max(0, target.attrs.maxHp - target.wound - target.attrs.hp), amount)
                   : amount;

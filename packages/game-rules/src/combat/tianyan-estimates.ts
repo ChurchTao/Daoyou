@@ -37,7 +37,7 @@ export function tianyanAfterAttackHealing(healing: readonly HealEffect[], wounde
     const targeting = effect.targeting;
     const targets = wounded.slice().sort((a, b) => compareLowestHp(a, b, targeting.preferGreaterHpDeficit))
       .slice(0, effectTargetCount(targeting, env));
-    return targets.map(target => ({ target, amount: configuredHealAmount(effect, { ...env, target, targets: targets.length }) }));
+    return targets.map(target => ({ target, effect, amount: configuredHealAmount(effect, { ...env, target, targets: targets.length }) }));
   });
 }
 

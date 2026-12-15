@@ -30,7 +30,7 @@ export function rememberPeriodicHealGroup(source: Unit, kind: string, appliedRou
 }
 
 export function healFromStatus(ctx: BattleContext, def: StatusDef, source: Unit, target: Unit, power: number) {
-  recoverHp(ctx, source, target, power, { mode: 'heal', includeHealPower: false, origin: def.periodicHeal?.origin ?? DamageOrigin.Status });
+  recoverHp(ctx, source, target, power, { mode: 'heal', origin: def.periodicHeal?.origin ?? DamageOrigin.Status });
 }
 
 const groupKey = (sourceId: string, kind: string, appliedRound: number) => JSON.stringify([sourceId, kind, appliedRound]);

@@ -328,7 +328,6 @@
                       "type": "heal",
                       "power": "heal",
                       "fixedBase": true,
-                      "includeHealPower": false,
                       "origin": "hook-derived"
                     }
                   ],

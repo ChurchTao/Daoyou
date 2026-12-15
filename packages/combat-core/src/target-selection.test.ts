@@ -174,7 +174,7 @@ describe('command targets at the start of an action', () => {
   });
 
   it('redirects a heal within the allied pool when the ally goes down', () => {
-    const heal: SkillDef = { ...single, targeting: { side: 'ally' }, effects: [{ type: 'heal', power: 10, includeHealPower: false }] };
+    const heal: SkillDef = { ...single, targeting: { side: 'ally' }, effects: [{ type: 'heal', power: 10 }] };
     const b = battle(heal);
     b.unit('slow').attrs.hp = 50;
     b.unit('slow').attrs.maxHp = 100;
@@ -253,8 +253,8 @@ describe('attached recovery targeting', () => {
   const recover: SkillDef = {
     id: 'recover', name: 'recover', tags: ['spell'], targeting: { side: 'enemy', count: 1 },
     effects: [{ type: 'randomBranch', branchId: 'recovery-share', chance: 'injuredAllyCount==1',
-      successEffects: [{ type: 'heal', power: 100, includeHealPower: false, targeting: { side: 'ally', mode: 'lowestHp', count: 1, preferInjured: true } }],
-      failureEffects: [{ type: 'heal', power: 70, includeHealPower: false, targeting: { side: 'ally', mode: 'lowestHp', count: 2, preferInjured: true } }],
+      successEffects: [{ type: 'heal', power: 100, targeting: { side: 'ally', mode: 'lowestHp', count: 1, preferInjured: true } }],
+      failureEffects: [{ type: 'heal', power: 70, targeting: { side: 'ally', mode: 'lowestHp', count: 2, preferInjured: true } }],
     }],
   };
   function healingBattle(allies: LineupUnit[], skill = recover) {
@@ -293,7 +293,7 @@ describe('attached recovery targeting', () => {
       effects: [
         { type: 'strike', kind: 'fixed', power: 10 },
         { type: 'modifyFact', key: 'injured_snapshot', value: 'injuredAllyCount' },
-        { type: 'heal', power: 60, includeHealPower: false, targeting: { side: 'self' }, when: { expression: 'fact.injured_snapshot==1' } },
+        { type: 'heal', power: 60, targeting: { side: 'self' }, when: { expression: 'fact.injured_snapshot==1' } },
         { type: 'applyStatus', statusId: 'regrowth', duration: 2, targeting: { side: 'self' } },
       ],
     };

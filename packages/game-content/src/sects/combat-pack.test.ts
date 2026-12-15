@@ -37,6 +37,12 @@ it('拒绝已退役的原选主目标表达式和无触发点的目标丢失钩�
   expect(() => parseCombatPack(pack({ ...strike, power: 'targetMatchesRequestedPrimary' }), 'practice', learning)).toThrow();
 });
 
+it('治疗强度显式写入表达式，拒绝旧的隐式加成开关', () => {
+  const heal = { type: 'heal', power: '100 + 0.6 * effective.healPower' };
+  expect(() => parseCombatPack(pack(heal), 'practice', learning)).not.toThrow();
+  expect(() => parseCombatPack(pack({ ...heal, includeHealPower: false }), 'practice', learning)).toThrow();
+});
+
 it('持续扣血明确普通护盾规则，快照与资源类型一致', () => {
   const data = pack({ type: 'strike', kind: 'fixed', power: 10 });
   const onTick = { type: 'dot', hpPower: 10, snapshot: 'hp' };

@@ -23,7 +23,7 @@ import { resolveSelectedStatuses } from './status-selection.js';
 import { isUntargetableBy, poolFor, targetCount } from "./targeting.js"
 import type { DamageKind as DamageKindType, DamageOrigin as DamageOriginType } from './enums.js';
 import type { CombatModifier, SchoolTerm, SkillDef, SpellImpactStatusEffects, SplashSpec, StrikeFacts, Unit } from './types.js';
-import { damageTakenFactor, effectiveAttrs, healDealtFactor, healTakenFactor, isStanding, recoverableHp } from "./units.js"
+import { damageTakenFactor, effectiveAttrs, healingAmounts, type HealingPolicy, isStanding, recoverableHp } from "./units.js"
 
 export type StrikeInput = {
   spellCultivationCap?: number
@@ -677,31 +677,22 @@ function redirectOverflow(
   return kept
 }
 
-type HealPolicy = { mode: 'heal'; fixedBase?: boolean; includeHealPower?: boolean; origin?: DamageOriginType };
-type RecoveryPolicy = HealPolicy | { mode: 'restore'; revive?: boolean; clearStatuses?: boolean } |
+type RecoveryPolicy = ({ mode: 'heal' } & HealingPolicy) | { mode: 'restore'; revive?: boolean; clearStatuses?: boolean } |
   { mode: 'revive'; natural?: boolean } | { mode: 'prevent-fatal' };
 type RecoveryResult = Readonly<{ accepted: boolean; restored: number; netHpGain: number; revived: boolean }>;
 const noRecovery: RecoveryResult = Object.freeze({ accepted: false, restored: 0, netHpGain: 0, revived: false });
 
-function healingPower(ctx: BattleContext, source: Unit, target: Unit, power: number, policy: HealPolicy, isPrimary: boolean): number {
-  // 独立治疗公式可自行计入治疗能力，同时仍接受通用施疗与受疗修正。
-  const rawAmount = floorAtLeast(MIN_DAMAGE, power + (policy.fixedBase || policy.includeHealPower === false ? 0 : effectiveAttrs(source).healPower))
-  const calculationOrigin = effectOrigin(ctx);
-  const dealtAdd = calculationOrigin === DamageOrigin.HookDerived
-    ? 0
-    : passiveSkills(ctx.skills, source).reduce((sum, skill) => sum + (skill.innate?.healDealtAdd ?? 0), 0)
-  const amount = rawAmount * (1 + dealtAdd)
-  const taken = healTakenFactor(target) * (policy.fixedBase ? 1 : healDealtFactor(source))
+function healingPower(ctx: BattleContext, source: Unit, target: Unit, power: number, policy: HealingPolicy, isPrimary: boolean): number {
+  const values = healingAmounts(ctx.skills, source, target, power, policy)
   const hooked = ctx.hooks.emit(HookName.OnHealCalc, {
-    origin: calculationOrigin,
+    origin: policy.origin,
     source,
     target,
-    heal: amount * taken,
-    healBase: amount,
+    ...values,
     skillId: ctx.currentAction?.skillId,
     isPrimary,
   })
-  return policy.fixedBase ? amount * taken : hooked.heal ?? amount * taken;
+  return policy.fixedBase ? values.heal : hooked.heal ?? values.heal;
 }
 
 function allowsRecovery(ctx: BattleContext, target: Unit, natural = false): boolean {
@@ -731,18 +722,17 @@ export function recoverHp(ctx: BattleContext, source: Unit, target: Unit, power:
   if (mode === 'revive' && !revived) return noRecovery;
 
   const isPrimary = mode === 'heal' ? ctx.currentAction?.primaryTargetId === target.id : undefined;
-  const healOrigin = mode === 'heal' ? policy.origin ?? effectOrigin(ctx) : undefined;
-  let amount = mode === 'heal' ? healingPower(ctx, source, target, power, policy, isPrimary === true) : power;
-  if (mode !== 'revive') amount *= ctx.rules.hpRecoveryMultiplier?.(ctx.state) ?? 1;
+  const healOrigin = mode === 'heal' && policy.origin !== undefined ? policy.origin : effectOrigin(ctx);
+  let amount = mode === 'heal' ? healingPower(ctx, source, target, power, { ...policy, origin: healOrigin }, isPrimary === true) : power;
   if (revived) {
     if (isReviveBlocked(ctx, target)) {
       failAction(ctx, source.id, FailReason.ReviveBlocked);
       return noRecovery;
     }
     if (mode === 'restore' && policy.clearStatuses) clearCombatStatuses(ctx, target);
-    if (mode === 'revive') amount *= ctx.rules.hpRecoveryMultiplier?.(ctx.state) ?? 1;
   }
   if (mode === 'restore' && !revived && !isStanding(target)) return noRecovery;
+  amount *= ctx.rules.hpRecoveryMultiplier?.(ctx.state) ?? 1;
   const finalHeal = mode === 'heal' ? floorAtLeast(0, amount) : Math.floor(amount);
   const available = mode === 'heal' ? absorbControlBarrier(ctx, target, finalHeal, StatusRemoveReason.BarrierMelted) : finalHeal;
   const hp = target.attrs.hp;
@@ -761,7 +751,7 @@ export function recoverHp(ctx: BattleContext, source: Unit, target: Unit, power:
   if (revived || restored > 0) {
     ctx.emit({ type: EventType.Heal, sourceId: source.id, targetId: target.id, amount: restored, hpAfter });
     ctx.hooks.emit(revived ? HookName.AfterRevive : HookName.AfterHeal, {
-      source, target, heal: restored, skillId: ctx.currentAction?.skillId, origin: healOrigin ?? effectOrigin(ctx), isPrimary,
+      source, target, heal: restored, skillId: ctx.currentAction?.skillId, origin: healOrigin, isPrimary,
     });
   }
   return { accepted: mode === 'heal' ? finalHeal > 0 : restored > 0, restored, netHpGain: target.attrs.hp - hpBefore, revived };

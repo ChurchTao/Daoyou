@@ -73,7 +73,7 @@ describe('shared recovery and resource settlement', () => {
     target.wound = 100;
     const control = { id: 'control', kind: 'control', name: 'control', current: 30, remainingRounds: 3, appliedRound: 1, absorbsHealing: true };
     placeBarrierInstance(target, control);
-    expect(recoverHp(ctx, source, target, 40, { mode: 'heal' }))
+    expect(recoverHp(ctx, source, target, 140, { mode: 'heal' }))
       .toEqual({ accepted: true, restored: 40, netHpGain: 40, revived: false });
 
     placeBarrierInstance(target, { ...control, current: 15 });

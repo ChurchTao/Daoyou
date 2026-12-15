@@ -10,7 +10,7 @@
       "effects": [
         {
           "type": "heal",
-          "power": "target.maxHp * 0.105"
+          "power": "target.maxHp * 0.105 + effective.healPower"
         }
       ]
     }
