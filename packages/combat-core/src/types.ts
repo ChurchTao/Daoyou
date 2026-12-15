@@ -630,10 +630,8 @@ type StrikeEffectCore = {
   hits?: Expr;
   resultFactors?: number[];
   resultFactor?: Expr;
-  finalDamageAdd?: Expr;
-  power?: Expr;
-  trueDamage?: boolean;
-  formula?: FormulaFamily;
+  /** 与原打击一起接受对应减免，区别于 modifyStrike.finalAdd。 */
+  resultAddBeforeMitigation?: Expr;
   cannotKill?: boolean;
   beforeAttack?: SkillEffect[];
   afterStrike?: SkillEffect[];
@@ -645,6 +643,7 @@ type StrikeEffectCore = {
   | {
       kind: 'physical';
       coeff?: Expr | number[];
+      power?: Expr;
       attackFactors?: number[];
       /** Flat physical attack added after the attack multiplier, before defense. */
       attackAdd?: Expr;
@@ -664,6 +663,7 @@ type StrikeEffectCore = {
   | {
       kind: 'spell';
       coeff?: Expr | number[];
+      power?: Expr;
       /** Count for damage formulas that already account for the chosen seats. */
       formulaTargets?: Expr;
       primaryInGroup?: boolean;
@@ -679,10 +679,16 @@ type StrikeEffectCore = {
     }
   | {
       kind: 'fixed';
-      coeff?: number | number[];
+      power: Expr;
       percentageDamage?: boolean;
+      targetHpFraction?: never;
+    }
+  | {
+      kind: 'fixed';
+      power?: never;
+      percentageDamage?: never;
       /** Percentage damage with an optional cap. Zero damage produces no strike. */
-      targetHpFraction?: { basis: 'current' | 'max'; ratio: number; cap?: Expr };
+      targetHpFraction: { basis: 'current' | 'max'; ratio: number; cap?: Expr };
     }
 );
 
@@ -1165,8 +1171,8 @@ export type SkillDef = {
   resourceRequirements?: Array<{ resourceId: string; min: number }>;
   resourceCosts?: Array<{ resourceId: string; amount: Expr }>;
   tags: SkillTag[];
-  /** 技能族公式名，由 rules 插件解释，引擎不当分支 */
-  formula?: FormulaFamily;
+  /** 特殊物理打击的公式覆盖，常规打击直接使用 kind。 */
+  formula?: Exclude<FormulaFamily, DamageKind>;
   /** 二次师门项；没有则法术族只吃 power + 法伤法防差 */
   schoolTerm?: SchoolTerm;
   /** 群法分灵；没有则系数 1 */
@@ -1388,7 +1394,7 @@ export type ActionScope = {
 export type StrikeFormulaInput = {
   percentageDamage?: boolean;
   origin?: DamageOrigin;
-  family: FormulaFamily | (string & {});
+  family: FormulaFamily;
   kind: DamageKind;
   source: Unit;
   target: Unit;
@@ -1415,7 +1421,7 @@ export type FormulaSet = {
   critMultiplier: number;
   furyAtkMultiplier: number;
   defendPhysicalFactor: number;
-  /** 按 family 分发；未知 family 回退到 physical/spell */
+  /** 按已解析的公式族分发。 */
   baseDamage(input: StrikeFormulaInput): number;
   /** Used by ordinary attacks. */
   normalAttackHitChance(source: Unit, target: Unit): number;

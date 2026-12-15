@@ -1,8 +1,7 @@
-import { DamageOrigin, FormulaFamily } from '@daoyou/combat-core/enums';
-import type { DamageOrigin as DamageOriginType } from '@daoyou/combat-core/enums';
-import type { SchoolTerm, SplashSpec, Unit } from '@daoyou/combat-core/types';
+import { FormulaFamily } from '@daoyou/combat-core/enums';
+import type { StrikeFormulaInput, Unit } from '@daoyou/combat-core/types';
 import { DaoyouRule } from '@daoyou/game-content/combat/tuning';
-import { applyCultivate, attackDifferenceBase, normalAttackChanceFromDelta, physicalDamage, spellDamage } from './daoyou/formulas.js';
+import { applyCultivate, attackDifferenceBase, fixedDamage, normalAttackChanceFromDelta, physicalDamage, spellDamage } from './daoyou/formulas.js';
 import { cultivationModifiers } from './daoyou/cultivation.js';
 
 /** 公开气血比例低于此值时，给自动估分一小段收尾加分。 */
@@ -47,26 +46,11 @@ function finish(raw: number): number {
  * 对敌伤害只保留施法者自己的输出。
  * 对方防御、攻击及其决定的伤害分支不参与估分。
  */
-export function visibleOutgoingDamage(input: {
-  percentageDamage?: boolean;
-  origin?: DamageOriginType;
-  source: Unit;
-  family: string;
-  coeff: number;
-  power: number;
-  postSplashPower?: number;
-  skillLevel: number;
-  schoolTerm?: SchoolTerm;
-  splash?: SplashSpec;
-  targetCount: number;
-}): number {
+export function visibleOutgoingDamage(input: Pick<StrikeFormulaInput,
+  'source' | 'family' | 'coeff' | 'power' | 'postSplashPower' | 'percentageDamage' | 'origin' |
+  'schoolTerm' | 'splash'> & Required<Pick<StrikeFormulaInput, 'skillLevel' | 'targetCount'>>): number {
   const { source, family, coeff, power } = input;
-  if (family === FormulaFamily.Judge)
-    return finish(power);
-  if (family === FormulaFamily.Fixed)
-    return finish(input.percentageDamage || (input.origin ?? DamageOrigin.ActionDirect) !== DamageOrigin.ActionDirect
-      ? power
-      : applyCultivate(power, source.attrs.spellCultivate));
+  if (family === FormulaFamily.Fixed) return fixedDamage(input, 0);
   if (family === FormulaFamily.AttackDifference) {
     // 与普攻忽略敌方防御的估值一致，只用自身物攻估算有上限的正攻差收益。
     const attack = source.attrs.physicalAtk;
@@ -75,7 +59,9 @@ export function visibleOutgoingDamage(input: {
   }
   if (family === FormulaFamily.Spell)
     return spellDamage(input, 0, 0);
-  return physicalDamage({ source, coeff: family === FormulaFamily.GuardBreak ? 1 : coeff, power, fury: false }, 0, 0);
+  if (family === FormulaFamily.Physical || family === FormulaFamily.GuardBreak)
+    return physicalDamage({ source, coeff: family === FormulaFamily.GuardBreak ? 1 : coeff, power, fury: false }, 0, 0);
+  throw new Error(`未知伤害公式 ${family satisfies never}`);
 }
 
 /** 命中只保留自己的命中和双方可见等级，不减对方闪避。 */

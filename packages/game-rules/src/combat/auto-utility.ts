@@ -2,7 +2,7 @@ import { clearMemory, copyMemory, expireMemory, memoryValue, snapshotUnitMemory,
 import { barriersOf, statusesOf } from '@daoyou/combat-core/units';
 import { combatSkillLabel } from './seal-description.js';
 import type { ActionImpact, CombatV6CommandOptions, Command, ExprEnv, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
-import { captureTargetGroup, evalExpr, fixedHitPower, healingBase, resolveSpellStrike, sampleCountEnv, sampleCountParameters, skillLevelOf, strikeCoefficient, strikeFactors } from '@daoyou/combat-core/expr';
+import { captureTargetGroup, evalExpr, fixedHitPower, healingBase, resolveSpellStrike, sampleCountEnv, sampleCountParameters, skillLevelOf, strikeCoefficient, strikeFactors, strikeFormula } from '@daoyou/combat-core/expr';
 import { emptyAttackOutcome, recordAttackHits, skillReadModel } from '@daoyou/combat-core/read-model';
 import { passiveIds, expandTargetSelection, isActiveAttackSkill, isInvokableAttackSkill, isStrikeEffect,
   poolFor, quoteEffectTargets, selectEffectBranch, statusCandidates } from '@daoyou/combat-core';
@@ -406,14 +406,10 @@ export function rankAutoActions(
             const targetFactor = Math.min(1, (physical?.targetResultFactors?.[index] ?? 1) +
               (index > 0 ? declared.reduce((sum, m) => sum + (m.secondaryResultFactorAdd ?? 0), 0) : 0));
             const modifier = (key: 'damageBonus' | 'defenseIgnoreAdd' | 'barrierDamageBonus' | 'barrierDrainBonus' | 'magicAttackAdd') => declared.reduce((sum, m) => sum + value(m[key]), 0);
-            const family =
-              effect.formula ??
-              skill.formula ??
-              ('trueDamage' in effect && effect.trueDamage ? 'fixed' : kind);
+            const { family, percentageDamage } = strikeFormula(effect, skill);
             const fraction = effect.kind === 'fixed' && effect.targetHpFraction;
             const formulaTargets = effect.kind === 'spell' && effect.formulaTargets !== undefined
               ? Math.max(1, Math.floor(value(effect.formulaTargets))) : selected.length;
-            const percentageDamage = effect.kind === 'fixed' ? Boolean(fraction || effect.percentageDamage) : undefined;
             const powerExpr = profile ? profile.power : effect.power;
             const power = effect.kind === 'fixed' && fraction
               ? fixedHitPower(effect, { ...env, target: friendly ? target : estimateVisibleResources(source, target) })
@@ -433,7 +429,7 @@ export function rankAutoActions(
             } };
             let damage = 0;
             const strikeDamage: number[] = [];
-            const coeffExpr = profile ? profile.coeff : effect.coeff;
+            const coeffExpr = profile?.coeff ?? physical?.coeff;
             const perStrikeFactor = value(physical?.resultFactor ?? profile?.resultFactor ?? 1);
             const resultPercentFactor = value(profile?.resultPercent ?? 100) / 100;
             const groupFactor = skill.school === 'wuxiang' ? declared.reduce((factor, modifier) =>
@@ -441,8 +437,7 @@ export function rankAutoActions(
             const adjustsAttack = attackFactors || attackAdd || spell;
             const magicAttack = adjustsAttack ? source.attrs.magicAtk + value(profile?.magicAttackAdd) + modifier('magicAttackAdd') : source.attrs.magicAtk;
             const postSplashPower = value(profile?.postSplashPower);
-            const finalSpellDamage = value(spell?.finalDamageAdd);
-            const finalPhysicalDamage = value(physical?.finalDamageAdd);
+            const resultAddBeforeMitigation = value(effect.resultAddBeforeMitigation);
             for (let hit = 0; hit < hits; hit++) {
               const { coeff, attackFactor, resultFactor } = strikeFactors(source, family,
                 strikeCoefficient(coeffExpr, hit, env), attackFactors?.[hit], effect.resultFactors?.[hit] ?? 1,
@@ -451,36 +446,22 @@ export function rankAutoActions(
                 ...source, attrs: { ...source.attrs, physicalAtk: source.attrs.physicalAtk * (attackFactor ?? 1) + attackAdd,
                   magicAtk: magicAttack },
               } : source;
+              const input = {
+                percentageDamage,
+                origin: effect.kind === 'fixed' ? effect.origin : undefined,
+                source: attacker,
+                family,
+                coeff,
+                power,
+                postSplashPower,
+                skillLevel: env.skillLevel,
+                schoolTerm: skill.schoolTerm,
+                splash: skill.splash,
+                targetCount: formulaTargets,
+              };
               const amount = (friendly
-                ? formulas.baseDamage({
-                    percentageDamage,
-                    origin: effect.kind === 'fixed' ? effect.origin : undefined,
-                    source: attacker,
-                    target: defender,
-                    kind,
-                    family,
-                    coeff,
-                    power,
-                    postSplashPower,
-                    fury: false,
-                    skillLevel: env.skillLevel,
-                    schoolTerm: skill.schoolTerm,
-                    splash: skill.splash,
-                    targetCount: formulaTargets,
-                  })
-                : visibleOutgoingDamage({
-                    percentageDamage,
-                    origin: effect.kind === 'fixed' ? effect.origin : undefined,
-                    source: attacker,
-                    family,
-                    coeff,
-                    power,
-                    postSplashPower,
-                    skillLevel: env.skillLevel,
-                    schoolTerm: skill.schoolTerm,
-                    splash: skill.splash,
-                    targetCount: formulaTargets,
-                  })) * resultFactor + finalSpellDamage + finalPhysicalDamage;
+                ? formulas.baseDamage({ ...input, kind, target: defender, fury: false })
+                : visibleOutgoingDamage(input)) * resultFactor + resultAddBeforeMitigation;
               damage += amount;
               strikeDamage.push(amount);
             }

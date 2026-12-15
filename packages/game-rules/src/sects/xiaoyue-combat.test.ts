@@ -47,7 +47,7 @@ it('固定种子保留啸月轮首、倒地、命中后和行动结束的结算'
     input.units[0].passives = [...input.units[0].passives ?? [], ...selected.map(passive => passive.id)];
     input.units[0].attrs.critRate = 1;
     input.skills.push(...selected, { id: 'test.finisher', name: '收尾', tags: ['support'], targeting: { side: 'enemy', mode: 'all' },
-      effects: [{ type: 'strike', kind: 'fixed', power: 700, targetHpFraction: { basis: 'current', ratio: 1 } }] });
+      effects: [{ type: 'strike', kind: 'fixed', targetHpFraction: { basis: 'current', ratio: 1 } }] });
     let battle = createBattle(input);
     const owner = battle.unit('s');
     const transform = statusesOf(owner).find(status => status.id === STATUS.Transform)!;

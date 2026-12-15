@@ -1,4 +1,4 @@
-import { FormulaFamily, SkillTag, StatusCategory } from '@daoyou/combat-core/enums';
+import { PhysicalFormula, SkillTag, StatusCategory } from '@daoyou/combat-core/enums';
 import { z } from 'zod';
 import {
   combatExpression, combatModifier, combatTargeting, configuredEffect, configuredHook, countsAsAttack,
@@ -44,7 +44,7 @@ export const combatSkillShape = z.strictObject({
   fallbackWithoutStatus: z.strictObject({ skillId: id, kind: id }).optional(),
   selfCleanse: z.boolean().optional(),
   resourceCosts: z.array(resourceCost).optional(),
-  formula: z.enum([FormulaFamily.GuardBreak, FormulaFamily.AttackDifference, FormulaFamily.Judge, FormulaFamily.Fixed]).optional(),
+  formula: z.enum(PhysicalFormula).optional(),
   schoolTerm: z.strictObject({ quad: z.number().optional(), linear: z.number().optional(), intercept: z.number().optional() }).optional(),
   splash: z.strictObject({ perTarget: ratio, floor: ratio }).optional(),
   sealBase: z.number().optional(),

@@ -34,7 +34,7 @@ export type HookContext = Pick<ExprEnv,
   /** Multiplier applied to the final strike result before protection and absorption. */
   damageResultFactor?: number
   /** Flat addition after all result multipliers. */
-  finalDamageAdd?: number
+  finalAdd?: number
   /** 钩子可改物理忽防比例，最终由伤害入口夹取到 0～1。 */
   defenseIgnore?: number
   /** 钩子可改护盾量。 */

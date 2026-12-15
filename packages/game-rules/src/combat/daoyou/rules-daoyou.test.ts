@@ -172,7 +172,6 @@ describe('Daoyou ruleset integration', () => {
         origin: DamageOrigin.HookDerived,
         expected: 1000,
       },
-      { attack: 60, defense: 0, formula: FormulaFamily.Judge, expected: 1000 },
     ]) {
       const skill: SkillDef = {
         id: 'test-fixed',
@@ -219,6 +218,28 @@ describe('Daoyou ruleset integration', () => {
       expect(battle.unit('target').attrs.hp).toBe(10000 - expected);
     }
   });
+  it.each([[300, 0, 650], [0, 300, 800]])('减伤前附加 %i、减伤后附加 %i 仍只结算一次', (before, after, expected) => {
+    const skill: SkillDef = {
+      id: 'test.add', name: '附伤', tags: ['spell'], targeting: { side: 'enemy' },
+      effects: [{ type: 'strike', kind: 'spell', power: 1000, resultAddBeforeMitigation: before }],
+      hooks: [{ on: 'onHitCalc', sourceIsSelf: true, useCurrentAction: true,
+        effects: [{ type: 'modifyStrike', finalAdd: after }] }],
+    };
+    const battle = createBattle({
+      seed: 1, versions: COMBAT_V6_BASE_PROJECTION_VERSIONS, ruleset: daoyouDeterministicRuleset,
+      skills: [skill], statusDefs: [{ id: 'ward', kind: 'ward', name: '减伤', damageTakenSpell: 0.5 }],
+      units: [
+        lineup({ id: 'source', side: 0, skills: [skill.id] }),
+        lineup({ id: 'target', side: 1, attrs: { hp: 2000, speed: 1 } }),
+      ],
+    });
+    battle.applyStatus('target', 'ward', 3, 'target');
+    battle.submit('source', { type: 'skill', skillId: skill.id, targets: ['target'] });
+    battle.submit('target', { type: 'defend' });
+    battle.lockAndResolve();
+    expect(battle.log().flatMap(event => event.type === 'damage' ? [event.amount] : [])).toEqual([expected]);
+  });
+
   it('applies fury, critical hit, deterministic fluctuation, and defend in order', () => {
     const battle = createBattle({
       seed: 1,

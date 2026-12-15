@@ -7,8 +7,8 @@ import { DEFAULT_HITS, MIN_HP } from "./constants.js"
 import { actionDefeatIds, effectOrigin, failAction, runReaction, type BattleContext } from "./context.js"
 import { absorbBarriers, applyBarrier } from "./barriers.js"
 import { applyDotDamage, applySplashDamage, canRevive, changeWound, recoverHp, resolveStrike } from "./damage.js"
-import { DamageKind, DamageOrigin, EffectType, EventType, FailReason, FormulaFamily, StatusCategory, StatusHit, StatusRemoveReason, UnitKind } from "./enums.js"
-import { captureExprValues, captureTargetGroup, evalExpr, fixedHitPower, healingBase, resolveSpellStrike, sampleCountEnv, sampleCountParameters, skillLevelOf, strikeCoefficient, strikeFactors } from "./expr.js"
+import { DamageKind, DamageOrigin, EffectType, EventType, FailReason, StatusCategory, StatusHit, StatusRemoveReason, UnitKind } from "./enums.js"
+import { captureExprValues, captureTargetGroup, evalExpr, fixedHitPower, healingBase, resolveSpellStrike, sampleCountEnv, sampleCountParameters, skillLevelOf, strikeCoefficient, strikeFactors, strikeFormula } from "./expr.js"
 import { atLeast, floorAtLeast } from "./math.js"
 import { advanceRoundEndDot, applyStatus, canReserveStatusHp, changeStatusInstances, clearActionRest, envFor, isOrdinarySchoolSeal, isStatusImmune } from './status.js';
 import { interceptHostileAction } from './action-guard.js';
@@ -535,7 +535,7 @@ function applyEffect(
       const { factor, add } = effect as CalculationEffect;
       calculation[field] = (calculation[field] ?? 0) * evalExpr(factor ?? 1, env) + evalExpr(add, env);
       if (effect.type === EffectType.ModifyStrike && effect.finalAdd !== undefined)
-        calculation.finalDamageAdd = (calculation.finalDamageAdd ?? 0) + evalExpr(effect.finalAdd, env);
+        calculation.finalAdd = (calculation.finalAdd ?? 0) + evalExpr(effect.finalAdd, env);
     }
     return;
   }
@@ -858,11 +858,9 @@ function handleHit(
   const countEnv = { ...env, state: ctx.state };
   const hits = attackFactors?.length ?? floorAtLeast(1, evalExpr(effect.hits ?? DEFAULT_HITS, countEnv) +
     (physical ? modifierValue(hitModifiers, 'physicalHitsAdd', source, targets[0], skill) : 0));
-  const formula = effect.formula ?? skill.formula;
+  const { family, formula, percentageDamage } = strikeFormula(effect, skill);
   const formulaTargets = spell?.formulaTargets === undefined ? env.targets : floorAtLeast(1, evalExpr(spell.formulaTargets, countEnv));
-  const trueDamage = fixed ? true : effect.trueDamage;
-  const kind = trueDamage === true || formula === FormulaFamily.Fixed || formula === FormulaFamily.Judge ? DamageKind.Fixed : effect.kind;
-  const percentageDamage = fixed && (fixed.targetHpFraction ? true : fixed.percentageDamage);
+  const kind = effect.kind;
   const outcome = afterAttack?.length || afterAttempt?.length ? emptyAttackOutcome() : undefined;
   for (const [targetIndex, t] of targets.entries()) {
     if (effect.when?.targetSlot === "primary" && ctx.currentAction?.primaryTargetId !== t.id) continue
@@ -879,9 +877,9 @@ function handleHit(
       const lateCrit = evalExpr(physical?.lateCritMultiplierAdd, strikeEnv);
       return {
         source, target: t, kind, percentageDamage,
-        ...strikeFactors(source, formula ?? kind, strikeCoefficient(formulaValues.coeff, i, strikeEnv),
+        ...strikeFactors(source, family, strikeCoefficient(profile?.coeff ?? physical?.coeff, i, strikeEnv),
           attackFactors?.[i], effect.resultFactors?.[i] ?? 1, targetFactor, evalExpr(formulaValues.resultFactor ?? 1, strikeEnv)),
-        resultAddBeforeMitigation: evalExpr(effect.finalDamageAdd, targetEnv),
+        resultAddBeforeMitigation: evalExpr(effect.resultAddBeforeMitigation, targetEnv),
         resultPercent: percent === 100 ? undefined : percent,
         magicAttackAdd: evalExpr(profile?.magicAttackAdd, strikeEnv),
         critChanceAdd: evalExpr(profile?.critChanceAdd, strikeEnv),
@@ -893,7 +891,6 @@ function handleHit(
         defendFactor: physical?.defendFactor,
         power: fixed ? fixedHitPower(fixed, strikeEnv) : evalExpr(formulaValues.power, strikeEnv),
         postSplashPower: profile?.postSplashPower === undefined ? undefined : evalExpr(profile.postSplashPower, strikeEnv),
-        trueDamage,
         defenseIgnore: evalExpr(profile?.defenseIgnore ?? physical?.defenseIgnore, strikeEnv),
         cannotKill: effect.cannotKill,
         formula,

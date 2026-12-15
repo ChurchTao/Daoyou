@@ -264,7 +264,6 @@
       "tags": [
         "spell"
       ],
-      "formula": "fixed",
       "targeting": {
         "side": "enemy",
         "count": 1
@@ -273,7 +272,6 @@
         {
           "type": "strike",
           "kind": "fixed",
-          "formula": "fixed",
           "power": "target.maxHp",
           "origin": "action-direct"
         }

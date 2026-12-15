@@ -215,14 +215,11 @@ export const StatusHit = {
 export type StatusHit = (typeof StatusHit)[keyof typeof StatusHit];
 
 /** 伤害公式族。具体算法在 rules-daoyou，引擎只把名字传过去。 */
-export const FormulaFamily = {
+export const PhysicalFormula = {
   GuardBreak: 'guardBreak',
-  Physical: 'physical',
-  Spell: 'spell',
   AttackDifference: 'attackDifference',
-  Judge: 'judge',
-  Fixed: 'fixed',
 } as const;
+export const FormulaFamily = { ...DamageKind, ...PhysicalFormula } as const;
 export type FormulaFamily = (typeof FormulaFamily)[keyof typeof FormulaFamily];
 
 export const EffectType = {

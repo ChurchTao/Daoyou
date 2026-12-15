@@ -1,4 +1,4 @@
-import { DamageKind, DamageOrigin, FormulaFamily, UnitKind } from '@daoyou/combat-core/enums';
+import { DamageOrigin, FormulaFamily, UnitKind } from '@daoyou/combat-core/enums';
 import { type FormulaSet, type SchoolTerm, type SplashSpec, type StrikeFormulaInput, type Unit } from '@daoyou/combat-core/types';
 import { DaoyouRule } from "@daoyou/game-content/combat/tuning"
 import { cultivationModifiers } from './cultivation.js';
@@ -93,7 +93,17 @@ function magicStrike(input: StrikeFormulaInput): number {
   return spellDamage(input, input.target.attrs.magicDef, input.target.attrs.resistSpellCultivate)
 }
 
-const families: Record<string, (input: StrikeFormulaInput) => number> = {
+/** 自动估分按零抗法修炼计算，派生与比例伤害直接使用给定点数。 */
+export function fixedDamage(
+  input: Pick<StrikeFormulaInput, 'source' | 'power' | 'origin' | 'percentageDamage'>,
+  resistSpellCultivate: number,
+): number {
+  if (input.percentageDamage || (input.origin ?? DamageOrigin.ActionDirect) !== DamageOrigin.ActionDirect)
+    return finish(input.power)
+  return finish(applyCultivate(input.power, input.source.attrs.spellCultivate - resistSpellCultivate))
+}
+
+const families: Record<FormulaFamily, (input: StrikeFormulaInput) => number> = {
   [FormulaFamily.GuardBreak]: (input) => {
     const attack = input.source.attrs.physicalAtk * (input.fury ? input.furyMultiplier ?? DaoyouRule.physicalFuryAtkMultiplier : 1)
     const factor = input.target.flags.defending ? input.coeff : 1
@@ -109,20 +119,11 @@ const families: Record<string, (input: StrikeFormulaInput) => number> = {
   [FormulaFamily.Physical]: (input) =>
     physicalDamage(input, input.target.attrs.physicalDef, input.target.attrs.defenseCultivate),
   [FormulaFamily.Spell]: magicStrike,
-  [FormulaFamily.Judge]: (input) => finish(input.power),
-  [FormulaFamily.Fixed]: (input) => finish(
-    input.percentageDamage || (input.origin ?? DamageOrigin.ActionDirect) !== DamageOrigin.ActionDirect
-      ? input.power
-      : applyCultivate(input.power, input.source.attrs.spellCultivate - input.target.attrs.resistSpellCultivate),
-  ),
+  [FormulaFamily.Fixed]: (input) => fixedDamage(input, input.target.attrs.resistSpellCultivate),
 }
 
 export function baseDamage(input: StrikeFormulaInput): number {
-  const compute = families[input.family]
-  if (compute) return compute(input)
-  return families[
-    input.kind === DamageKind.Physical ? FormulaFamily.Physical : FormulaFamily.Spell
-  ](input)
+  return families[input.family](input)
 }
 
 export const daoyouFormulas: FormulaSet = {

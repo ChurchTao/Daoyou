@@ -37,6 +37,24 @@ it('拒绝已退役的原选主目标表达式和无触发点的目标丢失钩�
   expect(() => parseCombatPack(pack({ ...strike, power: 'targetMatchesRequestedPrimary' }), 'practice', learning)).toThrow();
 });
 
+it('固伤只用打击类型声明，拒绝退役公式和旧附伤字段', () => {
+  const strike = { type: 'strike', kind: 'fixed', power: 10 };
+  const parse = (data: unknown) => parseCombatPack(data, 'practice', learning);
+  expect(() => parse(pack(strike))).not.toThrow();
+  for (const formula of ['fixed', 'judge']) {
+    const data = pack(strike);
+    Object.assign(data.skills[0], { formula });
+    expect(() => parse(data)).toThrow();
+  }
+  for (const extra of [{ formula: 'fixed' }, { trueDamage: true }, { coeff: 1 },
+    { targetHpFraction: { basis: 'current', ratio: 1 } }])
+    expect(() => parse(pack({ ...strike, ...extra }))).toThrow();
+  for (const kind of ['physical', 'spell']) {
+    expect(() => parse(pack({ ...strike, kind, resultAddBeforeMitigation: 5 }))).not.toThrow();
+    expect(() => parse(pack({ ...strike, kind, finalDamageAdd: 5 }))).toThrow();
+  }
+});
+
 it('技能配置不能开启普攻闪避判定', () => {
   const strike = { type: 'strike', kind: 'physical', power: 10 };
   expect(() => parseCombatPack(pack(strike), 'practice', learning)).not.toThrow();

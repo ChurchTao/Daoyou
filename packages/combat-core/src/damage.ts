@@ -12,7 +12,7 @@ import { passiveIds, skillOf, passiveSkills } from "./skills.js"
 import { BUILTIN_SKILL_ID, MIN_DAMAGE, MIN_HP, NORMAL_ATTACK_COEFF } from "./constants.js"
 import { absorbBarriers, absorbControlBarrier } from "./barriers.js"
 import { effectOrigin, failAction, hasActionDefeat, type BattleContext, type FatalHit } from "./context.js"
-import { DamageKind, DamageOrigin, EventType, FailReason, FormulaFamily, HookName, SkillTag, StatusRemoveReason, TargetMode, TargetSide } from "./enums.js"
+import { DamageKind, DamageOrigin, EventType, FailReason, HookName, SkillTag, StatusRemoveReason, TargetMode, TargetSide } from "./enums.js"
 import { interceptHostileAction } from './action-guard.js';
 import { atLeast, floorAtLeast } from "./math.js"
 import { alliesOf, tryUnit } from "./unit-query.js"
@@ -44,8 +44,7 @@ export type StrikeInput = {
   mpDamageRatio?: number
   power: number
   postSplashPower?: number
-  trueDamage?: boolean
-  formula?: string
+  formula?: SkillDef['formula']
   skillLevel?: number
   targetCount?: number
   schoolTerm?: SchoolTerm
@@ -279,7 +278,7 @@ function settleStrike(ctx: BattleContext, input: StrikeInput, prepared: NonNulla
   const physicalMitigation = kind === DamageKind.Physical ? (defendFactor ?? 1) * sourceBoundFactor : 1;
   const flatBeforeMitigation = flatResult * takenFactor * physicalMitigation;
   const received = incomingDamage(ctx, source, target, skill, defenseModifiers, result + flatBeforeMitigation);
-  const amount = floorAtLeast(MIN_DAMAGE, received * (hooked.damageResultFactor ?? 1) + (hooked.finalDamageAdd ?? 0));
+  const amount = floorAtLeast(MIN_DAMAGE, received * (hooked.damageResultFactor ?? 1) + (hooked.finalAdd ?? 0));
   emitHit(ctx, source, target, kind, crit, fury)
 
   const damage = { kind, origin, silent, cannotKill: input.cannotKill, percentageDamage: input.percentageDamage };
@@ -438,13 +437,7 @@ function computeBase(
   input: StrikeInput,
   fury: boolean,
 ): number {
-  const family =
-    input.formula ??
-    (input.trueDamage
-      ? FormulaFamily.Fixed
-      : input.kind === DamageKind.Physical
-        ? FormulaFamily.Physical
-        : FormulaFamily.Spell)
+  const family = input.formula ?? input.kind
   const defenseIgnore = Math.min(1, Math.max(0, input.defenseIgnore ?? 0))
   const physicalDef = input.kind === DamageKind.Physical
     ? Math.max(0, dst.physicalDef - Math.max(0, input.defenseSubtract ?? 0)) : dst.physicalDef;

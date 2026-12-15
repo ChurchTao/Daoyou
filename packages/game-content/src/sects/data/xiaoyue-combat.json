@@ -595,7 +595,7 @@
           "type": "strike", "kind": "physical",
           "coeff": 1,
           "power": "skillLevel + 20",
-          "finalDamageAdd": "known.xiaoyue.passive.mobile.blood * targetIsPlayer * min(floor(maxHp * 0.03), 3 * level)"
+          "resultAddBeforeMitigation": "known.xiaoyue.passive.mobile.blood * targetIsPlayer * min(floor(maxHp * 0.03), 3 * level)"
         },
         {
           "type": "skipNextAction"

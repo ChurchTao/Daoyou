@@ -42,7 +42,7 @@ const cmd = (id: string, targets = ['t']): Command => ({
 });
 const fixtureSkills: SkillDef[] = [
   {
-    id: 'test.spell', name: '测试神通', tags: ['spell'], formula: 'spell',
+    id: 'test.spell', name: '测试神通', tags: ['spell'],
     targeting: { side: 'enemy', mode: 'explicit' }, effects: [{ type: 'strike', kind: 'spell', power: 1 }],
   },
   {

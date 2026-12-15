@@ -527,7 +527,7 @@
           "coeff": "(310 + 80 * resource.wuxiang.resource.fierce) / 1000",
           "power": "0.60 * skillLevel",
           "hits": "3 + resource.wuxiang.resource.fierce",
-          "finalDamageAdd": "if(skillLevel >= 90, floor(0.25 * skillLevel), 0) + known.wuxiang.passive.wrath.force * resource.wuxiang.resource.fierce * floor(0.15 * level)"
+          "resultAddBeforeMitigation": "if(skillLevel >= 90, floor(0.25 * skillLevel), 0) + known.wuxiang.passive.wrath.force * resource.wuxiang.resource.fierce * floor(0.15 * level)"
         }
       ],
       "costMp": "90 + 15 * resource.wuxiang.resource.fierce",
