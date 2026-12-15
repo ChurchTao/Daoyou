@@ -522,6 +522,39 @@
           "onlyWhenMatched": true
         },
         {
+          "conditions": [
+            {
+              "type": "selfResourceAtLeast",
+              "resourceId": "wuxiang.resource.still",
+              "amount": 1
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.stars"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.pierce"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
           "conditions": [],
           "action": {
             "type": "skill",

@@ -49,8 +49,12 @@ export function chooseJiujieDefault(
     return cast(Skill.DrawLightning, source);
 
   const rumble = pool(Skill.SkyRumble);
-  if (path === Path.Thunder && rumble.filter(unit => unit.attrs.mp >= unit.attrs.maxMp / 4 && unit.attrs.mp > 0).length >= 2)
-    return cast(Skill.SkyRumble, rumble[0]);
+  // 只用公开法力条判断。灵兽和普通怪有法力条也不代表依赖施法。
+  if (path === Path.Thunder && !source.skillUses?.[Skill.SkyRumble]) {
+    const lowManaPlayers = rumble.filter(unit => unit.kind === UnitKind.Player &&
+      unit.attrs.mp > 0 && unit.attrs.mp <= unit.attrs.maxMp / 4);
+    if (lowManaPlayers.length >= 2) return cast(Skill.SkyRumble, lowManaPlayers[0]);
+  }
 
   const group = pool(Skill.ThunderPrison);
   if (group.length >= 2) return cast(Skill.ThunderPrison, group[0]);

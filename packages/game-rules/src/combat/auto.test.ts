@@ -229,7 +229,31 @@ describe('当前场次托管', () => {
       })[0].command;
     };
     expect(select(JIUJIE_PATH_ID.Law)).toMatchObject({ type: 'skill', skillId: JIUJIE_SKILL_ID.ThunderPrison });
+    const group = { type: 'skill', skillId: JIUJIE_SKILL_ID.ThunderPrison };
+    expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject(group);
+    const custom = automaticCommands(battle.snapshot(), source.id, definitions, id => battle.queryCommands(id), {
+      statusDefs: statuses,
+      strategies: { [source.id]: {
+        version: 1, fallback: 'attack',
+        rules: [{ conditions: [], action: { type: 'skill', skillId: JIUJIE_SKILL_ID.SkyRumble }, target: 'best' }],
+      } },
+    })[0].command;
+    expect(custom).toMatchObject({ type: 'skill', skillId: JIUJIE_SKILL_ID.SkyRumble });
+    expect(custom).not.toHaveProperty('reselectPolicy');
+    const first = battle.unit('enemy');
+    const second = battle.unit('enemy2');
+    first.kind = 'player';
+    second.kind = 'pet';
+    first.attrs.mp = second.attrs.mp = 25;
+    expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject(group);
+    second.kind = 'player';
+    second.attrs.mp = 26;
+    expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject(group);
+    second.attrs.mp = 25;
     expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject({ type: 'skill', skillId: JIUJIE_SKILL_ID.SkyRumble });
+    source.skillUses = { [JIUJIE_SKILL_ID.SkyRumble]: 1 };
+    expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject(group);
+    source.skillUses = {};
     battle.unit('enemy').attrs.mp = 0;
     expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject({ type: 'skill', skillId: JIUJIE_SKILL_ID.ThunderPrison });
     battle.applyStatus('ally', 'harmful', 3);
@@ -270,10 +294,10 @@ describe('当前场次托管', () => {
       { id: 'fire-mark', name: '火印', kind: 'element-mark' },
     ]);
     expect(
-      statusesOf(observed.units.find((unit) => unit.id === 'ally'))[0].sourceId,
+      statusesOf(observed.units.find((unit) => unit.id === 'ally'))?.[0]?.sourceId,
     ).toBe('pet');
     expect(
-      statusesOf(observed.units.find((unit) => unit.id === 'player'))[0].sourceId,
+      statusesOf(observed.units.find((unit) => unit.id === 'player'))?.[0]?.sourceId,
     ).toBe('');
   });
   it('新策略最多 10 条，旧版 11～12 条仍可读取', () => {
@@ -484,7 +508,7 @@ describe('当前场次托管', () => {
         if (!early.ok) continue;
         const unlearned = strategy.rules.flatMap((rule) =>
           rule.action.type === 'skill' &&
-          !early.unit.skills.includes(rule.action.skillId)
+          !early.unit.skills?.includes(rule.action.skillId)
             ? [rule.action.skillId]
             : [],
         );
@@ -499,7 +523,7 @@ describe('当前场次托管', () => {
           'lingxiao.path.guiyi': ['lingxiao.skill.rage_finisher', 'lingxiao.skill.long_drive', 'lingxiao.skill.shadow_strike'],
           'youdu.path.soul_judge': ['youdu.skill.soul_seal', 'youdu.skill.dispel'],
           'wuxiang.path.compassion': ['wuxiang.skill.ward', 'wuxiang.skill.open_vessel', 'wuxiang.skill.overload', 'wuxiang.skill.stars', 'wuxiang.skill.burn'],
-          'wuxiang.path.wrath': ['wuxiang.skill.ward', 'wuxiang.skill.open_vessel', 'wuxiang.skill.overload', 'wuxiang.skill.burn', 'wuxiang.skill.burn', 'wuxiang.skill.burn'],
+          'wuxiang.path.wrath': ['wuxiang.skill.ward', 'wuxiang.skill.open_vessel', 'wuxiang.skill.overload', 'wuxiang.skill.burn', 'wuxiang.skill.burn', 'wuxiang.skill.burn', 'wuxiang.skill.stars'],
           'wanqiao.path.resonance': ['wanqiao.skill.rage_finisher', 'wanqiao.skill.rage_finisher', 'wanqiao.skill.harmony'],
           'wanqiao.path.subtlety': ['wanqiao.skill.rage_finisher', 'wanqiao.skill.rage_finisher', 'wanqiao.skill.harmony'],
           'daleiyin.path.mercy': ['daleiyin.skill.last_lamp', 'daleiyin.skill.dharma_rain'],
