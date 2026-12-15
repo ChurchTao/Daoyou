@@ -120,16 +120,16 @@ it('固定种子保留啸月轮首、倒地、命中后和行动结束的结算'
         "state": "b00d1187ea26407c36b75a8a4c0d2d2df4923b3af9b71ee7f48cafe7043bc948",
       },
       {
-        "events": "bdd9de5d9c3c47f9eb563993373a383daebe47d4fd9761a288f545e211730f22",
+        "events": "86b39ccff1f959cb8992b48a03bf0a3306f779c22d288c4d50946560872694f4",
         "mode": "furious",
-        "replay": "83f18f6fac927e39d012780417741394f3d449381de9ddce48b289c014f0f35f",
-        "state": "957a70951ccda7744b08586b2c77314de7c53b024025fcb1facea94258aadd24",
+        "replay": "3767cdd113c8000582f2b5531e1f7203ce084bfa47f4a8fb15a044792e4b7502",
+        "state": "cf91289837b6f772da09e14326154262936e026b1109fc52ca58e037b704634a",
       },
       {
-        "events": "b06cc58c0e6c1ef74c90105892aea460fe78d8d500729387ce2bd0d528a9da2b",
+        "events": "f437f353845c11bd82c116184530f3a3b640ee69f6792d5536a27d4672c225c7",
         "mode": "furious-rest",
-        "replay": "83f18f6fac927e39d012780417741394f3d449381de9ddce48b289c014f0f35f",
-        "state": "4235b6613f9c2a754c4eff57167822870d1e885444b3bcb0e86f7f6661bee4e4",
+        "replay": "3767cdd113c8000582f2b5531e1f7203ce084bfa47f4a8fb15a044792e4b7502",
+        "state": "dfd289deb08f982e275a983ac4598982f8bb2265bec318f131fe0b96381ba3e0",
       },
       {
         "events": "42f5ce95ae07c8e7cb360ca920457a7cbbaa9f49ac0a618046348123902fc773",
@@ -192,16 +192,16 @@ it('固定种子保留啸月轮首、倒地、命中后和行动结束的结算'
         "state": "43d64ce175c9ed173945490841761a7210cb197c1de6de5751d740055f2ff2c6",
       },
       {
-        "events": "d5c2d4c3f329829167edc575fca1a431c8b287a4a91ca89e55a477f384331bd8",
+        "events": "5797a3e02c4bbc2bf4f7423f32cdc10ad863d5b55239022539150a040aa06a23",
         "mode": "sky",
-        "replay": "8393614818349ce596cfa13e5a130e5336bf2ae55cfde864211310d7a3a8b249",
-        "state": "8af90c1b4f2812f547e6a8642af26237108dd1a06bcf35f2c9ef9ccf55b15f90",
+        "replay": "cac25662958edeabbcd343574169ef76ed4825c3d56dcee1e84f50dbdcdd6c87",
+        "state": "7f14dd385b83b8d950edded5d636a16178150580d43a8e654b69c5a3766275c2",
       },
       {
-        "events": "5a159370f00a7e6fa9a1798ea3bcc1cf6c25fdba1cd568727a1b98e09896dac2",
+        "events": "06bfe0f53e9cdfd59a3edbf5148e7f47f3f2684978bc896185898e28b5799db3",
         "mode": "greed",
-        "replay": "ecf567e3b0b8ed492090ac66276f0d770e75d760b46722bc6261fdbcee973f7b",
-        "state": "0cb11b983ed4e9033d2c9c50680280a480c47ffa93f8f8e337bc334ddb9b7a39",
+        "replay": "a8f841fe884ba187dbfcba5bc99cdc1bdb404cb9d442b65bcc558bd9f0871eb2",
+        "state": "ae697b3b2a40ff273a305c5cacc14f584a5cf1d3387e633118add09e837fae6c",
       },
     ]
   `);
@@ -313,10 +313,10 @@ it('固定种子保留护主先于命中判定、并击整招、入伤倍率与�
         "state": "6deb1e2e090e60f3e736b9e5b6aa0049189b33e114877edfc42f18d309ea41e3",
       },
       {
-        "events": "57fbc350fd14e1221cc557b55bac7fe817af523970e92c37d24e80e0a4b4c066",
+        "events": "b2c195a3b0625637e45f1754da6691593b820cf0b4da0e5fa55c3699ec3bec3d",
         "mode": "eagle",
-        "replay": "0082713a095d7daa4b577415b2e9f77064513bf2f2f0621c361558c1fd132915",
-        "state": "783450ba742f9aeccad32e3a0b53cc395f71aaf4a05e7fa5186dbc0f9824408f",
+        "replay": "5f3dcf2e0841082acbda7ae9d3b83a69edff12a38d7516e82fc8a3adfa77e2ce",
+        "state": "86756220130a2cc544e78c0aed0fc3271e45833a48eefecb4ac51fdf9daf2ae4",
       },
     ]
   `);
@@ -462,6 +462,31 @@ it('人物、灵兽和敌人仅在普攻时判定闪避，鹏击、连环击和�
   expect(roll).not.toHaveBeenCalled();
   expect(battle.log().filter(e => e.type === 'damage' && e.sourceId === 's')).toHaveLength(12);
   expect(battle.log().flatMap(e => e.type === 'damage' && e.sourceId === 'pet' ? [e.kind] : [])).toEqual(['physical', 'fixed']);
+});
+
+it.each([
+  [SKILL.EagleStrike, 89, 6, 95],
+  [SKILL.EagleStrike, 90, 6, 85],
+  [SKILL.RageEagle, 120, 8, 90],
+] as const)('%s 在心法 %i 级时各目标等倍率，只有首目标额外穿透', (skill, level, count, firstDef) => {
+  vi.spyOn(SeededRng.prototype, 'chance').mockImplementation(rate => rate >= 1);
+  const { battle } = xiaoyueBattle({ level, enemyCount: 8 });
+  if (skill === SKILL.RageEagle) removeStatusInstances(battle.unit('s'), statusesOf(battle.unit('s')));
+  const commands = Object.fromEntries(Array.from({ length: 8 }, (_, i) =>
+    ['t' + i, { type: 'attack', target: 's' } as const]));
+  playRound(battle, cast(skill, 't7'), commands);
+  const hits = battle.log().flatMap(e => e.type === 'damage' && e.sourceId === 's' ? [e.amount] : []);
+  const damage = (def: number) => Math.floor((1000 - def) * 1.3 + level + 20);
+  expect(hits).toEqual([damage(firstDef), ...Array(count - 1).fill(damage(skill === SKILL.RageEagle ? 100 : 95))]);
+});
+
+it.each([59, 60])('心法 %i 级的连环击逐段衰减，附伤只取心法等级', level => {
+  vi.spyOn(SeededRng.prototype, 'chance').mockImplementation(rate => rate >= 1);
+  const { battle } = xiaoyueBattle({ level });
+  playRound(battle, cast(SKILL.ChainStrike), { t0: { type: 'attack', target: 's' } });
+  const hits = battle.log().flatMap(e => e.type === 'damage' && e.sourceId === 's' ? [e.amount] : []);
+  const factors = [1, 0.82, 0.67, 0.55, 0.45, 0.37].slice(0, level < 60 ? 5 : 6);
+  expect(hits).toEqual(factors.map(k => Math.floor(((1000 - 95) * 1.3 + level) * k)));
 });
 
 it('鹏击按合法目标收费，连环击分档，休息只限制人物并且连环击耗尽兽形', () => {

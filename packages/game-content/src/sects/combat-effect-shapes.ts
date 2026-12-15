@@ -316,7 +316,7 @@ export const passiveBorrowing = z.strictObject({
 
 const borrowPassives = z.strictObject({
   type: z.literal(EffectType.BorrowPassives), poolSkillId: z.string().min(1), mode: z.enum(['each', 'one']),
-  branchId: z.string().min(1), chance: expression, donor: z.literal('groupFirst').optional(), when: condition.optional(),
+  branchId: z.string().min(1), chance: expression, guaranteeOne: z.boolean().optional(), donor: z.literal('groupFirst').optional(), when: condition.optional(),
 });
 const releaseBorrowedPassives = z.strictObject({
   type: z.literal(EffectType.ReleaseBorrowedPassives), poolSkillId: z.string().min(1),

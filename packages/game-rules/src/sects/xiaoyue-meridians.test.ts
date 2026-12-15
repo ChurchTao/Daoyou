@@ -85,6 +85,24 @@ it('两派第六层的每一列都可进入中央终点，末层两侧自动取�
   }
 });
 
+it.each([
+  { petPassives: ['beast.advanced-poison'], eligible: ['beast.poison'] },
+  { petPassives: ['beast.poison', 'beast.advanced-poison', 'beast.meditation'], eligible: ['beast.poison', 'beast.meditation'] },
+  { petPassives: ['beast.defense', 'beast.eternity'], eligible: [] },
+])('合息逐项判定全失败时，仅从可借技能中保底借一项 $petPassives', ({ petPassives, eligible }) => {
+  const { battle, input } = xiaoyueBattle({ slots: [2, 2, 2, 2, 2, 2, 2], petPassives });
+  vi.spyOn(SeededRng.prototype, 'chance').mockImplementation(rate => rate >= 1);
+  playRound(battle, cast(SKILL.BeastUnion, 's'));
+  const borrowed = passiveIds(battle.unit('s')).filter(id => id.startsWith('beast.'));
+  expect(borrowed).toHaveLength(eligible.length ? 1 : 0);
+  if (eligible.length) expect(eligible).toContain(borrowed[0]);
+  expect(effectiveAttrs(battle.unit('s')).physicalAtk).toBe(1020);
+  const restored = restoreBattle(input, battle.snapshot(), [...battle.log()]);
+  expect(passiveIds(restored.unit('s'))).toEqual(passiveIds(battle.unit('s')));
+  for (let i = 0; i < 8; i++) playRound(restored);
+  expect(passiveIds(restored.unit('s')).filter(id => id.startsWith('beast.'))).toEqual([]);
+});
+
 it('合息只借同族普通版，超过五项抽样，快照续载后如期移除且灵兽独立行动', () => {
   const petPassives = [...inheritable,
     'beast.advanced-poison', 'beast.advanced-defense', 'beast.advanced-eternity'];

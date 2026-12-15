@@ -710,7 +710,7 @@ type EffectCore =
       | { mode: 'clear'; value?: never }
     )
   | { type: typeof EffectType.BorrowPassives; poolSkillId: SkillId; mode: 'each' | 'one'; branchId: string;
-      chance: Expr; donor?: 'groupFirst' }
+      chance: Expr; guaranteeOne?: boolean; donor?: 'groupFirst' }
   | { type: typeof EffectType.ReleaseBorrowedPassives; poolSkillId: SkillId; mode?: 'randomOne' }
   | { type: typeof EffectType.ModifyAttribute; attr: Exclude<AttrName, 'hp' | 'mp' | 'maxHp' | 'maxMp'>; amount: Expr }
   | { type: typeof EffectType.ModifyStatusStacks; statusId: StatusId; stacks: Expr; removeReason?: StatusRemoveReason }

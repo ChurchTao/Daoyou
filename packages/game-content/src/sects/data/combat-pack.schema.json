@@ -3790,6 +3790,9 @@
             "chance": {
               "$ref": "#/$defs/combatExpression"
             },
+            "guaranteeOne": {
+              "type": "boolean"
+            },
             "donor": {
               "type": "string",
               "const": "groupFirst"

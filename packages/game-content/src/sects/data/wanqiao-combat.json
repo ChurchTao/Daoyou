@@ -265,7 +265,7 @@
       "id": "wanqiao.skill.resonate",
       "name": "鲲翻沧海",
       "school": "wanqiao",
-      "description": "消耗蓄满的窍息，对1名敌人造成法术伤害。直接击倒目标时，超出其剩余气血的部分按100%以法术伤害溅射至速度最高的至多4名其他敌人。施放后调息1回合。",
+      "description": "消耗蓄满的窍息，对1名敌人造成法术伤害。直接击倒时，其余敌人中速度最快的至多4名各受到等同于溢伤的法术伤害。下回合调息。",
       "tags": ["spell"],
       "targeting": {"side": "enemy", "mode": "fill", "count": 1,"maxSelected": 1},
       "effects": [
@@ -321,7 +321,7 @@
       "id": "wanqiao.skill.rage_finisher",
       "name": "鹏啸九霄",
       "school": "wanqiao",
-      "description": "消耗蓄满的窍息和战意，对1名敌人造成法术伤害。直接击倒目标时，超出其剩余气血的部分按125%以法术伤害溅射至其余可选敌人。施放后调息1回合。",
+      "description": "消耗蓄满的窍息和130点战意，对1名敌人造成法术伤害。直接击倒目标时，对其余每名敌人造成溢伤125%的法术伤害。下回合调息。",
       "tags": ["spell"],
       "targeting": {"side": "enemy", "mode": "fill", "count": 1,"maxSelected": 1},
       "effects": [

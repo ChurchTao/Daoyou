@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 9,
+  "contentRevision": 11,
   "effectImports": ["common"],
   "effectBlocks": {
     "expireSelfStatus": {
@@ -29,7 +29,7 @@
       "id": "xiaoyue.skill.transform",
       "name": "兽形",
       "school": "xiaoyue",
-      "description": "开战自动化形。主动施放时将兽形补足至6回合，期间忽视5%物防，物理暴击率提高5%。兽形中倒地保留30%战意。化形本身不造成伤害。激活「回狮」后，狮搏命中且目标存活时有40%概率追击，造成物理伤害。",
+      "description": "开战时自动进入兽形，持续6回合。主动施放可补足至6回合。兽形下忽视5%物防，物理暴击率提高5%，倒地时保留30%战意。",
       "tags": [
         "support"
       ],
@@ -580,7 +580,7 @@
       "id": "xiaoyue.skill.eagle_strike",
       "name": "鹏击",
       "school": "xiaoyue",
-      "description": "兽形下对4～6名敌人造成物理伤害，伤害依次衰减，下回合休息。心法90级起额外忽视首目标10%物防。无兽形时，本回合改施放兽形。",
+      "description": "对至多4名敌人造成物理伤害，下回合休息。心法60级可攻击5名，70级可攻击6名，90级起额外忽视首目标10%物防。无兽形时改为化形。",
       "tags": [
         "physical"
       ],
@@ -594,18 +594,7 @@
         {
           "type": "strike", "kind": "physical",
           "coeff": 1,
-          "targetResultFactors": [
-            1,
-            0.9,
-            0.8,
-            0.75,
-            0.7,
-            0.65,
-            0.65,
-            0.65,
-            0.65
-          ],
-          "power": "skillLevel",
+          "power": "skillLevel + 20",
           "finalDamageAdd": "known.xiaoyue.passive.mobile.blood * targetIsPlayer * min(floor(maxHp * 0.03), 3 * level)"
         },
         {
@@ -634,7 +623,7 @@
       "id": "xiaoyue.skill.chain_strike",
       "name": "连环击",
       "school": "xiaoyue",
-      "description": "兽形下对1名敌人造成5段物理伤害，心法达到60级时增至6段，逐段衰减。出手后结束兽形并休息1回合。",
+      "description": "对1名敌人造成5段逐渐减弱的物理伤害，心法60级起增至6段。出手后结束兽形，下回合休息。无兽形时，本回合改为化形。",
       "tags": [
         "physical"
       ],
@@ -670,7 +659,7 @@
       "id": "xiaoyue.skill.elephant_seal",
       "name": "镇形",
       "school": "xiaoyue",
-      "description": "兽形下对1名敌人造成物理伤害并封印其行动，持续至下回合末。自身休息1回合，速度降低50%，持续3回合。",
+      "description": "对1名敌人造成物理伤害并封印至下回合末。保留兽形，自身速度降低50%，持续3回合，下回合休息。无兽形时，本回合改为化形。",
       "tags": [
         "physical"
       ],
@@ -870,7 +859,7 @@
       "id": "xiaoyue.skill.rage_eagle",
       "name": "振翼破阵",
       "school": "xiaoyue",
-      "description": "直接施展鹏击，造成物理伤害。按心法等级增加0～2个目标，施放后休息。",
+      "description": "无需兽形。消耗130点战意，对至多5名敌人造成物理伤害，下回合休息。心法70、90、120级时目标上限增至6、7、8名。90级起额外忽视首目标10%物防。",
       "tags": [
         "physical"
       ],
@@ -884,18 +873,7 @@
         {
           "type": "strike", "kind": "physical",
           "coeff": 1,
-          "targetResultFactors": [
-            1,
-            0.9,
-            0.8,
-            0.75,
-            0.7,
-            0.65,
-            0.65,
-            0.65,
-            0.65
-          ],
-          "power": "skillLevel"
+          "power": "skillLevel + 20"
         },
         {
           "type": "skipNextAction"
@@ -924,7 +902,7 @@
       "id": "xiaoyue.skill.beast_union",
       "name": "合息",
       "school": "xiaoyue",
-      "description": "消耗1次行动，从自己的出战灵兽借用最多5种普通被动，并借取其物攻的5%。持续9回合。",
+      "description": "借用出战灵兽5%的物攻，持续9回合。每种可继承的被动有60%概率借得普通版，有可借技能时至少借得1种，最多5种。",
       "tags": [
         "support"
       ],
@@ -964,6 +942,7 @@
                   "poolSkillId": "xiaoyue.skill.transform",
                   "mode": "each",
                   "branchId": "xiaoyue.union",
+                  "guaranteeOne": true,
                   "chance": 0.6,
                   "donor": "groupFirst"
                 }
