@@ -14,6 +14,7 @@ import { COMBAT_V6_CHARACTER_BUILD_VERSIONS as versions } from '@daoyou/game-dom
 import type { MeridianNodeDefV6, SectCombatProgressV6 } from '@daoyou/game-domain/combat';
 import { compileSectDefinitionV6 } from '../sects/compiler.js';
 import { daoyouRulesetV6 } from './daoyou/index.js';
+import { projectReplayUnits } from './arena.js';
 import { combatV6Units } from './presentation.js';
 import { replayRound, replaySeeker, startReplayTimeline } from './replay-timeline.js';
 
@@ -191,7 +192,7 @@ describe('万窍山手游神通与经脉', () => {
     expect([hash(battle.log()), hash(timeline), battle.snapshot().rngState, chime(battle).current]).toMatchInlineSnapshot(`
       [
         "279ecac3ab0e6875899b054ef0778b1046ff27c9acf803212ba5cd09264aa208",
-        "016372845ab27758dd1db68b1e55f4f77de2d93d07c84bee828f832e8a644e56",
+        "35edf80dad0bf118f7d1cbdeb47a38fecde45e432ee04267e328122f4fa5828e",
         1831565962,
         0,
       ]
@@ -295,7 +296,7 @@ describe('万窍山手游神通与经脉', () => {
           "answer",
           "3b4883bb6293a630c2a640fe9949c94d74e0cbc35ba3374e21f404660ea0cb14",
           "6428be44e200aa3358eacaf47a0a91915cd13ea1a3c77f4332f32f670c6689a0",
-          "f4f8bf1ffca079d70b7c3b1ccc344f11a197cd0769f3c36482ee8992d1374af5",
+          "54c7ac8a0b022fd4e5c4109f5d073f3e261859dfc2bebee111b07e34ce8d37b3",
         ],
         [
           "hold",
@@ -319,25 +320,25 @@ describe('万窍山手游神通与经脉', () => {
           "resonate",
           "8c75d390cc10fd0843448e5551e0f1ff5505878cd91490174eb5434cc7259503",
           "48a64bdc56d69c0cd6e33340d5d68ca88466a7ad89acad036425c148020bf4f6",
-          "5d5da36048e57006db10c34cb33c634664e7ac8f1d0fbbd0e11d25a6a068f5ba",
+          "b869d08cbe34154705dabaee20174ac2d89816537805ee8841202042db8a1efd",
         ],
         [
           "ultimate",
           "4dec9965868e0cb0bec84edf9d7e6930c6d5084a18313bbf19aab9e092600848",
           "6c5ad18834aa71f9321bde6c889eebed982c7d615fcfc98a93e58d8e8caea68f",
-          "e178e4f32611817f798f1acba1eee97770262c2d8388d546147660ddb7605956",
+          "cbcda19cec53b418972d0c907c51199b14795cb579530158aa6250129f29aeea",
         ],
         [
           "fullShield",
           "0fc889848b7fb7e1861094e6118b005337b5df58f87889866a93f8b5c81c263c",
           "7ac85e78e3227f3abe364d016f7b5b91ee1e605315651b6238a560204015e623",
-          "e2aaba3d5b72627f92db24e5684ec4f2e8320e1e3aadea057e914eaa3e85c7f2",
+          "fa68aafabc3ee83f3eefa45aaf70f7415841ea1b9f22792eacc83d700072066f",
         ],
         [
           "guard",
           "9bf53c26fc14ab768b5d4cf8de44a4b03e82140e4e5d95446e072e3c377f9551",
           "d22f1bceece1e447fda86111be5e58763bf8ee96c24a2aff2cf5631c4f38fcfd",
-          "7ab7b7a75ea39c6d8484686839020527f6943543bc7fb7ab57063c99fe640a8f",
+          "9b669d6b804bd2b0ab73cb8dc59d77c52aee0e423bfc741527c9b05099655c66",
         ],
       ]
     `);
@@ -473,10 +474,24 @@ describe('万窍山手游神通与经脉', () => {
     source.attrs.hp = quote;
     expect(option(battle, skillId.Refill).preselectionReasons).toContain('hp-requirement');
     source.attrs.hp = quote + 1;
-    round(battle, { s: cast(skillId.Refill, []) });
+    const timeline = startReplayTimeline(battle.snapshot(), input.statusDefs, battle.log().length - 1);
+    const trace = replayRound(timeline, battle.state, input.statusDefs, battle.log().length - 1);
+    for (const unit of battle.state.units) battle.submit(unit.id, unit.id === 's' ? cast(skillId.Refill, []) : { type: 'defend' });
+    battle.lockAndResolve(trace.capture);
+    trace.finish(battle.snapshot(), battle.log().length - 1);
+    const replay = replaySeeker(timeline)(timeline.frames.length).units;
+    const own = projectReplayUnits(replay, 's', 0)[0]!.statuses;
+    const publicStatuses = projectReplayUnits(replay, 't0', 1)[0]!.statuses;
+    expect(own.find(s => s.name === '舍血')?.description).toContain('125点');
+    expect(publicStatuses.some(s => s.name === '舍血')).toBe(false);
+    expect(publicStatuses.some(s => s.name === '聚声')).toBe(true);
     expect(source.attrs.hp).toBe(1);
     expect(chime(battle).current).toBe(7);
     expect(readMemory(source, 'wanqiao_blood_attack')).toBe(125);
+    const shown = () => combatV6Units(battle.snapshot(), input.statusDefs)[0]!.statuses.find(s => s.name === '舍血');
+    expect(shown()?.description).toContain('125点');
+    round(battle, { s: cast(skillId.Resonate) });
+    expect(shown()).toBeUndefined();
   });
 
   it('飞流吟和朔风斩采用双方常驻面板快照，状态可共存且排除自身目标', () => {
@@ -509,8 +524,11 @@ describe('万窍山手游神通与经脉', () => {
       chime(battle).current = 7;
       round(battle, { s: cast(skill) });
       round(battle);
+      const shown = () => combatV6Units(battle.snapshot(), [])[0]!.statuses.find(s => s.name === '相答');
+      expect(shown()?.description).toContain('15%');
       const first = battle.log().length;
       round(battle, { s: cast(skillId.Chorus) });
+      expect(shown()).toBeUndefined();
       expect(spellDamage(battle, first)).toMatchObject([
         { amount: 869 }, { amount: 918 }, { amount: 918 }, { amount: 918 },
       ]);

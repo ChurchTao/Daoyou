@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { DamageOrigin, EffectType, HookName, SkillTag, TargetSide } from '@daoyou/combat-core/enums';
 import { createBattle } from '@daoyou/combat-core/session';
 import { type SkillDef, type StatusDef } from '@daoyou/combat-core/types';
+import { combatV6Units } from '../combat/presentation.js';
+import { projectReplayUnits } from '../combat/arena.js';
 import { createDaoyouRuleset } from '../combat/daoyou/index.js';
 import { COMBAT_V6_BASE_PROJECTION_VERSIONS } from '@daoyou/game-domain/combat';
 import { CHARACTER_MANUALS_V1, MANUAL_PACK } from '@daoyou/game-content/manuals';
@@ -68,6 +70,7 @@ function setup(ids: string[], level = 9, skill = attack) {
         kind: 'player',
         skills: [skill.id],
         passives: passives.map((s) => s.id),
+        skillLevels: Object.fromEntries(passives.map(s => [s.id, level])),
         attrs: {
           hp: 10000,
           maxHp: 10000,
@@ -85,6 +88,7 @@ function setup(ids: string[], level = 9, skill = attack) {
         name: 'b',
         side: 1,
         kind: 'npc',
+        skills: [skill.id],
         attrs: {
           hp: 10000,
           maxHp: 10000,
@@ -128,6 +132,26 @@ describe('首版功法内容合同', () => {
 });
 
 describe('单条件机制结算', () => {
+  it.each([
+    { kind: 'physical', type: '物理', level: 1, rate: '6%' },
+    { kind: 'spell', type: '法术', level: 9, rate: '16%' },
+  ] as const)('惊蛰十二变显示本轮$type减伤，旁观者看不到私有功法', ({ kind, type, level, rate }) => {
+    const battle = setup(['jingzhe'], level, { ...attack, tags: [kind], effects: [{ type: 'strike', kind }] });
+    const view = () => combatV6Units(battle.snapshot(), statuses);
+    battle.submit('a', { type: 'defend' });
+    battle.submit('b', { type: 'skill', skillId: attack.id, targets: ['a'] });
+    battle.lockAndResolve();
+    const shown = projectReplayUnits(view(), 'a', 0)[0]!.statuses.find(s => s.name === '惊蛰十二变');
+    expect(shown?.description).toContain(type);
+    expect(shown?.description).toContain(rate);
+    expect(shown?.remainingRounds).toBe(1);
+    expect(projectReplayUnits(view(), 'b', 1)[0]!.statuses.some(s => s.name === '惊蛰十二变')).toBe(false);
+    battle.submit('a', { type: 'defend' });
+    battle.submit('b', { type: 'defend' });
+    battle.lockAndResolve();
+    expect(view()[0]!.statuses.some(s => s.name === '惊蛰十二变')).toBe(false);
+  });
+
   it('直接攻击增益按照主目标和伤害类型生效', () => {
     for (const [id, damage] of [
       ['gengjin', 1030],

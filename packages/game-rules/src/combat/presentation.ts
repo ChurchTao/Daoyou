@@ -1,3 +1,4 @@
+import { appendMemoryStatuses } from './memory-statuses.js';
 import { diffUnits } from './playback.js';
 import type {
   CombatV6TrainingUnitViewV1,
@@ -78,6 +79,20 @@ export function combatV6Units(
       const visible = statusesOf(u);
       const phase = visible.find(s => s.kind === 'guanghan.status.phase');
       const ordered = phase && visible[0] !== phase ? [phase, ...visible.filter(s => s !== phase)] : visible;
+      const displayed: CombatV6TrainingUnitViewV1['statuses'] = ordered.map((s) => ({
+        id: s.id,
+        name: names.get(s.id) ?? '未知状态',
+        ...(descriptions.get(s.id)
+          ? { description: s.id === 'guanghan.status.mark'
+            ? `来自${state.units.find(unit => unit.id === s.sourceId)?.name ?? '广寒宫弟子'}。${descriptions.get(s.id)}`
+            : descriptions.get(s.id) }
+          : {}),
+        importance: importance.get(s.id),
+        remainingRounds: s.remainingRounds,
+        ...(permanentIds.has(s.id) ? { untilBattleEnd: true } : {}),
+        stacks: s.stacks,
+      }));
+      appendMemoryStatuses(displayed, u, state.round);
       return {
         id: u.id,
         name: u.name,
@@ -101,19 +116,7 @@ export function combatV6Units(
         downed: u.flags.downed,
         dead: u.flags.dead,
         escaped: u.flags.escaped,
-        statuses: ordered.map((s) => ({
-          id: s.id,
-          name: names.get(s.id) ?? '未知状态',
-          ...(descriptions.get(s.id)
-            ? { description: s.id === 'guanghan.status.mark'
-              ? `来自${state.units.find(unit => unit.id === s.sourceId)?.name ?? '广寒宫弟子'}。${descriptions.get(s.id)}`
-              : descriptions.get(s.id) }
-            : {}),
-          importance: importance.get(s.id),
-          remainingRounds: s.remainingRounds,
-          ...(permanentIds.has(s.id) ? { untilBattleEnd: true } : {}),
-          stacks: s.stacks,
-        })),
+        statuses: displayed,
         barriers: barriersOf(u).map((b) => ({
           id: b.id,
           name: b.name,

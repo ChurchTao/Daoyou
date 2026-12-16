@@ -25,6 +25,7 @@ import { daoyouRulesetV6 } from './daoyou/index.js';
 import { isPvpLineup, PVP_FATIGUE_RULESET_VERSION } from './pvp.js';
 import { huntParticipantSucceeded } from '../hunts/settlement.js';
 import { controlledUnits, validatePetCommand } from './controlled-commands.js';
+import { privateMemoryStatusIds } from './memory-statuses.js';
 import { diffUnits } from './playback.js';
 import {
   combatV6Display,
@@ -160,6 +161,7 @@ export function projectReplayUnits(
       ...unit,
       side,
       publicBars: true,
+      statuses: unit.statuses.filter(status => !privateMemoryStatusIds.has(status.id)),
       hp: Math.floor((unit.hp / Math.max(1, unit.maxHp)) * 10000),
       maxHp: 10000,
       mp: Math.floor((unit.mp / Math.max(1, unit.maxMp)) * 10000),

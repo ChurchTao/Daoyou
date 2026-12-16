@@ -131,7 +131,7 @@ describe('白鹿手游神通', () => {
         {
           "events": "d50ec911186fb3fd8155c77beded73ddc4422d6e8237d46c16a94ccceb64f45a",
           "name": "定身下回合惩罚与乱神逐目标累计",
-          "replay": "2132becec5a695edac1b8b19030569b2761d69511bfe00aaf772e251ed107f88",
+          "replay": "7ab318f16efebd548c6e9d2a911844bf18ca281908df1fab80c265406e34f1cf",
           "state": "a9891a1cdc63a2df9dc731c0ab9d8ed00cc5240e089a070266b0cea199962b0b",
         },
         {
@@ -182,6 +182,17 @@ describe('白鹿手游神通', () => {
     expect(active(battle, 's', status.Focus)?.remainingRounds).toBe(5);
     expect(battle.log()).toContainEqual(expect.objectContaining({ type: 'retarget', unitId: 't0', from: 's', to: 'a' }));
     expect(battle.unit('a').attrs.hp).toBeLessThan(stats.hp);
+  });
+
+  it.each([20, 15])('定身施术者仅在下一轮显示 %i 点封印惩罚', penalty => {
+    const input = fixture(0, penalty === 15 ? [2, 2, 2, 2, 2, 3] : []);
+    const battle = createBattle(input);
+    const shown = () => combatV6Units(battle.snapshot(), input.statusDefs!)[0]!.statuses.find(s => s.name === '定身反噬');
+    expect(shown()).toBeUndefined();
+    round(battle, { s: cast(skill.Dingshen, 't0') });
+    expect(shown()).toMatchObject({ remainingRounds: 1, importance: 'harmful', description: expect.stringContaining(`${penalty}`) });
+    round(battle);
+    expect(shown()).toBeUndefined();
   });
 
   it('定身下一轮降低封印命中，乱神按施术者与目标记录命中次数', () => {

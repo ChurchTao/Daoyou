@@ -1,3 +1,4 @@
+import { combatV6Units } from '../combat/presentation.js';
 import { readMemory } from '@daoyou/combat-core/memory';
 import { describe, expect, it } from 'vitest';
 import { createBattle, restoreBattle } from '@daoyou/combat-core/session';
@@ -70,6 +71,24 @@ function formalBattle(options: Parameters<typeof setup>[0] = {}) {
 }
 
 describe('红尘剑宗手游机制', () => {
+  it.each([
+    { path: 'zhanchen', node: 'keen_edge', name: '惊锋', bonus: '4%' },
+    { path: 'guiyi', node: 'mad_blade', name: '狂戈', bonus: '72点' },
+  ] as const)('$name 仅在击倒后显示，倒地清空', ({ path, node, name, bonus }) => {
+    const { b, input } = setup({ path, nodes: [node] });
+    const shown = () => combatV6Units(b.snapshot(), input.statusDefs)[0]!.statuses.find(s => s.name === name);
+    expect(shown()).toBeUndefined();
+    for (const target of ['t0', 't1']) {
+      b.unit(target).attrs.hp = 1;
+      round(b, cast('shadow_strike', target));
+    }
+    expect(shown()).toMatchObject({ stacks: 2, untilBattleEnd: true, description: expect.stringContaining(bonus) });
+    b.unit('s').attrs.hp = 1;
+    round(b, defend, { t2: { type: 'skill', skillId: magic.id, targets: ['s'] } });
+    expect(b.unit('s').flags.downed).toBe(true);
+    expect(shown()).toBeUndefined();
+  });
+
   it('正式公式下断尘各段共用破防门槛，临渊分伤先于修炼平值', () => {
     const run = (name: string) => {
       const b = formalBattle();
