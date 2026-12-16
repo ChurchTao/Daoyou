@@ -671,7 +671,7 @@ describe('白鹿手游经脉联动', () => {
         ],
         [
           "155a114f1aff38e866acf1ad9009e0db53ffac070bdaeb61e92288b7c2883839",
-          "43b7268ac8ae465aa5dfd16bca04d0d5ac992cef64671d14e7f9e8b1f644e949",
+          "aa6fa566280f0c192feff207b82ce4c33b9b79ea106702d927e8685caaef2bde",
           3663131633,
           3500,
           1,

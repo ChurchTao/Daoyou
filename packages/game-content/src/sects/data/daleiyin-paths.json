@@ -1,7 +1,7 @@
 {
   "$schema": "./path-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 2,
+  "contentRevision": 3,
   "passives": [
     {
       "id": "daleiyin.passive.shared_spring",
@@ -143,7 +143,7 @@
     {
       "id": "daleiyin.path.mercy",
       "name": "慈航普济",
-      "description": "专精群体治疗与伤后续战，终点天降莲花能回复全队存活单位。",
+      "description": "擅长群体治疗。修至第7层可习得天降莲花，为所有存活的友方恢复气血。",
       "requiresConnectedNodes": true,
       "nodes": [
         {
@@ -237,7 +237,7 @@
         {
           "id": "daleiyin.meridian.mercy.3.3",
           "name": "留灯",
-          "description": "三世往生的法力消耗降至80。",
+          "description": "三世往生的法力消耗降至80点。",
           "layer": 3,
           "slot": 3,
           "patches": [
@@ -291,7 +291,7 @@
         {
           "id": "daleiyin.meridian.mercy.5.2",
           "name": "摄息",
-          "description": "天降莲花的法力消耗降至165。",
+          "description": "天降莲花的法力消耗降至165点。",
           "layer": 5,
           "slot": 2,
           "patches": [
@@ -305,7 +305,7 @@
         {
           "id": "daleiyin.meridian.mercy.5.3",
           "name": "应钟",
-          "description": "天降莲花使至少4名单位恢复气血时，冷却缩短至7回合。",
+          "description": "天降莲花使至少4名友方恢复气血时，冷却缩短至7回合。",
           "layer": 5,
           "slot": 3,
           "passives": [
@@ -387,7 +387,7 @@
     {
       "id": "daleiyin.path.vigil",
       "name": "金刚承厄",
-      "description": "专精物理防守和关键解封，终点我入地狱能替1名队友承担减益。",
+      "description": "擅长抵御物理攻击和解除封印。修至第7层可习得我入地狱，替1名队友承受负面状态。",
       "requiresConnectedNodes": true,
       "nodes": [
         {
@@ -505,7 +505,7 @@
         {
           "id": "daleiyin.meridian.vigil.4.2",
           "name": "迅渡",
-          "description": "九龙驭风的法力消耗降至50。",
+          "description": "九龙驭风的法力消耗降至50点。",
           "layer": 4,
           "slot": 2,
           "patches": [
@@ -539,7 +539,7 @@
         {
           "id": "daleiyin.meridian.vigil.5.2",
           "name": "依岸",
-          "description": "我入地狱的法力消耗降至100。",
+          "description": "我入地狱的法力消耗降至100点。",
           "layer": 5,
           "slot": 2,
           "patches": [
@@ -563,7 +563,7 @@
         {
           "id": "daleiyin.meridian.vigil.6.1",
           "name": "守一",
-          "description": "本人携带自己施加的如来印时，受到敌方主动直接物理伤害的结果降低6%。",
+          "description": "自己施放的如来印仍在保护你时，敌方主动攻击对你造成的直接物理伤害降低6%。",
           "layer": 6,
           "slot": 1,
           "passives": [
@@ -608,7 +608,7 @@
         {
           "id": "daleiyin.meridian.vigil.7.2",
           "name": "我入地狱",
-          "description": "从另外1名友方人物身上承接最多3项可迁移的负面，可对倒地队友使用。保留原来源、层数与剩余时长。冷却8回合。",
+          "description": "替另1名友方修士承受至多3项可转移的负面状态，可选择已倒地的队友。转移后保留原施法者、层数和剩余回合数。冷却8回合。",
           "layer": 7,
           "slot": 2,
           "grantSkills": [

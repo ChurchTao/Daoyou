@@ -122,19 +122,19 @@ it('固定种子保留啸月轮首、倒地、命中后和行动结束的结算'
       {
         "events": "4bd79deea9a3912bb7bb7073d230139dbf70f8918fa91c6c0106af39250cfbc4",
         "mode": "furious",
-        "replay": "86d6823dec89c4ea54a86c6741fc25984cabc11f3558d42119749d3eff16b93f",
+        "replay": "db941c96efd6e95d8bbcf67fb50da987e9c43a54d1ed6677ad50c37093c2947d",
         "state": "16fe840f83c6fc5209c10d4a6ec285424b3c0c3201d73d332c086b0fa66c7aa9",
       },
       {
         "events": "60ab01e539c3b72e8397079a845f26a2849e9e71fac2de9ac1fd0635de659a84",
         "mode": "furious-rest",
-        "replay": "86d6823dec89c4ea54a86c6741fc25984cabc11f3558d42119749d3eff16b93f",
+        "replay": "db941c96efd6e95d8bbcf67fb50da987e9c43a54d1ed6677ad50c37093c2947d",
         "state": "d6f10683d4ec2e04d3770542a892760d6bc41c1678ddb1414c3b78cd611d0100",
       },
       {
         "events": "b71abfd353e82b1e734b6bfbc60de028c7dc963b1e3f766d492864d4ed06854c",
         "mode": "down",
-        "replay": "47de881d638f7e769a13480c0191d8ae502572fb3fdff479bf445153b38f532a",
+        "replay": "3fb0bada4eec49a188707b7d8d041d5560589b4bcf28b2fbef3f221beb8e8a22",
         "state": "06374dc77ef353a3587e50e6cd6fd08f0bc1ff5dad6139a040e888e33c99aaec",
       },
       {
@@ -176,7 +176,7 @@ it('固定种子保留啸月轮首、倒地、命中后和行动结束的结算'
       {
         "events": "f5b67c60cca5b583c90bda3e60faff85948bc00a2927e3290e9f728fa206f211",
         "mode": "hunt",
-        "replay": "590314d47badeb7a2af0a224a16b283ed2e870453404261f67ab14fad12dec11",
+        "replay": "147a32e6697478969c5813b76a72cd233c5df3106e108e147e52cab65e3de3ac",
         "state": "7b74444da0e112d51659135dee90066bfcfbe0efb042bd056598923aa2c7ae6d",
       },
       {
@@ -200,7 +200,7 @@ it('固定种子保留啸月轮首、倒地、命中后和行动结束的结算'
       {
         "events": "53787889aa62ae392aed3e19e02165ec154f90bdf2c7eb182ed44558ed7c1a3b",
         "mode": "greed",
-        "replay": "7616e354d1819b3c8986cc5ff85e1c581065d197d9f9e167abb6ba4ea4f27409",
+        "replay": "f6b15ded3124c0090803822f34e0f4b51e4ed2343e0adce8179c33a70d2d21c8",
         "state": "1bc22414be77612b85af202e98cfb22945cd7139487a7ad6af1c1115492e74f0",
       },
     ]
@@ -395,13 +395,13 @@ it('固定种子保留兽形扣时、裂甲快照、养息易主和每跳回放'
       {
         "events": "d4212c764ab834f53ee8acfdd284319a681ce9ee265bddb815e10302dff9a0d9",
         "name": "额外续形与同源刷新",
-        "replay": "53ee5cce0a188a8cb478fc404d4221f92274563f10f60a1a6563c0e7e115529c",
+        "replay": "2d18dc4076666369e9084d68085520760045c68bcfcae7a8d4f0822220155f60",
         "state": "e6bc867a9e7720f11832b65c3d9def414f384d6b72cb481640d41c56d2b4d722",
       },
       {
         "events": "4ae0eb2126a4a2ad0444f0da87df2b1ac5ba7158dbe318f6f5764dd93d6ef5f2",
         "name": "兽形自然解除时同步卸甲",
-        "replay": "f647b878c2f8dbe7bdfe320091753e315f6fd5460b12b998cb211f3542c6aeda",
+        "replay": "d34a096296acc4f5a5be78138cac4aa60f2cadf4e1ac5dcfb2c7880247e75435",
         "state": "89766417dcaf75789f150571ca33c95a03b4c0727e509b0fab69a8449bc10a55",
       },
       {

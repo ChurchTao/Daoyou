@@ -1,7 +1,7 @@
 {
   "$schema": "./path-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 9,
+  "contentRevision": 10,
   "passives": [
     {
       "id": "lingxiao.passive.zhanchen.long_shadow",
@@ -591,7 +591,7 @@
     {
       "id": "lingxiao.path.zhanchen",
       "name": "斩尘证道",
-      "description": "先手点杀，以惊鸿抢速、断尘破阵，最终以无敌连出4剑。",
+      "description": "用惊鸿掠影提高速度，再用断尘集中攻击1名敌人。激活经脉「无敌」后，断尘可造成4段物理伤害。",
       "requiresConnectedNodes": true,
       "nodes": [
         {
@@ -661,7 +661,7 @@
           "name": "破势",
           "layer": 2,
           "slot": 3,
-          "description": "临渊的副目标伤害系数提高7%，上限100%。",
+          "description": "临渊对副目标的伤害比例提高7%，最高为100%。",
           "passives": [
             "lingxiao.passive.zhanchen.breach"
           ]
@@ -796,7 +796,7 @@
           "name": "剑修精进",
           "layer": 7,
           "slot": 1,
-          "description": "物攻增加40。",
+          "description": "物攻提高40点。",
           "automatic": true,
           "panel": [
             {
@@ -811,7 +811,7 @@
           "name": "无敌",
           "layer": 7,
           "slot": 2,
-          "description": "断尘改为4段，每段技能倍率依次为85%、95%、105%、115%。",
+          "description": "断尘改为造成4段物理伤害，各段的物理攻击倍率依次为85%、95%、105%、115%。",
           "passives": [
             "lingxiao.passive.zhanchen.invincible"
           ]
@@ -821,7 +821,7 @@
           "name": "贯通",
           "layer": 7,
           "slot": 3,
-          "description": "物攻增加40。",
+          "description": "物攻提高40点。",
           "automatic": true,
           "panel": [
             {
@@ -892,7 +892,7 @@
           "name": "破阵",
           "layer": 2,
           "slot": 2,
-          "description": "临渊的副目标伤害系数提高5%，上限100%。",
+          "description": "临渊对副目标的伤害比例提高5%，最高为100%。",
           "passives": [
             "lingxiao.passive.guiyi.break_formation"
           ]
@@ -986,7 +986,7 @@
           "name": "凝神",
           "layer": 5,
           "slot": 2,
-          "description": "抗封增加10。",
+          "description": "抗封提高10点。",
           "panel": [
             {
               "attr": "sealResist",
@@ -1040,7 +1040,7 @@
           "name": "剑守精进",
           "layer": 7,
           "slot": 1,
-          "description": "最大气血增加280。",
+          "description": "最大气血提高280点。",
           "automatic": true,
           "panel": [
             {
@@ -1065,7 +1065,7 @@
           "name": "贯通",
           "layer": 7,
           "slot": 3,
-          "description": "最大气血增加280。",
+          "description": "最大气血提高280点。",
           "automatic": true,
           "panel": [
             {

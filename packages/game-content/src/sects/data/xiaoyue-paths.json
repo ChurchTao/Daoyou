@@ -1,7 +1,7 @@
 {
   "$schema": "./path-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 7,
+  "contentRevision": 8,
   "passives": [
     {
       "id": "xiaoyue.passive.mobile.lionheart",
@@ -38,7 +38,7 @@
       "id": "xiaoyue.passive.mobile.renew",
       "school": "xiaoyue",
       "name": "续形",
-      "description": "首次主动施放兽形时补足7回合，此后每场每次主动施放多补1回合，最多补足10回合。"
+      "description": "每场战斗中，首次主动施放兽形时将持续时间补至7回合。之后每主动施放1次，补足的时长增加1回合，最多补至10回合。"
     },
     {
       "id": "xiaoyue.passive.mobile.soul",
@@ -388,7 +388,7 @@
       "id": "xiaoyue.passive.mobile.lion_follow",
       "school": "xiaoyue",
       "name": "回狮",
-      "description": "狮搏实际直接命中后，原目标仍存活时40%概率对同一目标追击1次，物理伤害结果为狮搏的30%，每回合最多判定1次。"
+      "description": "狮搏直接命中后，若目标仍存活，有40%概率再追击该目标1次，造成狮搏原本物理伤害的30%。每回合最多判定1次。"
     },
     {
       "id": "xiaoyue.passive.mobile.wild",
@@ -596,7 +596,7 @@
         {
           "id": "xiaoyue.node.blood.renew",
           "name": "续形",
-          "description": "首次主动施放兽形时补足7回合，此后每场每次主动施放多补1回合，最多补足10回合。",
+          "description": "每场战斗中，首次主动施放兽形时将持续时间补至7回合。之后每主动施放1次，补足的时长增加1回合，最多补至10回合。",
           "layer": 2,
           "slot": 1,
           "passives": [
@@ -746,7 +746,7 @@
         {
           "id": "xiaoyue.node.blood.swift_left",
           "name": "疾行",
-          "description": "速度+30。",
+          "description": "速度提高30点。",
           "layer": 7,
           "slot": 1,
           "panel": [
@@ -771,7 +771,7 @@
         {
           "id": "xiaoyue.node.blood.swift_right",
           "name": "疾行",
-          "description": "速度+30。",
+          "description": "速度提高30点。",
           "layer": 7,
           "slot": 3,
           "panel": [
@@ -788,7 +788,7 @@
     {
       "id": "xiaoyue.path.bond",
       "name": "灵兽同契",
-      "description": "用狮搏和连环击单点蓄势，再用鹏击兑现，击倒敌方灵兽可借其本领。",
+      "description": "用狮搏或连环击积累蓄羽，强化下次鹏击。用这2招直接击倒敌方灵兽时，还有机会借用它的被动技能。",
       "requiresConnectedNodes": true,
       "foundationPassives": [],
       "grantSkills": [],
@@ -897,7 +897,7 @@
         {
           "id": "xiaoyue.node.bond.lion_follow",
           "name": "回狮",
-          "description": "狮搏实际直接命中后，原目标仍存活时40%概率对同一目标追击1次，物理伤害结果为狮搏的30%，每回合最多判定1次。",
+          "description": "狮搏直接命中后，若目标仍存活，有40%概率再追击该目标1次，造成狮搏原本物理伤害的30%。每回合最多判定1次。",
           "layer": 4,
           "slot": 1,
           "passives": [

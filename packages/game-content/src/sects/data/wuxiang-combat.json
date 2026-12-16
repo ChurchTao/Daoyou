@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 15,
+  "contentRevision": 16,
   "baseSkillIds": [
     "wuxiang.skill.mind",
     "wuxiang.skill.pierce",
@@ -17,7 +17,7 @@
       "id": "wuxiang.skill.mind",
       "name": "一念生相",
       "school": "wuxiang",
-      "description": "寂念和烈念共用2个位置。新念挤出旧念时，寂念追击1名尚未命中的敌人，烈念追击首目标。追击造成法术伤害。倒地时有50%概率失去最早的1枚心念。",
+      "description": "寂念和烈念合计最多保留2枚。心念已满时，新心念会替换最早获得的1枚。被替换的寂念追击1名本次未选中的敌人，烈念追击首目标，均造成法术伤害。倒地时有50%概率失去最早获得的1枚心念。",
       "tags": [
         "passive"
       ],
@@ -346,7 +346,7 @@
       "id": "wuxiang.skill.strike",
       "name": "迷心障",
       "school": "wuxiang",
-      "description": "对1名敌人造成2段法术伤害。有效伤害段数越多，冰封概率越高。施放后获得1枚烈念。",
+      "description": "对1名敌人造成2段法术伤害。冰封判定时，命中的段数越多，冰封概率越高。施放后获得1枚烈念。",
       "tags": [
         "spell"
       ],
@@ -509,7 +509,7 @@
       "id": "wuxiang.skill.burn",
       "name": "一劫为魔",
       "school": "wuxiang",
-      "description": "消耗全部烈念，对1名敌人造成至少3段法术伤害。每枚烈念增加1段并提高每段伤害。全部段数结算后，按有效段数判定冰封。",
+      "description": "消耗全部烈念，对1名敌人造成至少3段法术伤害。每消耗1枚烈念，增加1段攻击并提高每段伤害。攻击结束后进行冰封判定，命中的段数越多，冰封概率越高。",
       "tags": [
         "spell"
       ],
@@ -770,7 +770,7 @@
       "name": "冰封",
       "kind": "wuxiang.ice",
       "category": "control",
-      "description": "失去下次主行动。伤害打碎冰层，治疗也能化开冰层。",
+      "description": "下次轮到你出手时无法行动。受到伤害会消耗冰层，接受治疗也能化冰。",
       "isSeal": true,
       "sealScope": "all",
       "consumeOnSkippedAction": true,
@@ -781,7 +781,7 @@
       "name": "冰封",
       "kind": "wuxiang.ice",
       "category": "control",
-      "description": "失去下次主行动。伤害打碎冰层，治疗也能化开冰层。",
+      "description": "下次轮到你出手时无法行动。受到伤害会消耗冰层，接受治疗也能化冰。",
       "isSeal": true,
       "sealScope": "all",
       "consumeOnSkippedAction": true,
@@ -792,7 +792,7 @@
       "name": "冰封",
       "kind": "wuxiang.ice",
       "category": "control",
-      "description": "失去下次主行动。伤害打碎冰层，治疗也能化开冰层。",
+      "description": "下次轮到你出手时无法行动。受到伤害会消耗冰层，接受治疗也能化冰。",
       "isSeal": true,
       "sealScope": "all",
       "consumeOnSkippedAction": true,
@@ -803,7 +803,7 @@
       "name": "火纹",
       "kind": "wuxiang.fire_mark",
       "category": "dot",
-      "description": "回合末受到施法者常驻法攻10%的固定伤害。施法者的斩业火、一念成佛和魔临无间寂念部分对你造成的伤害提高10%。",
+      "description": "每回合末受到施法者常驻法攻10%的固定伤害。施法者对你施放斩业火或一念成佛时，伤害提高10%。魔临无间中由寂念造成的伤害也提高10%。",
       "ticks": "roundEnd",
       "onTick": {
         "type": "dot",

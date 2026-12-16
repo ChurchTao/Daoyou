@@ -62,7 +62,7 @@ it('固定种子保留合息抽取、借用被动触发及到期移除的回放'
       },
       {
         "events": "c1c3f00d2e653fef2ff5d66e9ef13ba43260c53cbc46a109e99505e0927b794d",
-        "replay": "a680ce5a60d4e4837d36018dfac630b5459c9c1883bf03d7b5a0b431b86a6f0e",
+        "replay": "1ddb276cef208422ce7fbc6e6c83a10a93eda30fcec8ded6d2f070864a6b333e",
         "seed": 91,
         "state": "c21c241ea47b1936e66486d9e8a1f24a57bc2f92feda6b23d6a55890d5bf1936",
       },

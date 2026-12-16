@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 20,
+  "contentRevision": 21,
   "baseSkillIds": [
     "youdu.skill.edict",
     "youdu.skill.wither",
@@ -76,7 +76,7 @@
       "id": "youdu.skill.wither",
       "name": "销魂蚀骨",
       "school": "youdu",
-      "description": "对1名敌人造成固定伤害，初伤计入法修差点数后最多为心法等级的15倍。施加5回合魂毒，每回合末造成固定伤害并扣除法力。施放时回复包括自己在内的存活友方人物；敌方目标当前气血越高、友方自身气血比例越低，回复越多。回复量也受法修与治疗强度影响。",
+      "description": "对1名敌人造成固定伤害，并施加5回合魂毒。首次伤害随目标当前气血和自身法攻提高，最高为心法等级的1500%。魂毒每回合末造成固定伤害并扣除法力。施放时治疗包括自己在内的所有存活友方修士。敌人当前气血越高、受治疗者气血比例越低，回复越多。",
       "tags": [
         "spell",
         "support"
@@ -396,7 +396,7 @@
       "id": "youdu.skill.soul_seal",
       "name": "拘灵术",
       "school": "youdu",
-      "description": "造成法术伤害并施加5回合死亡禁锢，施放后休息1回合。2级对中魂毒的目标延长至6回合，3级有概率传给另外1名中魂毒的敌人。",
+      "description": "对1名敌人造成法术伤害并施加5回合死亡禁锢。下回合休息。《渡黄泉》达到90级时，若目标已中魂毒，禁锢延长至6回合。达到120级时，成功禁锢中魂毒的目标后，有25%概率再禁锢另1名中魂毒的敌人，持续5回合。",
       "tags": [
         "spell"
       ],
@@ -483,7 +483,7 @@
       "id": "youdu.skill.soul_chase",
       "name": "魂契共鸣",
       "school": "youdu",
-      "description": "复活1名倒地的友方人物，回复其最大气血的50%，最多回复目标境界等级×40点气血。复活成功后清除其所有可驱散的增益和减益，再提高其物攻8回合。",
+      "description": "复活1名倒地的友方修士，恢复其最大气血的50%，回复上限为目标境界等级的4000%。复活成功后，清除其所有可驱散的增益和减益，再提高其物攻，持续8回合。",
       "tags": [
         "spell",
         "support"
@@ -580,7 +580,7 @@
       "kind": "youdu.poison",
       "name": "魂毒",
       "category": "dot",
-      "description": "回合末受到施放时技能等级300%的固定伤害，并损失法力。",
+      "description": "每回合末受到固定伤害，数值为施加魂毒时所用技能等级的300%，并损失该等级50%的法力，向下取整。",
       "resultModifiers": [
         { "phase": "heal", "holder": "target", "factor": 0.90, "applierPassive": "youdu.passive.poison_master.poison_wound" }
       ],
@@ -599,7 +599,7 @@
       "kind": "youdu.poison",
       "name": "魂毒·蚀灵",
       "category": "dot",
-      "description": "回合末受到施放时技能等级300%的固定伤害，并额外损失法力。",
+      "description": "每回合末受到固定伤害，数值为施加魂毒时所用技能等级的300%。除损失该等级50%的法力外，再损失该等级25%的法力，两项分别向下取整。",
       "resultModifiers": [
         { "phase": "heal", "holder": "target", "factor": 0.90, "applierPassive": "youdu.passive.poison_master.poison_wound" }
       ],

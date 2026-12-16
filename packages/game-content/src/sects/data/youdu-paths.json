@@ -1,12 +1,12 @@
 {
   "$schema": "./path-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 9,
+  "contentRevision": 10,
   "passives": [
     {
       "id": "youdu.passive.soul_judge.judge_power",
       "name": "锁印",
-      "description": "拘灵术额外附加本技能等级30%的法术伤害，向下取整。"
+      "description": "拘灵术额外造成相当于《渡黄泉》等级30%的法术伤害，向下取整。"
     },
     {
       "id": "youdu.passive.soul_judge.clarity",
@@ -16,17 +16,17 @@
     {
       "id": "youdu.passive.soul_judge.primary_def",
       "name": "伏判",
-      "description": "摄魂额外降低首目标物防，数值为摄魂等级的40%，向下取整。总降幅最多为目标有效物防的25%。"
+      "description": "摄魂使首目标额外降低相当于摄魂等级40%的物防，向下取整。总降幅不超过本次施加摄魂前目标物防的25%。"
     },
     {
       "id": "youdu.passive.soul_judge.eye_strike",
       "name": "重瞳",
-      "description": "洞幽法眼持有者直接物理命中隐身目标，伤害结果+8%。"
+      "description": "洞幽法眼生效期间，物理攻击直接命中隐身目标时，造成的物理伤害提高8%。"
     },
     {
       "id": "youdu.passive.soul_judge.emptiness",
       "name": "皆空",
-      "description": "每层使涤魂诀的驱散概率额外增加对应初始概率的20%，最多5层，最终概率上限为100%。"
+      "description": "涤魂诀成功驱散至少2项增益时，获得1层皆空，每回合最多获得1层。每层皆空使涤魂诀的驱散概率额外增加初始概率的20%。例如初始概率为65%时，1层后为78%。最多5层，最终概率不超过100%。"
     },
     {
       "id": "youdu.passive.soul_judge.bound",
@@ -46,7 +46,7 @@
     {
       "id": "youdu.passive.soul_judge.transmit",
       "name": "连判",
-      "description": "3级拘灵术的死亡禁锢传染概率为40%。"
+      "description": "《渡黄泉》达到120级后，拘灵术将死亡禁锢传给另1名中魂毒敌人的概率由25%提高至40%。"
     },
     {
       "id": "youdu.passive.soul_judge.deep_veil",
@@ -66,7 +66,7 @@
     {
       "id": "youdu.passive.soul_judge.void",
       "name": "虚无",
-      "description": "获得皆空的叠层能力。涤魂诀施放前每有1层，便有3%概率为首目标施加3回合死亡禁锢，概率最多15%。"
+      "description": "涤魂诀成功驱散至少2项增益时，获得1层皆空。每回合最多获得1层，最多5层。施放涤魂诀时，按出手前的皆空层数，有机会对首目标施加3回合死亡禁锢。每层提供3%概率，最高15%。"
     },
     {
       "id": "youdu.passive.soul_judge.marked_strike",
@@ -81,7 +81,7 @@
     {
       "id": "youdu.passive.poison_master.poison_power",
       "name": "毒息",
-      "description": "销魂蚀骨的初伤基准提高该技能等级的40%，向下取整，上限为该技能每级15点。群疗按提高后的基准计算。"
+      "description": "销魂蚀骨的首次基础伤害额外增加《销骨》等级的40%，向下取整。首次伤害上限仍为《销骨》等级的1500%。治疗量按提高后的基础伤害计算。"
     },
     {
       "id": "youdu.passive.poison_master.poison_wound",
@@ -138,12 +138,12 @@
     {
       "id": "youdu.passive.poison_master.triage",
       "name": "回流",
-      "description": "销魂蚀骨的群疗以施放前判定，对气血不足40%的友方人物治疗结果+15%。"
+      "description": "施放销魂蚀骨前，气血比例低于40%的友方修士本次获得的治疗量提高15%。"
     },
     {
       "id": "youdu.passive.poison_master.breach",
       "name": "破绽",
-      "description": "对带摄魂的敌人，自己的主动直接物理伤害结果+6%。",
+      "description": "主动攻击受摄魂影响的敌人时，造成的直接物理伤害提高6%。",
       "resultModifiers": [
         { "phase": "strike", "holder": "source", "order": 4, "factor": 1.06,
           "when": { "requireKind": "physical", "damageOrigins": ["action-direct"], "expression": "targetStatusRounds.youdu.siphon > 0" } }
@@ -162,7 +162,7 @@
     {
       "id": "youdu.passive.poison_master.rage_heal",
       "name": "续命",
-      "description": "主动销魂蚀骨的正常群疗使至少2名人物各恢复大于0的实际气血时，施法者回8点战意，每回合最多1次。"
+      "description": "主动施放销魂蚀骨时，若至少有2名友方修士实际恢复了气血，自身恢复8点战意。每回合最多触发1次。"
     },
     {
       "id": "youdu.passive.poison_master.venom_strike",
@@ -181,7 +181,7 @@
     {
       "id": "youdu.passive.poison_master.poison_tick",
       "name": "索命",
-      "description": "对已有自己魂毒的首目标施放销魂蚀骨时，立即结算1次现有魂毒，再尝试刷新。每回合最多提前结算1次，计入该魂毒本回合的结算次数。"
+      "description": "对已中自己魂毒的首目标施放销魂蚀骨时，先让原有魂毒立即生效1次，再尝试刷新魂毒。每回合最多提前触发1次，原有魂毒在本回合末不再重复生效。"
     },
     {
       "id": "youdu.passive.poison_master.sacrifice_barrier",
@@ -222,7 +222,7 @@
           "name": "引潮",
           "layer": 1,
           "slot": 1,
-          "description": "速度+20。",
+          "description": "速度提高20点。",
           "panel": [
             {
               "attr": "speed",
@@ -236,7 +236,7 @@
           "name": "锁印",
           "layer": 1,
           "slot": 2,
-          "description": "拘灵术额外附加本技能等级30%的法术伤害，向下取整。",
+          "description": "拘灵术额外造成相当于《渡黄泉》等级30%的法术伤害，向下取整。",
           "passives": [
             "youdu.passive.soul_judge.judge_power"
           ]
@@ -246,7 +246,7 @@
           "name": "护魄",
           "layer": 1,
           "slot": 3,
-          "description": "抗封等级+20、最大气血+80。",
+          "description": "抗封提高20点，最大气血提高80点。",
           "panel": [
             {
               "attr": "sealResist",
@@ -275,7 +275,7 @@
           "name": "伏判",
           "layer": 2,
           "slot": 2,
-          "description": "摄魂额外降低首目标物防，数值为摄魂等级的40%，向下取整。总降幅最多为目标有效物防的25%。",
+          "description": "摄魂使首目标额外降低相当于摄魂等级40%的物防，向下取整。总降幅不超过本次施加摄魂前目标物防的25%。",
           "passives": [
             "youdu.passive.soul_judge.primary_def"
           ]
@@ -285,7 +285,7 @@
           "name": "重瞳",
           "layer": 2,
           "slot": 3,
-          "description": "洞幽法眼持有者直接物理命中隐身目标，伤害结果+8%。",
+          "description": "洞幽法眼生效期间，物理攻击直接命中隐身目标时，造成的物理伤害提高8%。",
           "passives": [
             "youdu.passive.soul_judge.eye_strike"
           ]
@@ -295,7 +295,7 @@
           "name": "皆空",
           "layer": 3,
           "slot": 1,
-          "description": "每层使涤魂诀的驱散概率额外增加对应初始概率的20%，最多5层，最终概率上限为100%。",
+          "description": "涤魂诀成功驱散至少2项增益时，获得1层皆空，每回合最多获得1层。每层皆空使涤魂诀的驱散概率额外增加初始概率的20%。例如初始概率为65%时，1层后为78%。最多5层，最终概率不超过100%。",
           "passives": [
             "youdu.passive.soul_judge.emptiness"
           ]
@@ -335,7 +335,7 @@
           "name": "连判",
           "layer": 4,
           "slot": 2,
-          "description": "3级拘灵术的死亡禁锢传染概率为40%。",
+          "description": "《渡黄泉》达到120级后，拘灵术将死亡禁锢传给另1名中魂毒敌人的概率由25%提高至40%。",
           "passives": [
             "youdu.passive.soul_judge.transmit"
           ]
@@ -389,7 +389,7 @@
           "name": "虚无",
           "layer": 6,
           "slot": 1,
-          "description": "获得皆空的叠层能力。涤魂诀施放前每有1层，便有3%概率为首目标施加3回合死亡禁锢，概率最多15%。",
+          "description": "涤魂诀成功驱散至少2项增益时，获得1层皆空。每回合最多获得1层，最多5层。施放涤魂诀时，按出手前的皆空层数，有机会对首目标施加3回合死亡禁锢。每层提供3%概率，最高15%。",
           "passives": [
             "youdu.passive.soul_judge.void"
           ]
@@ -469,7 +469,7 @@
           "name": "毒息",
           "layer": 1,
           "slot": 1,
-          "description": "销魂蚀骨的初伤基准提高该技能等级的40%，向下取整，上限为该技能每级15点。群疗按提高后的基准计算。",
+          "description": "销魂蚀骨的首次基础伤害额外增加《销骨》等级的40%，向下取整。首次伤害上限仍为《销骨》等级的1500%。治疗量按提高后的基础伤害计算。",
           "passives": [
             "youdu.passive.poison_master.poison_power"
           ]
@@ -493,7 +493,7 @@
           "name": "擎苍",
           "layer": 1,
           "slot": 3,
-          "description": "物攻+25、最大气血+60。",
+          "description": "物攻提高25点，最大气血提高60点。",
           "panel": [
             {
               "attr": "physicalAtk",
@@ -552,7 +552,7 @@
           "name": "回流",
           "layer": 3,
           "slot": 2,
-          "description": "销魂蚀骨的群疗以施放前判定，对气血不足40%的友方人物治疗结果+15%。",
+          "description": "施放销魂蚀骨前，气血比例低于40%的友方修士本次获得的治疗量提高15%。",
           "passives": [
             "youdu.passive.poison_master.triage"
           ]
@@ -562,7 +562,7 @@
           "name": "破绽",
           "layer": 3,
           "slot": 3,
-          "description": "对带摄魂的敌人，自己的主动直接物理伤害结果+6%。",
+          "description": "主动攻击受摄魂影响的敌人时，造成的直接物理伤害提高6%。",
           "passives": [
             "youdu.passive.poison_master.breach"
           ]
@@ -618,7 +618,7 @@
           "name": "续命",
           "layer": 5,
           "slot": 1,
-          "description": "主动销魂蚀骨的正常群疗使至少2名人物各恢复大于0的实际气血时，施法者回8点战意，每回合最多1次。",
+          "description": "主动施放销魂蚀骨时，若至少有2名友方修士实际恢复了气血，自身恢复8点战意。每回合最多触发1次。",
           "passives": [
             "youdu.passive.poison_master.rage_heal"
           ]
@@ -648,7 +648,7 @@
           "name": "索命",
           "layer": 6,
           "slot": 1,
-          "description": "对已有自己魂毒的首目标施放销魂蚀骨时，立即结算1次现有魂毒，再尝试刷新。每回合最多提前结算1次，计入该魂毒本回合的结算次数。",
+          "description": "对已中自己魂毒的首目标施放销魂蚀骨时，先让原有魂毒立即生效1次，再尝试刷新魂毒。每回合最多提前触发1次，原有魂毒在本回合末不再重复生效。",
           "passives": [
             "youdu.passive.poison_master.poison_tick"
           ]

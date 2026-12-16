@@ -1,7 +1,7 @@
 {
   "$schema": "./path-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 2,
+  "contentRevision": 3,
   "passives": [
     {
       "id": "guanghan.passive.mark",
@@ -251,7 +251,7 @@
     {
       "id": "guanghan.passive.waves",
       "name": "凌波曲",
-      "description": "物理伤害结果提高5%。月相每自然轮转1周，再提高1%并增加10%法力消耗，最多5层。",
+      "description": "物理伤害提高5%。月相每自然轮转1圈，物理伤害再提高1%，法力消耗也提高10%，最多叠加5层。",
       "resultModifiers": [
         {
           "phase": "strike",
@@ -307,7 +307,7 @@
     {
       "id": "guanghan.passive.xuanhui",
       "name": "玄晖",
-      "description": "月凝成功后命中率提高1%，每回合最多叠1层，最多5层，倒地清空。",
+      "description": "月凝命中后获得1层玄晖，每层使月凝命中率提高1%。每回合最多获得1层，最多5层，倒地清空。",
       "hooks": [
         {
           "on": "onStatusResolved",
@@ -405,7 +405,7 @@
     {
       "id": "guanghan.passive.haoguang2",
       "name": "皓光",
-      "description": "新月步期间受伤有10%概率冰冻攻击者。同一动作只判定1次。",
+      "description": "新月步持续期间，受到伤害时有10%概率冰冻攻击者。每次出手只判定1次，多段攻击也不例外。",
       "hooks": [
         {
           "on": "afterDamage",
@@ -521,7 +521,7 @@
     {
       "id": "guanghan.passive.shuanghua2",
       "name": "霜华",
-      "description": "月凝命中后3回合内，每段物理伤害结算倍率后，额外附加境界等级100%的物理伤害。",
+      "description": "月凝命中后的3回合内，每段物理攻击额外造成境界等级100%的物理伤害，这部分伤害不受招式倍率影响。",
       "hooks": [
         {
           "on": "onStatusResolved",
@@ -797,7 +797,7 @@
           "layer": 6,
           "slot": 2,
           "name": "凌波曲",
-          "description": "物理伤害结果提高5%。月相每自然轮转1周，再提高1%并增加10%法力消耗，最多5层。",
+          "description": "物理伤害提高5%。月相每自然轮转1圈，物理伤害再提高1%，法力消耗也提高10%，最多叠加5层。",
           "passives": [
             "guanghan.passive.waves"
           ]
@@ -909,7 +909,7 @@
           "layer": 2,
           "slot": 2,
           "name": "玄晖",
-          "description": "月凝成功后命中率提高1%，每回合最多叠1层，最多5层，倒地清空。",
+          "description": "月凝命中后获得1层玄晖，每层使月凝命中率提高1%。每回合最多获得1层，最多5层，倒地清空。",
           "passives": [
             "guanghan.passive.xuanhui"
           ]
@@ -959,7 +959,7 @@
           "layer": 4,
           "slot": 1,
           "name": "皓光",
-          "description": "新月步期间受伤有10%概率冰冻攻击者。同一动作只判定1次。",
+          "description": "新月步持续期间，受到伤害时有10%概率冰冻攻击者。每次出手只判定1次，多段攻击也不例外。",
           "passives": [
             "guanghan.passive.haoguang2"
           ]
@@ -1009,7 +1009,7 @@
           "layer": 5,
           "slot": 3,
           "name": "霜华",
-          "description": "月凝命中后3回合内，每段物理伤害结算倍率后，额外附加境界等级100%的物理伤害。",
+          "description": "月凝命中后的3回合内，每段物理攻击额外造成境界等级100%的物理伤害，这部分伤害不受招式倍率影响。",
           "passives": [
             "guanghan.passive.shuanghua2"
           ]

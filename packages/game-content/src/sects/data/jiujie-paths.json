@@ -1,7 +1,7 @@
 {
   "$schema": "./path-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 13,
+  "contentRevision": 14,
   "effectBlocks": {
     "judgmentPursuitNotice": {
       "type": "emitMechanic",
@@ -111,7 +111,7 @@
     {
       "id": "jiujie.passive.thunder_rework.subdue",
       "name": "伏魔",
-      "description": "物防提高境界等级的30%。万钧雷狱击中非人物单位时，额外增加境界等级60%的法术伤害结果。",
+      "description": "物防增加境界等级的30%。万钧雷狱命中灵兽或其他非修士目标时，额外造成境界等级60%的法术伤害。",
       "kind": "internal",
       "hooks": [
         {
@@ -417,7 +417,7 @@
     {
       "id": "jiujie.passive.thunder_rework.stack_repeats",
       "name": "叠威",
-      "description": "万钧雷狱击败敌人后，每层叠威提高法术连击概率3%。每回合最多叠1层，最多5层，倒地清空。",
+      "description": "万钧雷狱击倒敌人后获得1层叠威，每层使法术连击概率提高3%。每回合最多获得1层，最多5层，倒地清空。",
       "kind": "internal",
       "modifiers": [
         {
@@ -468,7 +468,7 @@
     {
       "id": "jiujie.passive.thunder_rework.stack_attack",
       "name": "余韵",
-      "description": "五雷天罚击败敌人后，每层余韵使法攻提高境界等级的30%。每回合最多叠1层，最多5层，倒地清空。",
+      "description": "五雷天罚击倒敌人后获得1层余韵，每层增加境界等级30%的法攻。每回合最多获得1层，最多5层，倒地清空。",
       "kind": "internal",
       "modifiers": [
         {
@@ -662,7 +662,7 @@
     {
       "id": "jiujie.passive.thunder_rework.intensify",
       "name": "激化",
-      "description": "万钧雷狱按目标每层劫痕提高2%法术伤害结果。对人物单位额外提高境界等级50%的法术伤害结果。",
+      "description": "目标每有1层劫痕，万钧雷狱对其造成的法术伤害就提高2%。若目标是修士，还会额外造成境界等级50%的法术伤害。",
       "kind": "internal",
       "resultModifiers": [
         {
@@ -1190,7 +1190,7 @@
           "layer": 2,
           "slot": 1,
           "name": "伏魔",
-          "description": "物防提高境界等级的30%。万钧雷狱击中非人物单位时，额外增加境界等级60%的法术伤害结果。",
+          "description": "物防增加境界等级的30%。万钧雷狱命中灵兽或其他非修士目标时，额外造成境界等级60%的法术伤害。",
           "passives": [
             "jiujie.passive.thunder_rework.subdue"
           ],
@@ -1246,7 +1246,7 @@
           "layer": 3,
           "slot": 2,
           "name": "叠威",
-          "description": "万钧雷狱击败敌人后，每层叠威提高法术连击概率3%。每回合最多叠1层，最多5层，倒地清空。",
+          "description": "万钧雷狱击倒敌人后获得1层叠威，每层使法术连击概率提高3%。每回合最多获得1层，最多5层，倒地清空。",
           "passives": [
             "jiujie.passive.thunder_rework.stack_repeats"
           ]
@@ -1256,7 +1256,7 @@
           "layer": 3,
           "slot": 3,
           "name": "余韵",
-          "description": "五雷天罚击败敌人后，每层余韵使法攻提高境界等级的30%。每回合最多叠1层，最多5层，倒地清空。",
+          "description": "五雷天罚击倒敌人后获得1层余韵，每层增加境界等级30%的法攻。每回合最多获得1层，最多5层，倒地清空。",
           "passives": [
             "jiujie.passive.thunder_rework.stack_attack"
           ]
@@ -1321,7 +1321,7 @@
           "layer": 5,
           "slot": 3,
           "name": "激化",
-          "description": "万钧雷狱按目标每层劫痕提高2%法术伤害结果。对人物单位额外提高境界等级50%的法术伤害结果。",
+          "description": "目标每有1层劫痕，万钧雷狱对其造成的法术伤害就提高2%。若目标是修士，还会额外造成境界等级50%的法术伤害。",
           "passives": [
             "jiujie.passive.thunder_rework.intensify"
           ]
@@ -1457,7 +1457,7 @@
           "layer": 2,
           "slot": 1,
           "name": "伏魔",
-          "description": "物防提高境界等级的30%。万钧雷狱击中非人物单位时，额外增加境界等级60%的法术伤害结果。",
+          "description": "物防增加境界等级的30%。万钧雷狱命中灵兽或其他非修士目标时，额外造成境界等级60%的法术伤害。",
           "passives": [
             "jiujie.passive.thunder_rework.subdue"
           ],
@@ -1553,7 +1553,7 @@
           "layer": 4,
           "slot": 3,
           "name": "余韵",
-          "description": "五雷天罚击败敌人后，每层余韵使法攻提高境界等级的30%。每回合最多叠1层，最多5层，倒地清空。",
+          "description": "五雷天罚击倒敌人后获得1层余韵，每层增加境界等级30%的法攻。每回合最多获得1层，最多5层，倒地清空。",
           "passives": [
             "jiujie.passive.thunder_rework.stack_attack"
           ]
@@ -1573,7 +1573,7 @@
           "layer": 5,
           "slot": 2,
           "name": "激化",
-          "description": "万钧雷狱按目标每层劫痕提高2%法术伤害结果。对人物单位额外提高境界等级50%的法术伤害结果。",
+          "description": "目标每有1层劫痕，万钧雷狱对其造成的法术伤害就提高2%。若目标是修士，还会额外造成境界等级50%的法术伤害。",
           "passives": [
             "jiujie.passive.thunder_rework.intensify"
           ]

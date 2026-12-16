@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 11,
+  "contentRevision": 12,
   "effectImports": ["common"],
   "effectBlocks": {
     "expireSelfStatus": {
@@ -803,7 +803,7 @@
       "id": "xiaoyue.skill.demon_unbound",
       "name": "裂甲狂身",
       "school": "xiaoyue",
-      "description": "增加4回合兽形，最多10回合。物理暴击率提高10%、物防降低10%，直到下次主动直接物理暴击的动作结束或兽形解除。",
+      "description": "兽形延长4回合，最多持续10回合。物理暴击率提高10%，物防降低10%。下次主动攻击造成直接物理暴击后，效果在该招结束时消失。兽形提前解除时，效果也会消失。",
       "tags": [
         "support"
       ],
@@ -1065,7 +1065,7 @@
       "name": "裂甲狂身",
       "school": "xiaoyue",
       "category": "buff",
-      "description": "物防降低、物理暴击率提升，物理暴击后结束。",
+      "description": "物理暴击率提高10%，物防降低10%。主动攻击造成直接物理暴击后，本招结束时解除。兽形解除时也会结束。",
       "extendable": false,
       "untilBattleEnd": true,
       "attrMods": {
@@ -1129,7 +1129,7 @@
       "name": "猎禽",
       "school": "xiaoyue",
       "category": "buff",
-      "description": "主动直接物理击倒积层，每层提高2%物理暴击率。",
+      "description": "每回合首次主动以物理攻击直接击倒敌人时获得1层猎禽。每层提高2%物理暴击率，最多5层，倒地清空。",
       "extendable": false,
       "maxStacks": 5,
       "untilBattleEnd": true,
@@ -1148,7 +1148,7 @@
       "name": "狂袭",
       "school": "xiaoyue",
       "category": "buff",
-      "description": "主动直接物理击倒积层，每层忽视1%物防。",
+      "description": "每回合首次主动以物理攻击直接击倒敌人时获得1层狂袭。每层额外忽视1%物防，最多5层。倒地时保留50%的层数，向下取整。",
       "extendable": false,
       "maxStacks": 5,
       "persistWhenDowned": true,
@@ -1184,7 +1184,7 @@
       "name": "怒翼",
       "school": "xiaoyue",
       "category": "buff",
-      "description": "本回合下次鹏击追加目标。",
+      "description": "本回合下次施放鹏击时可额外攻击敌人。第1～10回合多攻击1名，第11～20回合多攻击2名，第21回合起多攻击3名。",
       "extendable": false,
       "expireSameRound": true
     }
