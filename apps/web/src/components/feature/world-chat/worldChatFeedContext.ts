@@ -1,4 +1,5 @@
 import type {
+  RedPacketCreateInput,
   RedPacketSummary,
   WorldChatChannel,
   WorldChatMessageDTO,
@@ -27,13 +28,7 @@ export interface PendingWorldChatMessage {
   error?: string;
 }
 
-export interface SendRedPacketInput {
-  amount: number;
-  count: number;
-  mode: 'random' | 'equal';
-  greeting: string;
-  clientMessageId: string;
-}
+export type SendRedPacketInput = RedPacketCreateInput;
 
 export interface WorldChatFeedModel {
   worldClearSequence: number;

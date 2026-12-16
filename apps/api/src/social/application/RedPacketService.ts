@@ -1,3 +1,4 @@
+import { redPacketRealmLabel } from '@daoyou/constants/realms';
 import type { ResourceChangeDescriptor } from '@daoyou/contracts/resources';
 import type {
   RedPacketClaimDTO,
@@ -8,6 +9,7 @@ import type {
 import {
   allocateRedPacketAmounts,
   validateRedPacketInput,
+  withinRedPacketRealmLimit,
 } from '@daoyou/game-rules/social/red-packets';
 import type { ActiveCultivatorRef } from '@server/lib/auth/types.js';
 import {
@@ -237,6 +239,7 @@ export class RedPacketService {
             count: request.count,
             amounts,
             mode: request.mode,
+            maxRealm: request.maxRealm,
             greeting:
               chatTextFilter(scope.channel).mask(request.greeting).text ||
               '仙途同庆，见者有份',
@@ -293,7 +296,7 @@ export class RedPacketService {
   ): Promise<RedPacketDetails> {
     await this.expire(id);
     return this.database.transaction(async (tx) => {
-      await requireActiveActor(actor, tx);
+      const identity = await requireActiveActor(actor, tx);
       const packet = await lockPacket(tx, id);
       if (packet.senderUserId !== actor.userId)
         await requirePacketAccess(actor, packet, tx);
@@ -306,6 +309,11 @@ export class RedPacketService {
       return {
         packet: redPacketSummary(packet),
         isSender: packet.senderUserId === actor.userId,
+        exceedsRealmLimit: !withinRedPacketRealmLimit(
+          identity.realm,
+          identity.realm_stage,
+          packet.maxRealm,
+        ),
         myClaim: mine
           ? { amount: mine.amount, claimedAt: mine.claimedAt.toISOString() }
           : null,
@@ -361,6 +369,18 @@ export class RedPacketService {
           throw new ChatError(
             packet.status === 'exhausted' ? '红包已领完' : '红包已过期',
             409,
+          );
+        if (
+          packet.maxRealm !== null &&
+          !withinRedPacketRealmLimit(
+            identity.realm,
+            identity.realm_stage,
+            packet.maxRealm,
+          )
+        )
+          throw new ChatError(
+            `仅限境界${redPacketRealmLabel(packet.maxRealm)}的道友领取`,
+            403,
           );
         const amount = packet.amounts[packet.count - packet.remainingCount]!;
         if (

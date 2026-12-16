@@ -635,6 +635,7 @@ export const chatRedPackets = pgTable('wanjiedaoyou_chat_red_packets', {
   amount: integer('amount').notNull(),
   count: integer('count').notNull(),
   amounts: jsonb('amounts').$type<number[]>().notNull(),
+  maxRealm: varchar('max_realm', { length: 30 }),
   mode: varchar('mode', { length: 16 }).$type<'random' | 'equal'>().notNull(),
   greeting: varchar('greeting', { length: 100 }).notNull(),
   remainingAmount: integer('remaining_amount').notNull(),

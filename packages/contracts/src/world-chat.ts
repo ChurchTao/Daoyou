@@ -1,3 +1,4 @@
+import { RED_PACKET_REALM_LIMITS } from '@daoyou/constants/realms';
 import { z } from 'zod';
 
 const MessageMeta = {
@@ -47,6 +48,7 @@ export const WorldChatRedPacketMessageSchema = z.strictObject({
   amount: z.number().int().min(50_000).max(10_000_000),
   count: z.number().int().min(1).max(100),
   mode: z.enum(['random', 'equal']),
+  maxRealm: z.enum(RED_PACKET_REALM_LIMITS).optional(),
   greeting: z
     .string()
     .trim()

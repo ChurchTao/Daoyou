@@ -4,7 +4,15 @@ import { ContentState } from '@app/components/design-system/content-state';
 import { Drawer } from '@app/components/design-system/drawer';
 import { InputField } from '@app/components/design-system/input';
 import { Notice } from '@app/components/design-system/notice';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
 import { GameIcon } from '@app/components/ui/GameIcon';
+import {
+  RED_PACKET_REALM_LIMITS,
+  redPacketRealmLabel,
+} from '@daoyou/constants/realms';
 
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { apiFetch } from '@app/lib/api/fetch';
@@ -59,6 +67,7 @@ export function WorldChatGiveRedPacketDialog({
   const [mode, setMode] = useState<'random' | 'equal'>(
     () => resumed?.mode ?? 'random',
   );
+  const [maxRealm, setMaxRealm] = useState(resumed?.maxRealm ?? '');
   const [greeting, setGreeting] = useState(
     () => resumed?.greeting ?? '仙途同庆，见者有份',
   );
@@ -90,6 +99,7 @@ export function WorldChatGiveRedPacketDialog({
           amount: amountValue,
           count: countValue,
           mode,
+          maxRealm: maxRealm || undefined,
           greeting: greeting.trim() || '仙途同庆，见者有份',
           clientMessageId: requestId.current,
         },
@@ -144,7 +154,7 @@ export function WorldChatGiveRedPacketDialog({
         <div className="space-y-4">
           {feed.redPacketOutcome === 'unknown' ? (
             <Notice tone="warning">
-              上次发送结果尚未确认。保留原金额与份数，重试同一笔红包不会重复扣款。
+              上次发送结果尚未确认。保留原红包设置，重试同一笔红包不会重复扣款。
             </Notice>
           ) : null}
           <p className="text-ink-secondary text-sm">
@@ -210,6 +220,19 @@ export function WorldChatGiveRedPacketDialog({
               </label>
             </RadioGroup>
           </fieldset>
+          <SelectField
+            label="领取境界"
+            value={maxRealm}
+            onValueChange={setMaxRealm}
+            disabled={pending || !!resumed}
+          >
+            <SelectOption value="">不限制</SelectOption>
+            {RED_PACKET_REALM_LIMITS.map((realm) => (
+              <SelectOption key={realm} value={realm}>
+                {redPacketRealmLabel(realm)}
+              </SelectOption>
+            ))}
+          </SelectField>
           <InputField
             label="祝福语"
             value={greeting}
@@ -320,6 +343,7 @@ export function WorldChatRedPacketDialog({
     detail &&
     !detail.isSender &&
     !detail.myClaim &&
+    !detail.exceedsRealmLimit &&
     detail.packet.status === 'open' &&
     new Date(detail.packet.expiresAt).getTime() > now;
   const canRefund =
@@ -391,6 +415,19 @@ export function WorldChatRedPacketDialog({
                 {detail.packet.mode === 'equal' ? '等额' : '拼手气'} ·{' '}
                 <span className="font-mono">{detail.packet.count}</span> 份
               </p>
+              {detail.packet.maxRealm ? (
+                <p className="text-sm">
+                  仅限境界{redPacketRealmLabel(detail.packet.maxRealm)}
+                  的道友领取
+                  {detail.exceedsRealmLimit &&
+                  !detail.isSender &&
+                  !detail.myClaim &&
+                  detail.packet.status === 'open' &&
+                  !expired
+                    ? '，你的境界不符合条件'
+                    : null}
+                </p>
+              ) : null}
               {detail.myClaim ? (
                 <div className="py-3">
                   <p className="text-3xl">

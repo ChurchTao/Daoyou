@@ -18,7 +18,7 @@ import { apiErrorFilter } from '../http/error-filter.js';
 import { FirstQuery } from '../http/first-query.js';
 import { JsonBody } from '../http/json-body.js';
 import { ZodPipe } from '../http/zod.pipe.js';
-import { ReadErrors } from '../social/world-chat.controller.js';
+import { ReadErrors, SendErrors } from '../social/world-chat.controller.js';
 import { SectSocialService } from './sect-social.service.js';
 
 const ContributionErrors = apiErrorFilter((error) => {
@@ -53,11 +53,12 @@ export class SectSocialController {
 
   @Post('chat/messages')
   @HttpCode(200)
+  @UseFilters(SendErrors)
   create(
     @CurrentCultivator() actor: ActiveCultivatorRef,
     @JsonBody(
       { fallback: undefined },
-      new ZodPipe(WorldChatCreateMessageSchema, 'legacy-unhandled'),
+      new ZodPipe(WorldChatCreateMessageSchema),
     )
     body: WorldChatCreateMessageRequest,
   ) {
