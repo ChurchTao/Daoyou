@@ -13,7 +13,6 @@ import { observeAutoBattle } from './auto-observation.js';
 
 import {
   AUTO_POLICY_VERSION,
-  AutoStrategySchema,
   type AutoStrategy,
 } from '@daoyou/game-domain/combat/auto';
 
@@ -26,17 +25,19 @@ import {
   type AutoIntent,
 } from './auto-utility.js';
 
+import { actorPolicy, chooseV2Command, smartOptions, type FrozenStrategies, type RuleTrace } from './auto-v2-command.js';
+import { PVP_FATIGUE_RULESET_VERSION } from './pvp.js';
 import { controlledUnits } from './controlled-commands.js';
-import { chooseGuanghanDefault, guanghanDefaultPolicy, isGuanghanPolicy } from './auto-guanghan.js';
-import { chooseJiujieDefault, jiujieDefaultPolicy } from './auto-jiujie.js';
-import { isSpellPolicy, refineSpellCommand, spellDefaultPolicy, spellRetargetSkills } from './auto-spell.js';
+import { chooseGuanghanDefault, isGuanghanPolicy } from './auto-guanghan.js';
+import { chooseJiujieDefault } from './auto-jiujie.js';
+import { isSpellPolicy, refineSpellCommand, spellRetargetSkills } from './auto-spell.js';
 import { JIUJIE_PATH_ID } from '@daoyou/game-content/sects/jiujie';
-import { chooseYouduDefault, youduDefaultPolicy } from './auto-youdu.js';
-import { chooseDaleiyinDefault, daleiyinDefaultPolicy } from './auto-daleiyin.js';
+import { chooseYouduDefault } from './auto-youdu.js';
+import { chooseDaleiyinDefault } from './auto-daleiyin.js';
 import { DALEIYIN_PATH_ID, DALEIYIN_SKILL_ID } from '@daoyou/game-content/sects/daleiyin';
 import { YOUDU_PATH_ID } from '@daoyou/game-content/sects/youdu';
 import { TIANYAN_PATH_ID } from '@daoyou/game-content/sects/tianyan';
-import { chooseTianyanDefault, tianyanDefaultPolicy } from './auto-tianyan.js';
+import { chooseTianyanDefault } from './auto-tianyan.js';
 
 
 export { AUTO_POLICY_VERSION } from '@daoyou/game-domain/combat/auto';
@@ -46,7 +47,10 @@ export const AUTO_DELAY_MS = 3000;
 
 export type AutoOptions = {
   statusDefs?: readonly StatusDef[];
-  strategies?: Readonly<Record<string, AutoStrategy | undefined>>;
+  strategies?: FrozenStrategies;
+  /** Content rule tables for simulations. Player battle snapshots only carry V2. */
+  templates?: Readonly<Record<string, AutoStrategy | undefined>>;
+  explainRules?: (trace: RuleTrace) => void;
   /** Internal opt-in diagnostics, never persisted or sent to players by default. */
   explain?: (decision: {
     unitId: string;
@@ -56,13 +60,6 @@ export type AutoOptions = {
 };
 
 
-function xiaoyueDefaultPolicy(unit: Unit, strategy: AutoStrategy | undefined): string | undefined {
-  if (unit.kind !== 'player' || !unit.tags.includes('sect.xiaoyue') || !strategy) return;
-  const normalized = JSON.stringify(AutoStrategySchema.parse(strategy));
-  return Object.values(XIAOYUE_PATH_ID).find(pathId =>
-    JSON.stringify(defaultAutoStrategy(pathId, passiveIds(unit).includes(XIAOYUE_GATHER_PASSIVE_ID))) === normalized);
-}
-
 // 仅调整默认战术的收割顺序，保留绝技、护盾和补兽形的优先级。
 function prioritizeNpcSweep(
   state: BattleState, unit: Unit, options: CombatV6CommandOptions,
@@ -70,16 +67,11 @@ function prioritizeNpcSweep(
 ): AutoStrategy | undefined {
   if (!strategy || unit.kind !== 'player') return strategy;
   const bond = policy === XIAOYUE_PATH_ID.Bond;
-  if (!bond && !unit.tags.includes('sect.lingxiao')) return strategy;
+  if (!bond && policy !== LINGXIAO_PATH_ID.Zhanchen && policy !== LINGXIAO_PATH_ID.Guiyi) return strategy;
   const skillId = bond ? XIAOYUE_SKILL_ID.EagleStrike : LINGXIAO_SKILL_ID.Formation;
   const sweep = options.skills.find(s => s.skillId === skillId);
   if (!sweep?.canExecuteNow || sweep.selectableTargetIds.length < 3 ||
       state.units.some(u => u.side !== unit.side && u.kind !== 'npc' && isStanding(u))) return strategy;
-  if (!bond) {
-    const saved = JSON.stringify(AutoStrategySchema.parse(strategy));
-    if (!Object.values(LINGXIAO_PATH_ID).some(id => JSON.stringify(defaultAutoStrategy(id)) === saved))
-      return strategy;
-  }
   const rules = [...strategy.rules];
   const index = rules.findIndex(r => r.action.type === 'skill' &&
     (bond ? r.action.skillId === XIAOYUE_SKILL_ID.ChainStrike :
@@ -152,10 +144,9 @@ export function automaticCommands(
   );
   // Frozen rules from an older policy cannot be replayed under this selector.
   // Keep the battle playable with the ordinary utility fallback.
-  const strategies =
-    state.versions.autoPolicyVersion !== AUTO_POLICY_VERSION
-      ? undefined
-      : options.strategies;
+  const currentPolicy = state.versions.autoPolicyVersion === AUTO_POLICY_VERSION;
+  const frozen = currentPolicy ? options.strategies?.[ownerId] : undefined;
+  const statusDefs = options.statusDefs ?? [];
   const intents: AutoIntent[] = [];
   return controlledUnits(state, ownerId).map((unit) => {
     // Only the controlled group's own already-submitted commands are inspected.
@@ -164,34 +155,46 @@ export function automaticCommands(
         unitId: unit.id,
         command: unit.command as CombatV6CommandGroup[number]['command'],
       };
-    const commandOptions = query(unit.id);
-    const strategy = strategies?.[unit.id];
-    const guanghanPolicy = guanghanDefaultPolicy(unit, strategy);
+    const raw = query(unit.id);
+    const policy = actorPolicy(frozen?.plan, unit);
+    if (policy) {
+      const command = chooseV2Command({
+        state, options: raw, skills, statusDefs,
+        mode: state.versions.rulesetVersion === PVP_FATIGUE_RULESET_VERSION ? 'pvp' : 'pve',
+      }, observation, policy, intents, options.explainRules);
+      if (command) return { unitId: unit.id, command };
+    }
+    const commandOptions = smartOptions(raw, policy?.permissions);
+    const path = unit.kind === 'player' && policy?.mode !== 'custom' ? frozen?.pathId : undefined;
+    const strategy = path
+      ? defaultAutoStrategy(path, passiveIds(unit).includes(XIAOYUE_GATHER_PASSIVE_ID))
+      : currentPolicy && !frozen ? options.templates?.[unit.id] : undefined;
+    const guanghanPolicy = path && isGuanghanPolicy(path) ? path : undefined;
     if (guanghanPolicy) {
       const command = chooseGuanghanDefault(state, unit, guanghanPolicy, commandOptions, options.statusDefs ?? []);
       return { unitId: unit.id, command: { ...command, reselectPolicy: guanghanPolicy } };
     }
-    const jiujiePolicy = jiujieDefaultPolicy(unit, strategy);
+    const jiujiePolicy = Object.values(JIUJIE_PATH_ID).find(id => id === path);
     if (jiujiePolicy) {
       const command = chooseJiujieDefault(state, unit, jiujiePolicy, commandOptions,
         new Map((options.statusDefs ?? []).map(status => [status.id, status])),
         new Map(skills.map(skill => [skill.id, skill])));
       return { unitId: unit.id, command: { ...command, reselectPolicy: jiujiePolicy } };
     }
-    const daleiyinPolicy = daleiyinDefaultPolicy(unit, strategy);
+    const daleiyinPolicy = Object.values(DALEIYIN_PATH_ID).find(id => id === path);
     if (daleiyinPolicy) {
       const command = chooseDaleiyinDefault(state, unit, daleiyinPolicy, commandOptions,
         new Map((options.statusDefs ?? []).map(status => [status.id, status])));
       return { unitId: unit.id, command: { ...command, reselectPolicy: daleiyinPolicy } };
     }
-    const youduPolicy = youduDefaultPolicy(unit, strategy);
+    const youduPolicy = Object.values(YOUDU_PATH_ID).find(id => id === path);
     if (youduPolicy) {
       const command = chooseYouduDefault(state, unit, youduPolicy, commandOptions,
         new Map(skills.map(skill => [skill.id, skill])),
         new Map((options.statusDefs ?? []).map(status => [status.id, status])));
       return { unitId: unit.id, command: { ...command, reselectPolicy: youduPolicy } };
     }
-    const tianyanPolicy = tianyanDefaultPolicy(unit, strategy);
+    const tianyanPolicy = Object.values(TIANYAN_PATH_ID).find(id => id === path);
     if (tianyanPolicy) {
       const command = chooseTianyanDefault(state, unit, commandOptions,
         new Map(skills.map(skill => [skill.id, skill])),
@@ -246,8 +249,8 @@ export function automaticCommands(
         ),
       );
     });
-    const spellPolicy = spellDefaultPolicy(unit, strategy);
-    const reselectPolicy = xiaoyueDefaultPolicy(unit, strategy);
+    const spellPolicy = path && isSpellPolicy(path) ? path : undefined;
+    const reselectPolicy = Object.values(XIAOYUE_PATH_ID).find(id => id === path);
     // Reserve eligibility is private to this owner and only used by explicit
     // summon rules. It must never alter ordinary utility or NPC decisions.
     if (unit.kind === 'player' && strategy?.rules.some(rule => rule.action.type === 'summonNext')) {
@@ -270,7 +273,7 @@ export function automaticCommands(
       version: AUTO_POLICY_VERSION,
       candidates,
     });
-    const activeStrategy = prioritizeNpcSweep(state, unit, commandOptions, strategy, reselectPolicy);
+    const activeStrategy = prioritizeNpcSweep(state, unit, commandOptions, strategy, path);
     const selected = unit.kind === 'pet'
       ? chooseBeastCandidate(candidates, skills, unit.skillOverrides, options.statusDefs ?? [], unit, commandOptions)
       : chooseStrategyCandidate(observation, unit.id, candidates, activeStrategy, activeStrategy && {

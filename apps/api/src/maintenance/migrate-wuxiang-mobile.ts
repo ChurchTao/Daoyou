@@ -105,6 +105,7 @@ async function migrate(tx: DbTransaction) {
     .where(inArray(cultivatorAutoStrategies.pathId, paths));
   const removedRules: RemovedRules = { 'deleted-skill': 0, 'old-state': 0, 'old-thought': 0, 'old-target': 0, 'deleted-recovery': 0 };
   for (const row of strategies) {
+    if (row.strategy.version === 2) continue;
     await tx.update(cultivatorAutoStrategies).set({ strategy: migrateBook(row.strategy, removedRules), updatedAt: now })
       .where(and(eq(cultivatorAutoStrategies.cultivatorId, row.cultivatorId), eq(cultivatorAutoStrategies.pathId, row.pathId)));
   }

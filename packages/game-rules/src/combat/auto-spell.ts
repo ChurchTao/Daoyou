@@ -6,7 +6,6 @@ import type {
   Unit,
 } from '@daoyou/combat-core/types';
 import { barriersOf, statusesOf } from '@daoyou/combat-core/units';
-import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
 import {
   WANQIAO_STATUS_ID as Echo,
   WANQIAO_PATH_ID as Mountain,
@@ -17,10 +16,6 @@ import {
   WUXIANG_SKILL_ID as Thought,
   WUXIANG_PATH_ID as Zen,
 } from '@daoyou/game-content/sects/wuxiang';
-import {
-  AutoStrategySchema,
-  type AutoStrategy,
-} from '@daoyou/game-domain/combat/auto';
 import type { AutoObservation } from './auto-observation.js';
 import { estimateVisibleResources } from './auto-scoring.js';
 
@@ -35,19 +30,6 @@ export const spellRetargetSkills = new Set<string>([
   Thought.Burn,
 ]);
 
-export function spellDefaultPolicy(unit: Unit, strategy?: AutoStrategy) {
-  if (unit.kind !== 'player' || !strategy) return;
-  const choices = unit.tags.includes('sect.wanqiao')
-    ? Object.values(Mountain)
-    : unit.tags.includes('sect.wuxiang')
-      ? Object.values(Zen)
-      : undefined;
-  if (!choices) return;
-  const encoded = JSON.stringify(AutoStrategySchema.parse(strategy));
-  return choices.find(
-    (id) => JSON.stringify(defaultAutoStrategy(id)) === encoded,
-  );
-}
 
 // 保留通用规则表的治疗、护盾、战意和积息优先级，只细化默认战术的出手窗口。
 export function refineSpellCommand(

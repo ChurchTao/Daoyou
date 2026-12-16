@@ -1,3 +1,4 @@
+import { freezeAutoV2 } from '@daoyou/game-domain/combat/auto';
 import { isStanding, passiveIds } from '@daoyou/combat-core';
 import { createBattle } from '@daoyou/combat-core/session';
 import type { Command, LineupUnit, SkillDef } from '@daoyou/combat-core/types';
@@ -125,6 +126,7 @@ function lineup(school: School, index: number, scene: Scene) {
   return {
     input,
     strategy,
+    frozen: freezeAutoV2(path.id),
     path: path.name,
     targets,
     main: school + '.skill.' + strikes[school][Number(count > 1)],
@@ -136,7 +138,7 @@ function simulate(
   seed: number,
   fixed: boolean,
 ) {
-  const { input, strategy, targets, main } = setup;
+  const { input, frozen, targets, main } = setup;
   const battle = createBattle({ ...input, seed });
   const totals: number[] = [];
   const actions: string[] = [];
@@ -149,7 +151,7 @@ function simulate(
         ? { type: 'skill', skillId: main, targets: ['t0'] }
         : automaticCommands(battle.state, 's', input.skills, query, {
             statusDefs: input.statusDefs,
-            strategies: { s: strategy },
+            strategies: { s: frozen },
           })[0].command;
     battle.submit('s', cmd);
     for (const t of targets)
@@ -310,7 +312,7 @@ for (const school of schools)
   );
 
 function opening(school: School, index: number, count: number) {
-  const { input, strategy } = lineup(school, index, standard(count));
+  const { input, strategy, frozen } = lineup(school, index, standard(count));
   const b = createBattle({ ...input, seed: 1001 });
   const choose = (rules = strategy) =>
     automaticCommands(
@@ -318,7 +320,7 @@ function opening(school: School, index: number, count: number) {
       's',
       input.skills,
       (id) => b.queryCommands(id, 'current'),
-      { statusDefs: input.statusDefs, strategies: { s: rules } },
+      { statusDefs: input.statusDefs, ...(rules === strategy ? { strategies: { s: frozen } } : { templates: { s: rules } }) },
     )[0].command;
   return { actor: b.unit('s'), target: b.unit('t0'), choose };
 }
@@ -434,12 +436,14 @@ function encounter(
         : [left, right];
   const units: LineupUnit[] = [];
   const strategies: Record<string, Build['strategy']> = {};
+  const frozen: Record<string, Build['frozen']> = {};
   const focus = reverse ? 'p1' : 'p0';
   for (const [i, p] of players.entries()) {
     const side = i === 0 ? 0 : 1;
     const id = 'p' + i;
     const u = p.input.units[0];
     // 仅在对照组中把群攻移到收割之前，保留正式规则作为后备。
+    frozen[id] = p.frozen;
     strategies[id] =
       mode === 'sweep' || mode === 'pair'
         ? {
@@ -543,7 +547,7 @@ function encounter(
       rounds++;
       for (const id of Object.keys(strategies)) {
         for (const entry of automaticCommands(battle.state, id, skills, query, {
-          strategies,
+          ...(mode === 'sweep' || mode === 'pair' ? { templates: strategies } : { strategies: frozen }),
           statusDefs,
         })) {
           const cmd: Command =

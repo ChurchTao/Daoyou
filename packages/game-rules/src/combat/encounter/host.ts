@@ -1,3 +1,4 @@
+import { withAutoPermissions } from '../auto-v2-command.js';
 import { daoyouRulesetV6 } from '../daoyou/index.js';
 import type {
   CompiledPveEncounter,
@@ -153,9 +154,12 @@ export class CombatV6PveHostSession {
     this.initialUnits = clone(compiled.battleInput.units);
     this.skills = clone(compiled.battleInput.skills ?? []);
     this.statusDefs = clone(compiled.battleInput.statusDefs ?? []);
+    const input = { ...compiled.battleInput, ruleset: withAutoPermissions(
+      compiled.battleInput.ruleset, { [this.playerId]: this.playerAutoStrategy },
+    ) };
     this.battle = restored
-      ? restoreBattle(compiled.battleInput, restored.state, restored.events)
-      : createBattle(compiled.battleInput);
+      ? restoreBattle(input, restored.state, restored.events)
+      : createBattle(input);
     this.timeline = restored
       ? clone(restored.timeline)
       : startReplayTimeline(

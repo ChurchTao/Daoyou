@@ -1,5 +1,5 @@
+import { autoDecision } from '@server/combat/application/auto-decision.js';
 import { settlePersistentBattle } from './CombatV6PersistentCondition.js';
-import { automaticCommands } from '@daoyou/game-rules/combat/auto';
 import {
   combatV6Display,
   combatV6DisplayEvent,
@@ -223,13 +223,14 @@ export async function changeSectTaskBattle(
       if (found.settled) return resultView(await compactSettledBattle(runtime));
       if (revision !== runtime.revision)
         invalidSectTask('战斗状态已变化，请刷新');
+      const decision = autoDecision(actor.cultivatorId, id);
       const host = new SectBattleHost(runtime.snapshot, runtime.snapshot);
       const after = runtime.snapshot.events.length - 1;
       if (!host.finished) {
         if (autoRound !== undefined) {
           if (host.state.round !== autoRound)
             invalidSectTask('战斗回合已变化，请刷新');
-          const commands = automaticCommands(
+          const commands = decision.choose(
             host.state,
             host.playerId,
             runtime.snapshot.input.skills ?? [],
@@ -260,6 +261,7 @@ export async function changeSectTaskBattle(
           )) !== 1
         )
           invalidSectTask('战斗状态已变化，请刷新');
+      await decision.accepted();
       }
       if (host.finished) {
         await db.transaction(async (tx) => {

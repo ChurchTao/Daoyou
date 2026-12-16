@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createBattle, effectiveAttrs } from '@daoyou/combat-core';
 import { SeededRng } from '@daoyou/combat-core/rng';
 import type { Command, LineupUnit, SkillDef, StatusDef } from '@daoyou/combat-core/types';
-import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
+import { freezeAutoV2 } from '@daoyou/game-domain/combat/auto';
 import { YOUDU_PATH_ID as Path, YOUDU_SKILL_ID as Skill, YOUDU_STATUS_ID as Status, YOUDU_V6_DEFINITION as definition } from '@daoyou/game-content/sects/youdu';
 import { AUTO_POLICY_VERSION, automaticCommands } from '../combat/auto.js';
 import { COMBAT_V6_CHARACTER_BUILD_VERSIONS } from '@daoyou/game-domain/combat';
@@ -115,12 +115,12 @@ describe('幽都手游经脉和托管', () => {
     expect(traces).toMatchInlineSnapshot(`
       [
         [
-          "429d93097feed7ed480c54743254268e37fbab8db31c743aa9fa43dd30649aad",
+          "2a59d3c30d899ab1186712e569e78a736db6049e4f9ccf42942a53cbcb106fd7",
           "f46bce13ce7e7504f62e4ba74e5a1d37660a3896a5d9926fe863a2826df248dc",
           3663131657,
         ],
         [
-          "c1ab4b3ca20dfc59fca6a3158066c4278f0fffef86fcdadd6c8993ef90fb8c57",
+          "2e0bd74cd67404ec739dd3922a10bbae7d39984250f46dc75a6bf8c2c14cf9d7",
           "35e1c2136fd8a440ac832d3f67b2e81019ebe9af6d790a38e419732a04d92c3f",
           31,
         ],
@@ -230,32 +230,32 @@ describe('幽都手游经脉和托管', () => {
       [
         [
           "zero",
-          "b5442fb9efd157eb72ddd86862f5f3626e948333fa1e0b6a4c52d84dc535ada2",
-          "e5ac9b847e09c6b7e6a22075cf1493eef2908ca4339da2bce99333cfb68d4f5f",
+          "365f45e97e38ed5239cd1bec25db4323ca0b08627c97877a98db447830f59231",
+          "44b50bef35fa7ec891cc678ac0262feca480164a880e7f7c8ba54d8c2f0844cc",
           "f6a80cfcb5fac0dfc0841c348f92f8f652ad2759e1c9c7bffe539cc1932c685f",
         ],
         [
           "saturated",
-          "18595334174e8921d8d13ad04577347ed301b06e251cb948688ad8dae6df1655",
-          "0438da1f21680f005522249e4a201ab705b52fed576adf0d2f3536c84086b8b4",
+          "a016187514caf4eb4c87b6152180d006f2ae6db1c192d1949c3ec158698d5974",
+          "25e8c6f88b007ac880b613f5bacc4f5362fd92fd85227165060cb02369028e2b",
           "a239ffcde3eacc0a883b417405ad90ad3d911154d7ad390e8da6750e9f944d07",
         ],
         [
           "intercepted",
-          "065c268cd4b7fefe3fac4737ecd49f217611813114150ea044072e823468027d",
-          "3b9298b56142de3cf4b0da617e6b81283481d22898fbb0119360b819b9834270",
+          "aa3983629aee9e700943906284fcbed34b341e6876d192e4cf28c2a70df667f1",
+          "9438b2a339fee7506a52a1cfb104a7ac92070f48be650e41450ffd531eeb39db",
           "9bd88653bf1a08f113fc454e3cc1a7ef918a66f7a33d2769662d3daf509c3c96",
         ],
         [
           "void",
-          "7a615baad3358d2da3226d40eeeb99286268cd0a8931001262a007e632215e26",
-          "5766cc1707bce0d11e56e2784bb107fe51d8dee5ce59887b3870a29ffd36638d",
+          "cd81780641d4d0989a53e6ef1b326d1eb75b499ac7e884075fc71b730dad1630",
+          "a9b6603de1787472bf2adc740667752afccf7acb3ae6b3b352e6953540ff814b",
           "0e2ea102aef1feb13b85f11a470e4d30c870808d86cfe0a122e5ebe5f7bb6f79",
         ],
         [
           "longerLock",
-          "05d0c7412b527a94b4398ee514506cbcc3a6821ed438456c3acd90f6984b5e09",
-          "1054a6bbb15b784c36044f753fabdf63b7a4224075646843c4dee8956258549c",
+          "0e331b3e50d3fe98195e73c1560a305180685369710757e672770da8f779a34f",
+          "79665733622a2206dfc6aa3955d907dd8d1fdbcda95c054c552e9e968de438b0",
           "7975ca97e2f9172f39a7d289efb03e8f4b4a8c39a0ccdf0479b86b21e9021d04",
         ],
       ]
@@ -265,9 +265,9 @@ describe('幽都手游经脉和托管', () => {
   it('托管先保人物血线，资源不足退到普攻，自定义可复活倒地队友', () => {
     const { battle, input } = fixture(Path.SoulJudge, [1, 1, 1, 1, 1, 1, 2]);
     battle.unit('a').attrs.hp = 3800;
-    const defaults = defaultAutoStrategy(Path.SoulJudge);
-    const decide = (strategy = defaults) => automaticCommands(battle.state, 's', input.skills,
-      id => battle.queryCommands(id), { strategies: { s: strategy }, statusDefs: input.statusDefs })[0].command;
+    const defaults = freezeAutoV2(Path.SoulJudge);
+    const decide = (strategy?: import('@daoyou/game-domain/combat/auto').AutoStrategy) => automaticCommands(battle.state, 's', input.skills,
+      id => battle.queryCommands(id), { ...(strategy ? { templates: { s: strategy } } : { strategies: { s: defaults } }), statusDefs: input.statusDefs })[0].command;
     expect(decide()).toMatchObject({ type: 'skill', skillId: Skill.Wither, reselectPolicy: Path.SoulJudge });
     round(battle, { t: cast(lethal.id, 'a') });
     expect(decide({ version: 1, rules: [{ conditions: [], action: { type: 'skill', skillId: Skill.SoulChase },
@@ -285,7 +285,7 @@ describe('幽都手游经脉和托管', () => {
     battle.unit('s').skillLevels[Skill.Siphon] = 60;
     for (const id of ['t', 'e0', 'e1', 'e2']) battle.applyStatus(id, Status.Siphon, 4, 's');
     const command = automaticCommands(battle.state, 's', input.skills, id => battle.queryCommands(id), {
-      strategies: { s: defaultAutoStrategy(Path.PoisonMaster) }, statusDefs: input.statusDefs,
+      strategies: { s: freezeAutoV2(Path.PoisonMaster) }, statusDefs: input.statusDefs,
     })[0].command;
     expect(command).toMatchObject({ type: 'skill', skillId: Skill.Siphon, targets: ['e3'] });
     round(battle, { s: command, a: { type: 'attack', target: 'e4' } });

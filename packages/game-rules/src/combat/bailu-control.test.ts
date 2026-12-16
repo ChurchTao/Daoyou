@@ -6,7 +6,7 @@ import { createBattle, effectiveAttrs, isStanding, restoreBattle, SeededRng } fr
 import type { Command, CreateBattleInput, LineupUnit, SkillDef } from '@daoyou/combat-core/types';
 import { BAILU_SKILL_ID as skill, BAILU_STATUS_ID as status, BAILU_V6_DEFINITION as definition } from '@daoyou/game-content/sects/bailu';
 import { DAO_RAGE_RESOURCE_ID as RAGE } from '@daoyou/game-content/equipment/special';
-import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
+import { freezeAutoV2 } from '@daoyou/game-domain/combat/auto';
 import { CHARACTER_MANUALS_V1 } from '@daoyou/game-content/manuals';
 import { WANQIAO_GATHER_PASSIVE_ID, WANQIAO_RESOURCE_ID, WANQIAO_V6_DEFINITION } from '@daoyou/game-content/sects/wanqiao';
 import { COMBAT_V6_CHARACTER_BUILD_VERSIONS as versions } from '@daoyou/game-domain/combat';
@@ -287,7 +287,7 @@ describe('白鹿手游神通', () => {
     expect(active(battle, 's', status.Confusion)).toBeDefined();
     battle.unit('s').attrs.hp = 3000;
     const planned = automaticCommands(battle.snapshot(), 's', input.skills!, id => battle.queryCommands(id), {
-      statusDefs: input.statusDefs, strategies: { s: defaultAutoStrategy('bailu.path.edict') },
+      statusDefs: input.statusDefs, strategies: { s: freezeAutoV2('bailu.path.edict') },
     });
     expect(planned[0]?.command).toEqual(cast(skill.Qingxin, 's'));
     round(battle, { s: planned[0]!.command });

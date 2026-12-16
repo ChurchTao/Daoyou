@@ -6,7 +6,7 @@ import {
   placeBarrierInstance,
   statusesOf,
 } from '@daoyou/combat-core/units';
-import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
+import { freezeAutoV2 } from '@daoyou/game-domain/combat/auto';
 import { DaoyouRule } from '@daoyou/game-content/combat/tuning';
 import { COMBAT_V6_SECT_DEFINITIONS } from '@daoyou/game-content/sects';
 import { COMBAT_V6_SEAL_CURVE_TRAINING_VERSIONS } from '@daoyou/game-domain/combat';
@@ -62,7 +62,7 @@ function build(i: number, id: number, level = 120, pet = 0, lane = 2) {
     };
   }
   const progress = p.sect!;
-  p.autoStrategy = defaultAutoStrategy(progress.activePathId);
+  p.autoStrategy = freezeAutoV2(progress.activePathId!);
   const path = COMBAT_V6_SECT_DEFINITIONS[sect].paths[index];
   progress.meridianDepth = MERIDIAN_LEVELS.filter((n) => lane > 0 && level >= n)
     .length as typeof progress.meridianDepth;
@@ -474,7 +474,7 @@ function team(i: number, reverse: boolean, level: number) {
       const { realm, stage } = getLevelRealmStage(level);
       const p = towerReferenceBuild(sect, realm, stage, 0);
       if (level === 180) equip(p, level);
-      p.autoStrategy = defaultAutoStrategy(p.sect!.activePathId);
+      p.autoStrategy = freezeAutoV2(p.sect!.activePathId!);
       p.cultivator.id = build(0, 10 * (slot + 1) + side).cultivator.id;
       p.beasts = undefined;
       return p;
@@ -1594,17 +1594,22 @@ it('天籁优先给未出手的物理队友朔风，手动配置仍优先共潮�
     skillId: 'wanqiao.skill.pine_chord',
     targets: [ally.id],
   });
-  m.autoStrategies![id] = {
-    version: 1,
-    fallback: 'attack',
-    rules: [
-      {
-        conditions: [],
+  m.autoStrategies![id] = freezeAutoV2(m.autoStrategies![id]!.pathId, {
+    name: '共潮生优先',
+    character: {
+      mode: 'customFirst',
+      permissions: { 'wanqiao.skill.harmony': 'namedOnly' },
+      fallback: { type: 'attack' },
+      rules: [{
+        id: 'harmony', enabled: true, when: { always: true },
         action: { type: 'skill', skillId: 'wanqiao.skill.harmony' },
-        target: 'best',
-      },
-    ],
-  };
+      }],
+    },
+    beasts: {
+      common: { mode: 'smart', rules: [], permissions: {}, fallback: { type: 'smart' } },
+      byInstance: {},
+    },
+  });
   expect(select()).toMatchObject({
     type: 'skill',
     skillId: 'wanqiao.skill.harmony',
@@ -1696,10 +1701,7 @@ function crossBuild(i: number, id: number, level: number, mode: string) {
     [a.endurance, a.willpower] = [a.willpower, a.endurance];
   }
   equip(p, level, mode === 'gear32' ? 32 : mode === 'gear512' ? 512 : 128);
-  p.autoStrategy = defaultAutoStrategy(
-    p.sect!.activePathId,
-    i === 11 && p.sect!.meridianDepth === 7,
-  );
+  p.autoStrategy = freezeAutoV2(p.sect!.activePathId!);
   return p;
 }
 function crossMatch(
@@ -1751,7 +1753,7 @@ function crossMatch(
         const { realm, stage } = getLevelRealmStage(level);
         const p = towerReferenceBuild(sect, realm, stage, 0);
         p.cultivator.id = build(0, 10 * (slot + 1) + side, level).cultivator.id;
-        p.autoStrategy = defaultAutoStrategy(p.sect!.activePathId);
+        p.autoStrategy = freezeAutoV2(p.sect!.activePathId!);
         p.beasts = undefined;
         equip(p, level);
         return p;

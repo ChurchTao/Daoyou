@@ -1,8 +1,6 @@
 import { isStanding } from '@daoyou/combat-core';
 import { barriersOf, statusesOf } from '@daoyou/combat-core/units';
 import type { BattleState, CombatV6CommandOptions, Command, StatusDef, Unit } from '@daoyou/combat-core/types';
-import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
-import { AutoStrategySchema, type AutoStrategy } from '@daoyou/game-domain/combat/auto';
 import { observeAutoBattle } from './auto-observation.js';
 import { physicalBase } from './daoyou/formulas.js';
 
@@ -10,11 +8,6 @@ const damage = 'guanghan.path.haoyue';
 const control = 'guanghan.path.yanshuang';
 export const isGuanghanPolicy = (id: string) => id === damage || id === control;
 
-export function guanghanDefaultPolicy(unit: Unit, strategy?: AutoStrategy) {
-  if (!strategy || unit.kind !== 'player' || !unit.tags.includes('sect.guanghan')) return;
-  const saved = JSON.stringify(AutoStrategySchema.parse(strategy));
-  return [damage, control].find(id => JSON.stringify(defaultAutoStrategy(id)) === saved);
-}
 
 type Choice = Extract<Command, { type: 'skill' | 'attack' | 'defend' }>;
 const has = (unit: Unit, key: string) => statusesOf(unit).some(s => s.id === 'guanghan.status.' + key);

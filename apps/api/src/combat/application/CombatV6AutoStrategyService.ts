@@ -1,37 +1,47 @@
-import { db } from '@server/lib/drizzle/db.js';
-import {
-  mutateAutoStrategyBook,
-  readAutoStrategyBook,
-} from '@server/lib/repositories/combatV6AutoStrategyRepository.js';
-import { autoStatusChoices } from '@daoyou/game-content/combat/auto-status-options';
-import {
-  type AutoStrategy,
-  type AutoStrategyBook,
-  type AutoStrategySlotIndex,
-  activateStoredAutoStrategySlot,
-  activeStoredAutoStrategy,
-  preferDefaultAutoStrategy,
-  removeAutoStrategySlot,
-  saveAutoStrategySlot,
-} from '@daoyou/game-domain/combat/auto';
-import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
+import type { AutoMutation, AutoSettings } from '@daoyou/contracts/combat/auto';
+import { BEAST_SKILLS, BEAST_STATUS_DEFS } from '@daoyou/game-content/beasts';
 import { COMBAT_V6_SECT_DEFINITIONS } from '@daoyou/game-content/sects';
+import type { AutoPlanV2 } from '@daoyou/game-domain/combat/auto';
+import { activeBeastSkills } from '@daoyou/game-rules/beasts/projection';
+import {
+  autoCatalogV2,
+  validateAutoPolicyV2,
+  type AutoCatalogV2,
+} from '@daoyou/game-rules/combat/auto';
 import { projectCharacterToCombatV6 } from '@daoyou/game-rules/combat/projection';
-import { assembleCombatV6TrainingPlayer } from '@server/combat/application/CombatV6BuildService.js';
+import { db, type DbExecutor } from '@server/lib/drizzle/db.js';
+import { sectCombatStates } from '@server/lib/drizzle/schema.js';
+import {
+  readAutoStrategyBook,
+  writeAutoStrategyBook,
+} from '@server/lib/repositories/combatV6AutoStrategyRepository.js';
+import { lockCultivatorForStateMutation } from '@server/lib/repositories/playerStateRepository.js';
+import { eq } from 'drizzle-orm';
+import { isDeepStrictEqual } from 'node:util';
+import { assembleCombatV6TrainingPlayer } from './CombatV6BuildService.js';
 
 export class AutoStrategyError extends Error {}
-
-function emptySlots(): AutoStrategyBook['slots'] {
-  return [null, null, null];
-}
-
-export async function readCombatAutoStrategy(cultivatorId: string) {
-  const { player } = await assembleCombatV6TrainingPlayer(cultivatorId, db);
-  const pathId = player.sect?.activePathId;
-  if (!pathId) throw new AutoStrategyError('请先选择宗门流派');
-  const definition = COMBAT_V6_SECT_DEFINITIONS[player.sect!.sectId];
-  const path = definition.paths.find((entry) => entry.id === pathId);
+type View = AutoSettings<AutoCatalogV2>;
+async function settings(owner: string, q: DbExecutor): Promise<View> {
+  const { player, membershipId } = await assembleCombatV6TrainingPlayer(
+    owner,
+    q,
+  );
+  const sect = player.sect;
+  if (!sect?.activePathId) throw new AutoStrategyError('请先选择宗门流派');
+  const path = COMBAT_V6_SECT_DEFINITIONS[sect.sectId].paths.find(
+    (p) => p.id === sect.activePathId,
+  );
   if (!path) throw new AutoStrategyError('当前流派无效');
+  if (q !== db) {
+    const [current] = await q
+      .select({ path: sectCombatStates.activePathId })
+      .from(sectCombatStates)
+      .where(eq(sectCombatStates.membershipId, membershipId))
+      .for('update');
+    if (current?.path !== path.id)
+      throw new AutoStrategyError('流派已变化，请重新读取');
+  }
   const projected = projectCharacterToCombatV6({
     ...player,
     side: 0,
@@ -39,198 +49,116 @@ export async function readCombatAutoStrategy(cultivatorId: string) {
     resourcePolicy: 'full',
   });
   if (!projected.ok) throw new AutoStrategyError('当前构筑无法编译');
-  const skillById = new Map(projected.skills.map((skill) => [skill.id, skill]));
-  const skillNames = Object.fromEntries(
-    [
-      ...definition.skills,
-      ...(path.grantSkills ?? []),
-      ...path.nodes.flatMap((node) => node.grantSkills ?? []),
-    ].map(({ definition: skill }) => [skill.id, skill.name]),
+  const { unit } = projected;
+  const resources = (unit.resources ?? []).map(({ id, name }) => ({
+    id,
+    name,
+  }));
+  const ids = resources.map((r) => r.id);
+  const statuses = [...projected.statusDefs, ...BEAST_STATUS_DEFS];
+  const skills = (unit.skills ?? []).flatMap(
+    (id) =>
+      unit.skillOverrides?.find((s) => s.id === id) ??
+      projected.skills.find((s) => s.id === id) ??
+      [],
   );
-  const book = await readAutoStrategyBook(cultivatorId, pathId, db);
+  const order = player.beasts?.lineup.carriedBeastIds ?? [];
+  const common = autoCatalogV2('common', [], ids, statuses);
   return {
-    pathId,
+    pathId: path.id,
     pathName: path.name,
-    defaultStrategy: defaultAutoStrategy(pathId, projected.unit.passives?.includes('xiaoyue.passive.mobile.gather')) ?? {
-      version: 1 as const,
-      rules: [],
-    },
-    customStrategy: activeStoredAutoStrategy(book),
-    slots: book?.slots ?? emptySlots(),
-    activeSlot: book?.activeSlot ?? null,
-    availableResources:
-      projected.unit.resources?.map((resource) => ({
-        id: resource.id,
-        name: resource.name,
-      })) ?? [],
-    availableSkills: (projected.unit.skills ?? []).flatMap((id) => {
-      const skill =
-        projected.unit.skillOverrides?.find((entry) => entry.id === id) ??
-        skillById.get(id);
-      return skill ? [{ id, name: skill.name, selfTarget: skill.targeting.side === 'self' }] : [];
-    }),
-    skillNames,
-  };
-}
-
-function skillIds(strategy: AutoStrategy | null | undefined) {
-  return (
-    strategy?.rules.flatMap((rule) =>
-      rule.action.type === 'skill' ? [rule.action.skillId] : [],
-    ) ?? []
-  );
-}
-
-function withBook(
-  view: Awaited<ReturnType<typeof readCombatAutoStrategy>>,
-  book: AutoStrategyBook | null,
-) {
-  return {
-    ...view,
-    customStrategy: activeStoredAutoStrategy(book),
-    slots: book?.slots ?? emptySlots(),
-    activeSlot: book?.activeSlot ?? null,
-  };
-}
-
-function assertCurrentPath(
-  view: Awaited<ReturnType<typeof readCombatAutoStrategy>>,
-  pathId: string,
-) {
-  if (view.pathId !== pathId)
-    throw new AutoStrategyError('当前流派已变化，请刷新');
-}
-
-function assertStrategyAllowed(
-  view: Awaited<ReturnType<typeof readCombatAutoStrategy>>,
-  strategy: AutoStrategy,
-) {
-  const allowed = new Set([
-    ...view.availableSkills.map((skill) => skill.id),
-    ...skillIds(view.defaultStrategy),
-    ...view.slots.flatMap((slot) => skillIds(slot)),
-  ]);
-  if (
-    strategy.rules.some(
-      (rule) =>
-        rule.action.type === 'skill' && !allowed.has(rule.action.skillId),
-    )
-  )
-    throw new AutoStrategyError('策略包含未掌握的神通');
-  const resources = new Set(
-    view.availableResources.map((resource) => resource.id),
-  );
-  if (
-    strategy.rules.some((rule) =>
-      rule.conditions.some(
-        (condition) =>
-          condition.type === 'selfResourceAtLeast' &&
-          !resources.has(condition.resourceId),
-      ),
-    )
-  )
-    throw new AutoStrategyError('策略包含无效的战斗资源');
-  const statusChoices = autoStatusChoices(view.pathId);
-  if (
-    strategy.rules.some((rule) =>
-      rule.conditions.some((condition) => {
-        if (condition.type === 'selfStatus')
-          return !statusChoices.self.some(
-            (choice) =>
-              choice.kind === condition.kind &&
-              choice.statusId === condition.statusId,
-          );
-        if (condition.type === 'targetStatus')
-          return !statusChoices.target.some(
-            (choice) =>
-              choice.kind === condition.kind &&
-              choice.statusId === condition.statusId &&
-              choice.ownedBySelf === condition.ownedBySelf &&
-              rule.action.type !== 'defend' &&
-              (rule.action.type !== 'attack' || choice.side === 'enemy'),
-          );
-        if (condition.type === 'allyStatus')
-          return !statusChoices.target.some(
-            (choice) => choice.side === 'ally' &&
-              choice.kind === condition.kind &&
-              choice.statusId === condition.statusId &&
-              choice.ownedBySelf === condition.ownedBySelf,
-          );
-        if (condition.type === 'allyHpBelow' && condition.recoverySkillId)
-          return !allowed.has(condition.recoverySkillId);
-        return false;
+    book: await readAutoStrategyBook(owner, path.id, q),
+    resources,
+    character: autoCatalogV2('character', skills, ids, statuses),
+    common,
+    beasts: [...(player.beasts?.beasts ?? [])]
+      .sort((a, b) => {
+        const rank = (id: string) =>
+          order.includes(id) ? order.indexOf(id) : order.length;
+        return rank(a.id) - rank(b.id);
+      })
+      .map((b) => {
+        const active = activeBeastSkills(b);
+        return {
+          id: b.id,
+          name: b.name,
+          level: b.level,
+          carried: !!player.beasts?.lineup.carriedBeastIds.includes(b.id),
+          lead: player.beasts?.lineup.leadBeastId === b.id,
+          catalog: autoCatalogV2(
+            'beast',
+            BEAST_SKILLS.filter((s) => active.includes(s.id)),
+            ids,
+            statuses,
+          ),
+        };
       }),
-    )
-  )
-    throw new AutoStrategyError('策略包含当前宗门不可用的状态');
+  };
 }
-
-export async function saveCombatAutoStrategy(
-  cultivatorId: string,
-  pathId: string,
-  slot: AutoStrategySlotIndex | undefined,
-  strategy: AutoStrategy,
-) {
-  const view = await readCombatAutoStrategy(cultivatorId);
-  assertCurrentPath(view, pathId);
-  assertStrategyAllowed(view, strategy);
-  const target = slot ?? view.activeSlot ?? 0;
-  const book = await mutateAutoStrategyBook(
-    cultivatorId,
-    pathId,
-    (current) => saveAutoStrategySlot(current, target, strategy),
-    db,
-  );
-  return withBook(view, book);
+export function readCombatAutoStrategy(owner: string) {
+  return settings(owner, db);
 }
-
-export async function activateCombatAutoStrategy(
-  cultivatorId: string,
-  pathId: string,
-  slot: AutoStrategySlotIndex,
-) {
-  const view = await readCombatAutoStrategy(cultivatorId);
-  assertCurrentPath(view, pathId);
-  const book = await mutateAutoStrategyBook(
-    cultivatorId,
-    pathId,
-    (current) => {
-      const next = activateStoredAutoStrategySlot(current, slot);
-      if (!next) throw new AutoStrategyError('这套战术还没保存');
-      return next;
-    },
-    db,
-  );
-  return withBook(view, book);
+function validate(view: View, plan: AutoPlanV2, previous: AutoPlanV2 | null) {
+  type Policy = AutoPlanV2['character'] | AutoPlanV2['beasts']['common'];
+  function check(
+    label: string,
+    policy: Policy,
+    catalog: AutoCatalogV2,
+    old?: Policy,
+  ) {
+    const issues = validateAutoPolicyV2(policy, catalog);
+    for (const issue of issues) {
+      const index = /^rules\[(\d+)\]/.exec(issue.path)?.[1];
+      const rule =
+        index === undefined ? undefined : policy.rules[Number(index)];
+      // Preserve an unchanged disabled row after an ability was lost. Never accept a new invalid reference.
+      if (
+        rule &&
+        !rule.enabled &&
+        old?.rules.some((r) =>
+          isDeepStrictEqual({ ...r, enabled: false }, rule),
+        )
+      )
+        continue;
+      throw new AutoStrategyError(
+        `${label} · ${issue.path} · ${issue.message}`,
+      );
+    }
+  }
+  check('人物', plan.character, view.character, previous?.character);
+  check('灵兽通用', plan.beasts.common, view.common, previous?.beasts.common);
+  for (const [id, policy] of Object.entries(plan.beasts.byInstance)) {
+    const beast = view.beasts.find((b) => b.id === id);
+    if (!beast)
+      throw new AutoStrategyError('存在已不属于你的灵兽，请移除失效设置');
+    check(beast.name, policy, beast.catalog, previous?.beasts.byInstance[id]);
+  }
 }
-
-export async function resetCombatAutoStrategy(
-  cultivatorId: string,
-  pathId: string,
-) {
-  const view = await readCombatAutoStrategy(cultivatorId);
-  assertCurrentPath(view, pathId);
-  const book = await mutateAutoStrategyBook(
-    cultivatorId,
-    pathId,
-    preferDefaultAutoStrategy,
-    db,
-  );
-  return withBook(view, book);
-}
-
-export async function removeCombatAutoStrategySlot(
-  cultivatorId: string,
-  pathId: string,
-  slot: AutoStrategySlotIndex,
-) {
-  const view = await readCombatAutoStrategy(cultivatorId);
-  assertCurrentPath(view, pathId);
-  const book = await mutateAutoStrategyBook(
-    cultivatorId,
-    pathId,
-    (current) => removeAutoStrategySlot(current, slot),
-    db,
-  );
-  return withBook(view, book);
+export function updateCombatAutoStrategy(owner: string, input: AutoMutation) {
+  return db.transaction(async (tx) => {
+    await lockCultivatorForStateMutation(tx, owner);
+    const view = await settings(owner, tx);
+    if (view.pathId !== input.pathId)
+      throw new AutoStrategyError(`当前流派已变为${view.pathName}，请重新读取`);
+    const { book } = view;
+    if (book.revision !== input.expectedRevision)
+      throw new AutoStrategyError('战术已在其他页面修改，请重新读取后比较');
+    if (input.op === 'useDefault') book.activeSlot = null;
+    else if (input.op === 'removeSlot') {
+      if (!book.slots[input.slot])
+        throw new AutoStrategyError('这个位置还没有方案');
+      book.slots[input.slot] = null;
+      if (book.activeSlot === input.slot) book.activeSlot = null;
+    } else {
+      const previous = book.slots[input.slot];
+      const plan = input.op === 'activate' ? previous : input.plan;
+      if (!plan) throw new AutoStrategyError('请先保存这套战术');
+      validate(view, plan, previous);
+      book.slots[input.slot] = plan;
+      book.activeSlot = input.slot;
+    }
+    book.revision++;
+    await writeAutoStrategyBook(owner, view.pathId, book, tx);
+    return view;
+  });
 }

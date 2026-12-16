@@ -11,7 +11,7 @@ import type { HuntEvent } from '../hunts/event.js';
 import type { HuntRewardSnapshot } from '../hunts/reward.js';
 import type { InvasionBattle } from '../invasion/index.js';
 import type { FormationSnapshot } from '../formations/index.js';
-import type { AutoStrategy } from './auto-strategy.js';
+import type { FrozenAutoV2 } from './auto-v2.js';
 import type { CombatV6CommandGroupSchema } from './commands.js';
 import type { CompiledEnemy, EnemyPlan } from './enemies.js';
 import type { CombatV6ReplayTimeline } from './replay.js';
@@ -41,7 +41,7 @@ export type ArenaState<TView = ArenaSnapshot> = {
   units: LineupUnit[];
   skills: SkillDef[];
   statusDefs: StatusDef[];
-  autoStrategies?: Record<string, AutoStrategy>;
+  autoStrategies?: Record<string, FrozenAutoV2>;
   npcPlans?: Record<string, EnemyPlan>;
   npcSources?: Record<string, CompiledEnemy['source']>;
   state: BattleState;

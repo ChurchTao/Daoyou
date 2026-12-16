@@ -1,4 +1,5 @@
 /** Public combat/auto capabilities. Keep implementation files private. */
+export { AUTO_POLICY_VERSION } from '../../combat/auto-policy.js';
 export {
   AUTO_STRATEGY_SLOT_LABELS,
   AutoStrategyBookSchema,
@@ -21,4 +22,24 @@ export type {
   AutoStrategyBook,
   AutoStrategySlotIndex,
 } from '../../combat/auto-strategy.js';
-export { AUTO_POLICY_VERSION } from '../../combat/auto-policy.js';
+
+export {
+  AUTO_V2_LIMITS,
+  AutoBookV2Schema,
+  AutoPlanV2Schema,
+  AutoRuleV2Schema,
+  FrozenAutoV2Schema,
+  freezeAutoV2,
+} from '../../combat/auto-v2.js';
+export type {
+  AutoBookV2,
+  AutoConditionV2,
+  AutoNumberTestV2,
+  AutoPlanV2,
+  AutoPredicateV2,
+  AutoRuleV2,
+  AutoScopeV2,
+  AutoStatusV2,
+  AutoTargetV2,
+  FrozenAutoV2,
+} from '../../combat/auto-v2.js';

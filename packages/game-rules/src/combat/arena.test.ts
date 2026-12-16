@@ -277,6 +277,22 @@ describe('arena public host', () => {
         { icon: unit.ownerId ? '🐺' : 'icon:cultivator-female-avatar' },
       ]),
     );
+    runtime.autoStrategies = {
+      u0: {
+        version: 2,
+        pathId: 'youdu.path.poison_master',
+        plan: {
+          name: '私有观战验收',
+          character: {
+            mode: 'custom', rules: [], permissions: {}, fallback: { type: 'defend' },
+          },
+          beasts: {
+            common: { mode: 'smart', rules: [], permissions: {}, fallback: { type: 'smart' } },
+            byInstance: {},
+          },
+        },
+      },
+    };
     expect(runtime.state.units).toHaveLength(56);
     const view = arenaView(runtime, 'u0', 0);
     expect(view.units).toHaveLength(16);
@@ -298,6 +314,9 @@ describe('arena public host', () => {
     );
     const next = resolveArena(runtime, 0);
     const publicResult = next.lastResults[ARENA_PUBLIC_VIEW];
+    for (const projection of [publicView, publicResult, arenaView(runtime, 'u1', 0), next.lastResults.u1]) {
+      expect(JSON.stringify(projection)).not.toMatch(/私有观战验收|autoStrategies|byInstance|permissions/);
+    }
     expect(next.rounds[0].commands).toHaveLength(16);
     let shown = publicView.units;
     for (const frame of publicResult.playback!.frames)

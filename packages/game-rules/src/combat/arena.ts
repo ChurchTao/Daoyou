@@ -1,3 +1,4 @@
+import { withAutoPermissions } from './auto-v2-command.js';
 import { combatSkillLabel } from './seal-description.js';
 import { publicUnitAppearances } from './unit-appearance.js';
 import {
@@ -37,7 +38,7 @@ const invasionArenaRuleset = { ...daoyouRulesetV6, maxRounds: INVASION_ROUND_LIM
 
 export function arenaBattle(
   runtime: Pick<ArenaState, 'seed' | 'units' | 'skills' | 'statusDefs'> &
-    Partial<Pick<ArenaState, 'state' | 'events' | 'invasion'>>,
+    Partial<Pick<ArenaState, 'state' | 'events' | 'invasion' | 'autoStrategies'>>,
 ) {
   const input = {
     seed: runtime.seed,
@@ -48,9 +49,7 @@ export function arenaBattle(
       ...COMBAT_V6_SEAL_CURVE_ARENA_VERSIONS,
       rulesetVersion: isPvpLineup(runtime.units) ? PVP_FATIGUE_RULESET_VERSION : COMBAT_V6_SEAL_CURVE_ARENA_VERSIONS.rulesetVersion,
     },
-    ruleset: runtime.invasion
-      ? invasionArenaRuleset
-      : daoyouRulesetV6,
+    ruleset: withAutoPermissions(runtime.invasion ? invasionArenaRuleset : daoyouRulesetV6, runtime.autoStrategies),
   };
   if (runtime.state) {
     // AUTO policy changes do not change the battle engine or frozen content.

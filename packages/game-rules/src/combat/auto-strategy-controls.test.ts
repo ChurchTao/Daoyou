@@ -68,7 +68,7 @@ type Battle = ReturnType<typeof fixture>;
 function chooseGroup(battle: Battle, strategy?: AutoStrategy, ownerId = 'player') {
   return automaticCommands(
     battle.snapshot(), ownerId, skills, id => battle.queryCommands(id),
-    { statusDefs, ...(strategy ? { strategies: { [ownerId]: strategy } } : {}) },
+    { statusDefs, ...(strategy ? { templates: { [ownerId]: strategy } } : {}) },
   );
 }
 

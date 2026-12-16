@@ -1,7 +1,7 @@
 import { createBattle, effectiveAttrs, restoreBattle } from '@daoyou/combat-core';
 import { barriersOf, placeBarrierInstance, statusesOf } from '@daoyou/combat-core/units';
 import type { Command, CreateBattleInput, LineupUnit, SkillDef } from '@daoyou/combat-core/types';
-import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
+import { freezeAutoV2 } from '@daoyou/game-domain/combat/auto';
 import { GUANGHAN_V6_DEFINITION as definition } from '@daoyou/game-content/sects/guanghan';
 import { DALEIYIN_V6_DEFINITION } from '@daoyou/game-content/sects/daleiyin';
 import { LINGXIAO_V6_DEFINITION } from '@daoyou/game-content/sects/lingxiao';
@@ -72,8 +72,8 @@ function fixture(path = attack, picks: number[] = [], damage = 500, seed = 31) {
   const unit = (id = 's') => battle.unit(id);
   const find = (name: string, id = 's') => statusesOf(unit(id)).find(s => s.id === status(name));
   const ice = () => [unit('e0').attrs.hp, barriersOf(unit('e0'))[0]?.current ?? 0];
-  const auto = (strategy = defaultAutoStrategy(path.id)) => automaticCommands(
-    battle.state, 's', skills, id => battle.queryCommands(id, 'current'), { statusDefs, strategies: { s: strategy } },
+  const auto = (strategy?: import('@daoyou/game-domain/combat/auto').AutoStrategy) => automaticCommands(
+    battle.state, 's', skills, id => battle.queryCommands(id, 'current'), { statusDefs, ...(strategy ? { templates: { s: strategy } } : { strategies: { s: freezeAutoV2(path.id) } }) },
   )[0].command;
   const round = (command: Command, others: Record<string, Command> = {}) => {
     for (const u of battle.state.units) {

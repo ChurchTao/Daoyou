@@ -26,6 +26,7 @@ import type { DivinationDice, DivinationDirection } from '@daoyou/game-domain/di
 import type { WildEncounter } from '@daoyou/game-domain/wild';
 import type { WildRuntime } from '@daoyou/contracts/combat/wild';
 import type {
+  AutoBookV2,
   AutoStrategy,
   AutoStrategyBook,
 } from '@daoyou/game-domain/combat/auto';
@@ -351,7 +352,7 @@ export const cultivatorAutoStrategies = pgTable(
       .references(() => cultivators.id, { onDelete: 'cascade' }),
     pathId: varchar('path_id', { length: 160 }).notNull(),
     strategy: jsonb('strategy')
-      .$type<AutoStrategyBook | AutoStrategy>()
+      .$type<AutoBookV2 | AutoStrategyBook | AutoStrategy>()
       .notNull(),
     updatedAt: timestamp('updated_at').notNull().defaultNow(),
   },

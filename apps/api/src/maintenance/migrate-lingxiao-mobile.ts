@@ -128,6 +128,7 @@ async function migrate(tx: DbTransaction) {
   const strategies = await tx.select().from(cultivatorAutoStrategies)
     .where(inArray(cultivatorAutoStrategies.pathId, paths));
   for (const row of strategies) {
+    if (row.strategy.version === 2) continue;
     await tx.update(cultivatorAutoStrategies).set({ strategy: migrateBook(row.strategy), updatedAt: now })
       .where(and(eq(cultivatorAutoStrategies.cultivatorId, row.cultivatorId), eq(cultivatorAutoStrategies.pathId, row.pathId)));
   }

@@ -1,3 +1,4 @@
+import { freezeAutoV2 } from '@daoyou/game-domain/combat/auto';
 import { expect, it } from 'vitest';
 import { applyUnitDelta } from '../playback.js';
 import { combatV6Units } from '../presentation.js';
@@ -28,11 +29,10 @@ function player(id: string): CombatV6TrainingPlayerInput {
       methods: Object.fromEntries(def.methods.map((m) => [m.id, 1])),
       activePathId: def.paths[0].id,
       meridianDepth: 0,
-      meridianLoadouts: def.paths.map((p) => ({
-        pathId: p.id,
-        nodeIds: [],
-        revision: 0,
-      })) as CombatV6TrainingPlayerInput['sect']['meridianLoadouts'],
+      meridianLoadouts: [
+        { pathId: def.paths[0].id, nodeIds: [], revision: 0 },
+        { pathId: def.paths[1].id, nodeIds: [], revision: 0 },
+      ],
     },
     equipment: {},
     manuals: { version: 1, revision: 0, learned: [], build: { slots: [] } },
@@ -74,6 +74,7 @@ it('旧策略挑战回退到临场应变', () => {
     input.versions.autoPolicyVersion = version;
     input.autoStrategies = {
       a: {
+        // @ts-expect-error 历史冻结输入仍可能包含旧版规则
         version: 1,
         rules: [{ conditions: [], action: { type: 'defend' }, target: 'best' }],
       },
@@ -84,4 +85,20 @@ it('旧策略挑战回退到临场应变', () => {
       simulateRankingBattle(withoutStrategies),
     );
   }
+});
+
+it('排行守方按冻结的战术防御，战报不含私有策略', () => {
+  const defender = player('b');
+  defender.autoStrategy = freezeAutoV2(defender.sect!.activePathId!, {
+    name: '私有守方方案',
+    character: {
+      mode: 'custom', permissions: {}, fallback: { type: 'attack' },
+      rules: [{ id: 'private-defense', enabled: true, when: { always: true }, action: { type: 'defend' } }],
+    },
+    beasts: { common: { mode: 'smart', rules: [], permissions: {}, fallback: { type: 'smart' } }, byInstance: {} },
+  });
+  const input = compileRankingBattle([player('a'), defender], 24);
+  const trace = simulateRankingBattle(structuredClone(input));
+  expect(trace.rounds[0].commands.find(c => c.unitId === 'b')?.command.type).toBe('defend');
+  expect(JSON.stringify(trace)).not.toMatch(/私有守方方案|private-defense|autoStrategies|byInstance|permissions/);
 });

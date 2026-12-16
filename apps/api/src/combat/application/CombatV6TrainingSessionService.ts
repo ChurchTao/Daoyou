@@ -1,8 +1,8 @@
+import { autoDecision } from '@server/combat/application/auto-decision.js';
 import { publicUnitAppearances } from '@daoyou/game-rules/combat/appearance';
 import type { DbClient } from '@server/lib/drizzle/db.js';
 import { redisLockKeys, withRedisLock } from '@server/lib/redis/lock.js';
 import { findActiveSectMembership } from '@server/lib/repositories/sectCombatRepository.js';
-import { automaticCommands } from '@daoyou/game-rules/combat/auto';
 import {
   combatV6Display,
   combatV6DisplayEvent,
@@ -201,12 +201,13 @@ export class CombatV6TrainingSessionService {
   ) {
     const runtime = await this.require(actor, battleId);
     this.assertRevision(runtime, expectedRevision);
+    const decision = autoDecision(actor.cultivatorId, battleId);
     const host = this.restore(runtime);
     if (host.finished) return this.view(runtime, runtime.latestEventSeq);
     if (autoRound !== undefined) {
       if (host.state.round !== autoRound)
         throw new Error('战斗回合已变化，请刷新');
-      const commands = automaticCommands(
+      const commands = decision.choose(
         host.state,
         host.playerId,
         host.trace().skills,
@@ -236,6 +237,7 @@ export class CombatV6TrainingSessionService {
       terminal = this.terminalEvent(next, outcome, reason, false);
     }
     await this.save(next, expectedRevision, terminal);
+    await decision.accepted();
     presentation.capture(host.state, next.latestEventSeq);
     return {
       ...this.view(next, runtime.latestEventSeq),

@@ -1,3 +1,4 @@
+import { autoDecision } from '@server/combat/application/auto-decision.js';
 import { settlePersistentBattle } from './CombatV6PersistentCondition.js';
 import { publicUnitAppearances } from '@daoyou/game-rules/combat/appearance';
 import { db, type DbTransaction } from '@server/lib/drizzle/db.js';
@@ -11,7 +12,6 @@ import {
   findCultivatorTaskById,
   updateCultivatorTask,
 } from '@server/lib/repositories/taskRepository.js';
-import { automaticCommands } from '@daoyou/game-rules/combat/auto';
 import {
   combatV6Display,
   combatV6DisplayEvent,
@@ -285,13 +285,14 @@ export async function changeBreakthroughBattle(
       if (found.settled) return view(runtime, true);
       if (revision !== runtime.revision)
         throw new Error('战斗状态已变化，请刷新');
+      const decision = autoDecision(actor.cultivatorId, id);
       const host = new BreakthroughHost(runtime.snapshot, runtime.snapshot);
       const after = runtime.snapshot.events.length - 1;
       if (!host.finished) {
         if (autoRound !== undefined) {
           if (host.state.round !== autoRound)
             throw new Error('战斗回合已变化，请刷新');
-          const commands = automaticCommands(
+          const commands = decision.choose(
             host.state,
             host.playerId,
             runtime.snapshot.input.skills ?? [],
@@ -318,6 +319,7 @@ export async function changeBreakthroughBattle(
           )) !== 1
         )
           throw new Error('战斗状态已变化，请刷新');
+      await decision.accepted();
       }
       if (host.finished) {
         await db.transaction(async (tx) => {

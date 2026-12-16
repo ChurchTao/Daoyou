@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>自动战术 · 万界道友 V2 交互稿</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      --ink: #233a36;
+      --green: #215c50;
+      --muted: #656b61;
+      --red: #99432e;
+      --line: #d8d5c8;
+      --paper: #fffdf6;
+      margin: 0;
+      color: var(--ink);
+      font:
+        16px/1.65 'Songti SC',
+        'Noto Serif SC',
+        serif;
+      background:
+        radial-gradient(ellipse at 95% 2%, #c9d9cf88, transparent 45%), #f2efe6;
+      min-height: 100vh;
+    }
+    main {
+      max-width: 1110px;
+      margin: auto;
+      padding: 24px 32px 42px;
+    }
+    header,
+    .row,
+    nav,
+    .actions,
+    .tab,
+    .line {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header,
+    .row {
+      justify-content: space-between;
+    }
+    header {
+      padding: 14px 0 24px;
+      position: relative;
+    }
+    header svg {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 55%;
+      height: 100%;
+      pointer-events: none;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: 32px;
+      letter-spacing: 4px;
+      font-weight: 600;
+    }
+    h2 {
+      font-size: 21px;
+    }
+    h3 {
+      font-size: 17px;
+    }
+    small,
+    .muted,
+    label,
+    summary {
+      font-size: 14px;
+      color: var(--muted);
+    }
+    button,
+    select,
+    input {
+      font: inherit;
+      color: inherit;
+      background: var(--paper);
+      border: 1px solid #c9cbbd;
+      border-radius: 6px;
+      min-height: 40px;
+      padding: 6px 12px;
+      max-width: 100%;
+    }
+    button,
+    select,
+    summary {
+      cursor: pointer;
+    }
+    button:hover,
+    select:hover {
+      border-color: var(--green);
+      background: #eaf0e8;
+    }
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    summary:focus-visible {
+      outline: 3px solid #ba895d;
+      outline-offset: 2px;
+    }
+    button:disabled {
+      cursor: default;
+      opacity: 0.46;
+    }
+    button.on,
+    .primary,
+    .primary:hover {
+      background: var(--green);
+      border-color: var(--green);
+      color: white;
+    }
+    button.plain,
+    nav button {
+      background: none;
+      border-color: transparent;
+      color: var(--green);
+      padding: 4px 7px;
+    }
+    nav {
+      border-block: 1px solid #bcc4b7;
+      justify-content: space-between;
+      padding: 10px 0;
+    }
+    nav .tab button {
+      flex: auto;
+      white-space: nowrap;
+    }
+    nav button.active {
+      border-bottom: 2px solid var(--green);
+      border-radius: 0;
+      font-weight: bold;
+    }
+    b,
+    .num {
+      font:
+        600 14px ui-monospace,
+        monospace;
+      color: var(--red);
+    }
+    .stamp {
+      color: white;
+      background: var(--red);
+      padding: 3px 6px;
+      border-radius: 4px;
+      font-size: 13px;
+      letter-spacing: 2px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+      gap: 22px;
+      margin-top: 20px;
+      align-items: start;
+    }
+    .panel {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 21px;
+      box-shadow: 0 4px 18px #36432e06;
+      min-width: 0;
+    }
+    .tab {
+      gap: 6px;
+    }
+    .tab > * {
+      flex: 1;
+    }
+    .space {
+      margin: 16px 0;
+    }
+    .line {
+      border-top: 1px solid var(--line);
+      padding: 12px 0;
+      flex-wrap: nowrap;
+      gap: 6px;
+    }
+    .line.chosen {
+      background: #edf2e9;
+      margin: 0 -10px;
+      padding-inline: 10px;
+      box-shadow: inset 3px 0 var(--green);
+    }
+    .line .text {
+      text-align: left;
+      background: none;
+      border: 0;
+      flex: 1;
+      padding: 4px;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .text strong,
+    .text small {
+      display: block;
+    }
+    .text strong {
+      font-size: 17px;
+    }
+    .line .num {
+      align-self: flex-start;
+      padding: 10px 5px 0 0;
+    }
+    .tools {
+      display: flex;
+      gap: 4px;
+    }
+    .tools button {
+      padding: 3px 8px;
+    }
+    .faded {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+    .note,
+    .explain {
+      padding: 12px 14px;
+      background: #f2f0e6;
+      border-radius: 6px;
+      margin: 14px 0;
+      font-size: 15px;
+    }
+    .explain {
+      background: #e9f0e8;
+      color: #184f45;
+    }
+    .warn {
+      color: var(--red);
+    }
+    label {
+      display: block;
+      margin: 12px 0 5px;
+    }
+    select,
+    input {
+      width: 100%;
+      color: var(--ink);
+    }
+    .row > select {
+      width: auto;
+      max-width: 100%;
+    }
+    .pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .actions {
+      justify-content: flex-end;
+      margin-top: 16px;
+    }
+    .actions button {
+      flex: 1;
+    }
+    aside {
+      position: sticky;
+      top: 12px;
+    }
+    aside.panel {
+      border-top: 3px solid #336a5c;
+    }
+    .seg {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+    .sub {
+      padding: 12px 0;
+      border-top: 1px solid var(--line);
+    }
+    .tray {
+      margin-top: 20px;
+      padding-top: 15px;
+      border-top: 1px solid var(--line);
+    }
+    .pill {
+      color: var(--red);
+      font-size: 14px;
+    }
+    #notice {
+      min-height: 26px;
+      color: var(--green);
+      font-size: 14px;
+    }
+    dialog {
+      max-width: min(92vw, 410px);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      color: var(--ink);
+      background: var(--paper);
+    }
+    dialog::backdrop {
+      background: #152e2b66;
+    }
+    footer {
+      text-align: center;
+      margin-top: 22px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    #side:empty {
+      display: none;
+    }
+    summary {
+      color: var(--green);
+      padding: 8px 0;
+    }
+    input[type='checkbox'] {
+      min-height: auto;
+      width: auto;
+      accent-color: var(--green);
+    }
+    .inline {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    #editor {
+      scroll-margin: 10px;
+    }
+    #side {
+      max-height: calc(100vh - 24px);
+      overflow: auto;
+    }
+    #side:focus {
+      outline: none;
+    }
+    @media (max-width: 810px) {
+      main {
+        padding: 12px;
+      }
+      .grid {
+        display: block;
+      }
+      .panel {
+        padding: 15px;
+      }
+      .tab {
+        gap: 4px;
+      }
+      .tab button,
+      .seg button {
+        padding: 6px 4px;
+      }
+      h1 {
+        font-size: 26px;
+      }
+      header {
+        padding: 6px 2px 15px;
+      }
+      header svg {
+        width: 45%;
+      }
+      nav {
+        gap: 4px;
+      }
+      nav .tab {
+        width: 100%;
+      }
+      nav .tab button {
+        flex: auto;
+      }
+      button {
+        min-height: 42px;
+      }
+      .line {
+        gap: 2px;
+      }
+      .tools {
+        flex-direction: column;
+      }
+      .tools button {
+        min-height: 36px;
+        min-width: 36px;
+      }
+      .line .num {
+        font-size: 12px;
+      }
+      .row {
+        gap: 6px;
+      }
+      .pair {
+        grid-template-columns: 1fr;
+      }
+      #side {
+        position: static;
+        margin-top: 14px;
+        max-height: none;
+      }
+      body.editing {
+        overflow: hidden;
+      }
+      body.editing #side {
+        position: fixed;
+        inset: 4vh 0 0;
+        z-index: 3;
+        max-height: 96dvh;
+        margin: 0;
+        box-shadow: 0 -30px 0 100vh #17322d66;
+        border-radius: 14px 14px 0 0;
+        overscroll-behavior: contain;
+      }
+      body.editing .pin {
+        position: sticky;
+        top: -15px;
+        background: var(--paper);
+        z-index: 1;
+        padding: 10px 0;
+      }
+      body.editing .actions {
+        position: sticky;
+        bottom: -15px;
+        background: var(--paper);
+        padding: 10px 0;
+      }
+      .tray button {
+        width: 100%;
+      }
+      .tray small {
+        width: 100%;
+      }
+      .tray {
+        gap: 10px;
+      }
+      .actions {
+        gap: 5px;
+      }
+      .actions button {
+        padding-inline: 5px;
+      }
+      .stamp {
+        letter-spacing: 0;
+      }
+      #notice:empty {
+        display: none;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <div>
+        <div class="row">
+          <span class="stamp">幽都</span><small>拘魂锁命　/　系统设置</small>
+        </div>
+        <h1>自动战术</h1>
+      </div>
+      <svg
+        viewBox="0 0 500 115"
+        preserveAspectRatio="xMaxYMax meet"
+        aria-hidden="true"
+      >
+        <circle cx="366" cy="40" r="25" fill="#ba6d50" opacity=".65" />
+        <path
+          fill="#71978b"
+          opacity=".27"
+          d="M0 113Q50 95 80 101L127 75 161 85 227 38 253 62 268 54 311 85 370 67 400 83 450 53 500 74V115Z"
+        />
+        <path
+          fill="#356553"
+          opacity=".39"
+          d="M120 115L205 93 238 70 270 87 302 73 323 83 388 27 403 43 411 40 465 90 500 81V115Z"
+        />
+        <path
+          fill="#264b43"
+          opacity=".72"
+          d="M277 115Q327 108 360 91L369 94 407 68 433 79 473 49 500 57V115Z"
+        />
+        <path
+          d="M250 30q6 0 10 5 1-5 9-7m8-10q4 0 6 3 2-4 7-4"
+          fill="none"
+          stroke="#37534b"
+          stroke-width="2"
+        />
+      </svg>
+    </header>
+    <nav id="slots"></nav>
+    <div class="grid">
+      <section class="panel" id="left"></section>
+      <aside class="panel" id="side" tabindex="-1"></aside>
+    </div>
+    <footer>
+      交互设计稿　·　示例数据仅在本页有效，刷新后重置　·　未连接游戏
+    </footer>
+  </main>
+  <dialog id="confirm">
+    <h3>此方案尚未保存</h3>
+    <p class="space">切换后将放弃当前槽的改动。</p>
+    <div class="actions">
+      <button onclick="dlg.close()">继续编辑</button
+      ><button onclick="switchTo(next)">放弃改动</button
+      ><button
+        class="primary"
+        onclick="
+          save();
+          switchTo(next);
+        "
+      >
+        保存并切换
+      </button>
+    </div>
+  </dialog>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      dlg = $('confirm'),
+      copy = (x) => JSON.parse(JSON.stringify(x)),
+      esc = (x) =>
+        String(x)
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;');
+    const modes = ['宗门智能', '自定义优先', '完全自定义'],
+      pets = ['通用', '青岚 · 血宠', '流霜 · 法宠'],
+      styles = [
+        '智能行动',
+        '普攻优先',
+        '法术优先',
+        '主动技能优先',
+        '辅助优先',
+        '保护主人',
+        '防御优先',
+        '自定义',
+      ],
+      scene = [
+        '有宠 · 人物健康',
+        '无宠 · 人物健康',
+        '敌方角色残血带魂毒',
+        '主人残血 · 宠健康',
+        '主人与宠均残血',
+      ],
+      acts = ['普通攻击', '防御', '保护主人', '拘灵术', '裂魂咒', '攻击法术'],
+      scopes = ['全部合法敌人', '仅敌方灵兽', '仅敌方角色', '仅敌方怪物'],
+      orders = ['气血比例最低', '灵兽优先', '角色优先', '气血比例最高'],
+      conds = [
+        '始终',
+        '自身气血 ≤',
+        '主人气血 ≤',
+        '敌方存活数 ≥',
+        '自身气血 ≥',
+      ],
+      filters = ['无附加筛选', '气血 ≤ 阈值', '气血 ≤ 阈值且有魂毒、未禁复活'];
+    function rule(
+      title,
+      a = 0,
+      c = 0,
+      n = 30,
+      s = 0,
+      o = 0,
+      f = 0,
+      limit = 40,
+    ) {
+      return { title, a, c, n, s, o, f, limit, on: true };
+    }
+    const blank = () => ({
+      hero: { mode: 0, rules: [], fallback: 1 },
+      common: { mode: 0, rules: [], fallback: 0 },
+      pet1: null,
+      pet2: null,
+    });
+    const one = blank();
+    one.hero = {
+      mode: 1,
+      rules: [
+        rule('拘魂断生', 3, 0, 30, 2, 0, 2),
+        rule('清理敌宠', 0, 0, 30, 1),
+        rule('群攻压阵', 4, 3, 3, 0, 2),
+      ],
+      fallback: 1,
+    };
+    one.pet1 = {
+      mode: 7,
+      rules: [
+        rule('危急自保', 1, 1, 20),
+        { ...rule('护主', 2, 2, 40), c2: 4, n2: 30 },
+        rule('清宠', 0, 0, 30, 0, 1),
+      ],
+      fallback: 1,
+    };
+    one.pet2 = { mode: 2, rules: [], fallback: 0 };
+    let books = [one, blank(), blank()],
+      draft = copy(one),
+      slot = 0,
+      live = 0,
+      pet = false,
+      which = 0,
+      idx = -1,
+      r = null,
+      test = 0,
+      next = 0,
+      msg = '';
+    const key = () => (!pet ? 'hero' : which ? 'pet' + which : 'common'),
+      policy = () => draft[key()] || draft.common,
+      custom = () => (pet ? policy().mode === 7 : policy().mode !== 0),
+      dirty = () => JSON.stringify(draft) !== JSON.stringify(books[slot]);
+    const btn = (text, call, on = false, extra = '') =>
+        `<button class="${on ? 'on' : ''}" onclick="${call}" ${extra}>${text}</button>`,
+      opts = (values, v, ids = values.map((_, i) => i)) =>
+        ids
+          .map(
+            (i) =>
+              `<option value="${i}" ${i === v ? 'selected' : ''}>${values[i]}</option>`,
+          )
+          .join(''),
+      field = (label, html) => `<label>${label}${html}</label>`,
+      targeted = (x) => [0, 3, 4, 5].includes(x.a);
+    function sentence(x) {
+      let s = x.c ? conds[x.c] + ` ${x.n}` + (x.c === 3 ? ' 名' : '%') : '始终';
+      if (x.c2)
+        s += ' 且 ' + conds[x.c2] + ' ' + x.n2 + (x.c2 === 3 ? ' 名' : '%');
+      s += ' → ' + acts[x.a];
+      if (!targeted(x)) return s;
+      return (
+        s +
+        ' · ' +
+        (x.a === 4 ? '首目标' : '') +
+        scopes[x.s] +
+        (x.f ? '，' + filters[x.f].replace('阈值', x.limit + '%') : '') +
+        '，' +
+        orders[x.o] +
+        ([1, 2].includes(x.o) ? '，再选最低血' : '')
+      );
+    }
+    function reset() {
+      msg = '';
+      idx = -1;
+      r = null;
+      draw();
+    }
+    function go(i) {
+      if (i === slot) return;
+      next = i;
+      if (dirty()) dlg.showModal();
+      else switchTo(i);
+    }
+    function switchTo(i) {
+      dlg.close();
+      slot = i;
+      draft = copy(books[i]);
+      which = 0;
+      reset();
+    }
+    function save() {
+      books[slot] = copy(draft);
+      live = slot;
+      msg = '本页模拟已启用战术' + '一二三'[slot] + '，游戏数据未改变。';
+      draw();
+    }
+    function choosePet(i) {
+      if (r) return;
+      which = i;
+      reset();
+    }
+    function mode(i) {
+      if (pet && which && !draft[key()]) draft[key()] = copy(draft.common);
+      let p = policy();
+      if (pet && i === 7 && p.mode !== 7 && !p.rules.length) {
+        let old = p.mode;
+        p.fallback = [2, 3, 4].includes(old) ? 2 : [5, 6].includes(old) ? 1 : 0;
+        if ([1, 2, 5, 6].includes(old))
+          p.rules.push(rule(styles[old], [0, 0, 5, 0, 0, 2, 1][old]));
+      }
+      p.mode = i;
+      reset();
+    }
+    function move(i, d) {
+      let list = policy().rules;
+      [list[i], list[i + d]] = [list[i + d], list[i]];
+      reset();
+    }
+    function draw() {
+      let p = policy(),
+        inherited = pet && which && !draft[key()];
+      document.body.classList.toggle('editing', !!r);
+      $('slots').innerHTML =
+        `<div class="tab">${books.map((_, i) => `<button class="${slot === i ? 'active' : ''}" onclick="go(${i})">战术${'一二三'[i]}${live === i ? ' <span class="pill">· 生效</span>' : ''}</button>`).join('')}</div><small>${dirty() ? '有未保存的改动' : '下一场战斗生效'}</small>`;
+      $('left').innerHTML =
+        `<div class="tab">${btn('人物战术', 'pet=false;reset()', !pet)}${btn('灵兽战术', 'pet=true;reset()', pet)}</div>` +
+        (pet
+          ? `<div class="space">${pets.map((name, i) => `<div class="row sub"><div><strong>${i ? name : '通用灵兽战术'}</strong><br><small>${i && !draft['pet' + i] ? '继承通用 · ' : i ? '独立 · ' : ''}${styles[(draft['pet' + i] || draft.common).mode]}</small></div>${btn(which === i ? '当前设置' : '设置', `choosePet(${i})`, which === i, 'aria-label="设置' + name + '"')}</div>`).join('')}</div><div class="row"><h2>${pets[which]}倾向</h2>${which ? (inherited ? btn('单独设置', 'mode(policy().mode)') : btn('恢复继承', 'draft[key()]=null;reset()')) : ''}</div>${inherited ? '<p class="note">当前随通用设置变化。单独设置将复制当前配置。</p>' : `<div class="seg space">${styles.map((x, i) => btn(x, `mode(${i})`, i === p.mode)).join('')}</div>`}`
+          : `<div class="row space"><h2>决策方式</h2><select aria-label="人物模式" onchange="mode(+this.value)">${opts(modes, p.mode)}</select></div>`) +
+        (inherited
+          ? ''
+          : `<p class="note">${pet ? ['根据技能、法力和目标收益选择行动。', '先尝试普攻，不能普攻时交给灵兽智能。', '优先主动攻击法术，不能施法时普攻。', '优先有效的主动技能，其次普攻。', '先尝试辅助技能，其次灵兽智能。', '主人可保护时拦截适用的物理伤害，否则防御。', '优先防御，仍服从强制指令。', '按顺序尝试，第一条可执行的规则生效。'][p.mode] : ['由幽都 · 拘魂锁命智能决策。可切换至自定义优先，插入自己的规则。', '从上往下判断。没有规则能执行时，交给宗门智能。', '仅按下方顺序执行，最后使用指定兜底。'][p.mode]}</p>` +
+            (custom()
+              ? `<div class="row space"><h2>出招顺序</h2><small>${p.rules.length} / ${pet ? 10 : 20} 条</small></div>${p.rules.map((x, i) => `<div class="line ${i === idx ? 'chosen' : ''}"><span class="num">${String(i + 1).padStart(2, '0')}</span><button class="text" onclick="edit(${i})"><strong class="${x.on ? '' : 'faded'}">${esc(x.title)}${x.on ? '' : ' · 已停用'}</strong><small>${sentence(x)}</small></button><div class="tools">${btn('↑', `move(${i},-1)`, false, `aria-label="上移第${i + 1}条" ${i === 0 ? 'disabled' : ''}`)}${btn('↓', `move(${i},1)`, false, `aria-label="下移第${i + 1}条" ${i === p.rules.length - 1 ? 'disabled' : ''}`)}</div></div>`).join('') || '<p class="muted">还没有规则，将直接使用兜底行动。</p>'}<div class="row sub">${btn('＋ 添加规则', 'edit(policy().rules.length)', false, p.rules.length >= (pet ? 10 : 20) ? 'disabled' : '')}<small>点规则正文编辑</small></div><div class="row sub"><strong>兜底行动</strong>${!pet && p.mode === 1 ? '宗门智能' : `<select aria-label="兜底行动" onchange="policy().fallback=+this.value;reset()">${opts([pet ? '灵兽智能' : '智能估分', '防御', '普通攻击'], p.fallback)}</select>`}</div>`
+              : '')) +
+        `<div class="row tray"><small>人物与灵兽整套保存</small><button class="primary" onclick="save()">保存并启用</button></div><div id="notice" role="status">${msg}</div>`;
+      $('left').inert = !!r;
+      $('slots').inert = !!r;
+      if (r) editor();
+      else trial();
+    }
+    function edit(i) {
+      idx = i;
+      r = copy(policy().rules[i] || rule('新规则'));
+      draw();
+      $('side').scrollTop = 0;
+      $('side').focus();
+    }
+    function set(k, v) {
+      r[k] = +v;
+      if (k === 'c' && !r.c) r.c2 = 0;
+      if (k === 'c2' && !r.n2) r.n2 = 30;
+      if (k === 'a') {
+        r.s = r.f = r.o = 0;
+      }
+      editor();
+    }
+    function finish() {
+      if (!$('form').reportValidity()) return;
+      r.title = r.title.trim() || acts[r.a];
+      policy().rules[idx] = r;
+      reset();
+    }
+    function editor() {
+      const sel = (name, k, arr, ids) =>
+          field(
+            name,
+            `<select id="${k}" onchange="set('${k}',this.value)">${opts(arr, r[k], ids)}</select>`,
+          ),
+        num = (name, k, lo, hi) =>
+          field(
+            name,
+            `<input type="number" required min="${lo}" max="${hi}" value="${r[k]}" oninput="r.${k}=+this.value;$('summary').textContent=sentence(r)">`,
+          );
+      $('side').innerHTML =
+        `<form id="form" onsubmit="event.preventDefault();finish()"><div class="row pin"><h2>编辑规则 · ${idx + 1}</h2><label class="inline"><input type="checkbox" ${r.on ? 'checked' : ''} onchange="r.on=this.checked">启用</label></div>${field('规则名称', `<input maxlength="20" value="${esc(r.title)}" oninput="r.title=this.value">`)}${sel('行动', 'a', acts, pet ? [0, 1, 2, 5] : [0, 1, 3, 4])}${r.a === 4 ? '<small class="warn">只能指定首目标。其余由系统补选，可能包含人物。</small>' : r.a === 3 ? '<small class="warn">消耗 130 怒气，施放后休息 1 回合。</small>' : r.a === 2 ? '<small class="warn">仅拦截符合保护规则的物理伤害。</small>' : ''}<div class="pair">${sel('触发条件', 'c', conds, pet ? [0, 1, 2, 3, 4] : [0, 1, 3, 4])}${r.c ? num(r.c === 3 ? '数量' : '气血比例（%）', 'n', r.c === 3 ? 1 : 0, 100) : ''}</div>${r.c ? `<div class="pair">${sel('同时满足', 'c2', ['不添加', ...conds.slice(1)], pet ? [0, 1, 2, 3, 4] : [0, 1, 3, 4])}${r.c2 ? num(r.c2 === 3 ? '数量' : '气血比例（%）', 'n2', r.c2 === 3 ? 1 : 0, 100) : ''}</div>` : ''}${targeted(r) ? sel(r.a === 4 ? '首目标范围' : '目标范围', 's', scopes) + sel('同一目标须满足', 'f', filters, pet ? [0, 1] : undefined) + (r.f ? num('目标气血上限（%）', 'limit', 0, 100) : '') + sel('目标优先', 'o', orders) : ''}<div class="explain" id="summary">${sentence(r)}</div><small>无法执行时继续下一条。完成只更新草稿。</small><div class="actions">${idx < policy().rules.length ? '<button type="button" class="warn" onclick="policy().rules.splice(idx,1);reset()">删除</button>' : ''}<button type="button" onclick="reset()">取消</button><button class="primary" type="submit">完成</button></div></form>`;
+    }
+    function trial() {
+      const p = policy(),
+        hp = pet && test === 4 ? 18 : pet ? 68 : test >= 3 ? 35 : 82,
+        owner = test >= 3 ? 35 : 82;
+      const foes = [
+        {
+          id: '敌方角色甲',
+          kind: 2,
+          hp: test === 2 ? 32 : 65,
+          poison: test === 2,
+        },
+        { id: '敌方角色乙', kind: 2, hp: 52 },
+        ...(test === 1 ? [] : [{ id: '敌方灵兽', kind: 1, hp: 24 }]),
+      ];
+      let log = [],
+        result = '',
+        smart =
+          !pet && p.mode <= 1
+            ? '宗门智能'
+            : [pet ? '灵兽智能' : '智能估分', '防御', '普通攻击'][p.fallback];
+      if (custom()) {
+        for (const [i, x] of p.rules.entries()) {
+          let why = '';
+          if (!x.on) why = '已停用';
+          else if (
+            ![true, hp <= x.n, owner <= x.n, foes.length >= x.n, hp >= x.n][
+              x.c
+            ] ||
+            (x.c2 &&
+              ![
+                true,
+                hp <= x.n2,
+                owner <= x.n2,
+                foes.length >= x.n2,
+                hp >= x.n2,
+              ][x.c2])
+          )
+            why = '触发条件未满足';
+          else if (x.a === 5 && which === 1) why = '血宠未掌握攻击法术';
+          else if (targeted(x)) {
+            const candidates = foes.filter(
+              (y) =>
+                (!x.s || y.kind === x.s) &&
+                (!x.f || (y.hp <= x.limit && (x.f !== 2 || y.poison))),
+            );
+            candidates.sort(
+              (a, b) =>
+                ([1, 2].includes(x.o)
+                  ? Number(b.kind === x.o) - Number(a.kind === x.o)
+                  : 0) || (x.o === 3 ? b.hp - a.hp : a.hp - b.hp),
+            );
+            if (!candidates.length) why = '没有满足筛选的合法目标';
+            else
+              result =
+                acts[x.a] +
+                ' → ' +
+                (x.a === 4 ? '首目标 ' : '') +
+                candidates[0].id;
+          } else result = acts[x.a];
+          log.push(
+            `<div class="sub"><strong>${i + 1}　${esc(x.title)}</strong><br><small>${why || '命中 · ' + result}</small></div>`,
+          );
+          if (result) break;
+        }
+      }
+      if (!result)
+        result = custom()
+          ? '兜底 · ' + smart
+          : pet
+            ? [
+                '灵兽智能',
+                '普通攻击',
+                which === 1 ? '无攻击法术 → 普攻' : '攻击法术',
+                '主动技能择优',
+                '辅助技能择优',
+                '保护主人',
+                '防御',
+              ][p.mode]
+            : '宗门智能';
+      $('side').innerHTML =
+        `<div class="row"><h2>试判一回合</h2><span class="stamp">演练</span></div>${field('示例局面', `<select id="scene" onchange="test=+this.value;trial()">${opts(scene, test)}</select>`)}<div class="note">我方角色　<b>${owner}%</b>${pet ? `　灵兽　<b>${hp}%</b>` : ''}<br>${foes.map((y) => `${y.id}　<b>${y.hp}%</b>${y.poison ? '　魂毒' : ''}`).join('<br>')}</div><div class="explain"><small>本轮选择</small><h3>${result}</h3></div>${log.join('')}<details><summary>演练范围</summary><small>示例假定费用足够、主人可被保护、无禁复活。只演示部分触发、筛选、排序和兜底去向。通用倾向以法宠为例，具体技能收益、补选和实际出手由游戏结算。此页不模拟完整引擎。</small></details>`;
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && r) reset();
+    });
+    draw();
+  </script>
+</html>

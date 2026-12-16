@@ -1,3 +1,4 @@
+import { withAutoPermissions } from '../auto-v2-command.js';
 import type { RankingBattleInput } from '@daoyou/game-domain/combat/challenges';
 
 import { playerAppearances } from '../unit-appearance.js';
@@ -28,7 +29,7 @@ import { characterBattleSkills } from '../projection/character-battle-skills.js'
 import { daoyouRulesetV6 } from '../daoyou/index.js';
 import { PVP_FATIGUE_RULESET_VERSION } from '../pvp.js';
 
-import type { AutoStrategy } from '@daoyou/game-domain/combat/auto';
+import type { FrozenAutoV2 } from '@daoyou/game-domain/combat/auto';
 
 import { COMBAT_V6_CHARACTER_BUILD_VERSIONS } from '@daoyou/game-domain/combat';
 
@@ -41,7 +42,7 @@ export function compileRankingBattle(
   const units: CreateBattleInput['units'] = [];
   const skills = new Map<string, SkillDef>(BEAST_SKILLS.map((s) => [s.id, s]));
   const statuses = new Map<string, StatusDef>(BEAST_STATUS_DEFS.map(s => [s.id, s]));
-  const autoStrategies: Record<string, AutoStrategy> = {};
+  const autoStrategies: Record<string, FrozenAutoV2> = {};
   function merge<T extends { id: string }>(map: Map<string, T>, values: T[]) {
     for (const value of values) {
       if (
@@ -99,7 +100,7 @@ export function simulateRankingBattle(input: RankingBattleInput) {
       : undefined;
   const battle = createBattle({
     ...structuredClone(input),
-    ruleset: daoyouRulesetV6,
+    ruleset: withAutoPermissions(daoyouRulesetV6, strategies),
   });
   const statuses = input.statusDefs ?? [];
   const timeline = startReplayTimeline(
