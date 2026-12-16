@@ -35,7 +35,10 @@ function fixture(pathId: string, slots: number[] = [], enemies: LineupUnit[] = [
   const input = {
     seed: 31, versions: { ...COMBAT_V6_CHARACTER_BUILD_VERSIONS, autoPolicyVersion: AUTO_POLICY_VERSION },
     ruleset: daoyouRulesetV6, skills: [...p.skills, lethal],
-    statusDefs: [...p.statusDefs, ...buffs],
+    statusDefs: [...p.statusDefs, ...buffs,
+      { ...buff('test.keptBuff'), persistWhenDowned: true },
+      { ...buff('test.keptDebuff'), category: 'debuff' as const, persistWhenDowned: true },
+      { ...buff('test.permanent'), dispellable: false, persistWhenDowned: true }],
     units: [
       { id: 's', name: '幽都', kind: 'player', side: 0, level: 180, tags: p.unitTags,
         skills: p.activeSkillIds, passives: p.passiveSkillIds, skillLevels: p.skillLevels, skillOverrides: p.skillOverrides,
@@ -75,15 +78,23 @@ describe('幽都手游经脉和托管', () => {
     expect(physical.skillOverrides.find(skill => skill.id === Skill.Edict)).toMatchObject({ targeting: { count: 3 }, tags: ['physical'] });
   });
 
-  it('魂契共鸣真实倒地后按等级上限救起，只消费一次；原有禁锢阻止复活', () => {
+  it('魂契共鸣只复活可救的倒地人物，先清可驱散增减益再加还魄', () => {
     const traces: unknown[] = [];
     for (const blocked of [false, true]) {
       const { battle, input } = fixture(Path.SoulJudge, [2, 2, 2, 2, 2, 2, 2]);
+      const targets = () => battle.queryCommands('s').skills.find(option => option.skillId === Skill.SoulChase)!.selectableTargetIds;
+      expect(targets()).toEqual([]);
       if (blocked) battle.applyStatus('a', Status.SoulSeal, 3, 't');
+      battle.applyStatus('a', 'test.keptBuff', 5, 's');
+      battle.applyStatus('a', 'test.keptDebuff', 5, 't');
+      battle.applyStatus('a', 'test.permanent', 5, 's');
+      round(battle, { t: cast(lethal.id, 'a') });
+      expect(targets()).toEqual(blocked ? [] : ['a']);
+      const remaining = () => statusesOf(battle.unit('a')).map(status => status.id);
+      expect(remaining()).toEqual(expect.arrayContaining(['test.keptBuff', 'test.keptDebuff']));
       const timeline = startReplayTimeline(battle.state, input.statusDefs, battle.log().length - 1);
-      battle.submit('s', cast(Skill.SoulChase, 'a'));
-      battle.submit('a', { type: 'defend' });
-      battle.submit('t', cast(lethal.id, 'a'));
+      battle.submit('s', blocked ? { type: 'defend' } : cast(Skill.SoulChase, 'a'));
+      battle.submit('t', { type: 'defend' });
       const trace = replayRound(timeline, battle.state, input.statusDefs, battle.log().length - 1);
       battle.lockAndResolve(trace.capture);
       trace.finish(battle.snapshot(), battle.log().length - 1);
@@ -93,7 +104,9 @@ describe('幽都手游经脉和托管', () => {
       expect(battle.unit('a').flags.downed).toBe(blocked);
       expect(battle.unit('a').attrs.hp).toBe(blocked ? 0 : 3600);
       expect(effectiveAttrs(battle.unit('a')).physicalAtk).toBe(blocked ? 400 : 670);
-      expect(statusesOf(battle.unit('a')).some(status => status.id === Status.SoulChase)).toBe(false);
+      expect(remaining()).toContain('test.permanent');
+      expect(remaining().includes('test.keptBuff')).toBe(blocked);
+      expect(remaining().includes('test.keptDebuff')).toBe(blocked);
       if (!blocked) {
         round(battle, { t: cast(lethal.id, 'a') });
         expect(battle.unit('a').flags.downed).toBe(true);
@@ -102,17 +115,36 @@ describe('幽都手游经脉和托管', () => {
     expect(traces).toMatchInlineSnapshot(`
       [
         [
-          "0005458d7c72547a8e2d9d952aeecf5f3a7a2ff7e4bbdf8b6d00edda7c3755bc",
-          "0a3fff9be9df9533fe234fedca97778edac225d98f6c28c73b7cae880b9a162d",
-          31,
+          "429d93097feed7ed480c54743254268e37fbab8db31c743aa9fa43dd30649aad",
+          "f46bce13ce7e7504f62e4ba74e5a1d37660a3896a5d9926fe863a2826df248dc",
+          3663131657,
         ],
         [
-          "136748a18a08d3e21864e4b74849d51159ebecc7b18cd77eed7ea5b62662411f",
-          "b7bb6cd0717199d620a16e21676a6647305f8ec25ae7afdce33365215273faf4",
+          "c1ab4b3ca20dfc59fca6a3158066c4278f0fffef86fcdadd6c8993ef90fb8c57",
+          "35e1c2136fd8a440ac832d3f67b2e81019ebe9af6d790a38e419732a04d92c3f",
           31,
         ],
       ]
     `);
+  });
+
+  it('渡厄保留强化复活上限', () => {
+    const { battle } = fixture(Path.SoulJudge, [3, 3, 3, 3, 3, 3, 2]);
+    round(battle, { t: cast(lethal.id, 'a') });
+    round(battle, { s: cast(Skill.SoulChase, 'a') });
+    expect(battle.unit('a').attrs.hp).toBe(4050);
+  });
+
+  it('舍命渡魂可选友方灵兽，不能选自己或敌方', () => {
+    const { battle } = fixture(Path.PoisonMaster, [2, 2, 2, 2, 2, 2, 2], [
+      { id: 'pet', name: '灵兽', kind: 'pet', side: 0, ownerId: 's', attrs: { hp: 1000, maxHp: 1000 } },
+    ]);
+    expect(battle.queryCommands('s').skills.find(option => option.skillId === Skill.Sacrifice)!.selectableTargetIds.sort())
+      .toEqual(['a', 'pet']);
+    round(battle, { s: cast(Skill.Sacrifice, 'pet') });
+    expect(battle.unit('s').attrs.hp).toBe(3000);
+    expect(statusesOf(battle.unit('s')).some(status => status.id === Status.SacrificeLock)).toBe(true);
+    expect(statusesOf(battle.unit('pet')).find(status => status.id === Status.Sacrifice)?.remainingRounds).toBe(3);
   });
 
   it('舍命渡魂要求余额严格大于费用，消耗气血、自锁和队友增益各结一次', () => {
@@ -230,13 +262,14 @@ describe('幽都手游经脉和托管', () => {
     `);
   });
 
-  it('托管先保人物血线，资源不足退到普攻，自定义仍能点选预备复活', () => {
+  it('托管先保人物血线，资源不足退到普攻，自定义可复活倒地队友', () => {
     const { battle, input } = fixture(Path.SoulJudge, [1, 1, 1, 1, 1, 1, 2]);
     battle.unit('a').attrs.hp = 3800;
     const defaults = defaultAutoStrategy(Path.SoulJudge);
     const decide = (strategy = defaults) => automaticCommands(battle.state, 's', input.skills,
       id => battle.queryCommands(id), { strategies: { s: strategy }, statusDefs: input.statusDefs })[0].command;
     expect(decide()).toMatchObject({ type: 'skill', skillId: Skill.Wither, reselectPolicy: Path.SoulJudge });
+    round(battle, { t: cast(lethal.id, 'a') });
     expect(decide({ version: 1, rules: [{ conditions: [], action: { type: 'skill', skillId: Skill.SoulChase },
       target: 'lowestHpAlly' }] })).toEqual(cast(Skill.SoulChase, 'a'));
     battle.unit('s').attrs.mp = 10;

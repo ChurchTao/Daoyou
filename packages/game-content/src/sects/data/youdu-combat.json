@@ -483,7 +483,7 @@
       "id": "youdu.skill.soul_chase",
       "name": "魂契共鸣",
       "school": "youdu",
-      "description": "保护另外1名存活友方人物至本回合末。目标倒地时尝试复活1次，回复其最大气血的50%，回复上限为目标境界等级的4000%，并提高其物攻8回合。",
+      "description": "复活1名倒地的友方人物，回复其最大气血的50%，最多回复目标境界等级×40点气血。复活成功后清除其所有可驱散的增益和减益，再提高其物攻8回合。",
       "tags": [
         "spell",
         "support"
@@ -491,16 +491,36 @@
       "targeting": {
         "side": "ally",
         "excludeSelf": true,
-        "requireKind": "player"
+        "requireKind": "player",
+        "includeDowned": true,
+        "onlyDowned": true,
+        "requireRevivable": true,
+        "recoveryTarget": "reviveNow"
       },
       "costMp": 120,
       "cooldownRounds": 10,
       "failWithoutFallback": true,
       "effects": [
         {
-          "type": "applyStatus",
-          "statusId": "youdu.status.soul_chase",
-          "duration": 1
+          "type": "revive",
+          "hp": "min(floor(target.maxHp * (0.50 + 0.10 * known.youdu.passive.soul_judge.return_hp)), target.level * (40 + 5 * known.youdu.passive.soul_judge.return_hp))",
+          "afterRevived": [
+            {
+              "type": "changeStatuses",
+              "selection": {
+                "match": {
+                  "dispellable": true
+                }
+              }
+            },
+            {
+              "type": "applyStatus",
+              "statusId": "youdu.status.return_force",
+              "duration": 8,
+              "applicationLevel": "floor(1.5 * skillLevel)",
+              "delivery": "attached"
+            }
+          ]
         }
       ]
     },
@@ -508,14 +528,14 @@
       "id": "youdu.skill.sacrifice",
       "name": "舍命渡魂",
       "school": "youdu",
-      "description": "消耗自身最大气血的40%，使另外1名存活友方人物的主动直接物理伤害提高30%。施法者同时受到死亡禁锢，2种效果均持续4回合。",
+      "description": "消耗自身最大气血的40%，使除自身外1名存活友方人物或灵兽的主动直接物理伤害提高30%。施法者同时受到死亡禁锢，2种效果均持续4回合。",
       "tags": [
         "spell"
       ],
       "targeting": {
         "side": "ally",
         "excludeSelf": true,
-        "requireKind": "player"
+        "requireKinds": ["player", "pet"]
       },
       "costHp": "max(1, floor(maxHp * 0.40))",
       "requireFullHpCost": true,
@@ -701,34 +721,6 @@
       "dispellable": false,
       "untilBattleEnd": true,
       "extendable": false
-    },
-    {
-      "id": "youdu.status.soul_chase",
-      "kind": "youdu.soul_chase",
-      "name": "魂契共鸣",
-      "category": "buff",
-      "description": "本回合真实倒地时尝试复活1次。",
-      "persistWhenDowned": true,
-      "expireSameRound": true,
-      "extendable": false,
-      "onOwnerDowned": {
-        "consume": true,
-        "effects": [
-          {
-            "type": "revive",
-            "hp": "min(floor(target.maxHp * (0.50 + 0.10 * known.youdu.passive.soul_judge.return_hp)), target.level * (40 + 5 * known.youdu.passive.soul_judge.return_hp))",
-            "afterRevived": [
-              {
-                "type": "applyStatus",
-                "statusId": "youdu.status.return_force",
-                "duration": 8,
-                "applicationLevel": "floor(1.5 * skillLevel)",
-                "delivery": "attached"
-              }
-            ]
-          }
-        ]
-      }
     },
     {
       "id": "youdu.status.return_force",

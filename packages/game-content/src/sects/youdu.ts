@@ -39,7 +39,6 @@ export const YOUDU_STATUS_ID = {
   Sacrifice: "youdu.status.sacrifice",
   Rest: "youdu.status.rest",
   Emptiness: "youdu.status.emptiness",
-  SoulChase: "youdu.status.soul_chase",
   ReturnForce: "youdu.status.return_force",
 } as const
 

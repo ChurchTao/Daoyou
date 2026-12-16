@@ -213,7 +213,7 @@
     {
       "id": "youdu.path.soul_judge",
       "name": "拘魂锁命",
-      "description": "驱散敌方增益，以拘灵术限制复活。魂契共鸣能在队友倒地的当回合尝试救起对方。",
+      "description": "驱散敌方增益，以拘灵术限制复活。魂契共鸣能复活倒地的队友，清除其可驱散的增益与减益，再提高物攻。",
       "requiresConnectedNodes": true,
       "foundationPassives": [],
       "nodes": [
