@@ -5,11 +5,9 @@ import {
   SectRoutedRoom,
 } from '@app/components/feature/sect/room';
 import {
-  getSectPresentationForContext,
   useSectContextQuery,
   useSectInfrastructureQuery,
 } from '@app/components/feature/sect/sectResources';
-import { formatDocumentTitle } from '@app/lib/router/routeTitle';
 import { STANDARD_SECT_PRESENTATION } from '@daoyou/game-rules/sect-organization';
 import { useSearchParams } from 'react-router';
 import {
@@ -36,25 +34,20 @@ export default function SectRefineryPage() {
 function SectRefineryBody() {
   const context = useSectContextQuery();
   const infrastructure = useSectInfrastructureQuery();
-  const presentation = getSectPresentationForContext(context.data);
   const [searchParams] = useSearchParams();
   if (!context.data || !infrastructure.data)
     return <SectPageLoading sceneKey="refinery" />;
-  const scene = presentation.scenes.refinery;
-  if (searchParams.get('workspace') === 'craft')
-    return (
-      <>
-        <title>{formatDocumentTitle(scene.title)}</title>
-        <ForgingRoom />
-      </>
-    );
   return (
     <SectScene sceneKey="refinery" mood="refinery">
-      <SectRoutedRoom
-        roomKey="refinery"
-        registry={registry}
-        eyebrow="地火炉道 · 锻台封签"
-      />
+      {searchParams.get('workspace') === 'craft' ? (
+        <ForgingRoom />
+      ) : (
+        <SectRoutedRoom
+          roomKey="refinery"
+          registry={registry}
+          eyebrow="地火炉道 · 锻台封签"
+        />
+      )}
     </SectScene>
   );
 }
