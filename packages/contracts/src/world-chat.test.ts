@@ -2,6 +2,24 @@ import { describe, expect, it } from 'vitest';
 import { WorldChatCreateMessageSchema } from './world-chat.js';
 
 describe('chat message creation', () => {
+  it('accepts only whole-realm upper limits for new red packets', () => {
+    const input = {
+      messageType: 'red_packet',
+      clientMessageId: '00000000-0000-4000-8000-000000000001',
+      amount: 50_000,
+      count: 10,
+      mode: 'random',
+    };
+    const accepts = (limit: object) =>
+      WorldChatCreateMessageSchema.safeParse({ ...input, ...limit }).success;
+    expect(accepts({})).toBe(true);
+    expect(accepts({ maxRealm: '炼气圆满' })).toBe(true);
+    expect(accepts({ maxRealm: '化神圆满' })).toBe(true);
+    expect(accepts({ maxRealm: '筑基中期' })).toBe(false);
+    expect(accepts({ maxRealm: '炼虚圆满' })).toBe(false);
+    expect(accepts({ minRealm: '筑基' })).toBe(false);
+  });
+
   it('rejects moderation messages at the player entry point', () => {
     for (const messageType of ['system_notice', 'world_clear']) {
       expect(

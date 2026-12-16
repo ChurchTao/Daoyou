@@ -1,5 +1,5 @@
 import type { CombatV6ReplayTimeline } from './replay.js';
-import type { AutoStrategy } from './auto-strategy.js';
+import type { FrozenAutoV2 } from './auto-v2.js';
 import type { Attrs, BattleEvent, BattleState, CombatV6CommandOptions, CombatV6VersionStamp, Command, CreateBattleInput, LineupUnit, SkillDef, StatusDef } from '@daoyou/combat-core/types';
 import type { UnitKind } from '@daoyou/combat-core/enums';
 import type { CharacterCombatInput } from './projection.js';
@@ -63,7 +63,7 @@ export type CombatV6TrainingPlayerInput = Omit<
   beasts?: import('../beasts/schema.js').BeastRoster;
   portrait?: 'icon:cultivator-male-avatar' | 'icon:cultivator-female-avatar';
   avatarId?: string;
-  autoStrategy?: AutoStrategy;
+  autoStrategy?: FrozenAutoV2;
 };
 
 export type CompileCombatV6TrainingEncounterV1Input = {
@@ -83,7 +83,7 @@ export type CompiledCombatV6TrainingEncounterV1 = {
   unitAppearances: NonNullable<CombatV6ReplayTimeline['unitAppearances']>;
   sourceProjectionVersions: CombatV6VersionStamp;
   enemySources: Record<string, import('./enemies.js').CompiledEnemy['source']>;
-  playerAutoStrategy?: AutoStrategy;
+  playerAutoStrategy?: FrozenAutoV2;
 };
 
 export type CompileCombatV6TrainingEncounterV1Result =
@@ -138,7 +138,7 @@ export interface CombatV6TrainingRuntimeSnapshotV1 {
 
 export interface CombatV6TrainingHostV1 {
   readonly playerId: string;
-  readonly playerAutoStrategy?: AutoStrategy;
+  readonly playerAutoStrategy?: FrozenAutoV2;
   readonly finished: boolean;
   readonly state: BattleState;
   currentCommands(unitId: string): CombatV6CommandOptions;

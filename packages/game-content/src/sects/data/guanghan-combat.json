@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 4,
+  "contentRevision": 5,
   "effectBlocks": {
     "freeze": {
       "type": "applyStatus",
@@ -218,7 +218,7 @@
       "id": "guanghan.skill.blade",
       "name": "月刃",
       "school": "guanghan",
-      "description": "对1名敌人造成2段物理伤害，满月时伤害最高。两击后施加3回合月刃标记，自身对该目标的伤害提高10%。",
+      "description": "对1名敌人造成2段物理伤害，满月时伤害最高。攻击结束后，施加3回合月刃标记，你对该目标造成的伤害提高10%。",
       "tags": [
         "physical"
       ],
@@ -320,7 +320,7 @@
       "id": "guanghan.skill.step",
       "name": "新月步",
       "school": "guanghan",
-      "description": "立刻回到新月。自身速度降低20%，物防提高降速值的2倍，基础提升上限为境界等级的8倍，持续5回合。",
+      "description": "立即回到新月。自身速度降低20%，物防增加所降低速度的200%，基础加成上限为境界等级的800%，持续5回合。",
       "tags": [
         "support"
       ],
@@ -375,7 +375,7 @@
       "id": "guanghan.skill.shatter",
       "name": "碎玉击",
       "school": "guanghan",
-      "description": "对1名敌人造成物理伤害。攻击冰冻目标时，物攻提高心法等级的2倍。若击碎冰块且目标存活，对其再施展1次月凝。",
+      "description": "对1名敌人造成物理伤害。若目标已被冰冻，本次攻击额外增加心法等级200%的物攻。击碎冰块后，若目标仍存活，再对其施展1次月凝。",
       "tags": [
         "physical"
       ],
@@ -416,7 +416,7 @@
       "id": "guanghan.skill.glory",
       "name": "广寒清辉",
       "school": "guanghan",
-      "description": "消耗130点战意。对多个目标造成物理伤害，优先补选带有月刃标记的敌人。新月、弦月、满月时分别攻击5、6、7个目标。命中后各有机会施展月凝，下回合调息。",
+      "description": "消耗130点战意，造成物理伤害。新月、弦月、满月时分别攻击5、6、7个目标，副目标优先选择带有月刃标记的敌人。每命中1名敌人，都有机会对其施展月凝。下回合调息。",
       "tags": [
         "physical"
       ],
@@ -522,7 +522,7 @@
       "id": "guanghan.status.mark",
       "kind": "guanghan.status.mark",
       "name": "月刃标记",
-      "description": "施加者对标记目标造成的伤害提高，月影摇光和广寒清辉优先补选。",
+      "description": "施加标记的敌人对你造成的伤害提高。月影摇光和广寒清辉会优先选择带有标记的敌人作为副目标。",
       "category": "debuff",
       "sourceBound": true,
       "maxStacks": 3,
@@ -548,7 +548,7 @@
       "id": "guanghan.status.ice",
       "kind": "guanghan.status.ice",
       "name": "月凝",
-      "description": "冰冻期间无法行动。受伤先扣冰量，治疗优先化冰，解封返还余冰。",
+      "description": "冰冻期间无法行动。受到伤害时先消耗冰量，接受治疗时优先化冰。解除冰冻时，返还冰块中剩余的气血。",
       "category": "control",
       "isSeal": true,
       "sealScope": "all",
@@ -612,7 +612,7 @@
       "id": "guanghan.status.frost",
       "kind": "guanghan.status.frost",
       "name": "霜华",
-      "description": "每段物理伤害结算倍率后，额外附加境界等级100%的物理伤害。",
+      "description": "每段物理攻击额外造成境界等级100%的物理伤害，这部分伤害不受招式倍率影响。",
       "category": "buff",
       "expireSameRound": true
     },
@@ -629,7 +629,7 @@
       "id": "guanghan.status.recovery",
       "kind": "guanghan.status.recovery",
       "name": "调息",
-      "description": "下次行动时休息。",
+      "description": "下次轮到你出手时，跳过这次行动。",
       "category": "buff",
       "selfRestriction": "rest",
       "dispellable": false,

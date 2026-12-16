@@ -6,8 +6,7 @@ import {
   sectMethodProgress,
 } from '@server/lib/drizzle/schema.js';
 import { readBeastRoster } from '@server/lib/repositories/combatV6BeastRepository.js';
-import { readCustomAutoStrategy } from '@server/lib/repositories/combatV6AutoStrategyRepository.js';
-import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
+import { readBattleAutoStrategy } from '@server/lib/repositories/combatV6AutoStrategyRepository.js';
 import {
   characterIdentityRow,
   findActiveSectMembership,
@@ -249,10 +248,21 @@ export async function assembleCombatV6TrainingPlayer(
       'combat-v6构筑数据不完整',
       422,
     );
+  const [equipment, manuals, beasts, autoStrategy] = await runDbTasks(q, [
+    () => readCharacterEquipment(cultivatorId, q),
+    () => readCharacterManuals(cultivatorId, q),
+    () => readBeastRoster(cultivatorId, q),
+    () => readBattleAutoStrategy(cultivatorId, build.sect.activePathId!, q),
+  ]);
+  // Only freeze overrides for this lineup. The settings book retains inactive pets.
+  if (autoStrategy.plan) {
+    const carried = new Set(beasts.lineup.carriedBeastIds);
+    autoStrategy.plan.beasts.byInstance = Object.fromEntries(
+      Object.entries(autoStrategy.plan.beasts.byInstance).filter(([id]) => carried.has(id)),
+    );
+  }
   const player: CombatV6TrainingPlayerInput = {
-    autoStrategy: (await readCustomAutoStrategy(cultivatorId, build.sect.activePathId, q))
-      ?? defaultAutoStrategy(build.sect.activePathId, build.sect.meridianDepth === 7 && build.sect.meridianLoadouts.some(loadout =>
-        loadout.pathId === build.sect.activePathId && loadout.nodeIds.includes('xiaoyue.node.bond.gather'))),
+    autoStrategy,
     portrait: cultivator.gender === '女' ? 'icon:cultivator-female-avatar' : 'icon:cultivator-male-avatar',
     avatarId: cultivator.avatarId ?? undefined,
     cultivator: {
@@ -272,9 +282,9 @@ export async function assembleCombatV6TrainingPlayer(
         (cultivator.condition as CultivatorCondition | null) ?? undefined,
     },
     sect: build.sect,
-    equipment: await readCharacterEquipment(cultivatorId, q),
-    manuals: await readCharacterManuals(cultivatorId, q),
-    beasts: await readBeastRoster(cultivatorId, q),
+    equipment,
+    manuals,
+    beasts,
   };
   const projected = projectCharacterToCombatV6({
     ...player,

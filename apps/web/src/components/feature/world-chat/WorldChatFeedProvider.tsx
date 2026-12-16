@@ -137,8 +137,16 @@ function readPendingPackets(identity: string) {
         messageType: 'red_packet',
       });
       if (parsed.success) {
-        const { amount, count, mode, greeting, clientMessageId } = parsed.data;
-        result[channel] = { amount, count, mode, greeting, clientMessageId };
+        const { amount, count, mode, greeting, maxRealm, clientMessageId } =
+          parsed.data;
+        result[channel] = {
+          amount,
+          count,
+          mode,
+          greeting,
+          maxRealm,
+          clientMessageId,
+        };
       }
     }
     return result;

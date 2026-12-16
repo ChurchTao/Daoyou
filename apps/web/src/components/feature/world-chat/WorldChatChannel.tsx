@@ -619,7 +619,6 @@ function WorldChatChannelBody({
             className="flex-1"
             viewportClassName="world-chat-timeline"
             contentClassName="pr-2"
-            edgeFade={false}
             onScroll={scroll}
           >
             <div ref={contentRef}>

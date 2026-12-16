@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AutoStrategySchema } from '../combat/auto-strategy.js';
+import { FrozenAutoV2Schema } from '../combat/auto-v2.js';
 import { DropPoolSchema } from '../drops/pool.js';
 import { CombatV6ReplayTimelineSchema } from '../combat/replay-schema.js';
 import { CombatV6BattleMetadataV1Schema } from '../combat/metadata.js';
@@ -35,7 +35,7 @@ const WildRuntimeSchema = z
           .object({
             seed: z.number().int(),
             unitAppearances: z.record(z.string(), z.unknown()).optional(),
-            autoStrategy: AutoStrategySchema.optional(),
+            autoStrategy: FrozenAutoV2Schema.optional(),
             versions: z
               .object({
                 engineVersion: z.enum([

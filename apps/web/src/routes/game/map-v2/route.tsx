@@ -482,11 +482,10 @@ function AtlasMap() {
         image={isAtlas ? ATLAS_ARTWORK[view.region] : undefined}
       />
 
-      {!teachingMap && !error && (!isAtlas || !loading) ? (
+      {isAtlas && availableRegion && !error && !loading ? (
         <HuntMapMarkers
           events={huntEvents}
           points={huntPoints}
-          showList={!isAtlas || !availableRegion}
           onSelect={(event) => {
             setFocusId(event.nodeId);
             setFocusRequest((n) => n + 1);
@@ -514,7 +513,7 @@ function AtlasMap() {
           }}
         />
       ) : null}
-      {huntFeed.error ? (
+      {isAtlas && availableRegion && huntFeed.error ? (
         <div className="bg-paper/95 absolute bottom-3 left-3 z-20 max-w-[calc(100%_-_1.5rem)]">
           <ContentState
             kind="error"

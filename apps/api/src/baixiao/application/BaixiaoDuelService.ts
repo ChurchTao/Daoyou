@@ -1,3 +1,4 @@
+import { autoDecision } from '@server/combat/application/auto-decision.js';
 import { baixiaoDuelKey } from './BaixiaoBattleOccupancy.js';
 import { settlePersistentBattle } from '@server/combat/application/CombatV6PersistentCondition.js';
 import type { DbTransaction } from '@server/lib/drizzle/db.js';
@@ -8,7 +9,6 @@ import type {
 } from '@daoyou/game-domain/combat';
 import type { ExorcismBattleSnapshot } from '@daoyou/game-domain/dungeon/exorcism';
 import { publicUnitAppearances } from '@daoyou/game-rules/combat/appearance';
-import { automaticCommands } from '@daoyou/game-rules/combat/auto';
 import { liveReplayDelta } from '@daoyou/game-rules/combat/playback';
 import {
   combatV6Display,
@@ -161,6 +161,7 @@ export class BaixiaoDuelService {
   ) {
     const duel = await this.find(actor, id);
     if (!duel) throw new NotFoundException('这场挑战已无法继续。');
+    const decision = autoDecision(actor.cultivatorId, id);
     const host = new ExorcismHost(duel.snapshot, duel.snapshot);
     if (duel.outcome) return { battle: view(duel, host), seat: duel.seat };
     if (Date.now() >= duel.endsAt) return { battle: view(duel, host) };
@@ -178,7 +179,7 @@ export class BaixiaoDuelService {
           if (action.round !== host.state.round)
             throw new Error('战斗回合已更新。');
           const trace = host.trace();
-          const commands = automaticCommands(
+          const commands = decision.choose(
             host.state,
             host.playerId,
             trace.skills,
@@ -215,6 +216,7 @@ export class BaixiaoDuelService {
       )) !== 1
     )
       throw new ConflictException('战局已更新，请重试。');
+    await decision.accepted();
     return {
       battle: view(duel, host, after),
       seat: duel.outcome ? duel.seat : undefined,

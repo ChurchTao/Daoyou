@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 9,
+  "contentRevision": 10,
   "baseSkillIds": [
     "bailu.skill.shihun",
     "bailu.skill.dingshen",
@@ -212,7 +212,7 @@
       "id": "bailu.skill.shiyi",
       "name": "失念！",
       "school": "bailu",
-      "description": "使首目标主动技能与器诀的选靶变为随机，持续3回合。自身封印命中率提高10%，持续5回合。消耗80点法力。",
+      "description": "使首目标陷入失念，持续3回合。期间该目标施放主动技能或器诀时，首目标会随机选取。自身封印命中率提高10%，持续5回合。消耗80点法力。",
       "tags": ["spell", "seal"],
       "targeting": {"side": "enemy", "mode": "fill", "count": 1,"maxSelected": 1},
       "effects": [
@@ -272,7 +272,7 @@
       "id": "bailu.skill.zhuxie",
       "name": "诛邪！",
       "school": "bailu",
-      "description": "对至多3名敌人造成法术伤害，心法60／70／90级起分别增加至4／5／6名。修士施放时，首目标有10%概率被附加失魂。每个目标消耗30点法力。",
+      "description": "对至多3名敌人造成法术伤害。心法达到60、70、90级时，目标上限增至4、5、6名。由修士施放时，有10%概率使首目标陷入失魂。每个目标消耗30点法力。",
       "tags": ["spell"],
       "targeting": {
         "side": "enemy",
@@ -613,7 +613,7 @@
     {
       "id": "bailu.status.memory",
       "name": "失念",
-      "description": "主动技能或器诀的首目标会在合法对象中随机选择。",
+      "description": "失念期间，施放主动技能或器诀时，首目标从该招可选的目标中随机选取。",
       "school": "bailu",
       "kind": "bailu.memory",
       "category": "control",

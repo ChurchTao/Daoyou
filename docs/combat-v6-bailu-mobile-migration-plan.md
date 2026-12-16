@@ -1,6 +1,8 @@
 # 白鹿书院 → 方寸山手游迁移方案
 
-本案以《梦幻西游》手游国服正式服为对照，采用 2026 年 11 月 25 日全服调整后的「运转乾坤」，同时纳入 2026 年 6 月的失心符和 2025 年 12 月的离魂符改动。交付范围涵盖神通、六本心法、两套经脉、自动战术、剧情教学中的实战引用及一次性存档迁移。本文记录实施方案和本地验收。 [宗门迁移手册](combat-v6-sect-mobile-migration-guide.md) · [白鹿端游原型方案](combat-v6-bailu-fangcun-sect-design.md) · [方寸山官方图鉴](https://my.163.com/menpai/?mp=fcs) · [2026-11-25 维护公告](https://my.163.com/news/weihu/20261124/18103_1320545.html)
+> 本文记录迁移时的设计与取值。现行机制见[神通与状态](../packages/game-content/src/sects/data/bailu-combat.json)、[经脉](../packages/game-content/src/sects/data/bailu-paths.json)，伤害系数见[战斗参数](../packages/game-content/src/combat/tuning.ts)。
+
+本案以《梦幻西游》手游国服正式服为对照，采用 2026 年 11 月 25 日全服调整后的「运转乾坤」，同时纳入 2026 年 6 月的失心符和 2025 年 12 月的离魂符改动。交付范围涵盖神通、六本心法、两套经脉、自动战术、剧情教学中的实战引用及一次性存档迁移。本文记录实施方案和本地验收。 [宗门迁移手册](combat-v6-sect-mobile-migration-guide.md) · [方寸山官方图鉴](https://my.163.com/menpai/?mp=fcs) · [2026-11-25 维护公告](https://my.163.com/news/weihu/20261124/18103_1320545.html)
 
 ## 迁移后的打法
 
@@ -163,7 +165,7 @@
 
 | 入口 | 实施与核对 |
 | --- | --- |
-| 内容和验证 | 同一 revision 更新白鹿技能、状态、两套经脉包、心法、学习关系和现有校验定义。诛邪常规法术接现有群攻费用和目标预览，噤声用共享战意，清心以终点授权为来源。状态面板区分「下一轮封印变难」「虚幻护身」「清心抗封」与「清心护盾」。 [白鹿定义](../packages/game-content/src/sects/bailu.ts) · [白鹿内容形状](../packages/game-content/src/sects/bailu-shapes.ts) |
+| 内容和验证 | 同一 revision 更新白鹿技能、状态、两套经脉包、心法、学习关系和现有校验定义。诛邪常规法术接现有群攻费用和目标预览，噤声用共享战意，清心以终点授权为来源。状态面板区分「下一轮封印变难」「虚幻护身」「清心抗封」与「清心护盾」。 [白鹿定义](../packages/game-content/src/sects/bailu.ts) · [效果校验](../packages/game-content/src/sects/combat-effect-shapes.ts) |
 | V6 战斗 | 复用常规封印、状态持续、休息、复活、目标和费用规则。为随机改靶、允许自净动作、敌对拦截种类和同源衍生事件补足可复用原语。白鹿专用参数、判定与计数归宗门内容或规则层。手动提交、托管、实战投影、战报及恢复同一战斗使用同一事实。新出现的倒地、回合末和状态落地事件顺序要能回放。 |
 | 玩家界面 | 用心法面板展示永久属性。技能详情写动作费用、封法／普攻／器诀的限制、主目标触发与衍生免扣费。经脉深度到 7 时显示两侧已自动生效，中央仅一处可点。切换流派后同步战术列表、技能栏、图鉴和费用预览。 |
 | 入门和矿洞 | 更新两派介绍、白鹿早课动作清单及矿洞切磋。早课用「失魂！」展示止住木人的法术，师兄再用「诛邪！」打中两只木人。练习继续让玩家先选一只木人，看到另一只也受术；删掉点名、朱批及复元教学。切磋事件识别改读 `bailu.skill.zhuxie` 的正数伤害，至少两个不同敌人命中才触发群攻描述。复用现有已上线路径、章幕 ID 和兑现过的切磋成就标识。 [初选流派](../packages/game-content/src/performance/sect-first-path.ts) · [矿洞早课](../packages/game-content/src/performance/mine-lessons.ts) · [切磋结果识别](../packages/game-rules/src/story/mine-sparring.ts) · [切磋演出](../packages/game-content/src/performance/mine-sparring.ts) |

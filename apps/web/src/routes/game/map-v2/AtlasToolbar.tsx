@@ -224,6 +224,7 @@ export function AtlasToolbar(props: AtlasToolbarProps) {
                 <div id="atlas-type-filter">
                   <VerticalScroll
                     label="地点类型"
+                    indicator="fade"
                     viewportClassName="max-h-[min(26rem,55dvh)]"
                     contentClassName="p-2"
                   >

@@ -5,7 +5,7 @@ import type { Command, Unit } from '@daoyou/combat-core/types';
 import { XIAOYUE_PATH_ID as PATH, XIAOYUE_SKILL_ID as SKILL, XIAOYUE_STATUS_ID as STATUS,
   XIAOYUE_V6_DEFINITION as definition } from '@daoyou/game-content/sects/xiaoyue';
 import { afterEach, expect, it, vi } from 'vitest';
-import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
+import { freezeAutoV2 } from '@daoyou/game-domain/combat/auto';
 import { automaticCommands } from '../combat/auto.js';
 import { replayRound, replaySeeker, startReplayTimeline } from '../combat/replay-timeline.js';
 import { cast, playRound, xiaoyueBattle } from './xiaoyue-fixtures.js';
@@ -108,100 +108,100 @@ it('固定种子保留啸月轮首、倒地、命中后和行动结束的结算'
   expect(actual).toMatchInlineSnapshot(`
     [
       {
-        "events": "9d4b94ccf5f51554231efc0d4c4357582c74f70c5a1988ed453d0a50722d4ea8",
+        "events": "13ce60a6a29f95ccb2138ba1e531dccea82eaf19c5610db03e833e07519154ae",
         "mode": "sole",
         "replay": "d023377816549c7263ac06d80c3a4545a0a496d5baf03f9b7ba13353b9dc035b",
-        "state": "3ac4933a66be1a8854db2090526ac2b96cd7909a5f4cf3f499e0800118d8af13",
+        "state": "7c64b3dede3774e9b1c389561f45dd7e1e4bdc12e4a3bb41c065f428a94accff",
       },
       {
-        "events": "c0f8876f37720ab8996194e528589f76205baf1c6b5ea43dfb6ccfe1dc019bc5",
+        "events": "cb9e3fcb36242cf71133e357657b6b0b1e6bf4e63ca75045587d088416b96ea3",
         "mode": "sole-team",
         "replay": "d023377816549c7263ac06d80c3a4545a0a496d5baf03f9b7ba13353b9dc035b",
-        "state": "7e84a8289c67ae7f3244e654a892f6f0221590cee877eb3032efd595db9415f0",
+        "state": "9a9dfeb43648389e157f248523a35f66d924de493a6b54e556a423411b8d7f6d",
       },
       {
-        "events": "ee7d402fe7f1c3ef97f65ad04dad3e82f8d65eebc05af450386b49f1b817e11a",
+        "events": "7c8956758c78d608012b86fd3ee5ca1776550c02eacff10e26545e0a4cec2135",
         "mode": "furious",
-        "replay": "cbb802099d452b2ffd4198865818c40c4c4ce1e953bab60cec2b727fcb4634ad",
-        "state": "91d70990465b31806083765ac0bdd1123039106a19607e1c772b262e465877fd",
+        "replay": "db941c96efd6e95d8bbcf67fb50da987e9c43a54d1ed6677ad50c37093c2947d",
+        "state": "5edff2fa47622297bfff4f2f5f3cf9d867783cb44992fdda8681319f0b67c1ef",
       },
       {
-        "events": "04a9060394934cb9493db7779594b18bf4cf918c0f51faa9158bf19e2a2ab4ed",
+        "events": "3c08d20d0cf1fc4f616236bcf25b97630bf6343aa7fdc7426a0d71dc561341fd",
         "mode": "furious-rest",
-        "replay": "cbb802099d452b2ffd4198865818c40c4c4ce1e953bab60cec2b727fcb4634ad",
-        "state": "6fdbfefa332bade577ad9f8ad28bd0312caaf88be5383c6be674bb425ab1fc74",
+        "replay": "db941c96efd6e95d8bbcf67fb50da987e9c43a54d1ed6677ad50c37093c2947d",
+        "state": "e7479157b7e857ab44ef2ba660b09201b4c1fbb8e91a76ff7069d03f289eeaec",
       },
       {
-        "events": "abdb14aae4497542be6db29aad0600461f0a22f6d20063100f6891e02c98386f",
+        "events": "87d94c90d5006aa3bb94ceeb67d028fe683d306a61619e73fc76d4b3bf6ee3d8",
         "mode": "down",
-        "replay": "47de881d638f7e769a13480c0191d8ae502572fb3fdff479bf445153b38f532a",
-        "state": "06374dc77ef353a3587e50e6cd6fd08f0bc1ff5dad6139a040e888e33c99aaec",
+        "replay": "3fb0bada4eec49a188707b7d8d041d5560589b4bcf28b2fbef3f221beb8e8a22",
+        "state": "4cd738eb1bf2240ae18b38358b8b4cb934c6ce59e062af20a4d861fa567ffb45",
       },
       {
-        "events": "445aedf83b69d1cce17308b2dd971e90cafbccd5a7dbbe44faf1e0915d8fa053",
+        "events": "2cb5daa206442131fba408eec2920ea898ac8dc0474fa1151d7d776e0ea9bbba",
         "mode": "down-plain",
         "replay": "2795d34c9927ab43c4a2c22342be50fee09c7a51021a2561d37fd124a33d9efa",
-        "state": "f4c8bf6427b885b511a5e539776bd421f7dff8559da6bb64166594c7432f617b",
+        "state": "4ebbcbf2b8f0990d420eff56608b2834c0a0d6b4b00cd4f50e6d3da38108e96c",
       },
       {
-        "events": "f4fc804b52e100732987f9f32fa8bd4971f9eabbf3e6e2e861d7f29cd1207427",
+        "events": "935ec106197f543d04919aafb994589a5473dd3842a8b6aeaa144bf024374831",
         "mode": "wild",
         "replay": "2142390d4d846093ea11d1c94d96b69ee21caf5221157363248a919b472bdc06",
-        "state": "dcba54ca20736b4a67bbc08a37df70d832885b38a171712437ee4bb20cec7717",
+        "state": "a6e44e3fec3663c8e2aa486049648eb0530418d9ea0efa2a2e6b5b533f685185",
       },
       {
-        "events": "99108afcd1159b0b0d5e2eeca33a134a550fe99bf66d087fcded8cb9c15cd616",
+        "events": "6487c0a93b501e1f82e651243f21f4ff4a0ea08a3aaac9830b7ac1aa5a9214c9",
         "mode": "elephant",
-        "replay": "adfce8c4e1dcfdc5367e49b8bcb8acecc08aed1770fc1478611963219a102195",
-        "state": "ddae6c052b7b84cc80d170012c8fefee05859b0761706e77fcc62598f1ebd10e",
+        "replay": "db85e142f974a5b408ad506725620671199f34be3da77a2666e859f3f2f51048",
+        "state": "9ccb585ff10927252915bd7129d8cb2bd6805d86486a35a0143f0415c21b09c4",
       },
       {
-        "events": "99108afcd1159b0b0d5e2eeca33a134a550fe99bf66d087fcded8cb9c15cd616",
+        "events": "6487c0a93b501e1f82e651243f21f4ff4a0ea08a3aaac9830b7ac1aa5a9214c9",
         "mode": "elephant-blocked",
-        "replay": "adfce8c4e1dcfdc5367e49b8bcb8acecc08aed1770fc1478611963219a102195",
-        "state": "c862c752606b2356aabb01e457a7a000bf5d749c9fca359ee2926c0e069a3f17",
+        "replay": "db85e142f974a5b408ad506725620671199f34be3da77a2666e859f3f2f51048",
+        "state": "b899fc7aeee4a6956b9649b49ccfd6b6ac73184597203b2f535ea4fc1a656126",
       },
       {
-        "events": "a1733aa004a7c6984ddb9c9e0d0a49a1798fcb1f7d40b9978c05cb98653f5b52",
+        "events": "429def8ff9cdcdd321484879f429c133d5d65eea5d5a6078a33d7340823af6ea",
         "mode": "chain",
-        "replay": "8588dd3534cf781ddd748d04910f99950f8844709e0aab999fcfc744e186e3b1",
-        "state": "aca4cd5bae8cc0da2bcbbfab4a8d37f0b1a21423b7b04d9682c1604b73693eb9",
+        "replay": "8dfda810ca31517f6bceb6e00bdcc0780a9f7be757ea1ff2fc97fd799257a489",
+        "state": "af7e869dc96e2b3c6ffee8ab49ec24538cb00afef2335eab506309b1fcb1730a",
       },
       {
-        "events": "4f7669a8807a95137ec66b4796ca9d9f116b9c80e307257003df79d596f1b948",
+        "events": "f2eac1639e20af8745c948d2623543cb1ee430674ed375f819e886c0d98ddcd4",
         "mode": "chain-plain",
-        "replay": "bf39871508cca4ac4c9b39bf0a3d65c6f71a1e1a7445b64b16b8b03125ae1994",
-        "state": "e412dbcacfe76d3301f56e4549dbc7cfcdbe12cf396ef53ac63bc51a30a4a71f",
+        "replay": "38547b12e4490d5abca0871208fef2652d45195522fd0e6195ddcf27efb8c7a8",
+        "state": "d4d9b3e70a768d79896934cc916b131cdb1837b49a8eb5c06df2d45efa0568e5",
       },
       {
-        "events": "f601125d705d6f60be357cf44f4daec394976d7e61ae6cdbda8596e0aadc047b",
+        "events": "40b99beff8eaf3fe161caf9567f697c450f02565cc581e79fb7d7b7d77eb8112",
         "mode": "hunt",
-        "replay": "590314d47badeb7a2af0a224a16b283ed2e870453404261f67ab14fad12dec11",
-        "state": "7b74444da0e112d51659135dee90066bfcfbe0efb042bd056598923aa2c7ae6d",
+        "replay": "147a32e6697478969c5813b76a72cd233c5df3106e108e147e52cab65e3de3ac",
+        "state": "8cae6fafa1452f3c18fb627aae76b21ec9f0e5a21f9555895dc5e43bf5b6cf46",
       },
       {
-        "events": "91cfe35534720ccec870929dd89405590438f05b3f43c52290a8bc1f0d313872",
+        "events": "008e3cc5e3d469a01fc02bb52f0b7079e2edb6b876556dabfbbb967f6bf5b641",
         "mode": "follow",
-        "replay": "cd570a4166fd0103057c925ab67990160b02e93a433394b9414eb002d4a14931",
-        "state": "32078251bef020a28ce48dd331d835e9c2558b0f2ce855a53e94abcc2e9a7708",
+        "replay": "55a88bf854e80fb8dbecb641547346ae592c40d980e7b346fce6f0c5abdccd51",
+        "state": "64c82856ec65ce3a9246dc94309063dbc85f2338fe580783fbf580c95737c865",
       },
       {
-        "events": "dde902e1f1a9048c2f68aa46acc2901d929b709d23e975f2c17a25f71add4173",
+        "events": "df63466eddcad0d1775114a260fedf01c9c0dc9a5dd4995907a80dfb6dab96c9",
         "mode": "follow-lifesteal",
-        "replay": "5a04e1c876efda340cf27d420d02f405a141a0258525e1bec8c4e4f7c6ee22c6",
-        "state": "302468a5814aceb674507dd59a6fb3a812fbb13fd3c1b8c4d2218fe13e75f456",
+        "replay": "0d7e68ef1b89baaa5428e1e3d88e6c35f88f2dfe9444d992d2cf95e1709fc070",
+        "state": "fefe1f31cbbb7b28a8ff8f334e492d71328908b17a206a3f884423c2d08133ea",
       },
       {
-        "events": "55a462ac842d862b59c3df741d45f0acc85b003c08d2d54f1096abff8352b121",
+        "events": "a830097430275f72216c48b17add6449a5248c83425b8bcceb518179e318c2ad",
         "mode": "sky",
-        "replay": "4e73899dcc0645e331b71b46195358ddc48cb71a96fe1578de5aa1cb1bd62b54",
-        "state": "3cec1b20ff3a0281a23fe82a25843d94bf8125f5fb7139713fd99c8634247a4a",
+        "replay": "d2124cd3f0d00a5109e8dee1dd04c7f608092fd08e39f8580559ebe4c414b525",
+        "state": "44c7012cd7302f6b45c017bbf3aed9f9b1090ecba46f4f121cc4040b13081689",
       },
       {
-        "events": "a555e7e2792338325c423d48cd31958dea5ddd15cb8923a81a86ff562e92a588",
+        "events": "2fa48b5532f003ecdcc267bdc1ea1697d02373e56bc8d978b02775c2fe49e5db",
         "mode": "greed",
-        "replay": "a0ce5d3aa712d483fc14ca44ec4ad174ed974d6b2ab52863fb983ef4a23accdd",
-        "state": "15a3820c31d6e0b0838d31e480a63ad4a9cc480c5301f9235bfff21146f28495",
+        "replay": "f6b15ded3124c0090803822f34e0f4b51e4ed2343e0adce8179c33a70d2d21c8",
+        "state": "41231a544e931b0e5640021ed276a17ece3e532f8616625545a374ea986c02ad",
       },
     ]
   `);
@@ -277,46 +277,46 @@ it('固定种子保留护主先于命中判定、并击整招、入伤倍率与�
   expect(actual).toMatchInlineSnapshot(`
     [
       {
-        "events": "e88ded444153bca1762170e57bb4bfa910623a2cb101ec9e0a497d9ce31d8a10",
+        "events": "e639912ba6949b9b5662d5f3e69b36c8b7736f721f6082d0dd34ace2c1b0f73a",
         "mode": "protect",
-        "replay": "c9d35cdab20239f24af8d90b150915ac6590a8ebc90edf53f48fc2e407e26e18",
-        "state": "a3f97ec7d4e3e2af4a2fcbf3361ae9c94e12727bc9685ae34ce91b21fbe95722",
+        "replay": "d939077d945a22927b7a8517f42095f2ab1c698ab326968cf64f5c16180daa16",
+        "state": "4c8d8760dc93074bf720af873418b3c52d0b56c326f5679a6dfdc5655be20a6c",
       },
       {
-        "events": "2c092534d3b7bef4e0e085c065b804a90782e0736a1366911ffc02d790a4c760",
+        "events": "7b155a784ffa9bd9b323fff82270d23a1e833f2557e84fb451f972a0c9258f77",
         "mode": "miss",
         "replay": "57d98f68b1ef795e8c8a61b14f1fe07bd0c0393c69b013209dab81ec438b9ce1",
-        "state": "f0615a4dffff134220296906dfaa2fb110e55d6032edd66f1d2020e2d5d933ad",
+        "state": "a241ae6b0629998272fbd0672b621f57128cf888ef0812fa26c6977867528479",
       },
       {
-        "events": "8465591d99df9573e7387d67ca35e1015f6fd5074faf887970712df77a351f4e",
+        "events": "2054adbb53e76ab61b33ff6e969209fa14ee1b3535568294505e0a15d1f79bdb",
         "mode": "petStrike",
-        "replay": "995817b0c6dfce22f03b0c4b74e74a7123aff2a2733d3e2c27e3e3a8196ec527",
-        "state": "ca424197705ecda8a810ed495370308e9e6fffb2ec516426819bc4728016336f",
+        "replay": "b9f59a7d2136ac3ecfc6a1d92107d35dee010155f96acb7416a3be3d7e599006",
+        "state": "b646211891b253c9d612da198cedc89be186339640b2094e5fdbebe4c988389e",
       },
       {
-        "events": "9d61714227b74dd2580846815be5ecff880f4c8ad62b4dc00124859c71e9cfd6",
+        "events": "660f5d97798c0d56b502afd65fe82f794e8c58b137b8d4e828a0875ff4d93734",
         "mode": "spell",
         "replay": "480d9c19e86314188446a86317819bcc91ba3b3d2c53329142a3d5ff01a14241",
-        "state": "bf534a44990bb269535fbc1409b653a919320ee015098cf905f840250988bb15",
+        "state": "534befca694cceda166fc484fde651f97061e8e2ac73a5c65c3e987c08b4fc78",
       },
       {
-        "events": "591f8d4e52982e99af00cfd9db4e40770cb5f7ab8ce0859668445ea3606bd44e",
+        "events": "8e176d0c83ad9ddcb27157cfc78f8d50f3d06d0ad6ab9fae29a34d53bc55b1d8",
         "mode": "physical",
-        "replay": "f31b5c5b7153cc74198e7fe5e6c8b85b63e9f37ae082cf0ab95f84c8ba75ce62",
-        "state": "d6510ce0fce45c1af4836ef746ae8de809daa3f6797912fd56b4a7c97ca507bc",
+        "replay": "d9cf99b320f60f42f557a0faaa3b192fc169fccf71ebb31dc147926cf448d9e1",
+        "state": "827db61ff21b7bcc1beb9c47c28181c93b1bf76c0c963aa5bdcc42b22f4309b5",
       },
       {
-        "events": "e95138d668dbd32f4a9c4196d0314120ea67f772cd14c6f7ef6f7e80d4ca6524",
+        "events": "b6cc8b85f793998ca04533cb3ce89bf551f7e029fe0b9d3b7f9e01112b34bd2b",
         "mode": "heal",
         "replay": "d34cb4ff10abfc80349d75ed21ea0575d197be282d51d5fa54805602147030cb",
-        "state": "877510dd3c422d3f3c7d5e71472e464852ee6f00c5e21b53662df514e54a4f74",
+        "state": "2b7dda5c03d52d080dcb0e0be9c5220fb0b31bcfd62d7320da39817fd87c9526",
       },
       {
-        "events": "eb708ccd923a0636c4122aef4cae46ae4b1ddd50d145a77a58955899d92b09ec",
+        "events": "be599bca8009cb7a815e42e8248ab3d2ef28a4fed5718b7b217f83f9da0d6d31",
         "mode": "eagle",
-        "replay": "16a34dc65ed5ebc36964877c570831127ef1d6bf68eec05283495c331de27b5c",
-        "state": "df1555322605777805b4b30150f7ecd99b50ac01fd10e659f3657e403cddf94c",
+        "replay": "a2ca89959182b1da984f5b3f9ba2e4fc7839a5fd37ac1524950cc0557d0ecaca",
+        "state": "d9fc8e27d461ef96177e9b8c899a909ea303b428f49ce682a0390bbf983bdd3d",
       },
     ]
   `);
@@ -387,34 +387,34 @@ it('固定种子保留兽形扣时、裂甲快照、养息易主和每跳回放'
   expect(actual).toMatchInlineSnapshot(`
     [
       {
-        "events": "0bf23f8cd26a713f497938149e77cfde736b57bf3049f4f1db24d022d7f3ae34",
+        "events": "42c9dadf2c40b7504d8e4b43093854360a9618a68e4833b0a01aa546b5358078",
         "name": "开场及五次主动续形",
         "replay": "4278984aed93d5da78fe9162e0265f921f0373575d82966ab0e81ce079aee98e",
-        "state": "7c680277742f90f8caff59137bd7f6af5792cf9dfcc2ad2bdf1fd62078930756",
+        "state": "a3969654bbc3e28cabebd9e93fafbd3526519f64d4745079f9148a2df5fb83b5",
       },
       {
-        "events": "3101eaef47cd1f2c55a00d499f13268ce5227b7f9434fdc3e134c8497113f1d4",
+        "events": "9ecd4632315f0835d28c6d175b79dbe5a05f9cb36dcd6ff2e0e9e8fe7f7bffcf",
         "name": "额外续形与同源刷新",
-        "replay": "8df80628ba3347b116964b5aba2e88c48eeba2cdc2215b008a6a925a36372e22",
-        "state": "131302ca163d9f29a82fa14bbc41f98c70168f470e19ac3355899745729d9a93",
+        "replay": "2d18dc4076666369e9084d68085520760045c68bcfcae7a8d4f0822220155f60",
+        "state": "0103f2030c415f31809292ba1d9dccb91ce1d7aff3a55e80e9d9bab3bab1dc2d",
       },
       {
-        "events": "4ae0eb2126a4a2ad0444f0da87df2b1ac5ba7158dbe318f6f5764dd93d6ef5f2",
+        "events": "44fcf606dcddcd0573027c06d40fecd42019c76cd152c0d18355e2d734d63438",
         "name": "兽形自然解除时同步卸甲",
-        "replay": "f647b878c2f8dbe7bdfe320091753e315f6fd5460b12b998cb211f3542c6aeda",
-        "state": "89766417dcaf75789f150571ca33c95a03b4c0727e509b0fab69a8449bc10a55",
+        "replay": "d34a096296acc4f5a5be78138cac4aa60f2cadf4e1ac5dcfb2c7880247e75435",
+        "state": "93cda0beffba26ca533581d18b191ea6c4c2291d7732b686418aff2efef074fc",
       },
       {
-        "events": "65b0f47f955569ae34fc6382f66b7335fa80fbad585fe3ea1e4e18d5d1ce9adc",
+        "events": "bf020c02384e40647f98c3a1cd474067b20fbfe1f301327a5c78ca7fd3f13c75",
         "name": "异源低量刷新及人物战意",
         "replay": "999c689f18b592d27741636dd13f9d67c1183af6497f369d24ce014d219d52b8",
-        "state": "087dd6942d91dd5fd2ae26dafba3c34e0868f5ce0a9422535712f5f2206b2a85",
+        "state": "687e26ff3477c48e50fae2d57dfa138ebf1c7e9f704da1207b02a86af24007cc",
       },
       {
-        "events": "8038664d04d6bea83783b9daab7fbf44991b9e566dc58b71dd044d3726aaf427",
+        "events": "c56a886e2fd8bfd04ffd6d35da6bfc26b2054a13d326ed5521a567f7803b9e69",
         "name": "灵兽养息末跳无战意",
         "replay": "b9d6426ccdfa81a84094eb4dd93211623531a058da5d144a9d7bf2986683b5e9",
-        "state": "82d27749e022d19a3efedc0e2156f53394b30b88ac14033f04901e1abb45a454",
+        "state": "2a9b1e79456c55e674dfb06585db2089d51d2bfd45f1aca862d81757137f3473",
       },
     ]
   `);
@@ -476,7 +476,7 @@ it.each([
     ['t' + i, { type: 'attack', target: 's' } as const]));
   playRound(battle, cast(skill, 't7'), commands);
   const hits = battle.log().flatMap(e => e.type === 'damage' && e.sourceId === 's' ? [e.amount] : []);
-  const damage = (def: number) => Math.floor(1000 - def + level + 20);
+  const damage = (def: number) => Math.floor(1000 * 1.08 - def + level + 20);
   expect(hits).toEqual([damage(firstDef), ...Array(count - 1).fill(damage(skill === SKILL.RageEagle ? 100 : 95))]);
 });
 
@@ -486,7 +486,7 @@ it.each([59, 60])('心法 %i 级的连环击逐段衰减，附伤只取心法等
   playRound(battle, cast(SKILL.ChainStrike), { t0: { type: 'attack', target: 's' } });
   const hits = battle.log().flatMap(e => e.type === 'damage' && e.sourceId === 's' ? [e.amount] : []);
   const factors = [1, 0.82, 0.67, 0.55, 0.45, 0.37].slice(0, level < 60 ? 5 : 6);
-  expect(hits).toEqual(factors.map(k => Math.floor((1000 - 95 + level) * k)));
+  expect(hits).toEqual(factors.map(k => Math.floor((1000 * 1.08 - 95 + level) * k)));
 });
 
 it('鹏击按合法目标收费，连环击分档，休息只限制人物并且连环击耗尽兽形', () => {
@@ -572,7 +572,7 @@ afterEach(() => vi.restoreAllMocks());
 
 function defaultCommand({ battle, input }: ReturnType<typeof xiaoyueBattle>, pathId: string = PATH.Blood) {
   return automaticCommands(battle.snapshot(), 's', input.skills, id => battle.queryCommands(id), {
-    statusDefs: input.statusDefs, strategies: { s: defaultAutoStrategy(pathId) },
+    statusDefs: input.statusDefs, strategies: { s: freezeAutoV2(pathId) },
   }).find(entry => entry.unitId === 's')!.command;
 }
 

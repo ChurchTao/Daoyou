@@ -1,7 +1,7 @@
 {
   "$schema": "./path-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 7,
+  "contentRevision": 8,
   "effectBlocks": {
     "consumeClearTone": {
       "type": "changeStatuses",
@@ -117,7 +117,7 @@
       "id": "wanqiao.passive.resonance.far_chime",
       "school": "wanqiao",
       "name": "清音远度",
-      "description": "万壑生潮有50%概率增加第5个目标，窍息超过3点时概率为75%。需要有可选的第5名敌人，并备足其法力消耗。"
+      "description": "万壑生潮有50%概率多攻击1名敌人。窍息超过3点时，概率提高至75%。需有至少5名可攻击的敌人，且法力足够攻击5名敌人。"
     },
     {
       "id": "wanqiao.passive.subtlety.entry",
@@ -135,13 +135,13 @@
       "id": "wanqiao.passive.subtlety.hunter",
       "school": "wanqiao",
       "name": "断弦",
-      "description": "裂云对敌方非人物单位的伤害提高8%。裂云直接击倒敌人时，有12%概率额外获得1点窍息，每回合判定1次。"
+      "description": "裂云对灵兽或其他非修士目标造成的法术伤害提高8%。裂云直接击倒敌人时，有12%概率额外获得1点窍息，每回合判定1次。"
     },
     {
       "id": "wanqiao.passive.subtlety.keen",
       "school": "wanqiao",
       "name": "细听",
-      "description": "裂云对敌方非人物单位的法术暴击率提高7%。"
+      "description": "裂云攻击灵兽或其他非修士目标时，法术暴击率提高7%。"
     },
     {
       "id": "wanqiao.passive.subtlety.return_line",
@@ -314,13 +314,13 @@
       "id": "wanqiao.passive.subtlety.follow_up",
       "school": "wanqiao",
       "name": "裂云余响",
-      "description": "裂云直接击倒敌人后，追击当前气血最低的可选敌人，法术伤害为原段的40%。若追击也击倒目标，再追击1次，法术伤害为原段的20%。"
+      "description": "裂云直接击倒敌人后，追击当前气血最低的可攻击敌人，造成裂云原本法术伤害的40%。若追击也击倒敌人，再追击1次，造成裂云原本法术伤害的20%。"
     },
     {
       "id": "wanqiao.passive.subtlety.blood_saver",
       "school": "wanqiao",
       "name": "舍血",
-      "description": "以血催潮最多消耗50%最大气血。进入聚声后的首次满窍息宗门主动法术，临时法攻提高实际耗血的2.5%，向下取整。加成在使用或倒地后清除。"
+      "description": "以血催潮最多消耗自身最大气血的50%。进入聚声后，下次施放鲲翻沧海或鹏啸九霄时，临时增加实际消耗气血2.5%的法攻，向下取整。使用后或倒地时清除该加成。"
     },
     {
       "id": "wanqiao.passive.subtlety.overflow",
@@ -357,7 +357,7 @@
     {
       "id": "wanqiao.path.resonance",
       "name": "天籁",
-      "description": "群法与助攻。压低敌方血线，满息时伺机打出溢伤。",
+      "description": "用万壑生潮同时攻击多名敌人，也能为队友提速或提高物攻。蓄满窍息后，优先击倒气血较低的敌人，让溢伤波及其他目标。",
       "requiresConnectedNodes": true,
       "foundationPassives": [],
       "grantSkills": [],
@@ -579,7 +579,7 @@
         {
           "id": "wanqiao.meridian.resonance.far_chime",
           "name": "清音远度",
-          "description": "万壑生潮有50%概率增加第5个目标，窍息超过3点时概率为75%。需要有可选的第5名敌人，并备足其法力消耗。",
+          "description": "万壑生潮有50%概率多攻击1名敌人。窍息超过3点时，概率提高至75%。需有至少5名可攻击的敌人，且法力足够攻击5名敌人。",
           "layer": 7,
           "slot": 2,
           "passives": [
@@ -653,7 +653,7 @@
         {
           "id": "wanqiao.meridian.subtlety.hunter",
           "name": "断弦",
-          "description": "裂云对敌方非人物单位的伤害提高8%。裂云直接击倒敌人时，有12%概率额外获得1点窍息，每回合判定1次。",
+          "description": "裂云对灵兽或其他非修士目标造成的法术伤害提高8%。裂云直接击倒敌人时，有12%概率额外获得1点窍息，每回合判定1次。",
           "layer": 2,
           "slot": 1,
           "passives": [
@@ -663,7 +663,7 @@
         {
           "id": "wanqiao.meridian.subtlety.keen",
           "name": "细听",
-          "description": "裂云对敌方非人物单位的法术暴击率提高7%。",
+          "description": "裂云攻击灵兽或其他非修士目标时，法术暴击率提高7%。",
           "layer": 2,
           "slot": 2,
           "passives": [
@@ -748,7 +748,7 @@
         {
           "id": "wanqiao.meridian.subtlety.follow_up",
           "name": "裂云余响",
-          "description": "裂云直接击倒敌人后，追击当前气血最低的可选敌人，法术伤害为原段的40%。若追击也击倒目标，再追击1次，法术伤害为原段的20%。",
+          "description": "裂云直接击倒敌人后，追击当前气血最低的可攻击敌人，造成裂云原本法术伤害的40%。若追击也击倒敌人，再追击1次，造成裂云原本法术伤害的20%。",
           "layer": 5,
           "slot": 1,
           "passives": [
@@ -758,7 +758,7 @@
         {
           "id": "wanqiao.meridian.subtlety.blood_saver",
           "name": "舍血",
-          "description": "以血催潮最多消耗50%最大气血。进入聚声后的首次满窍息宗门主动法术，临时法攻提高实际耗血的2.5%，向下取整。加成在使用或倒地后清除。",
+          "description": "以血催潮最多消耗自身最大气血的50%。进入聚声后，下次施放鲲翻沧海或鹏啸九霄时，临时增加实际消耗气血2.5%的法攻，向下取整。使用后或倒地时清除该加成。",
           "layer": 5,
           "slot": 2,
           "passives": [

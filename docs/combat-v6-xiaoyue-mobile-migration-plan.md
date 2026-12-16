@@ -1,5 +1,7 @@
 # 百兽崖手游化迁移方案
 
+> 本文记录迁移时的设计与取值。现行机制见[神通与状态](../packages/game-content/src/sects/data/xiaoyue-combat.json)、[经脉](../packages/game-content/src/sects/data/xiaoyue-paths.json)，伤害系数见[战斗参数](../packages/game-content/src/combat/tuning.ts)。
+
 对照《梦幻西游》手游国服狮驼岭，核对截至 2026-12-08 能取得的官网资料和全服公告。本轮设计覆盖神通、六本心法、两套经脉、自动战术、剧情引用和停机存档切换。以当前百兽崖 V6 配置修订 5 为迁移起点。 [宗门手游化迁移手册](combat-v6-sect-mobile-migration-guide.md) · [当前百兽崖定义](../packages/game-content/src/sects/xiaoyue.ts) · [现有战斗配置](../packages/game-content/src/sects/data/xiaoyue-combat.json) · [现有经脉配置](../packages/game-content/src/sects/data/xiaoyue-paths.json)
 
 开战即进入兽形。对多目标用鹏击，对单目标用狮搏或以连环击收尾，需要阻止关键行动时用镇形。兽形耗尽后，选择这四个神通会用该回合重新进入兽形。养息为队友补法力和战意；新绝技「振翼破阵」可在无兽形时直接打出一轮鹏击。 **百相化形**走群攻爆发，最终与自己的灵兽合息。 **灵兽同契**走单点蓄势，最终把狮搏和连环击积累的势兑现为一次鹏击。两派第七层各有一个终点，前三列在前六层提供不同的途中收益。
@@ -116,7 +118,7 @@
 
 合息按普通版技能 ID 的固定顺序，对每项用战斗随机数独立判定 **60%**。成功项在 5 个以内时全部继承，超过 5 个时从成功项中**等概率、不放回选 5 个**。若全部失败且有可借技能，从去重后的候选中等概率借得 **1 个**。无候选时仅借取物攻。蓄羽每次击倒最多借 1 个，累计最多 5 个。
 
-表内数值来自当前 V6 普通版配置。自愈、回灵使用持有者等级，继承后取主人等级。 [灵兽技能配置](../packages/game-content/src/beasts/data/skills.json) · [被动技能编译](../packages/game-content/src/beasts/skill-compiler.ts)
+表内数值来自当前 V6 普通版配置。自愈、回灵使用持有者等级，继承后取主人等级。 [灵兽技能配置](../packages/game-content/src/beasts/data/skills.json) · [被动技能编译](../packages/game-content/src/beasts/combat-pack.ts)
 
 | 技能族 | 普通版 ID | 主人继承的 V6 效果 |
 | --- | --- | --- |

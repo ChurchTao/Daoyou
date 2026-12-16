@@ -250,17 +250,38 @@
   overflow: hidden;
   background: var(--color-battle-faint);
 }
+/* 逐帧按当前血量和盾量定位，跨过槽尾时仍然先接续、后覆盖。 */
+@property --cv6-health {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 0%;
+}
+@property --cv6-barrier {
+  syntax: '<length-percentage>';
+  inherits: true;
+  initial-value: 0%;
+}
 .cv6-hp-fill {
   position: absolute;
   inset: 0 auto 0 0;
+  width: var(--cv6-health);
   background: var(--color-resource-hp);
 }
 .cv6-shield {
+  --stripe: color-mix(in srgb, var(--color-gold) 70%, white);
+  --edge: color-mix(in srgb, var(--color-gold) 30%, black);
   position: absolute;
-  top: 0;
-  left: 0;
-  height: 2px;
-  background: var(--color-resource-shield-soft);
+  inset-block: 0;
+  left: min(var(--cv6-health), 100% - var(--cv6-barrier));
+  width: var(--cv6-barrier);
+  background: repeating-linear-gradient(
+    45deg,
+    var(--edge) 0 0.75px,
+    var(--stripe) 0.75px 2.75px,
+    var(--edge) 2.75px 3.5px,
+    transparent 3.5px 5px
+  );
+  box-shadow: inset 1px 0 var(--stripe), inset -1px 0 var(--stripe);
 }
 .cv6-mp > span {
   display: block;
@@ -727,9 +748,12 @@
   gap: 0.75rem;
   margin-bottom: 1rem;
 }
-.cv6-hp-fill,
-.cv6-mp > span,
-.cv6-shield {
+.cv6-hp {
+  transition:
+    --cv6-health 250ms ease-out,
+    --cv6-barrier 250ms ease-out;
+}
+.cv6-mp > span {
   transition: width 250ms ease-out;
 }
 .cv6-unit-feedback {
@@ -756,9 +780,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cv6-hp-fill,
-  .cv6-mp > span,
-  .cv6-shield {
+  .cv6-hp,
+  .cv6-mp > span {
     transition: none;
   }
   .cv6-unit-feedback {

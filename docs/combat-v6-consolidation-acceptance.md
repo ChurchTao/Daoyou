@@ -1,6 +1,6 @@
 # V6 战斗内核收敛验收与切换预案
 
-对照基线 `9187e5e07`。本次已收敛选靶、锁盾付款、队列余额、附属盾时钟和临时被动的权威写点，并迁移九宗作者配置。内核较基线增加 50 行，五个相关目录合计增加 84 行，距离计划约减少 15% 和 10% 的目标仍有差距。当前记录用于重构验收，发布门槛见本文末尾。原始复杂度和设计见 [体检报告](combat-v6-health-audit-9187e5e07.md)。
+对照基线 `9187e5e07`。本次已收敛选靶、锁盾付款、队列余额、附属盾时钟和临时被动的权威写点，并迁移九宗作者配置。内核较基线增加 50 行，五个相关目录合计增加 84 行，距离计划约减少 15% 和 10% 的目标仍有差距。当前记录用于重构验收，发布门槛见本文末尾。版本号和测试结果仅对应本次切换，现行入口见 [V6 运行说明](combat-v6-runtime.md)。
 
 ## 已收敛的执行路径
 
@@ -12,7 +12,7 @@
 | 资源与状态 | 队列成员位置决定顺序和余额。附属盾从持有状态取得时钟和身份。时长变更共用状态候选选择。恢复快照只复制一次状态和事件。 | 无相扩容／缩容与恢复顺序，附属盾刷新、破裂及到期顺序。 [队列](../packages/combat-core/src/resources.ts) · [实例](../packages/combat-core/src/effect-instances.ts) |
 | 临时能力 | 授予记录携带技能、来源池和供体。技能查询、条件表达式、费用减免与相关托管估分读取有效被动。 | 啸月借用、触发、回收与恢复。旧快照可从来源池识别旧借用，供体未被旧形状记录时只能恢复无供体记录。 [授予](../packages/combat-core/src/passive-borrowing.ts) · [啸月用例](../packages/game-rules/src/sects/xiaoyue-meridians.test.ts) |
 | 构筑编译 | 内容入口检查形状和表达式，构筑阶段检查当前路径可用的资源与队列。白鹿心法事实和道装战意折扣资格由作者配置声明。 | 正式角色投影测得已授予技能折扣，未授予技能不会进入折扣集合。 [作者技能编译](../packages/game-content/src/sects/skill-learning.ts) · [构筑](../packages/game-rules/src/sects/compiler.ts) · [道装验证](../packages/game-rules/src/combat/projection/meridian-equipment.test.ts) |
-| 预览与托管 | 九劫部分分支共享有效打击参数，无相开藏预览读取有效状态和队列容量，天衍部分反应读取有效分支。万窍聚声提示和费用读取同一资源上限。大雷音 PvP 攻击排序读取公开血条。 | 公开血条相同而隐藏伤势不同，佛钟和普攻选靶保持一致。 [九劫估值](../packages/game-rules/src/combat/jiujie-estimates.ts) · [技能预览](../packages/game-rules/src/combat/skill-previews.ts) · [大雷音用例](../packages/game-rules/src/sects/daleiyin.test.ts) |
+| 预览与托管 | 九劫部分分支共享有效打击参数，无相开藏预览读取有效状态和队列容量，天衍部分反应读取有效分支。万窍聚声提示和费用读取同一资源上限。大雷音 PvP 攻击排序读取公开血条。 | 公开血条相同而隐藏伤势不同，佛钟和普攻选靶保持一致。 [九劫自动战术](../packages/game-rules/src/combat/auto-jiujie.ts) · [技能预览](../packages/game-rules/src/combat/skill-previews.ts) · [大雷音用例](../packages/game-rules/src/sects/daleiyin.test.ts) |
 
 ## 九宗覆盖
 

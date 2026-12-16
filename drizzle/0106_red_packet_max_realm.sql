@@ -1,0 +1,1 @@
+ALTER TABLE "wanjiedaoyou_chat_red_packets" ADD COLUMN "max_realm" varchar(30);

@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 19,
+  "contentRevision": 20,
   "baseSkillIds": [
     "jiujie.skill.thunder_prison",
     "jiujie.skill.fivefold_judgment",
@@ -33,7 +33,7 @@
       ],
       "name": "万钧雷狱",
       "school": "jiujie",
-      "description": "对至多5名敌人造成法术伤害，心法达到50／70级提高至6／7名，90级起对首目标施加1层劫痕。",
+      "description": "对至多5名敌人造成法术伤害。心法达到50、70级时，目标上限增至6、7名。达到90级时，对首目标施加1层劫痕。",
       "tags": [
         "spell"
       ],
@@ -269,7 +269,7 @@
       ],
       "name": "阴阳双霆",
       "school": "jiujie",
-      "description": "对1名敌人连续造成法术伤害。先落青霆，伤害为偶数时接紫霆，紫霆伤害为奇数时再接青霆。每轮最多6道，法术连击可再来一轮。下回合休息。",
+      "description": "对1名敌人连续造成法术伤害。先降下青霆，伤害为偶数时追加紫霆，紫霆伤害为奇数时再追加青霆。每轮最多6道。触发法术连击时，再从青霆开始攻击1轮。下回合休息。",
       "tags": [
         "spell"
       ],
@@ -349,7 +349,7 @@
       ],
       "name": "渡劫天雷",
       "school": "jiujie",
-      "description": "消耗130点战意，对至多7名敌人造成法术伤害。目标剩余法力比例越低，伤害越高。6本心法均达到70、90级时，增伤上限由100%提高至130%、150%。下回合休息。",
+      "description": "消耗130点战意，对至多7名敌人造成法术伤害。目标剩余法力比例越低，伤害越高。额外伤害上限为100%，6卷心法的最低等级达到70、90级时，分别提高至130%、150%。下回合休息。",
       "tags": [
         "spell"
       ],
@@ -394,7 +394,7 @@
       "id": "jiujie.skill.thunder_edict",
       "name": "断脉雷敕",
       "school": "jiujie",
-      "description": "向1名敌人降下雷敕，使其承伤增加并按伤害损失法力，持续3回合，冷却8回合。",
+      "description": "对1名敌人施加3回合断脉。期间目标受到的伤害提高15%，每次受击还会损失相当于所受伤害15%的法力。冷却8回合。",
       "tags": [
         "support"
       ],
@@ -453,7 +453,7 @@
       "kind": "jiujie.status.severed_meridians",
       "name": "断脉",
       "category": "debuff",
-      "description": "受到伤害提高，并按伤害损失法力。",
+      "description": "断脉期间，受到的伤害提高15%，每次受击还会损失相当于所受伤害15%的法力。",
       "sourceBound": true,
       "dispellable": true,
       "modifiers": [

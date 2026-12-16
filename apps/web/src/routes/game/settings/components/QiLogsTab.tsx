@@ -135,6 +135,7 @@ export function QiLogsTab() {
         {logs.length > 0 ? (
           <HorizontalScroll
             ariaLabel="天地灵气记录"
+            indicator="scrollbar"
             className="border-ink/15 border border-dashed"
             contentClassName="block min-w-full"
           >

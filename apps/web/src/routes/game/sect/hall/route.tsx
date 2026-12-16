@@ -203,6 +203,7 @@ function MemberRegistryWorkspace({
       </div>
       <HorizontalScroll
         ariaLabel="宗门名录"
+        indicator="scrollbar"
         className="mt-5"
         contentClassName="block min-w-full"
       >
@@ -303,6 +304,7 @@ function ContributionRankingWorkspace({
       ) : (
         <HorizontalScroll
           ariaLabel="宗门贡献榜"
+          indicator="scrollbar"
           className="mt-5"
           contentClassName="block min-w-full"
         >

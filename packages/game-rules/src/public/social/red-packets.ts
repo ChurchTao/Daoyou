@@ -6,6 +6,7 @@ export {
   RED_PACKET_MIN_COUNT,
   allocateRedPacketAmounts,
   validateRedPacketInput,
+  withinRedPacketRealmLimit,
 } from '../../social/red-packets.js';
 export type {
   RedPacketInput,

@@ -7,7 +7,7 @@ import type {
   SkillDef,
   StatusDef,
 } from '@daoyou/combat-core/types';
-import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
+import { freezeAutoV2 } from '@daoyou/game-domain/combat/auto';
 import { DAO_RAGE_RESOURCE_ID as Rage } from '@daoyou/game-content/equipment/special';
 import {
   DALEIYIN_PATH_ID as Path,
@@ -433,7 +433,7 @@ describe('大雷音宗', () => {
     const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
     expect([hash(battle.log()), hash(timeline), battle.snapshot().rngState]).toMatchInlineSnapshot(`
       [
-        "65a60cb955d66c7864d5d182bb1bdc756e639ce7d2e96cecdb50216b01bb7b55",
+        "3fca5a5d700859c8013052cbb08d7bf22f43dca8a270470311154bb5e1f4e8a0",
         "548ffbbcd33a84b9b805c75ca408ca82135f12c3a709917708d2de6407f109ad",
         1831565844,
       ]
@@ -490,7 +490,7 @@ describe('大雷音宗', () => {
       [
         [
           [
-            "8c7af06c4d36b4fc198e697733cec4a2505c1632e07df9cb641909337a394cf5",
+            "a3805043e13e6102e7b74db0668a1ac5664a30e463f2ee623ee4197c5d52c484",
             "2b6c582cd99fb59bcb3db152c6df189fe661a82a776847f91940883b15b81c28",
             31,
           ],
@@ -501,7 +501,7 @@ describe('大雷音宗', () => {
         ],
         [
           [
-            "ae4197a9b50c6810f0c278dbd4565728e8a58adf74f2f71b6fa8028a9021a903",
+            "1cc989beafad4367cc3d1b0eb634185737389bcd417a4ff56f7f91aa61b5c3aa",
             "7d39f11f3b140641e82324c44e2bbda090236fd61c0a168e97754732decda892",
             31,
           ],
@@ -519,7 +519,7 @@ describe('大雷音宗', () => {
     battle.unit('e').attrs.hp = 3000;
     battle.unit('e2').attrs.hp = 2400;
     const choose = () => automaticCommands(battle.state, 's', skills,
-      id => battle.queryCommands(id, 'current'), { statusDefs, strategies: { s: defaultAutoStrategy(Path.Mercy) } })[0].command;
+      id => battle.queryCommands(id, 'current'), { statusDefs, strategies: { s: freezeAutoV2(Path.Mercy) } })[0].command;
     const bell = choose();
     expect(bell).toMatchObject(cast(Skill.Bell, 'e'));
     battle.unit('e').wound = 5000;
@@ -541,7 +541,7 @@ describe('大雷音宗', () => {
       's',
       skills,
       (id) => battle.queryCommands(id, 'current'),
-      { statusDefs, strategies: { s: defaultAutoStrategy(Path.Mercy) } },
+      { statusDefs, strategies: { s: freezeAutoV2(Path.Mercy) } },
     );
     expect(action.command).toMatchObject({
       type: 'skill',

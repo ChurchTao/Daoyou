@@ -6,7 +6,7 @@ import { createBattle, effectiveAttrs, isStanding, restoreBattle, SeededRng } fr
 import type { Command, CreateBattleInput, LineupUnit, SkillDef } from '@daoyou/combat-core/types';
 import { BAILU_SKILL_ID as skill, BAILU_STATUS_ID as status, BAILU_V6_DEFINITION as definition } from '@daoyou/game-content/sects/bailu';
 import { DAO_RAGE_RESOURCE_ID as RAGE } from '@daoyou/game-content/equipment/special';
-import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
+import { freezeAutoV2 } from '@daoyou/game-domain/combat/auto';
 import { CHARACTER_MANUALS_V1 } from '@daoyou/game-content/manuals';
 import { WANQIAO_GATHER_PASSIVE_ID, WANQIAO_RESOURCE_ID, WANQIAO_V6_DEFINITION } from '@daoyou/game-content/sects/wanqiao';
 import { COMBAT_V6_CHARACTER_BUILD_VERSIONS as versions } from '@daoyou/game-domain/combat';
@@ -129,10 +129,10 @@ describe('白鹿手游神通', () => {
           "state": "41339e997834268e604b59a08db35831673d6d05232b0ac2885bc2402c2a0a32",
         },
         {
-          "events": "62960cd21bbf70552dec341be841dafaf03729e6e6d56a5aff60a1271987e8df",
+          "events": "d50ec911186fb3fd8155c77beded73ddc4422d6e8237d46c16a94ccceb64f45a",
           "name": "定身下回合惩罚与乱神逐目标累计",
-          "replay": "218b4d58d9963e43177fc01129975ac24e4f10875e479fc734a9f81c15da0f4d",
-          "state": "cd9dd0db85386fadc622578a0fe07c6b73a1d54ce143f94631134ee490a978d1",
+          "replay": "7ab318f16efebd548c6e9d2a911844bf18ca281908df1fab80c265406e34f1cf",
+          "state": "a9891a1cdc63a2df9dc731c0ab9d8ed00cc5240e089a070266b0cea199962b0b",
         },
         {
           "events": "2ef5334366df828de515f910af6a43f8cb2a0a7f4cdf18515417a3acd90329ef",
@@ -182,6 +182,17 @@ describe('白鹿手游神通', () => {
     expect(active(battle, 's', status.Focus)?.remainingRounds).toBe(5);
     expect(battle.log()).toContainEqual(expect.objectContaining({ type: 'retarget', unitId: 't0', from: 's', to: 'a' }));
     expect(battle.unit('a').attrs.hp).toBeLessThan(stats.hp);
+  });
+
+  it.each([20, 15])('定身施术者仅在下一轮显示 %i 点封印惩罚', penalty => {
+    const input = fixture(0, penalty === 15 ? [2, 2, 2, 2, 2, 3] : []);
+    const battle = createBattle(input);
+    const shown = () => combatV6Units(battle.snapshot(), input.statusDefs!)[0]!.statuses.find(s => s.name === '定身反噬');
+    expect(shown()).toBeUndefined();
+    round(battle, { s: cast(skill.Dingshen, 't0') });
+    expect(shown()).toMatchObject({ remainingRounds: 1, importance: 'harmful', description: expect.stringContaining(`${penalty}`) });
+    round(battle);
+    expect(shown()).toBeUndefined();
   });
 
   it('定身下一轮降低封印命中，乱神按施术者与目标记录命中次数', () => {
@@ -287,7 +298,7 @@ describe('白鹿手游神通', () => {
     expect(active(battle, 's', status.Confusion)).toBeDefined();
     battle.unit('s').attrs.hp = 3000;
     const planned = automaticCommands(battle.snapshot(), 's', input.skills!, id => battle.queryCommands(id), {
-      statusDefs: input.statusDefs, strategies: { s: defaultAutoStrategy('bailu.path.edict') },
+      statusDefs: input.statusDefs, strategies: { s: freezeAutoV2('bailu.path.edict') },
     });
     expect(planned[0]?.command).toEqual(cast(skill.Qingxin, 's'));
     round(battle, { s: planned[0]!.command });
@@ -407,10 +418,10 @@ describe('白鹿手游经脉联动', () => {
           "state": "2fa7a502fd83992f25fb3df3eb9a7497fe5b003ce4ff0788b0357102ca90d981",
         },
         {
-          "events": "b7ebb4bcef9512686d7069895cab31f07641d7de0733147a3f609bbc86cf7624",
+          "events": "53de25c0286e698976cbdac55ea3502206424f7488ddb713cdcc95141ae1bd0f",
           "mode": "phantom",
-          "replay": "355b741a3d83dbec54bbee63eeb1f1d906f0a822d7496ab9b39878155cef586b",
-          "state": "0cb91e7381905ca916e45908a56b3029387ff28ce7bd315c43307d4011c1aed7",
+          "replay": "d273f92c0577b1d8041b994493eee00278decfee63f3fc50d11f7da7930256e2",
+          "state": "d120591b4f2236d82e860e5d4f0d7b25d5a2c71adf0770674c1f8dde709ba9ee",
         },
         {
           "events": "1dbc3332c5b40eb3da7b40b39ead2182ea14aa28481543f3e359368565603a68",
@@ -671,7 +682,7 @@ describe('白鹿手游经脉联动', () => {
         ],
         [
           "155a114f1aff38e866acf1ad9009e0db53ffac070bdaeb61e92288b7c2883839",
-          "43b7268ac8ae465aa5dfd16bca04d0d5ac992cef64671d14e7f9e8b1f644e949",
+          "aa6fa566280f0c192feff207b82ce4c33b9b79ea106702d927e8685caaef2bde",
           3663131633,
           3500,
           1,

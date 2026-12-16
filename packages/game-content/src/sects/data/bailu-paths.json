@@ -1,7 +1,7 @@
 {
   "$schema": "./path-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 8,
+  "contentRevision": 9,
   "passives": [
     {
       "id": "bailu.passive.edict.mountain",
@@ -33,7 +33,7 @@
     {
       "id": "bailu.passive.edict.dawn",
       "name": "朝晖",
-      "description": "速度为全场修士最高时，主动单体封印对修士的命中率提高3%，对其他单位加2%。"
+      "description": "你的速度在全场修士中最高时，主动施放单体封印，对修士的命中率提高3%，对其他目标提高2%。"
     },
     {
       "id": "bailu.passive.edict.stone",
@@ -201,7 +201,7 @@
     {
       "id": "bailu.passive.edict.revive",
       "name": "回生",
-      "description": "回合末有20%概率复活并恢复20%气血，每场1次。自身速度在全场修士中最高时为35%概率、35%气血，每场最多2次。",
+      "description": "倒地后，每回合末有20%概率复活并恢复最大气血的20%，每场最多1次。若你的速度在全场修士中最高，复活概率和回复比例均提高至35%，每场最多复活2次。",
       "hooks": [
         {
           "on": "onDeath",
@@ -331,7 +331,7 @@
     {
       "id": "bailu.passive.edict.review",
       "name": "审言",
-      "description": "主动单体封印判定失败时，15%概率给目标附加失念。"
+      "description": "主动施放单体封印未命中时，有15%概率使目标陷入失念。"
     },
     {
       "id": "bailu.passive.edict.steady",
@@ -401,7 +401,7 @@
     {
       "id": "bailu.passive.song.trail",
       "name": "雷行",
-      "description": "主动诛邪叠加法术攻击，每层为境界等级的20%，每回合1次，最多5层。"
+      "description": "主动施放诛邪后，自身获得1层雷行，每层增加境界等级20%的法攻。每回合最多获得1层，最多5层。"
     },
     {
       "id": "bailu.passive.song.thunder",
@@ -529,7 +529,7 @@
           "name": "朝晖",
           "layer": 1,
           "slot": 2,
-          "description": "速度为全场修士最高时，主动单体封印对修士的命中率提高3%，对其他单位加2%。",
+          "description": "你的速度在全场修士中最高时，主动施放单体封印，对修士的命中率提高3%，对其他目标提高2%。",
           "passives": [
             "bailu.passive.edict.dawn"
           ]
@@ -617,7 +617,7 @@
           "name": "回生",
           "layer": 4,
           "slot": 1,
-          "description": "回合末有20%概率复活并恢复20%气血，每场1次。自身速度在全场修士中最高时为35%概率、35%气血，每场最多2次。",
+          "description": "倒地后，每回合末有20%概率复活并恢复最大气血的20%，每场最多1次。若你的速度在全场修士中最高，复活概率和回复比例均提高至35%，每场最多复活2次。",
           "passives": [
             "bailu.passive.edict.revive"
           ]
@@ -697,7 +697,7 @@
           "name": "审言",
           "layer": 6,
           "slot": 2,
-          "description": "主动单体封印判定失败时，15%概率给目标附加失念。",
+          "description": "主动施放单体封印未命中时，有15%概率使目标陷入失念。",
           "passives": [
             "bailu.passive.edict.review"
           ]
@@ -839,7 +839,7 @@
           "name": "雷行",
           "layer": 3,
           "slot": 1,
-          "description": "主动诛邪叠加法术攻击，每层为境界等级的20%，每回合1次，最多5层。",
+          "description": "主动施放诛邪后，自身获得1层雷行，每层增加境界等级20%的法攻。每回合最多获得1层，最多5层。",
           "passives": [
             "bailu.passive.song.trail"
           ]

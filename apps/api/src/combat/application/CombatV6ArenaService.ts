@@ -1,3 +1,4 @@
+import { autoDecision } from '@server/combat/application/auto-decision.js';
 import { FormationSnapshotSchema } from '@daoyou/game-domain/formations';
 import { compileFormation } from '@daoyou/game-rules/formations';
 import { recoverPersistentBattleCondition } from './CombatV6PersistentCondition.js';
@@ -33,7 +34,6 @@ import {
   validateArenaCommand,
 } from '@daoyou/game-rules/combat/arena';
 import {
-  automaticCommands,
   validateCommandGroup,
 } from '@daoyou/game-rules/combat/auto';
 import { startReplayTimeline } from '@daoyou/game-rules/combat/playback';
@@ -397,10 +397,11 @@ export async function submitArenaV6(
       throw new ArenaV6Error('本回合已锁定，请同步最新战况');
     if (runtime.commands[participant.unitId])
       throw new ArenaV6Error('本回合指令已提交');
+    const decision = autoDecision(actor.cultivatorId, id);
     const battle = arenaBattle(runtime);
     const commands =
       input.commands === 'AUTO'
-        ? automaticCommands(
+        ? decision.choose(
             runtime.state,
             participant.unitId,
             runtime.skills,
@@ -439,6 +440,7 @@ export async function submitArenaV6(
     if (arenaCommandsReady(next))
       next.deadlineAt = Date.now();
     if (!(await store.save(next, runtime.revision, true))) continue;
+    await decision.accepted();
     await broadcastArenaV6(next);
     await advanceArenaV6(id);
     return { accepted: true, round: input.round, requestId: input.requestId };

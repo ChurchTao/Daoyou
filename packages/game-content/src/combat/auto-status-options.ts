@@ -104,7 +104,6 @@ const choices: Record<string, StatusChoices> = {
       { kind: 'youdu.soul_seal', label: '死亡禁锢', side: 'enemy', ownedBySelf: false },
       { kind: 'youdu.insight', label: '洞幽法眼', side: 'ally', ownedBySelf: false },
       { kind: 'youdu.stealth', label: '幽影遁', side: 'ally', ownedBySelf: false },
-      { kind: 'youdu.soul_chase', label: '魂契共鸣', side: 'ally', ownedBySelf: false },
       { kind: 'youdu.sacrifice', label: '舍命渡魂', side: 'ally', ownedBySelf: false },
     ],
   },

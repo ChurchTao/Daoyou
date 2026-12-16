@@ -14,7 +14,6 @@ import type {
   StatusDef,
   Unit,
 } from '@daoyou/combat-core/types';
-import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
 import { JIUJIE_STATUS_ID } from '@daoyou/game-content/sects/jiujie';
 import { WANQIAO_STATUS_ID } from '@daoyou/game-content/sects/wanqiao';
 import { WUXIANG_STATUS_ID } from '@daoyou/game-content/sects/wuxiang';
@@ -26,31 +25,12 @@ import {
   DALEIYIN_STATUS_ID as Status,
   DALEIYIN_V6_DEFINITION,
 } from '@daoyou/game-content/sects/daleiyin';
-import {
-  AutoStrategySchema,
-  type AutoStrategy,
-} from '@daoyou/game-domain/combat/auto';
 
 const castingBuffs = new Set<string>([
   JIUJIE_STATUS_ID.Lightning, WUXIANG_STATUS_ID.Open, WANQIAO_STATUS_ID.Harmony,
   WANQIAO_STATUS_ID.FlowSelf, WANQIAO_STATUS_ID.WindSelf,
 ]);
 
-export function daleiyinDefaultPolicy(
-  unit: Unit,
-  strategy: AutoStrategy | undefined,
-) {
-  if (
-    unit.kind !== UnitKind.Player ||
-    !unit.tags.includes('sect.daleiyin') ||
-    !strategy
-  )
-    return;
-  const normalized = JSON.stringify(AutoStrategySchema.parse(strategy));
-  return Object.values(Path).find(
-    (pathId) => JSON.stringify(defaultAutoStrategy(pathId)) === normalized,
-  );
-}
 
 type DefaultCommand = Extract<Command, { type: 'skill' | 'attack' | 'defend' }>;
 const ratio = (unit: Unit) => unit.attrs.hp / recoverableHp(unit);

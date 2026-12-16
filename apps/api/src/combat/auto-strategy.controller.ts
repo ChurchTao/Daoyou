@@ -1,3 +1,4 @@
+import { AutoResetSchema, AutoSaveSchema } from '@daoyou/contracts/combat/auto';
 import {
   Controller,
   Delete,
@@ -7,13 +8,9 @@ import {
   Put,
   UseFilters,
 } from '@nestjs/common';
-import type { ActiveCultivatorRef } from '@server/lib/auth/types.js';
 import { AutoStrategyError } from '@server/combat/application/CombatV6AutoStrategyService.js';
 import { CombatV6BuildError } from '@server/combat/application/CombatV6BuildService.js';
-import {
-  AutoStrategySlotIndexSchema,
-  SaveAutoStrategySchema,
-} from '@daoyou/game-domain/combat/auto';
+import type { ActiveCultivatorRef } from '@server/lib/auth/types.js';
 import { z } from 'zod';
 import { Access, CurrentCultivator } from '../auth/access.js';
 import { apiErrorFilter } from '../http/error-filter.js';
@@ -21,27 +18,6 @@ import { JsonBody } from '../http/json-body.js';
 import { ZodPipe } from '../http/zod.pipe.js';
 import { AutoStrategyService } from './auto-strategy.service.js';
 
-const pathId = z.string().min(1).max(160);
-const MutationSchema = z.union([
-  z.strictObject({
-    pathId,
-    slot: AutoStrategySlotIndexSchema,
-    strategy: SaveAutoStrategySchema,
-  }),
-  z.strictObject({
-    pathId,
-    strategy: SaveAutoStrategySchema,
-  }),
-  z.strictObject({
-    pathId,
-    slot: AutoStrategySlotIndexSchema,
-    activate: z.literal(true),
-  }),
-]);
-const ResetSchema = z.union([
-  z.strictObject({ pathId, slot: AutoStrategySlotIndexSchema }),
-  z.strictObject({ pathId }),
-]);
 const StrategyErrors = apiErrorFilter((error) => {
   if (error instanceof AutoStrategyError || error instanceof CombatV6BuildError)
     return Response.json(
@@ -75,40 +51,29 @@ export class AutoStrategyController {
     return this.strategies.read(actor.cultivatorId);
   }
 
+  @Get('decision')
+  @Header('Cache-Control', 'no-store')
+  decision(@CurrentCultivator() actor: ActiveCultivatorRef) {
+    return this.strategies.decision(actor.cultivatorId);
+  }
+
   @Put()
   @Header('Cache-Control', 'no-store')
   save(
     @CurrentCultivator() actor: ActiveCultivatorRef,
-    @JsonBody({ fallback: undefined }, new ZodPipe(MutationSchema))
-    input: z.infer<typeof MutationSchema>,
+    @JsonBody({ fallback: undefined }, new ZodPipe(AutoSaveSchema))
+    input: z.infer<typeof AutoSaveSchema>,
   ) {
-    if ('activate' in input)
-      return this.strategies.activate(
-        actor.cultivatorId,
-        input.pathId,
-        input.slot,
-      );
-    return this.strategies.save(
-      actor.cultivatorId,
-      input.pathId,
-      'slot' in input ? input.slot : undefined,
-      input.strategy,
-    );
+    return this.strategies.update(actor.cultivatorId, input);
   }
 
   @Delete()
   @Header('Cache-Control', 'no-store')
   reset(
     @CurrentCultivator() actor: ActiveCultivatorRef,
-    @JsonBody({ fallback: undefined }, new ZodPipe(ResetSchema))
-    input: z.infer<typeof ResetSchema>,
+    @JsonBody({ fallback: undefined }, new ZodPipe(AutoResetSchema))
+    input: z.infer<typeof AutoResetSchema>,
   ) {
-    if ('slot' in input)
-      return this.strategies.removeSlot(
-        actor.cultivatorId,
-        input.pathId,
-        input.slot,
-      );
-    return this.strategies.reset(actor.cultivatorId, input.pathId);
+    return this.strategies.update(actor.cultivatorId, input);
   }
 }

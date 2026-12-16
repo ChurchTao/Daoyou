@@ -45,4 +45,4 @@
 
 开发环境可通过 `/game/story/preview/mine-gate-study-guanghan` 查看主线接引。后续演出使用 `/game/story/preview/mine-gate-home?sectId=guanghan` 或将脚本名换为 `mine-lesson-morning`、`mine-sparring-watch` 等。指定宗门仅影响预览。实际拜师与核名从照水亭进入。
 
-白鹿入宗演出另使用`/assets/sect/onboarding/bailu-v1.webp`（1536×1024，633,636 bytes）。验收与接入记录见[白鹿方案第14节](combat-v6-bailu-fangcun-sect-design.md#14-专属美术接入2026-10-27)。
+白鹿入宗演出另使用`/assets/sect/onboarding/bailu-v1.webp`（1536×1024，633,636 bytes）。

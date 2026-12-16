@@ -1,7 +1,7 @@
 {
   "$schema": "./path-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 8,
+  "contentRevision": 9,
   "passives": [
     {
       "id": "wuxiang.passive.compassion.entry",
@@ -41,7 +41,7 @@
     {
       "id": "wuxiang.passive.compassion.brand",
       "name": "戒印",
-      "description": "斩业火、一念成佛击败后加1层。每回合至多1层，每层为自身主动直接法术额外忽视2%法防，最多5层，倒地清除。新层从下次动作生效。"
+      "description": "用斩业火或一念成佛击倒敌人后获得1层戒印，从下次出手起生效。主动施放法术造成直接伤害时，每层额外忽视2%法防。每回合最多获得1层，最多5层，倒地清空。"
     },
     {
       "id": "wuxiang.passive.compassion.refund",
@@ -61,12 +61,12 @@
     {
       "id": "wuxiang.passive.compassion.ultimate",
       "name": "明镜",
-      "description": "魔临无间逐枚抽到寂念的概率设为60%。"
+      "description": "施放魔临无间时，每枚临时心念有60%概率为寂念。"
     },
     {
       "id": "wuxiang.passive.compassion.fixed",
       "name": "无相护世",
-      "description": "有效佛心度厄在身时，承受的直接固定伤害结果-5%，先减伤后扣盾。"
+      "description": "佛心度厄的护盾存在时，受到的直接固定伤害降低5%。先减免伤害，再扣除盾值。"
     },
     {
       "id": "wuxiang.passive.compassion.extend",
@@ -106,7 +106,7 @@
     {
       "id": "wuxiang.passive.wrath.thick",
       "name": "无计",
-      "description": "冻结速度高于自己的目标时，初始冰层提高40%，向下取整。"
+      "description": "冰封速度高于自己的目标时，冰层初始可承受的伤害提高40%，向下取整。"
     },
     {
       "id": "wuxiang.passive.wrath.fast",
@@ -175,7 +175,7 @@
     {
       "id": "wuxiang.passive.wrath.ultimate",
       "name": "叩深",
-      "description": "魔临无间逐枚抽到烈念的概率设为60%。"
+      "description": "施放魔临无间时，每枚临时心念有60%概率为烈念。"
     },
     {
       "id": "wuxiang.passive.wrath.hard",
@@ -283,7 +283,7 @@
           "name": "独尊",
           "layer": 1,
           "slot": 1,
-          "description": "抗封+10。",
+          "description": "抗封提高10点。",
           "panel": [
             {
               "attr": "sealResist",
@@ -395,7 +395,7 @@
           "name": "戒印",
           "layer": 4,
           "slot": 2,
-          "description": "斩业火、一念成佛击败后加1层。每回合至多1层，每层为自身主动直接法术额外忽视2%法防，最多5层，倒地清除。新层从下次动作生效。",
+          "description": "用斩业火或一念成佛击倒敌人后获得1层戒印，从下次出手起生效。主动施放法术造成直接伤害时，每层额外忽视2%法防。每回合最多获得1层，最多5层，倒地清空。",
           "passives": [
             "wuxiang.passive.compassion.brand"
           ]
@@ -435,7 +435,7 @@
           "name": "明镜",
           "layer": 5,
           "slot": 3,
-          "description": "魔临无间逐枚抽到寂念的概率设为60%。",
+          "description": "施放魔临无间时，每枚临时心念有60%概率为寂念。",
           "passives": [
             "wuxiang.passive.compassion.ultimate"
           ]
@@ -445,7 +445,7 @@
           "name": "无相护世",
           "layer": 6,
           "slot": 1,
-          "description": "有效佛心度厄在身时，承受的直接固定伤害结果-5%，先减伤后扣盾。",
+          "description": "佛心度厄的护盾存在时，受到的直接固定伤害降低5%。先减免伤害，再扣除盾值。",
           "passives": [
             "wuxiang.passive.compassion.fixed"
           ]
@@ -475,7 +475,7 @@
           "name": "圆满",
           "layer": 7,
           "slot": 1,
-          "description": "法攻+30。",
+          "description": "法攻提高30点。",
           "automatic": true,
           "panel": [
             {
@@ -500,7 +500,7 @@
           "name": "贯通",
           "layer": 7,
           "slot": 3,
-          "description": "抗封+10。",
+          "description": "抗封提高10点。",
           "automatic": true,
           "panel": [
             {
@@ -597,7 +597,7 @@
           "name": "无计",
           "layer": 3,
           "slot": 1,
-          "description": "冻结速度高于自己的目标时，初始冰层提高40%，向下取整。",
+          "description": "冰封速度高于自己的目标时，冰层初始可承受的伤害提高40%，向下取整。",
           "passives": [
             "wuxiang.passive.wrath.thick"
           ]
@@ -681,7 +681,7 @@
           "name": "叩深",
           "layer": 5,
           "slot": 3,
-          "description": "魔临无间逐枚抽到烈念的概率设为60%。",
+          "description": "施放魔临无间时，每枚临时心念有60%概率为烈念。",
           "passives": [
             "wuxiang.passive.wrath.ultimate"
           ]
@@ -721,7 +721,7 @@
           "name": "圆满",
           "layer": 7,
           "slot": 1,
-          "description": "法攻+30。",
+          "description": "法攻提高30点。",
           "automatic": true,
           "panel": [
             {
@@ -746,7 +746,7 @@
           "name": "贯通",
           "layer": 7,
           "slot": 3,
-          "description": "抗封+10。",
+          "description": "抗封提高10点。",
           "automatic": true,
           "panel": [
             {

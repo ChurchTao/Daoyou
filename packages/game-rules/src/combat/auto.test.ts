@@ -15,6 +15,7 @@ import { observeAutoBattle } from './auto-observation.js';
 import {
   AUTO_POLICY_VERSION,
   AutoStrategySchema,
+  freezeAutoV2,
   MAX_AUTO_STRATEGY_RULES,
   SaveAutoStrategySchema,
   type AutoStrategy,
@@ -173,7 +174,7 @@ function chooseWithStrategy(
     'player',
     skills,
     (id) => battle.queryCommands(id),
-    { statusDefs, strategies: { player: strategy } },
+    { statusDefs, templates: { player: strategy } },
   )[0].command;
 }
 function conditionedDefend(
@@ -199,7 +200,7 @@ function tianyanAutoFixture(pathIndex: 0 | 1, mark: string) {
   Object.assign(battle.unit(ownerId).attrs, { hp: 3000, maxHp: 10000, mp: 10000, maxMp: 10000 });
   Object.assign(battle.unit(opponent.cultivator.id).attrs, { hp: 100000, maxHp: 100000 });
   battle.applyStatus(ownerId, `tianyan.status.mark.${mark}`, 1);
-  const strategy = DEFAULT_AUTO_STRATEGIES[player.sect!.activePathId!];
+  const strategy = freezeAutoV2(player.sect!.activePathId!);
   const select = (withStrategy = true) => automaticCommands(
     battle.snapshot(), ownerId, input.skills ?? [], id => battle.queryCommands(id),
     { statusDefs: input.statusDefs, ...(withStrategy ? { strategies: { [ownerId]: strategy } } : {}) },
@@ -226,7 +227,7 @@ describe('当前场次托管', () => {
       source.tags = ['sect.jiujie', `sect.${pathId.replace('.path.', '.')}`];
       return automaticCommands(battle.snapshot(), source.id, definitions, id => battle.queryCommands(id), {
         statusDefs: statuses,
-        strategies: { [source.id]: DEFAULT_AUTO_STRATEGIES[pathId] },
+        strategies: { [source.id]: freezeAutoV2(pathId) },
       })[0].command;
     };
     expect(select(JIUJIE_PATH_ID.Law)).toMatchObject({ type: 'skill', skillId: JIUJIE_SKILL_ID.ThunderPrison });
@@ -234,7 +235,7 @@ describe('当前场次托管', () => {
     expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject(group);
     const custom = automaticCommands(battle.snapshot(), source.id, definitions, id => battle.queryCommands(id), {
       statusDefs: statuses,
-      strategies: { [source.id]: {
+      templates: { [source.id]: {
         version: 1, fallback: 'attack',
         rules: [{ conditions: [], action: { type: 'skill', skillId: JIUJIE_SKILL_ID.SkyRumble }, target: 'best' }],
       } },
@@ -366,7 +367,7 @@ describe('当前场次托管', () => {
         (id) => battle.queryCommands(id),
         {
           statusDefs: [{ id: 'fire-mark', name: '火印', kind: 'element-mark' }],
-          strategies: { player: strategy },
+          templates: { player: strategy },
         },
       )[0].command;
     expect(choose().type).toBe('defend');
@@ -630,8 +631,8 @@ describe('通用效用策略与观察边界', () => {
     const observation = observeAutoBattle(battle.snapshot(), 'player', []);
     const candidate = rankAutoActions(observation, 'player', [skill], [], battle.queryCommands('player'))
       .find(({ command }) => command.type === 'skill' && command.skillId === skill.id);
-    // 以零防估分，基础为 50 + 35。两段各自乘 1.1，再加 25。
-    expect(candidate?.intents.map(i => i.damage)).toEqual([118 + 81, 71 + 53]);
+    // 以零防估分，基础为 50 × 1.08 + 35。两段各自乘 1.1，再加 25。
+    expect(candidate?.intents.map(i => i.damage)).toEqual([122 + 83, 73 + 54]);
   });
 
   it('改变敌方隐藏属性、技能、指令和 RNG，不影响观察和评分', () => {

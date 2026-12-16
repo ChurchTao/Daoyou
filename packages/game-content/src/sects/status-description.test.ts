@@ -8,6 +8,32 @@ import { COMBAT_V6_SECT_DEFINITIONS } from './registry.js';
 import { TIANYAN_REACTIONS } from './tianyan-foundation.js';
 
 describe('战斗术语解析', () => {
+  it('炼体影响统一在通用术语解释，不在宗门描述中单独列举', () => {
+    for (const name of ['物理伤害', '法术伤害', '固定伤害', '治疗', '封印']) {
+      const description = combatTerm(name)?.description ?? '';
+      expect(description, name).toContain('炼体·');
+      for (const [track] of description.matchAll(/炼体·../g))
+        expect(combatTerm(track), track).toBeDefined();
+    }
+    for (const sect of Object.values(COMBAT_V6_SECT_DEFINITIONS)) {
+      const nodes = sect.paths.flatMap((path) => path.nodes);
+      const skills = [
+        ...sect.skills,
+        ...[...sect.paths, ...nodes].flatMap((entry) => entry.grantSkills ?? []),
+      ];
+      for (const entry of [
+        ...skills.map((skill) => skill.definition),
+        ...sect.statuses,
+        ...sect.paths,
+        ...nodes,
+      ]) {
+        expect(entry.description ?? '', entry.id).not.toMatch(
+          /炼体|法修|物修|法术修炼|攻法修炼|抗法修炼|防御修炼|人物等级|百分点|选靶|合法对象|主行动|\d倍/,
+        );
+      }
+    }
+  });
+
   it('按最长术语拆分并保留数值、标点和未知引用', () => {
     expect(
       parseCombatDescription('新月步5回合，12.5%[[unknown.status]]'),

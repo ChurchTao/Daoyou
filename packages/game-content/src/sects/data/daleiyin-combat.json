@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 8,
+  "contentRevision": 9,
   "baseSkillIds": [
     "daleiyin.skill.rain_heal",
     "daleiyin.skill.bell_strike",
@@ -22,7 +22,7 @@
     {
       "id": "daleiyin.skill.rain_heal",
       "name": "地涌金泉",
-      "description": "为至多3名友方恢复气血，心法达到60、70、90级时增至4、5、6名。回复量随法修与治疗强度提高，按实际人数分摊，气血比例越低的目标回复越多。",
+      "description": "为至多3名友方恢复气血。心法达到60、70、90级时，目标上限分别增至4、5、6名。治疗人数越少，每人的基础回复量通常越高。目标气血比例越低，回复量越高。",
       "school": "daleiyin",
       "effects": [
         {"use": "saveSpringBase"},
@@ -161,7 +161,7 @@
     {
       "id": "daleiyin.skill.relight",
       "name": "三世往生",
-      "description": "复活1名友方人物。本回合施法者存活时，该队友承受每段敌方主动直接伤害的50%，施法者代受30%。",
+      "description": "复活1名友方修士。本回合内，只要你仍存活，敌方主动攻击直接命中该队友时，每段伤害由该队友承受50%，你分担30%。",
       "school": "daleiyin",
       "effects": [
         {
@@ -210,7 +210,7 @@
     {
       "id": "daleiyin.skill.cloud_step",
       "name": "九龙驭风",
-      "description": "提高至多2名友方人物的速度，从下回合起影响5次排速。副目标优先选择速度较高且未受驭风的队友。",
+      "description": "提高至多2名友方修士的速度，从下回合起影响5次出手顺序。优先选择速度较高且没有驭风的队友作为副目标。",
       "school": "daleiyin",
       "effects": [
         {
@@ -240,7 +240,7 @@
     {
       "id": "daleiyin.skill.wake",
       "name": "二十诸天",
-      "description": "为1名友方人物解除1项敌方施加的负面状态，优先普通封印。解除后扣除少量气血，至少保留1点。",
+      "description": "为1名友方修士解除1项敌方施加的负面状态，优先解除普通封印。解除成功后，目标损失相当于心法等级250%的气血，最多损失其最大气血的10%，至少保留1点气血。",
       "school": "daleiyin",
       "effects": [
         {
@@ -294,7 +294,7 @@
     {
       "id": "daleiyin.skill.last_lamp",
       "name": "返本归源",
-      "description": "为另外1名友方人物恢复可恢复的气血，可复活倒地目标。目标获得战意，自身下回合调息。",
+      "description": "为除自己外的1名友方修士恢复气血，回复量按扣除伤势后可恢复的气血计算。若目标已倒地，则将其复活。目标获得20点战意，心法达到120、170级时分别增至40、60点。自身下回合调息。",
       "school": "daleiyin",
       "effects": [
         {
@@ -359,7 +359,7 @@
     {
       "id": "daleiyin.skill.dharma_rain",
       "name": "天降莲花",
-      "description": "为全体存活友方恢复气血，基础治疗量为自身最大气血的20%，不超过目标境界等级的40倍。灵兽获得其中的75%。冷却8回合。",
+      "description": "为所有存活的友方恢复气血。每名目标的基础回复量为自身最大气血的20%，最多为该目标境界等级的4000%。灵兽获得上述回复量的75%。冷却8回合。",
       "school": "daleiyin",
       "effects": [
         {
@@ -406,7 +406,7 @@
     {
       "id": "daleiyin.skill.take_burdens",
       "name": "我入地狱",
-      "description": "从另外1名友方人物身上承接至多3项可迁移的负面状态，可选倒地队友。承接时保留状态的来源、层数和剩余时长。冷却8回合。",
+      "description": "替另1名友方修士承受至多3项可转移的负面状态，可选择已倒地的队友。转移后保留原施法者、层数和剩余回合数。冷却8回合。",
       "school": "daleiyin",
       "effects": [
         {
@@ -532,7 +532,7 @@
       "kind": "daleiyin.status.relight",
       "category": "buff",
       "school": "daleiyin",
-      "description": "当回合有部分主动直接伤害由存活的施法者代受。",
+      "description": "本回合内，只要复活你的修士仍存活，就会替你分担敌方主动攻击造成的部分直接伤害。",
       "redirectTaken": {
         "keep": 0.5,
         "toCaster": 0.3,
@@ -562,7 +562,7 @@
       "kind": "daleiyin.status.relight",
       "category": "buff",
       "school": "daleiyin",
-      "description": "当回合有部分主动直接伤害由存活的施法者代受。",
+      "description": "本回合内，只要复活你的修士仍存活，就会替你分担敌方主动攻击造成的部分直接伤害。",
       "redirectTaken": {
         "keep": 0.45,
         "toCaster": 0.35,
@@ -589,7 +589,7 @@
       "kind": "daleiyin.status.rest",
       "selfRestriction": "rest",
       "category": "debuff",
-      "description": "下回合需要调息。",
+      "description": "下次轮到你出手时，跳过这次行动。",
       "dispellable": false
     }
   ]

@@ -4,6 +4,8 @@
 
 `/game/journal` 为 `GameViewportLayout` 下的 archive 场景，展开导航提供「修仙日志」入口。正文仅包含分类和历史列表；日志事件与执行凭据见 [修仙日志](player-journal.md)。
 
+Base UI 迁移时未覆盖 iOS Safari 软键盘、安装态 PWA 和秘境守卫、机关、推演及内嵌笔记的完整操作。复验时按[测试规范](testing.md)记录设备与结果。
+
 ## `/game` 路由归属
 
 路由由 `apps/web/src/router.tsx` 统一组装；具体 wrapper 和场景 metadata 在 `apps/web/src/route-definitions/game.tsx` 及其布局分支。移动定义时保留原 children 顺序和自动 route ID。
@@ -56,6 +58,12 @@
 
 新探险在原有归档事务中保存玩家可见的调查快照，不保存完整隐藏案卷。旧归档仅在能与本人的唯一已结束副本精确匹配时读取恢复，否则展示留存的旧式经过；读取不回写历史库。两个读取接口均按当前角色限定权限。
 
+### 区域与地点导航
+
+[地图入口](../apps/web/src/routes/game/map-v2/route.tsx)支持从地域进入主节点区域，用 `area`、`place` 定位地点。区域内可拖动画卷或从名录选点。见[区域导航](../apps/web/src/routes/game/map-v2/areaNavigation.ts)、[文字地图](../apps/web/src/routes/game/map-v2/AtlasTextMap.tsx)与[主线地点和通路](main-story-design.md#地点触发和通路)。
+
+早期地图样板未覆盖真机多点触控、帧率与显存、冷加载、连续进出、断网及 WebGL 上下文丢失恢复。
+
 ## 加载体验归属
 
 - `index.html` 持有冷启动首帧结构、宣纸背景和 `.ink-loading-bar` 关键 CSS；React 组件不得另建同名动画或复制关键帧
@@ -89,7 +97,7 @@
 
 ## 阵纹室（2026-09-23）
 
-`/game/inscriptions` 归属 `GameViewportLayout`，洞府与展开导航提供入口。`InscriptionRoom` 持有绘制／强化／烙印三个页签、四格堆叠材料、背包选择、双孔操作和费用确认；桌面左右布局，手机使用物品抽屉。共享物品格与预览沿用原组件，绘制台使用独立透明水墨素材。规则见 [阵纹室](inscription-room.md)。
+`/game/inscriptions` 归属 `GameViewportLayout`，洞府与展开导航提供入口。`InscriptionRoom` 持有绘制／合成／烙印三个页签、四格堆叠材料、背包选择、双孔操作和费用确认；桌面左右布局，手机使用物品抽屉。共享物品格与预览沿用原组件，绘制台使用独立透明水墨素材。规则见 [阵纹室](inscription-room.md)。
 
 临时旧功法传承页 `/game/manual-migration` 属于 `GameViewportLayout`，使用 `manual-migration` scene 与 workflow 正文；洞府“洞府内”快捷区固定显示入口，无待兑换资产时在页面内展示空状态。自选与一次性兑换领取在该页面完成，工具删除边界见 `docs/manual-migration.md`。
 

@@ -366,6 +366,7 @@ export function redPacketSummary(row: typeof chatRedPackets.$inferSelect) {
     remainingCount: row.remainingCount,
     mode: row.mode,
     greeting: row.greeting,
+    maxRealm: row.maxRealm ?? undefined,
     expiresAt: row.expiresAt.toISOString(),
     status: row.status,
     revision: row.revision,

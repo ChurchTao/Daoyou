@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 5,
+  "contentRevision": 6,
   "baseSkillIds": [
     "tianyan.skill.wood",
     "tianyan.skill.fire",
@@ -1309,7 +1309,7 @@
         "preferGreaterHpDeficit": true,
         "origin": "hook-derived"
       },
-      "description": "在指定回合恢复气血。"
+      "description": "连续恢复2次气血。通常在回合末恢复。激活「春临」后，第1次立即恢复，第2次在下回合末恢复。"
     },
     {
       "id": "tianyan.status.refuse",

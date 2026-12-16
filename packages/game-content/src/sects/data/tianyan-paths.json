@@ -1,7 +1,7 @@
 {
   "$schema": "./path-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 2,
+  "contentRevision": 3,
   "passives": [
     {
       "id": "tianyan.passive.mobile.wood_open",
@@ -57,7 +57,7 @@
     {
       "id": "tianyan.passive.mobile.kill_mana",
       "name": "乘焰",
-      "description": "普通相生直接击倒敌人时，返实际法力的20%，最多30点法力，每次施法1次。"
+      "description": "普通五行神通触发相生并直接击倒敌人时，返还本次实际消耗法力的20%，最多返还30点。每次施法最多触发1次。"
     },
     {
       "id": "tianyan.passive.mobile.self_cleanse",
@@ -127,7 +127,7 @@
     {
       "id": "tianyan.passive.mobile.formation",
       "name": "稳阵",
-      "description": "山河的基础压伤改为20%，只对该敌人随后锁定我方至少2名合法目标的直接物理或法术攻击生效1次，持续至下回合末。"
+      "description": "山河倾覆使首目标在下回合结束前，首次同时攻击至少2名我方成员时，造成的直接物理或法术伤害降低20%。"
     },
     {
       "id": "tianyan.passive.mobile.slow",
@@ -137,12 +137,12 @@
     {
       "id": "tianyan.passive.mobile.strip_hard",
       "name": "解甲",
-      "description": "每场首次断枝确实驱散时，可按同一优先顺序再拆1项普通增益。"
+      "description": "每场战斗中，断枝首次成功驱散普通增益时，按相同优先顺序再尝试驱散1项普通增益。"
     },
     {
       "id": "tianyan.passive.mobile.fracture",
       "name": "撼地",
-      "description": "裂土对同一首目标额外降低8%物防，与法防减益同期限，同类取强。"
+      "description": "裂土还会使首目标的物防降低8%，与降低法防的效果同时结束。多个同类降防效果只取最强的1项。"
     },
     {
       "id": "tianyan.passive.mobile.melt_focus",
@@ -152,7 +152,7 @@
     {
       "id": "tianyan.passive.mobile.seal_slow",
       "name": "截脉",
-      "description": "截流施加成功时，使首目标速度降低12%，从下回合排序生效，至下回合末。"
+      "description": "成功施加截流后，首目标下回合的速度降低12%，影响该回合的出手顺序。"
     },
     {
       "id": "tianyan.passive.mobile.heavy_weaken",
@@ -192,12 +192,12 @@
     {
       "id": "tianyan.passive.mobile.late_speed",
       "name": "后着",
-      "description": "普通相克命中已行动的首目标时，自身下回合速度+25，至下回合末，重复刷新。"
+      "description": "普通五行神通触发相克并命中已行动的首目标时，自身下回合速度提高25点。重复触发不会叠加。"
     },
     {
       "id": "tianyan.passive.mobile.refuse",
       "name": "拒护",
-      "description": "普通相克命中首目标后，目标在下回合末前获得的第1面新普通物理和法术护盾值降低35%，最多扣240点。盾量降低1次后消耗。"
+      "description": "普通五行神通触发相克并命中首目标后，若该目标在下回合结束前获得可抵挡物理和法术伤害的普通护盾，第1个此类护盾的盾值降低35%，最多减少240点。"
     },
     {
       "id": "tianyan.passive.mobile.focus",
@@ -207,7 +207,7 @@
     {
       "id": "tianyan.passive.mobile.take_rage",
       "name": "抢势",
-      "description": "每场1次，普通相克命中仍未行动、且本击结算后战意至少120的敌方人物，令其当即失去20点战意。首目标须存活。"
+      "description": "普通五行神通触发相克时，若首目标是尚未行动的敌方修士，且受击后仍存活、战意至少为120点，则立即扣除其20点战意。每场最多触发1次。"
     },
     {
       "id": "tianyan.passive.mobile.control",
@@ -219,7 +219,7 @@
     {
       "id": "tianyan.path.hetu",
       "name": "衍法天师",
-      "description": "相生轮转，兼顾扩面、护持与治疗。",
+      "description": "利用五行相生攻击更多敌人，也能为队友提供护盾和治疗。",
       "requiresConnectedNodes": true,
       "nodes": [
         {
@@ -285,7 +285,7 @@
         {
           "id": "tianyan.node.mobile.hetu.kill_mana",
           "name": "乘焰",
-          "description": "普通相生直接击倒敌人时，返实际法力的20%，最多30点法力，每次施法1次。",
+          "description": "普通五行神通触发相生并直接击倒敌人时，返还本次实际消耗法力的20%，最多返还30点。每次施法最多触发1次。",
           "layer": 3,
           "slot": 1,
           "passives": [
@@ -449,7 +449,7 @@
     {
       "id": "tianyan.path.luoshu",
       "name": "执衡真君",
-      "description": "利用相克拆防、削弱并找到反制窗口。",
+      "description": "利用五行相克降低敌方防御、削弱攻势，或驱散敌方增益。",
       "requiresConnectedNodes": true,
       "nodes": [
         {
@@ -465,7 +465,7 @@
         {
           "id": "tianyan.node.mobile.luoshu.formation",
           "name": "稳阵",
-          "description": "山河的基础压伤改为20%，只对该敌人随后锁定我方至少2名合法目标的直接物理或法术攻击生效1次，持续至下回合末。",
+          "description": "山河倾覆使首目标在下回合结束前，首次同时攻击至少2名我方成员时，造成的直接物理或法术伤害降低20%。",
           "layer": 1,
           "slot": 2,
           "passives": [
@@ -485,7 +485,7 @@
         {
           "id": "tianyan.node.mobile.luoshu.strip_hard",
           "name": "解甲",
-          "description": "每场首次断枝确实驱散时，可按同一优先顺序再拆1项普通增益。",
+          "description": "每场战斗中，断枝首次成功驱散普通增益时，按相同优先顺序再尝试驱散1项普通增益。",
           "layer": 2,
           "slot": 1,
           "passives": [
@@ -495,7 +495,7 @@
         {
           "id": "tianyan.node.mobile.luoshu.fracture",
           "name": "撼地",
-          "description": "裂土对同一首目标额外降低8%物防，与法防减益同期限，同类取强。",
+          "description": "裂土还会使首目标的物防降低8%，与降低法防的效果同时结束。多个同类降防效果只取最强的1项。",
           "layer": 2,
           "slot": 2,
           "passives": [
@@ -515,7 +515,7 @@
         {
           "id": "tianyan.node.mobile.luoshu.seal_slow",
           "name": "截脉",
-          "description": "截流施加成功时，使首目标速度降低12%，从下回合排序生效，至下回合末。",
+          "description": "成功施加截流后，首目标下回合的速度降低12%，影响该回合的出手顺序。",
           "layer": 3,
           "slot": 1,
           "passives": [
@@ -595,7 +595,7 @@
         {
           "id": "tianyan.node.mobile.luoshu.late_speed",
           "name": "后着",
-          "description": "普通相克命中已行动的首目标时，自身下回合速度+25，至下回合末，重复刷新。",
+          "description": "普通五行神通触发相克并命中已行动的首目标时，自身下回合速度提高25点。重复触发不会叠加。",
           "layer": 5,
           "slot": 3,
           "passives": [
@@ -605,7 +605,7 @@
         {
           "id": "tianyan.node.mobile.luoshu.refuse",
           "name": "拒护",
-          "description": "普通相克命中首目标后，目标在下回合末前获得的第1面新普通物理和法术护盾值降低35%，最多扣240点。盾量降低1次后消耗。",
+          "description": "普通五行神通触发相克并命中首目标后，若该目标在下回合结束前获得可抵挡物理和法术伤害的普通护盾，第1个此类护盾的盾值降低35%，最多减少240点。",
           "layer": 6,
           "slot": 1,
           "passives": [
@@ -625,7 +625,7 @@
         {
           "id": "tianyan.node.mobile.luoshu.take_rage",
           "name": "抢势",
-          "description": "每场1次，普通相克命中仍未行动、且本击结算后战意至少120的敌方人物，令其当即失去20点战意。首目标须存活。",
+          "description": "普通五行神通触发相克时，若首目标是尚未行动的敌方修士，且受击后仍存活、战意至少为120点，则立即扣除其20点战意。每场最多触发1次。",
           "layer": 6,
           "slot": 3,
           "passives": [

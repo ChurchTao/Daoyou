@@ -11,6 +11,8 @@ import {
 import {
   JIUJIE_V6_DEFINITION as definition, JIUJIE_PATH_ID as Path, JIUJIE_SKILL_ID as Skill, JIUJIE_STATUS_ID as Status,
 } from '@daoyou/game-content/sects/jiujie';
+import { readMemory, clearMemory } from '@daoyou/combat-core/memory';
+import { combatV6Units } from '../combat/presentation.js';
 import { daoyouRulesetV6 } from '../combat/daoyou/index.js';
 import { replayRound, replaySeeker, startReplayTimeline } from '../combat/replay-timeline.js';
 import { createEmptySectCombatProgressV6 } from './build-state.js';
@@ -111,6 +113,78 @@ describe('九劫天宫雷法经脉', () => {
       }
       expect(restored.snapshot()).toEqual(battle.snapshot());
       expect(restored.log()).toEqual(battle.log());
+    }
+  });
+
+  it.each([
+    { slot: 2, name: '叠威', skill: Skill.ThunderPrison, key: 'jiujie_thunder_stacks' },
+    { slot: 3, name: '余韵', skill: Skill.FivefoldJudgment, key: 'jiujie_judgment_stacks' },
+  ])('$name 击倒后每轮最多一层，五层封顶，倒地清空展示和加成', ({ slot, name, skill, key }) => {
+    const { battle, p } = setup(Path.Law, 120, { 3: slot }, definition, 8);
+    const actor = battle.unit('s');
+    const shown = () => combatV6Units(battle.snapshot(), p.statusDefs).find(u => u.id === 's')!
+      .statuses.find(status => status.name === name);
+    expect(shown()).toBeUndefined();
+    const timeline = startReplayTimeline(battle.state, p.statusDefs, battle.log().length - 1);
+    const resolveAndCheckReplay = () => {
+      const trace = replayRound(timeline, battle.state, p.statusDefs, battle.log().length - 1);
+      battle.lockAndResolve(trace.capture);
+      trace.finish(battle.snapshot(), battle.log().length - 1);
+      expect(replaySeeker(timeline)(timeline.frames.length).units).toEqual(combatV6Units(battle.snapshot(), p.statusDefs));
+    };
+    if (slot === 2) battle.unit('t6').attrs.hp = 1;
+    for (let i = 0; i < 6; i++) {
+      battle.unit(`t${i}`).attrs.hp = 1;
+      battle.submit('s', cast(skill, `t${i}`));
+      resolveAndCheckReplay();
+      if (slot === 2 && i === 0) expect(battle.unit('t6').flags.dead).toBe(true);
+      const stacks = Math.min(i + 1, 5);
+      expect(readMemory(actor, key)).toBe(stacks);
+      expect(shown()).toMatchObject({ stacks, untilBattleEnd: true });
+      expect(shown()?.description).toContain(slot === 2 ? `${3 * stacks}%` : `${54 * stacks}点`);
+    }
+    actor.attrs.hp = 1;
+    battle.submit('t7', { type: 'attack', target: 's' });
+    resolveAndCheckReplay();
+    expect(actor.flags.downed).toBe(true);
+    expect(readMemory(actor, key)).toBeUndefined();
+    expect(shown()).toBeUndefined();
+  });
+
+  it('同一快照有叠威时触发法术连击，有余韵时提高首段伤害', () => {
+    for (const [slot, skill, key] of [
+      [2, Skill.ThunderPrison, 'jiujie_thunder_stacks'],
+      [3, Skill.FivefoldJudgment, 'jiujie_judgment_stacks'],
+    ] as const) {
+      const { battle, input } = setup(Path.Law, 120, { 3: slot });
+      battle.unit('t0').attrs.hp = 1;
+      resolve(battle, cast(skill, 't0'));
+      const damage = (withStacks: boolean) => {
+        const state = battle.snapshot();
+        // 固定抽签落在 0% 和一层叠威的 3% 之间，两次结算只改变层数。
+        state.rngState = 7;
+        const session = restoreBattle(input, state, [...battle.log()]);
+        if (!withStacks) clearMemory(session.unit('s'), key);
+        session.submit('s', cast(Skill.FivefoldJudgment, 't1'));
+        session.lockAndResolve();
+        return session.log().slice(battle.log().length).flatMap(e => e.type === 'damage' && e.sourceId === 's' ? [e.amount] : []);
+      };
+      const base = damage(false);
+      const boosted = damage(true);
+      expect(base).toHaveLength(1);
+      if (slot === 2) expect(boosted).toHaveLength(2);
+      else expect(boosted[0]).toBeGreaterThan(base[0]!);
+    }
+  });
+
+  it('共鸣按成功施法次数显示伤害加成，五层封顶', () => {
+    const { battle, p } = setup(Path.Thunder, 120, { 3: 2 });
+    const shown = () => combatV6Units(battle.snapshot(), p.statusDefs)[0]!.statuses.find(s => s.name === '共鸣');
+    expect(shown()).toBeUndefined();
+    for (let i = 1; i <= 6; i++) {
+      resolve(battle, cast(Skill.SkyRumble));
+      const stacks = Math.min(i, 5);
+      expect(shown()).toMatchObject({ stacks, untilBattleEnd: true, description: expect.stringContaining(`${18 * stacks}点`) });
     }
   });
 

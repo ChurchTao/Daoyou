@@ -1,3 +1,20 @@
+import { REALM_STAGE_VALUES, REALM_VALUES } from '@daoyou/constants/realms';
+
+// 已发出的红包可能指定了初期、中期或后期，继续按原上限结算。
+const realmStages = REALM_VALUES.flatMap((realm) =>
+  REALM_STAGE_VALUES.map((stage) => `${realm}${stage}`),
+);
+
+export function withinRedPacketRealmLimit(
+  realm: string,
+  stage: string,
+  maxRealm: string | null,
+): boolean {
+  if (maxRealm === null) return true;
+  const rank = realmStages.indexOf(`${realm}${stage}`);
+  return rank >= 0 && rank <= realmStages.indexOf(maxRealm);
+}
+
 export const RED_PACKET_MIN_AMOUNT = 50_000;
 export const RED_PACKET_MAX_AMOUNT = 10_000_000;
 export const RED_PACKET_MIN_COUNT = 1;
@@ -53,12 +70,9 @@ export function allocateRedPacketAmounts(
     remainingCount > 1;
     remainingCount -= 1
   ) {
-    // Bound draws around the remaining average and reserve at least one per recipient.
-    const min = Math.max(1, Math.floor(remainingAmount / (remainingCount * 2)));
-    const max = Math.min(
-      remainingAmount - (remainingCount - 1),
-      Math.floor((remainingAmount * 3) / (remainingCount * 2)),
-    );
+    // 二倍均值法：从 1 到剩余均值的两倍减 1，给后续每份至少留 1 灵石。
+    const min = 1;
+    const max = Math.floor((remainingAmount * 2) / remainingCount) - 1;
     const amount = randomInteger(min, max);
     if (!Number.isSafeInteger(amount) || amount < min || amount > max) {
       throw new RangeError('红包随机金额超出分配范围');

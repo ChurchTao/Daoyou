@@ -1,8 +1,8 @@
 import type { PresentedBattleInput } from './battle-input.js';
-import type { AutoStrategy } from './auto-strategy.js';
+import type { FrozenAutoV2 } from './auto-v2.js';
 
 
 export type RankingBattleInput = PresentedBattleInput & {
   seed: number;
-  autoStrategies?: Record<string, AutoStrategy>;
+  autoStrategies?: Record<string, FrozenAutoV2>;
 };

@@ -1,3 +1,4 @@
+import { autoDecision } from '@server/combat/application/auto-decision.js';
 import { settlePersistentBattle } from './CombatV6PersistentCondition.js';
 import { storyBattleKey } from './CombatV6StoryOccupancy.js';
 import { claimMessageForConsumer } from '@server/lib/repositories/messageConsumptionRepository.js';
@@ -12,7 +13,6 @@ import {
   MINE_SPARRING_BATTLE,
 } from '@daoyou/game-content/story/battles';
 import { publicUnitAppearances } from '@daoyou/game-rules/combat/appearance';
-import { automaticCommands } from '@daoyou/game-rules/combat/auto';
 import { liveReplayDelta } from '@daoyou/game-rules/combat/playback';
 import {
   combatV6Display,
@@ -230,11 +230,12 @@ export async function changeStoryBattle(
       if (!runtime.result) {
         if (revision !== runtime.revision)
           throw new Error('战斗状态已变化，请刷新');
+        const decision = autoDecision(actor.cultivatorId, id);
         const host = new StoryBattleHost(runtime.snapshot, runtime.snapshot);
         if (autoRound !== undefined) {
           if (host.state.round !== autoRound)
             throw new Error('战斗回合已变化，请刷新');
-          const commands = automaticCommands(
+          const commands = decision.choose(
             host.state,
             host.playerId,
             runtime.snapshot.input.skills ?? [],
@@ -270,6 +271,7 @@ export async function changeStoryBattle(
           )) !== 1
         )
           throw new Error('战斗状态已变化，请刷新');
+        await decision.accepted();
       }
       if (runtime.result) {
         await settle(actor, runtime);

@@ -19,19 +19,13 @@ import type {
   StatusDef,
   Unit,
 } from '@daoyou/combat-core/types';
-import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
 import {
   TIANYAN_FACT as Fact,
-  TIANYAN_PATH_ID as Path,
   TIANYAN_SKILL_ID as Skill,
   tianyanElementOf,
   tianyanNodePassive,
   tianyanReactionOf,
 } from '@daoyou/game-content/sects/tianyan';
-import {
-  AutoStrategySchema,
-  type AutoStrategy,
-} from '@daoyou/game-domain/combat/auto';
 import { observeAutoBattle } from './auto-observation.js';
 import { daoyouFormulas } from './daoyou/formulas.js';
 import {
@@ -40,21 +34,6 @@ import {
   tianyanSpellValues,
 } from './tianyan-estimates.js';
 
-export function tianyanDefaultPolicy(
-  unit: Unit,
-  strategy: AutoStrategy | undefined,
-) {
-  if (
-    unit.kind !== 'player' ||
-    !strategy ||
-    !unit.tags.includes('sect.tianyan')
-  )
-    return;
-  const normalized = JSON.stringify(AutoStrategySchema.parse(strategy));
-  return Object.values(Path).find(
-    (id) => JSON.stringify(defaultAutoStrategy(id)) === normalized,
-  );
-}
 
 type AutoCommand = Extract<Command, { type: 'skill' | 'attack' | 'defend' }>;
 const ratio = (unit: Unit) => unit.attrs.hp / unit.attrs.maxHp;

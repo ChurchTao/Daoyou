@@ -1,3 +1,4 @@
+import { combatV6Units } from '../combat/presentation.js';
 import { readMemory } from '@daoyou/combat-core/memory';
 import { describe, expect, it } from 'vitest';
 import { createBattle, restoreBattle } from '@daoyou/combat-core/session';
@@ -70,6 +71,24 @@ function formalBattle(options: Parameters<typeof setup>[0] = {}) {
 }
 
 describe('红尘剑宗手游机制', () => {
+  it.each([
+    { path: 'zhanchen', node: 'keen_edge', name: '惊锋', bonus: '4%' },
+    { path: 'guiyi', node: 'mad_blade', name: '狂戈', bonus: '72点' },
+  ] as const)('$name 仅在击倒后显示，倒地清空', ({ path, node, name, bonus }) => {
+    const { b, input } = setup({ path, nodes: [node] });
+    const shown = () => combatV6Units(b.snapshot(), input.statusDefs)[0]!.statuses.find(s => s.name === name);
+    expect(shown()).toBeUndefined();
+    for (const target of ['t0', 't1']) {
+      b.unit(target).attrs.hp = 1;
+      round(b, cast('shadow_strike', target));
+    }
+    expect(shown()).toMatchObject({ stacks: 2, untilBattleEnd: true, description: expect.stringContaining(bonus) });
+    b.unit('s').attrs.hp = 1;
+    round(b, defend, { t2: { type: 'skill', skillId: magic.id, targets: ['s'] } });
+    expect(b.unit('s').flags.downed).toBe(true);
+    expect(shown()).toBeUndefined();
+  });
+
   it('正式公式下断尘各段共用破防门槛，临渊分伤先于修炼平值', () => {
     const run = (name: string) => {
       const b = formalBattle();
@@ -78,8 +97,8 @@ describe('红尘剑宗手游机制', () => {
       round(b, cast(name));
       return b.log().flatMap(e => e.type === 'damage' && e.sourceId === 's' ? [e.amount] : []);
     };
-    // 物攻 1000，保底 100 后加 120。修炼乘 1.1 后加 25。
-    const expected = (factor: number) => Math.floor(220 * factor * 1.1 + 25);
+    // 物攻 1000 × 1.08，保底 108 后加 120。修炼乘 1.1 后加 25。
+    const expected = (factor: number) => Math.floor(228 * factor * 1.1 + 25);
     expect(run('triple')).toEqual([1, 1.1, 1.2].map(expected));
     expect(run('formation')).toEqual([1, 0.85, 0.6, 0.5].map(expected));
   });
@@ -89,19 +108,19 @@ describe('红尘剑宗手游机制', () => {
     b.unit('s').attrs.attackCultivate = 12;
     b.unit('t0').attrs.physicalDef = 500;
     round(b, cast('rage_finisher'));
-    const perHit = Math.floor((500 + level) * 0.6 * 1.1 + 25);
+    const perHit = Math.floor((580 + level) * 0.6 * 1.1 + 25);
     expect(damage(b, 's', 't0')).toEqual(Array(5).fill(perHit));
   });
 
   it('正式公式下惊雷反击和惊鸿首击无附伤，长驱的重创独立结算', () => {
     const b = formalBattle();
     round(b, cast('waiting', 's'), { t0: attack() });
-    expect(damage(b, 's', 't0')).toEqual([900]);
+    expect(damage(b, 's', 't0')).toEqual([980]);
     b.unit('t1').attrs.hp = 1;
     round(b, cast('shadow_strike', 't1'));
-    expect(damage(b, 's', 't1')).toEqual([900]);
+    expect(damage(b, 's', 't1')).toEqual([980]);
     round(b, cast('long_drive', 't2'));
-    expect(damage(b, 's', 't2')).toEqual([1224, 360]);
+    expect(damage(b, 's', 't2')).toEqual([1320, 360]);
   });
 
   it('正式公式下破极先加物攻，四剑击倒后按各段结果半伤追击', () => {
@@ -110,7 +129,7 @@ describe('红尘剑宗手游机制', () => {
     b.unit('t0').attrs.hp = 1;
     b.unit('t1').attrs.hp = 9000;
     round(b, cast('triple'));
-    const base = 1000 + 120 - 100 + 120;
+    const base = (1000 + 120) * 1.08 - 100 + 120;
     expect(damage(b, 's', 't0')).toEqual([Math.floor(base * 0.85)]);
     expect(damage(b, 's', 't1')).toEqual([0.85, 0.95, 1.05, 1.15].map(k => Math.floor(base * k * 0.5)));
   });

@@ -82,6 +82,15 @@ const UnitRow = memo(function UnitRow({
           <span className={`cv6-unit-bars ${rage ? 'has-rage' : ''}`}>
             <span
               className="cv6-hp"
+              style={
+                {
+                  '--cv6-health': `${ratio(u.hp, u.maxHp)}%`,
+                  '--cv6-barrier':
+                    shield > 0 && u.maxHp > 0
+                      ? `max(2px, ${ratio(shield, u.maxHp)}%)`
+                      : '0%',
+                } as CSSProperties
+              }
               role="img"
               aria-label={
                 u.publicBars
@@ -89,14 +98,8 @@ const UnitRow = memo(function UnitRow({
                   : `气血 ${u.hp}/${u.maxHp}，护盾 ${shield}`
               }
             >
-              <span
-                className="cv6-hp-fill"
-                style={{ width: `${ratio(u.hp, u.maxHp)}%` }}
-              />
-              <span
-                className="cv6-shield"
-                style={{ width: `${ratio(shield, u.maxHp)}%` }}
-              />
+              <span className="cv6-hp-fill" />
+              <span className="cv6-shield" />
             </span>
             <span
               className="cv6-mp"

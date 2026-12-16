@@ -168,7 +168,7 @@ describe('refined equipment arts', () => {
         (id) => b.queryCommands(id),
         {
           statusDefs: [seal],
-          strategies: {
+          templates: {
             source: {
               version: 1,
               fallback: 'defend',

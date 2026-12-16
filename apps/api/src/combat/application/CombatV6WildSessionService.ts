@@ -1,3 +1,4 @@
+import { autoDecision } from '@server/combat/application/auto-decision.js';
 import { battleBeastVitals, recoverPersistentBattleCondition } from './CombatV6PersistentCondition.js';
 import { db } from '@server/lib/drizzle/db.js';
 import { cultivators } from '@server/lib/drizzle/schema.js';
@@ -39,7 +40,6 @@ import {
   beastDeathIds,
 } from '@daoyou/game-rules/beasts/growth';
 import { publicUnitAppearances } from '@daoyou/game-rules/combat/appearance';
-import { automaticCommands } from '@daoyou/game-rules/combat/auto';
 import { liveReplayDelta } from '@daoyou/game-rules/combat/playback';
 import {
   combatV6Display,
@@ -603,6 +603,7 @@ export class CombatV6WildSessionService {
   ) {
     const r = await this.require(actor, id);
     if (r.revision !== expected) checked('CONFLICT');
+    const decision = autoDecision(actor.cultivatorId, id);
     const host = new WildHost(r.host, r.host);
     if (host.finished) throw new WildError('WILD_FINISHED', '战斗已结束');
     const presentation = combatV6Playback(
@@ -613,7 +614,7 @@ export class CombatV6WildSessionService {
     if (autoRound !== undefined) {
       if (host.state.round !== autoRound)
         throw new Error('战斗回合已变化，请刷新');
-      const commands = automaticCommands(
+      const commands = decision.choose(
         host.state,
         host.playerId,
         r.host.input.skills ?? [],
@@ -646,6 +647,7 @@ export class CombatV6WildSessionService {
         )
       : undefined;
     checked(await store.save(next, expected, nextSummary, event));
+    await decision.accepted();
     if (resolving) presentation.capture(host.state, next.latestEventSeq);
     return {
       ...(await this.view(next, r.latestEventSeq)),

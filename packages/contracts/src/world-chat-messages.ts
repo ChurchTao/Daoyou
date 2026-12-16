@@ -61,6 +61,7 @@ export interface RedPacketSummary {
   remainingCount: number;
   mode: 'random' | 'equal';
   greeting: string;
+  maxRealm?: string;
   expiresAt: string;
   status: 'open' | 'exhausted' | 'expired';
   revision: number;
@@ -73,6 +74,7 @@ export type RedPacketCreateInput = {
   amount: number;
   count: number;
   mode: RedPacketMode;
+  maxRealm?: string;
   greeting: string;
   clientMessageId: string;
 };
@@ -85,6 +87,7 @@ export interface RedPacketClaimDTO {
 export interface RedPacketDetails {
   packet: RedPacketSummary;
   isSender: boolean;
+  exceedsRealmLimit: boolean;
   myClaim: RedPacketClaimDTO | null;
   claims: (RedPacketClaimDTO & { senderName: string })[];
 }

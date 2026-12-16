@@ -1,95 +1,55 @@
-import type { DbExecutor } from '@server/lib/drizzle/db.js';
-import { cultivatorAutoStrategies } from '@server/lib/drizzle/schema.js';
 import {
-  type AutoStrategy,
-  type AutoStrategyBook,
-  activeStoredAutoStrategy,
-  parseStoredAutoStrategyBook,
+  AutoBookV2Schema,
+  freezeAutoV2,
+  type AutoBookV2,
 } from '@daoyou/game-domain/combat/auto';
-import { is } from 'drizzle-orm';
-import { PgTransaction } from 'drizzle-orm/pg-core';
+import type { DbExecutor, DbTransaction } from '@server/lib/drizzle/db.js';
+import { cultivatorAutoStrategies as table } from '@server/lib/drizzle/schema.js';
 import { and, eq } from 'drizzle-orm';
-
-async function readStoredBook(
-  cultivatorId: string,
-  pathId: string,
-  q: DbExecutor,
-  lock: boolean,
-): Promise<AutoStrategyBook | null> {
-  const query = q
-    .select({ strategy: cultivatorAutoStrategies.strategy })
-    .from(cultivatorAutoStrategies)
-    .where(
-      and(
-        eq(cultivatorAutoStrategies.cultivatorId, cultivatorId),
-        eq(cultivatorAutoStrategies.pathId, pathId),
-      ),
-    )
-    .limit(1);
-  const [row] = await (lock ? query.for('update') : query);
-  return row ? parseStoredAutoStrategyBook(row.strategy) : null;
-}
-
-async function writeStoredBook(
-  cultivatorId: string,
-  pathId: string,
-  book: AutoStrategyBook | null,
-  q: DbExecutor,
-) {
-  if (!book) {
-    await q
-      .delete(cultivatorAutoStrategies)
-      .where(
-        and(
-          eq(cultivatorAutoStrategies.cultivatorId, cultivatorId),
-          eq(cultivatorAutoStrategies.pathId, pathId),
-        ),
-      );
-    return;
-  }
-  await q
-    .insert(cultivatorAutoStrategies)
-    .values({ cultivatorId, pathId, strategy: book })
-    .onConflictDoUpdate({
-      target: [
-        cultivatorAutoStrategies.cultivatorId,
-        cultivatorAutoStrategies.pathId,
-      ],
-      set: { strategy: book, updatedAt: new Date() },
-    });
-}
 
 export async function readAutoStrategyBook(
   cultivatorId: string,
   pathId: string,
   q: DbExecutor,
-): Promise<AutoStrategyBook | null> {
-  return readStoredBook(cultivatorId, pathId, q, false);
+): Promise<AutoBookV2> {
+  const [row] = await q
+    .select({ strategy: table.strategy })
+    .from(table)
+    .where(and(eq(table.cultivatorId, cultivatorId), eq(table.pathId, pathId)))
+    .limit(1);
+  if (row?.strategy?.version === 2) return AutoBookV2Schema.parse(row.strategy);
+  return {
+    version: 2,
+    revision: 0,
+    activeSlot: null,
+    slots: [null, null, null],
+  };
 }
 
-export async function readCustomAutoStrategy(
+export async function readBattleAutoStrategy(
   cultivatorId: string,
   pathId: string,
   q: DbExecutor,
-): Promise<AutoStrategy | null> {
-  return activeStoredAutoStrategy(
-    await readAutoStrategyBook(cultivatorId, pathId, q),
+) {
+  const book = await readAutoStrategyBook(cultivatorId, pathId, q);
+  return freezeAutoV2(
+    pathId,
+    book.activeSlot === null ? null : book.slots[book.activeSlot],
   );
 }
 
-export async function mutateAutoStrategyBook(
+/** Caller holds the cultivator lock, including on first insert. Keep empty books for revision checks. */
+export async function writeAutoStrategyBook(
   cultivatorId: string,
   pathId: string,
-  mutate: (current: AutoStrategyBook | null) => AutoStrategyBook | null,
-  q: DbExecutor,
-): Promise<AutoStrategyBook | null> {
-  const apply = async (executor: DbExecutor) => {
-    const current = await readStoredBook(cultivatorId, pathId, executor, true);
-    const next = mutate(current);
-    if (next === current) return current;
-    await writeStoredBook(cultivatorId, pathId, next, executor);
-    return next;
-  };
-  if (is(q, PgTransaction)) return apply(q);
-  return q.transaction(apply);
+  strategy: AutoBookV2,
+  tx: DbTransaction,
+) {
+  await tx
+    .insert(table)
+    .values({ cultivatorId, pathId, strategy })
+    .onConflictDoUpdate({
+      target: [table.cultivatorId, table.pathId],
+      set: { strategy, updatedAt: new Date() },
+    });
 }

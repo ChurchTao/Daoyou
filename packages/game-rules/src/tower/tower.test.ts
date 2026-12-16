@@ -1,3 +1,5 @@
+import { freezeAutoV2 } from '@daoyou/game-domain/combat/auto';
+import { automaticCommands } from '../combat/auto.js';
 import { statusesOf } from '@daoyou/combat-core/units';
 import { describe, expect, it } from 'vitest';
 import { type TowerKeyFormation } from '@daoyou/game-domain/tower';
@@ -128,17 +130,68 @@ describe('幻境常驻状态与可恢复机制', () => {
     const next = createTowerHost(p, '金丹', 2, {}, week, 42);
     expect(next.state.units[0].attrs).toMatchObject({ hp: settled.hp, mp: settled.mp });
   });
+  it('二十流派在自定义规则落空时保留完整开局，封禁全部技能时不再施法', () => {
+    for (const sect of Object.keys(COMBAT_V6_SECT_DEFINITIONS) as CombatV6SectId[]) {
+      for (const index of [0, 1] as const) {
+        const player = towerReferenceBuild(sect, '金丹', '中期', index);
+        const path = player.sect!.activePathId!;
+        const host = createTowerHost(player, '金丹', 1, {}, week, 42);
+        const choose = (strategy: ReturnType<typeof freezeAutoV2>) => automaticCommands(
+          host.state, host.playerId, host.trace().skills, id => host.currentCommands(id),
+          { statusDefs: host.trace().statusDefs, strategies: { [host.playerId]: strategy } },
+        )[0].command;
+        const custom = freezeAutoV2(path, {
+          name: '仅对人物',
+          character: { mode: 'customFirst', permissions: {}, fallback: { type: 'defend' },
+            rules: [{ id: 'player', enabled: true, when: { always: true }, action: { type: 'attack' },
+              target: { scope: { relation: 'enemy', life: 'standing', kind: 'player' }, where: [], order: [] } }],
+          },
+          beasts: { common: { mode: 'smart', permissions: {}, rules: [], fallback: { type: 'smart' } }, byInstance: {} },
+        });
+        expect(choose(custom), path).toEqual(choose(freezeAutoV2(path)));
+        for (const skill of host.currentCommands(host.playerId).skills)
+          custom.plan!.character.permissions[skill.skillId] = 'forbidden';
+        expect(choose(custom).type, path).not.toBe('skill');
+      }
+    }
+  });
+  it('恢复后宗门重选遵守冻结权限，未命中自定义规则时沿用宗门策略', () => {
+    const player = towerReferenceBuild('jiujie', '金丹');
+    const path = player.sect!.activePathId!;
+    const run = (restricted: boolean, customFirst: boolean) => {
+      const host = createTowerHost({ ...player, autoStrategy: freezeAutoV2(path, {
+        name: '九劫',
+        character: {
+          mode: customFirst ? 'customFirst' : 'sect',
+          rules: [{ id: 'later', enabled: false, when: { always: true }, action: { type: 'defend' } }],
+          permissions: restricted ? Object.fromEntries(
+            COMBAT_V6_SECT_DEFINITIONS.jiujie.skills.map(s => [s.definition.id, 'forbidden' as const]),
+          ) : {},
+          fallback: { type: 'defend' },
+        },
+        beasts: { common: { mode: 'defend', rules: [], permissions: {}, fallback: { type: 'defend' } }, byInstance: {} },
+      }) }, '金丹', 1, {}, week, 42);
+      const commands = automaticCommands(host.state, host.playerId, host.trace().skills,
+        id => host.currentCommands(id), { statusDefs: host.trace().statusDefs, strategies: { [host.playerId]: host.playerAutoStrategy } });
+      host.submitGroup(commands);
+      const snapshot = host.runtimeSnapshot();
+      const restored = new TowerHost(snapshot, snapshot);
+      restored.resolveRound();
+      const actor = restored.state.units.find(u => u.id === host.playerId)!;
+      expect(JSON.stringify(restored.runtimeSnapshot().events)).not.toContain('forbidden');
+      return { command: commands[0].command, used: Object.keys(actor.skillUses ?? {}) };
+    };
+    const normal = run(false, false);
+    expect(normal.used.length).toBeGreaterThan(0);
+    expect(run(false, true)).toEqual(normal);
+    expect(run(true, true)).toMatchObject({ command: { type: 'attack', reselectPolicy: path }, used: [] });
+  });
   it('旧自动策略的进行中战局可以恢复并结算', () => {
     for (const version of ['combat_auto_rules_v3', undefined]) {
       const host = createTowerHost(
         {
           ...durablePlayer(),
-          autoStrategy: {
-            version: 1,
-            rules: [
-              { conditions: [], action: { type: 'defend' }, target: 'best' },
-            ],
-          },
+          autoStrategy: freezeAutoV2('lingxiao.path.guiyi'),
         },
         '金丹',
         1,

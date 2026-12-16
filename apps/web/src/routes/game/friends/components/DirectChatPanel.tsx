@@ -555,7 +555,6 @@ export function DirectChatPanel({
         className="flex-1"
         viewportClassName="direct-chat-timeline"
         contentClassName="pr-2"
-        edgeFade={false}
         role="log"
         label="私聊消息"
         aria-live="polite"

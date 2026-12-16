@@ -5,17 +5,9 @@ import { skillLevelOf } from '@daoyou/combat-core/expr';
 import { estimateVisibleResources, visibleOutgoingDamage } from './auto-scoring.js';
 import type { BattleState, CombatV6CommandOptions, Command, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
 import { statusesOf } from '@daoyou/combat-core/units';
-import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
 import { JIUJIE_PATH_ID as Path, JIUJIE_SKILL_ID as Skill, JIUJIE_STATUS_ID as Status } from '@daoyou/game-content/sects/jiujie';
-import { AutoStrategySchema, type AutoStrategy } from '@daoyou/game-domain/combat/auto';
 import { observeAutoBattle } from './auto-observation.js';
 
-export function jiujieDefaultPolicy(unit: Unit, strategy: AutoStrategy | undefined) {
-  if (unit.kind !== UnitKind.Player || !unit.tags.includes('sect.jiujie') || !strategy) return;
-  const encoded = JSON.stringify(AutoStrategySchema.parse(strategy));
-  return Object.values(Path).find(id => unit.tags.includes(`sect.${id.replace('.path.', '.')}`) &&
-    JSON.stringify(defaultAutoStrategy(id)) === encoded);
-}
 
 type DefaultCommand = Extract<Command, { type: 'attack' | 'skill' | 'defend' }>;
 const healthRatio = (unit: Unit) => unit.attrs.hp / Math.max(1, unit.attrs.maxHp);

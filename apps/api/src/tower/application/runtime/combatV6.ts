@@ -1,6 +1,6 @@
+import { autoDecision } from '@server/combat/application/auto-decision.js';
 import { settlePersistentBattle } from '@server/combat/application/CombatV6PersistentCondition.js';
 import { dungeonPlayer } from '@server/dungeon/combat-player.js';
-import { automaticCommands } from '@daoyou/game-rules/combat/auto';
 import {
   combatV6Display,
   combatV6DisplayEvent,
@@ -500,12 +500,13 @@ export async function changeTowerBattle(
     const battle = run.battle;
     if (battle.revision !== revision)
       throw new TowerV6Error('战斗状态已变化，请刷新');
+    const decision = autoDecision(actor.cultivatorId, id);
     const host = new TowerHost(battle.snapshot, battle.snapshot);
     if (battle.settled) return battleView(run);
     if (autoRound !== undefined && !host.finished) {
       if (host.state.round !== autoRound)
         throw new TowerV6Error('战斗回合已变化，请刷新');
-      const commands = automaticCommands(
+      const commands = decision.choose(
         host.state,
         host.playerId,
         battle.snapshot.input.skills ?? [],
@@ -533,6 +534,7 @@ export async function changeTowerBattle(
     }
     // Persist the terminal snapshot before the cross-store reward step so retries keep the same outcome.
     await save(owner, run, lease);
+    await decision.accepted();
     if (host.finished) {
       const outcome = host.trace().outcome;
       let receipt = await readTowerRewardState(owner);

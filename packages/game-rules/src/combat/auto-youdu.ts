@@ -3,15 +3,8 @@ import { effectiveAttrs, isStanding, skillOf, statusCandidates } from '@daoyou/c
 import { CommandType, SkillTag, UnitKind } from '@daoyou/combat-core/enums';
 import { skillReadModel } from '@daoyou/combat-core/read-model';
 import type { BattleState, CombatV6CommandOptions, Command, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
-import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
 import { YOUDU_PATH_ID as Path, YOUDU_SKILL_ID as Skill } from '@daoyou/game-content/sects/youdu';
-import { AutoStrategySchema, type AutoStrategy } from '@daoyou/game-domain/combat/auto';
 
-export function youduDefaultPolicy(unit: Unit, strategy: AutoStrategy | undefined) {
-  if (unit.kind !== UnitKind.Player || !unit.tags.includes('sect.youdu') || !strategy) return;
-  const normalized = JSON.stringify(AutoStrategySchema.parse(strategy));
-  return Object.values(Path).find(pathId => JSON.stringify(defaultAutoStrategy(pathId)) === normalized);
-}
 
 const hpRatio = (unit: Unit) => unit.attrs.hp / Math.max(1, unit.attrs.maxHp);
 const lowHpFirst = (a: Unit, b: Unit) => hpRatio(a) - hpRatio(b) || a.slot - b.slot;

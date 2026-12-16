@@ -242,8 +242,9 @@ export function AvatarGallery({
                       {entry ? (
                         <VerticalScroll
                           label="头像说明"
+                          indicator="fade"
                           viewportClassName="max-h-20"
-                          contentClassName="text-ink pr-2 text-sm leading-6 wrap-anywhere"
+                          contentClassName="text-ink text-sm leading-6 wrap-anywhere"
                         >
                           {entry.description}
                         </VerticalScroll>

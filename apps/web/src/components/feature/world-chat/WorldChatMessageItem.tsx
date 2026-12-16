@@ -8,6 +8,7 @@ import { GameIcon } from '@app/components/ui/GameIcon';
 
 import { cn } from '@app/lib/cn';
 import { useCultivatorIdentity } from '@app/lib/resources/player';
+import { redPacketRealmLabel } from '@daoyou/constants/realms';
 import type { WorldChatMessageDTO } from '@daoyou/contracts/world-chat';
 import { huntEventById, huntMapHref } from '@daoyou/game-rules/hunts';
 import { memo } from 'react';
@@ -259,6 +260,9 @@ export const WorldChatMessageItem = memo(function WorldChatMessageItem({
                 <p className="mt-1 text-sm opacity-80">
                   {packet.mode === 'equal' ? '等额' : '拼手气'} ·{' '}
                   <span className="font-mono">{packet.count}</span> 份
+                  {packet.maxRealm
+                    ? ` · ${redPacketRealmLabel(packet.maxRealm)}`
+                    : null}
                 </p>
               </div>
             </div>
@@ -275,7 +279,9 @@ export const WorldChatMessageItem = memo(function WorldChatMessageItem({
                         ? '已领完'
                         : packet.status === 'expired'
                           ? '已过期'
-                          : '点击领取'}
+                          : packet.maxRealm
+                            ? '查看红包'
+                            : '点击领取'}
               </span>
             </div>
           </button>

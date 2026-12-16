@@ -1,7 +1,8 @@
+import { type InventoryItem } from '@daoyou/game-domain/inventory';
 import { describe, expect, it } from 'vitest';
 import { generateForgedEquipment } from '../equipment/forging.js';
 import { changeEquipmentLocation } from './equipment-location.js';
-import { type InventoryItem } from '@daoyou/game-domain/inventory';
+import { InventoryEquipmentSchema } from './equipment.js';
 import { emptySlot, InventoryItemSchema, sortBag } from './index.js';
 
 function equipment(id: string, slotIndex: number | null): InventoryItem {
@@ -77,6 +78,60 @@ describe('穿戴道装不占随身格位', () => {
       new Set(next.filter((i) => i.location === 'bag').map((i) => i.slotIndex))
         .size,
     ).toBe(40);
+  });
+  it('确认后按孔互换阵纹，普通换装保留原阵纹', () => {
+    const old = equipment('old', null);
+    const incoming = equipment('new', 2);
+    const engraved = { patternId: 'dao_inscription.xuanfeng', level: 3 };
+    const current = InventoryEquipmentSchema.parse(old.instanceData);
+    current.formationInscriptions = [null, engraved];
+    old.instanceData = current;
+    const ref = { id: old.id, revision: old.revision };
+    for (const first of [null, { ...engraved, level: 1 }]) {
+      const target = InventoryEquipmentSchema.parse(incoming.instanceData);
+      target.formationInscriptions = [first, null];
+      incoming.instanceData = target;
+      const items = [old, incoming];
+      const normal = changeEquipmentLocation(items, 'new', true, 'old');
+      expect(normal.map((i) => i.instanceData)).toEqual([current, target]);
+      const swapped = changeEquipmentLocation(items, 'new', true, 'old', ref);
+      expect(swapped).toMatchObject([
+        {
+          revision: 1,
+          location: 'bag',
+          instanceData: { ...current, formationInscriptions: [first, null] },
+        },
+        {
+          revision: 1,
+          location: 'equipped',
+          instanceData: { ...target, formationInscriptions: [null, engraved] },
+        },
+      ]);
+      expect(current.formationInscriptions).toEqual([null, engraved]);
+      expect(target.formationInscriptions).toEqual([first, null]);
+    }
+  });
+  it('拒绝过期确认、卸下时互换、无阵纹及跨境界互换', () => {
+    const old = equipment('old', null);
+    const incoming = equipment('new', 2);
+    const items = [old, incoming];
+    const ref = { id: old.id, revision: old.revision };
+    const swap = (withItem = ref) =>
+      changeEquipmentLocation(items, 'new', true, 'old', withItem);
+    expect(() => swap()).toThrow('无法互换');
+    const current = InventoryEquipmentSchema.parse(old.instanceData);
+    current.formationInscriptions[0] = {
+      patternId: 'dao_inscription.xuanfeng',
+      level: 1,
+    };
+    old.instanceData = current;
+    expect(() => swap({ ...ref, revision: 1 })).toThrow('已变化');
+    expect(() => swap({ ...ref, id: 'other' })).toThrow('已变化');
+    expect(() =>
+      changeEquipmentLocation(items, 'old', false, 'old', ref),
+    ).toThrow('已变化');
+    current.equipmentLevel = 30;
+    expect(() => swap()).toThrow('无法互换');
   });
   it('满背包卸下失败且不改变输入，有空格时卸下成功', () => {
     const before = [...fullBag(), equipment('old', null)];

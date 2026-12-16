@@ -1,632 +1,560 @@
 import { Button } from '@app/components/design-system/button';
-import { Checkbox } from '@app/components/design-system/choices';
 import { InputField } from '@app/components/design-system/input';
 import {
-  SelectField,
-  SelectOption,
-} from '@app/components/design-system/select';
-import { autoStatusChoices } from '@daoyou/game-content/combat/auto-status-options';
-import type { AutoComparison } from '@daoyou/game-domain/combat/auto';
-import { autoComparison } from '@daoyou/game-rules/combat/auto';
+  AUTO_V2_LIMITS as limits,
+  type AutoConditionV2 as Condition,
+  type AutoTargetV2 as Target,
+} from '@daoyou/game-domain/combat/auto';
+import { Compare, Filters, Num, Pick, StatusPick, grid } from './AutoFilters';
 import {
-  comparisonChoices,
-  conditionChoices,
-  newCondition,
-  skillName,
-  statusKey,
-  targetChoices,
-  targetScopeChoices,
-  withStatusPresence,
-  type Condition,
+  describe,
+  kinds,
+  low,
+  names,
+  seal,
+  type Context,
   type Rule,
-  type StatusCondition,
-  type StrategyView,
 } from './combatAutoStrategyPresentation';
-
-type StatusChoices = ReturnType<typeof autoStatusChoices>;
-
-function ComparisonField({
-  value,
-  onChange,
+const initial = (): Condition => ({
+  type: 'units',
+  scope: { relation: 'self', kind: 'any', life: 'standing' },
+  where: [low],
+  quantifier: 'exists',
+});
+function Trigger({
+  ctx,
+  v,
+  set,
 }: {
-  value: AutoComparison;
-  onChange: (value: AutoComparison) => void;
+  ctx: Context;
+  v: Condition;
+  set: (v: Condition) => void;
 }) {
+  const skills = ctx.catalog.skills;
+  const id = skills[0]?.id;
+  function init(type: Condition['type']) {
+    switch (type) {
+      case 'units':
+        return set(initial());
+      case 'round':
+        return set({ type, test: { op: 'eq', value: 1 } });
+      case 'period':
+        return set({ type, start: 1, every: 2 });
+      case 'battle':
+        return set({ type, mode: 'pve' });
+      case 'canSummon':
+        return set({ type, expected: true });
+      case 'skill':
+        return set({ type, skillId: id, test: 'available' });
+      case 'reserveMp':
+        return set({ type, skillId: id, minimum: 0 });
+    }
+  }
+  const q = v.type === 'units' ? v.quantifier : 'exists';
+  const eligible: Record<string, string> = {
+    '-': '不限',
+    attack: '可普攻',
+    protect: '可保护',
+  };
+  for (const s of skills) {
+    eligible['skill:' + s.id] = '可选 · ' + s.name;
+    for (const k of ['heal', 'revive', 'changeStatuses'] as const)
+      if (s[k])
+        eligible[k + ':' + s.id] =
+          { heal: '可治疗', revive: '可复活', changeStatuses: '可处理状态' }[
+            k
+          ] +
+          ' · ' +
+          s.name;
+  }
   return (
-    <SelectField
-      label="比较关系"
-      value={value}
-      onValueChange={(next) => onChange(next as AutoComparison)}
-    >
-      {comparisonChoices.map((choice) => (
-        <SelectOption key={choice.value} value={choice.value}>
-          {choice.label}
-        </SelectOption>
-      ))}
-    </SelectField>
-  );
-}
-
-function StatusThresholdFields({
-  condition,
-  onChange,
-}: {
-  condition: StatusCondition;
-  onChange: (condition: StatusCondition) => void;
-}) {
-  if (!condition.present) return null;
-  return (
-    <div className="col-span-2 space-y-2">
-      {(['stacks', 'remainingRounds', 'iceAmount'] as const).map((key) => {
-        if (key === 'iceAmount' && condition.kind !== 'guanghan.status.ice') return null;
-        const threshold = condition[key];
-        const label = key === 'stacks' ? '层数' : key === 'iceAmount' ? '冰量' : '剩余回合';
-        return (
-          <div key={key} className="border-ink/10 border-t">
-            <label className="text-ink-secondary flex min-h-10 w-fit items-center gap-2 text-sm">
-              <Checkbox
-                checked={Boolean(threshold)}
-                onCheckedChange={(checked) =>
-                  onChange({
-                    ...condition,
-                    [key]: checked
-                      ? {
-                          comparison: key === 'stacks' ? 'gte' : 'lte',
-                          amount: 1,
-                        }
-                      : undefined,
-                  })
-                }
-              />
-              限定{label}
-            </label>
-            {threshold && (
-              <div className="grid grid-cols-2 items-end gap-2.5">
-                <ComparisonField
-                  value={threshold.comparison}
-                  onChange={(comparison) =>
-                    onChange({
-                      ...condition,
-                      [key]: { ...threshold, comparison },
-                    })
-                  }
-                />
-                <InputField
-                  label={label}
-                  type="number"
-                  min={0}
-                  max={10000}
-                  step={1}
-                  value={threshold.amount}
-                  onValueChange={(nextValue) =>
-                    onChange({
-                      ...condition,
-                      [key]: { ...threshold, amount: Number(nextValue) },
-                    })
-                  }
-                />
-              </div>
-            )}
+    <div className="space-y-2">
+      <Pick
+        label="触发条件"
+        value={v.type}
+        items={{
+          units: '单位状态与数量',
+          round: '回合数',
+          period: '周期',
+          battle: '战斗类型',
+          ...(ctx.catalog.actor === 'character'
+            ? { canSummon: '补召资格' }
+            : {}),
+          ...(id ? { skill: '技能可用性', reserveMp: '施法后留蓝' } : {}),
+        }}
+        change={init}
+      />
+      {v.type === 'units' && (
+        <>
+          <Filters ctx={ctx} v={v} set={(patch) => set({ ...v, ...patch })} />
+          <div className={grid}>
+            <Pick
+              label="符合条件的单位"
+              value={typeof q === 'string' ? q : 'count'}
+              items={{
+                exists: '存在',
+                none: '不存在',
+                all: '全部符合',
+                count: '按数量',
+              }}
+              change={(x) =>
+                set({
+                  ...v,
+                  quantifier:
+                    x === 'count' ? { count: { op: 'gte', value: 1 } } : x,
+                })
+              }
+            />
+            <Pick
+              label="行动资格"
+              value={
+                v.eligible
+                  ? v.eligible.type +
+                    ('skillId' in v.eligible ? ':' + v.eligible.skillId : '')
+                  : '-'
+              }
+              items={eligible}
+              change={(s) => {
+                const [type, ...rest] = s.split(':');
+                set({
+                  ...v,
+                  eligible:
+                    s === '-'
+                      ? undefined
+                      : type === 'attack' || type === 'protect'
+                        ? { type }
+                        : {
+                            type: type as
+                              'skill' | 'heal' | 'revive' | 'changeStatuses',
+                            skillId: rest.join(':'),
+                          },
+                });
+              }}
+            />
           </div>
-        );
-      })}
+          {typeof q !== 'string' && (
+            <Compare
+              v={q.count}
+              set={(count) => set({ ...v, quantifier: { count } })}
+            />
+          )}
+        </>
+      )}
+      {v.type === 'round' && (
+        <Compare v={v.test} min={1} set={(test) => set({ ...v, test })} />
+      )}
+      {v.type === 'period' && (
+        <div className={grid}>
+          <Num
+            label="起始回合"
+            min={1}
+            n={v.start}
+            set={(start) => set({ ...v, start })}
+          />
+          <Num
+            label="每隔几轮"
+            min={1}
+            n={v.every}
+            set={(every) => set({ ...v, every })}
+          />
+        </div>
+      )}
+      {v.type === 'battle' && (
+        <Pick
+          label="战斗"
+          value={v.mode}
+          items={{ pve: '历练（PVE）', pvp: '对战（PVP）' }}
+          change={(mode) => set({ ...v, mode })}
+        />
+      )}
+      {v.type === 'canSummon' && (
+        <Pick
+          label="后备灵兽"
+          value={v.expected ? 'yes' : 'no'}
+          items={{ yes: '可补召', no: '不可补召' }}
+          change={(s) => set({ ...v, expected: s === 'yes' })}
+        />
+      )}
+      {'skillId' in v && (
+        <Pick
+          label="技能"
+          value={v.skillId}
+          items={names(skills)}
+          change={(skillId) => set({ ...v, skillId })}
+        />
+      )}
+      {v.type === 'skill' && (
+        <Pick
+          label="要求"
+          value={v.test}
+          items={{
+            available: '可用',
+            unavailable: '不可用',
+            hasTarget: '有目标',
+          }}
+          change={(test) => set({ ...v, test })}
+        />
+      )}
+      {v.type === 'reserveMp' && (
+        <>
+          <Pick
+            label="再预留一招"
+            value={v.afterSkillId ?? '-'}
+            items={{ '-': '无需预留', ...names(skills) }}
+            change={(s) =>
+              set({ ...v, afterSkillId: s === '-' ? undefined : s })
+            }
+          />
+          <Num
+            label="至少剩余法力"
+            n={v.minimum}
+            set={(minimum) => set({ ...v, minimum })}
+          />
+        </>
+      )}
     </div>
   );
 }
-
-function conditionHint(view: StrategyView, condition: Condition) {
-  switch (condition.type) {
-    case 'ownPetHp':
-    case 'ownPetMp':
-      return '仅判断当前在场且存活的自己的灵兽。';
-    case 'allyHpBelow':
-      return condition.recoverySkillId
-        ? `须能用「${skillName(view, condition.recoverySkillId)}」治疗其他非灵兽队友。`
-        : '己方含自身与灵兽；如需限定本次出招对象，选择「出招目标气血」。';
-    case 'enemyHpBelow':
-      return '任一存活敌人符合即可；如需限定本次出招对象，选择「出招目标气血」。';
-    default:
-      return null;
-  }
-}
-
-function ConditionFields({
-  condition,
-  view,
-  statuses,
-  allyStatuses,
-  onChange,
+type Priority = Target['order'][number];
+function PriorityField({
+  ctx,
+  p,
+  set,
+  used,
 }: {
-  condition: Condition;
-  view: StrategyView;
-  statuses: StatusChoices;
-  allyStatuses: StatusChoices['target'];
-  onChange: (condition: Condition) => void;
+  ctx: Context;
+  p: Priority;
+  set: (p: Priority) => void;
+  used: Priority['key'][];
 }) {
-  if (condition.type === 'allyDowned') return null;
-  if (condition.type === 'ownPetPresent') {
-    return (
-      <SelectField
-        containerClassName="col-span-2"
-        label="是否在场"
-        value={condition.present ? 'present' : 'absent'}
-        onValueChange={(next) =>
-          onChange({ ...condition, present: next === 'present' })
-        }
-      >
-        <SelectOption value="present">在场</SelectOption>
-        <SelectOption value="absent">未在场</SelectOption>
-      </SelectField>
-    );
-  }
-
-  if (
-    condition.type === 'selfStatus' ||
-    condition.type === 'targetStatus' ||
-    condition.type === 'allyStatus'
-  ) {
-    const choices =
-      condition.type === 'selfStatus'
-        ? statuses.self
-        : condition.type === 'allyStatus'
-          ? allyStatuses
-          : statuses.target;
-    return (
-      <>
-        <SelectField
-          label="状态"
-          value={statusKey(condition.kind, condition.statusId)}
-          onValueChange={(next) => {
-            const choice = choices.find(
-              (item) => statusKey(item.kind, item.statusId) === next,
-            );
-            if (choice) {
-              const nextCondition = {
-                ...condition,
-                iceAmount: undefined,
-                kind: choice.kind,
-                statusId: choice.statusId,
-              };
-              onChange(
-                nextCondition.type !== 'selfStatus' &&
-                  'ownedBySelf' in choice &&
-                  typeof choice.ownedBySelf === 'boolean'
-                  ? { ...nextCondition, ownedBySelf: choice.ownedBySelf }
-                  : nextCondition,
-              );
-            }
-          }}
-        >
-          {choices.map((choice) => {
-            const key = statusKey(choice.kind, choice.statusId);
-            return (
-              <SelectOption key={key} value={key}>
-                {'side' in choice
-                  ? choice.side === 'ally'
-                    ? '己方 · '
-                    : '敌方 · '
-                  : ''}
-                {choice.label}
-              </SelectOption>
-            );
-          })}
-        </SelectField>
-        <SelectField
-          label="状态关系"
-          value={condition.present ? 'has' : 'lacks'}
-          onValueChange={(next) =>
-            onChange(withStatusPresence(condition, next === 'has'))
-          }
-        >
-          <SelectOption value="has">已有</SelectOption>
-          <SelectOption value="lacks">没有</SelectOption>
-        </SelectField>
-        <StatusThresholdFields condition={condition} onChange={onChange} />
-      </>
-    );
-  }
-
-  const number =
-    'percent' in condition
-      ? {
-          label: condition.type === 'ownPetMp' ? '法力（%）' : '气血（%）',
-          value: condition.percent,
-          min: condition.type === 'ownPetMp' ? 0 : 1,
-          max: 100,
-          change: (percent: number) => onChange({ ...condition, percent }),
-        }
-      : 'count' in condition
-        ? {
-            label: '敌人数量',
-            value: condition.count,
-            min: 1,
-            max: 6,
-            change: (count: number) => onChange({ ...condition, count }),
-          }
-        : 'round' in condition
-          ? {
-              label: '回合数',
-              value: condition.round,
-              min: 1,
-              max: 10000,
-              change: (round: number) => onChange({ ...condition, round }),
-            }
-          : {
-              label: '资源数量',
-              value: condition.amount,
-              min: 0,
-              max: undefined,
-              change: (amount: number) => onChange({ ...condition, amount }),
-            };
-  return (
-    <>
-      {condition.type === 'selfResourceAtLeast' && (
-        <SelectField
-          containerClassName="col-span-2"
-          label="战斗资源"
-          value={condition.resourceId}
-          onValueChange={(resourceId) => onChange({ ...condition, resourceId })}
-        >
-          {view.availableResources.map((resource) => (
-            <SelectOption key={resource.id} value={resource.id}>
-              {resource.name}
-            </SelectOption>
-          ))}
-        </SelectField>
-      )}
-      <ComparisonField
-        value={autoComparison(condition)}
-        onChange={(comparison) => onChange({ ...condition, comparison })}
-      />
-      <InputField
-        label={number.label}
-        type="number"
-        min={number.min}
-        max={number.max}
-        step={1}
-        value={number.value}
-        onValueChange={(next) => number.change(Number(next))}
-      />
-    </>
-  );
-}
-
-export function CombatAutoStrategyRuleEditor({
-  id,
-  index,
-  rule,
-  view,
-  selfTarget,
-  unavailable,
-  busy,
-  last,
-  onChange,
-  onMove,
-  onRemove,
-}: {
-  id: string;
-  index: number;
-  rule: Rule;
-  view: StrategyView;
-  selfTarget: boolean;
-  unavailable: boolean;
-  busy: boolean;
-  last: boolean;
-  onChange: (rule: Rule) => void;
-  onMove: (direction: -1 | 1) => void;
-  onRemove: () => void;
-}) {
-  const statusChoices = autoStatusChoices(view.pathId);
-  const hasTarget =
-    !selfTarget &&
-    (rule.action.type === 'skill' || rule.action.type === 'attack');
-  const targetStatuses = !hasTarget
-    ? []
-    : rule.action.type === 'attack'
-      ? statusChoices.target.filter((choice) => choice.side === 'enemy')
-      : statusChoices.target;
-  const allyStatuses = statusChoices.target.filter(
-    (choice) => choice.side === 'ally',
-  );
-  const allowedConditions = conditionChoices.filter(
-    (choice) =>
-      (choice.value !== 'selfResourceAtLeast' ||
-        view.availableResources.length > 0) &&
-      (choice.value !== 'selfStatus' || statusChoices.self.length > 0) &&
-      (choice.value !== 'targetStatus' || targetStatuses.length > 0) &&
-      (choice.value !== 'allyStatus' || allyStatuses.length > 0) &&
-      (choice.value !== 'targetHpBelow' || hasTarget),
-  );
-
-  const changeAction = (value: string) => {
-    const action: Rule['action'] =
-      value === 'attack' || value === 'defend' || value === 'summonNext'
-        ? { type: value }
-        : { type: 'skill', skillId: value };
-    const nextSelfTarget =
-      action.type === 'skill' &&
-      Boolean(
-        view.availableSkills.find((skill) => skill.id === value)?.selfTarget,
-      );
-    onChange({
-      ...rule,
-      action,
-      conditions: rule.conditions
-        .map((condition): Condition =>
-          nextSelfTarget && condition.type === 'targetHpBelow'
-            ? { ...condition, type: 'selfHpBelow' }
-            : condition,
-        )
-        .filter((condition) => {
-          if (condition.type === 'targetHpBelow')
-            return action.type !== 'defend' && action.type !== 'summonNext';
-          if (condition.type !== 'targetStatus') return true;
-          return (
-            !nextSelfTarget &&
-            action.type !== 'defend' &&
-            action.type !== 'summonNext' &&
-            (action.type !== 'attack' ||
-              statusChoices.target.some(
-                (choice) =>
-                  choice.kind === condition.kind &&
-                  choice.statusId === condition.statusId &&
-                  choice.side === 'enemy',
-              ))
-          );
-        }),
-      target:
-        nextSelfTarget ||
-        value === 'defend' ||
-        value === 'summonNext' ||
-        (value === 'attack' && rule.target === 'lowestHpAlly')
-          ? 'best'
-          : rule.target,
-      targetScope:
-        action.type === 'skill' && !nextSelfTarget
-          ? rule.targetScope
-          : undefined,
-      onlyWhenMatched:
-        action.type === 'skill' ? rule.onlyWhenMatched : undefined,
-    });
+  const skills = ctx.catalog.skills.filter((s) => s.changeStatuses);
+  const keys: Partial<Record<Priority['key'], string>> = {
+    kindFirst: '单位类型优先',
+    hpRatio: '气血比例',
+    mpRatio: '法力比例',
+    relationFirst: '关系优先',
+    statusFirst: '状态优先',
+    expiresFirst: '即将到期优先',
+    smart: '智能估分',
+    ...(skills.length ? { eligibleStatuses: '可处理状态最多' } : {}),
   };
-
+  for (const key of used) delete keys[key];
+  function init(key: Priority['key']) {
+    switch (key) {
+      case 'hpRatio':
+      case 'mpRatio':
+        return set({ key, direction: 'asc' });
+      case 'kindFirst':
+        return set({ key, kind: 'pet' });
+      case 'relationFirst':
+        return set({
+          key,
+          relation: ctx.catalog.actor === 'character' ? 'self' : 'owner',
+        });
+      case 'statusFirst':
+        return set({ key, status: seal, present: true });
+      case 'expiresFirst':
+        return set({ key, status: seal });
+      case 'eligibleStatuses':
+        return set({ key, skillId: skills[0].id });
+      case 'smart':
+        return set({ key });
+    }
+  }
   return (
-    <fieldset
-      id={id}
-      aria-label={`编辑第 ${index + 1} 条战术`}
-      disabled={busy}
-      className="bg-ink/[0.025] min-w-0 space-y-5 px-3 pt-4 pb-3 sm:px-4 [&_[role=combobox]]:w-full"
-    >
-      <section className="space-y-2.5" aria-labelledby={id + '-action'}>
-        <h4 id={id + '-action'} className="font-semibold">
-          行动与目标
-        </h4>
-        <div className="grid max-w-xl grid-cols-2 items-end gap-2.5 sm:grid-cols-3">
-          <SelectField
-            label="行动"
-            containerClassName="col-span-2 sm:col-span-1"
-            value={
-              rule.action.type === 'skill'
-                ? rule.action.skillId
-                : rule.action.type
-            }
-            onValueChange={changeAction}
-          >
-            <SelectOption value="attack">普通攻击</SelectOption>
-            <SelectOption value="defend">防御</SelectOption>
-            <SelectOption value="summonNext">召唤下一只灵兽</SelectOption>
-            {view.availableSkills.map((skill) => (
-              <SelectOption key={skill.id} value={skill.id}>
-                {skill.name}
-              </SelectOption>
-            ))}
-            {rule.action.type === 'skill' && unavailable && (
-              <SelectOption value={rule.action.skillId}>
-                {skillName(view, rule.action.skillId)} · 未习得
-              </SelectOption>
-            )}
-          </SelectField>
-          {hasTarget && rule.action.type === 'skill' && (
-            <SelectField
-              label="目标范围"
-              value={rule.targetScope ?? 'any'}
-              onValueChange={(next) =>
-                onChange({
-                  ...rule,
-                  targetScope: next as NonNullable<Rule['targetScope']>,
-                })
-              }
-            >
-              {targetScopeChoices.map((scope) => (
-                <SelectOption key={scope.value} value={scope.value}>
-                  {scope.label}
-                </SelectOption>
-              ))}
-            </SelectField>
-          )}
-          {hasTarget && (
-            <SelectField
-              label="目标优先"
-              value={rule.target}
-              onValueChange={(next) =>
-                onChange({ ...rule, target: next as Rule['target'] })
-              }
-            >
-              {targetChoices
-                .filter(
-                  (target) =>
-                    rule.action.type !== 'attack' ||
-                    target.value !== 'lowestHpAlly',
-                )
-                .map((target) => (
-                  <SelectOption key={target.value} value={target.value}>
-                    {target.label}
-                  </SelectOption>
-                ))}
-            </SelectField>
-          )}
-        </div>
-        {rule.action.type === 'skill' && (
-          <div className="space-y-1">
-            <label className="flex min-h-9 w-fit items-center gap-2 text-sm">
-              <Checkbox
-                checked={Boolean(rule.onlyWhenMatched)}
-                onCheckedChange={(checked) =>
-                  onChange({ ...rule, onlyWhenMatched: checked })
+    <div className="space-y-2">
+      <div className={grid}>
+        <Pick label="排序依据" value={p.key} items={keys} change={init} />
+        {'direction' in p && (
+          <Pick
+            label="顺序"
+            value={p.direction}
+            items={{ asc: '从低到高', desc: '从高到低' }}
+            change={(direction) => set({ ...p, direction })}
+          />
+        )}
+        {p.key === 'kindFirst' && (
+          <Pick
+            label="优先选择"
+            value={p.kind}
+            items={{ pet: kinds.pet, player: kinds.player, npc: kinds.npc }}
+            change={(kind) => set({ ...p, kind })}
+          />
+        )}
+        {p.key === 'relationFirst' && (
+          <Pick
+            label="优先选择"
+            value={p.relation}
+            items={{
+              self: '自身',
+              otherAlly: '其他友方',
+              ...(ctx.catalog.actor === 'character'
+                ? { ownPet: '本宠' }
+                : { owner: '主人' }),
+            }}
+            change={(relation) => set({ ...p, relation })}
+          />
+        )}
+        {p.key === 'eligibleStatuses' && (
+          <Pick
+            label="技能"
+            value={p.skillId}
+            items={names(skills)}
+            change={(skillId) => set({ ...p, skillId })}
+          />
+        )}
+        {p.key === 'statusFirst' && (
+          <Pick
+            label="优先选择"
+            value={p.present ? 'yes' : 'no'}
+            items={{ yes: '有此状态', no: '无此状态' }}
+            change={(x) => set({ ...p, present: x === 'yes' })}
+          />
+        )}
+      </div>
+      {'status' in p && (
+        <StatusPick
+          ctx={ctx}
+          v={p.status}
+          set={(status) => set({ ...p, status })}
+          source={p.source}
+          setSource={(source) => set({ ...p, source })}
+        />
+      )}
+    </div>
+  );
+}
+export function TargetEditor({
+  ctx,
+  a,
+  v,
+  set,
+}: {
+  ctx: Context;
+  a: Rule['action'];
+  v?: Target;
+  set: (v?: Target) => void;
+}) {
+  const skill =
+    a.type === 'skill'
+      ? ctx.catalog.skills.find((s) => s.id === a.skillId)
+      : undefined;
+  if (a.type === 'defend' || a.type === 'summonNext') return null;
+  if (
+    (a.type === 'category' && a.category !== 'spell') ||
+    (skill && !skill.manual)
+  )
+    return (
+      <p className="text-ink-secondary text-sm">
+        由技能自动选择目标，无法指定首目标。
+      </p>
+    );
+  const side = skill?.side ?? (a.type === 'protect' ? 'ally' : 'enemy');
+  const defaults: Target = {
+    scope: {
+      relation:
+        side === 'enemy' ? 'enemy' : skill?.ownedPet ? 'ownPet' : 'ally',
+      kind: 'any',
+      life:
+        skill && !skill.standing
+          ? skill.downed
+            ? 'downed'
+            : 'dead'
+          : 'standing',
+    },
+    where: [],
+    order: [],
+  };
+  const lifeChoices = {
+    ...(!skill || skill.standing ? { standing: '存活' } : {}),
+    ...(skill?.downed ? { downed: '倒地' } : {}),
+    ...(skill?.dead ? { dead: '死亡' } : {}),
+    ...(skill?.downed || skill?.dead
+      ? { waiting: '等待复生', onField: '全部在场' }
+      : {}),
+  };
+  return (
+    <div className="space-y-2">
+      <Pick
+        label="目标选择"
+        value={v ? 'filter' : 'auto'}
+        items={{ auto: '智能选择', filter: '指定范围与排序' }}
+        change={(s) => set(s === 'auto' ? undefined : defaults)}
+      />
+      {skill?.mode === 'fill' && (
+        <p className="text-ink-secondary text-sm">
+          最多指定 {skill.maxSelected ?? 1} 个目标，其余由技能补齐。
+        </p>
+      )}
+      {v && (
+        <>
+          <p className="text-ink-secondary text-sm">
+            范围内无目标时跳过本条。
+            {side === 'enemy' &&
+              '只想优先打宠，可保留全部单位，在排序中选灵兽优先。'}
+          </p>
+          <Filters
+            ctx={ctx}
+            v={v}
+            side={side}
+            lifeChoices={lifeChoices}
+            excludeSelf={a.type === 'protect' || skill?.excludeSelf}
+            set={(patch) => set({ ...v, ...patch })}
+          />
+          {v.order.map((p, i) => (
+            <div key={i} className="border-ink/15 border-t pt-2">
+              <div className="flex items-center justify-between">
+                <span>{i === 0 ? '优先' : `并列时第 ${i + 1} 顺位`}</span>
+                <Button
+                  variant="secondary"
+                  onClick={() =>
+                    set({ ...v, order: v.order.filter((_, j) => i !== j) })
+                  }
+                >
+                  移除排序
+                </Button>
+              </div>
+              <PriorityField
+                ctx={ctx}
+                p={p}
+                used={v.order.filter((_, j) => i !== j).map((x) => x.key)}
+                set={(n) =>
+                  set({ ...v, order: v.order.map((x, j) => (i === j ? n : x)) })
                 }
               />
-              仅在规则命中时使用此招
-            </label>
-            {rule.onlyWhenMatched && (
-              <p className="text-ink-secondary text-xs leading-5">
-                此招可由其他命中的规则选出，临场应变时不会使用。
-              </p>
-            )}
-          </div>
-        )}
-        {rule.action.type === 'summonNext' && (
-          <p className="text-ink-secondary text-xs leading-5">
-            灵兽缺位时，按出战顺序召唤尚未登场的一只。在场灵兽存活或等待复生时不换宠。没有可召唤的灵兽时尝试下一条。
-          </p>
-        )}
-      </section>
-
-      <section
-        className="border-ink/15 space-y-3 border-t pt-3"
-        aria-labelledby={id + '-conditions'}
-      >
-        <div className="flex max-w-xl flex-wrap items-center justify-between gap-x-2">
-          <h4 id={id + '-conditions'} className="font-semibold">
-            出招条件
-          </h4>
-          <Button
-            className="pointer-coarse:min-h-11"
-            disabled={busy || rule.conditions.length >= 3}
-            onClick={() =>
-              onChange({
-                ...rule,
-                conditions: [...rule.conditions, newCondition('selfHpBelow')],
-              })
-            }
-          >
-            添加条件
-          </Button>
-        </div>
-        {rule.conditions.length === 0 ? (
-          <p className="text-ink-secondary text-xs leading-5">
-            随时尝试此行动。
-          </p>
-        ) : (
-          <ol className="max-w-xl space-y-2.5">
-            {rule.conditions.map((condition, at) => {
-              const replace = (updated: Condition) =>
-                onChange({
-                  ...rule,
-                  conditions: rule.conditions.map((item, position) =>
-                    position === at ? updated : item,
-                  ),
+            </div>
+          ))}
+          {v.order.length < limits.priorities && (
+            <Button
+              onClick={() => {
+                const choices: Priority[] = [
+                  { key: 'kindFirst', kind: 'pet' },
+                  { key: 'hpRatio', direction: 'asc' },
+                  { key: 'smart' },
+                ];
+                set({
+                  ...v,
+                  order: [
+                    ...v.order,
+                    choices.find((x) => !v.order.some((y) => y.key === x.key))!,
+                  ],
                 });
-              const hint = conditionHint(view, condition);
-              return (
-                <li
-                  key={at}
-                  className="border-ink/10 bg-bgpaper grid min-w-0 grid-cols-2 items-end gap-2.5 border px-2.5 py-2"
-                >
-                  <div className="col-span-2 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2.5">
-                    <SelectField
-                      label={at === 0 ? '条件 1' : `且满足条件 ${at + 1}`}
-                      value={condition.type}
-                      onValueChange={(next) =>
-                        replace(
-                          newCondition(
-                            next as Condition['type'],
-                            view.availableResources[0]?.id,
-                            {
-                              ...statusChoices,
-                              target:
-                                next === 'allyStatus'
-                                  ? allyStatuses
-                                  : targetStatuses,
-                            },
-                          ),
-                        )
-                      }
-                    >
-                      {allowedConditions.map((choice) => (
-                        <SelectOption key={choice.value} value={choice.value}>
-                          {choice.value === 'allyHpBelow' &&
-                          condition.type === 'allyHpBelow' &&
-                          condition.recoverySkillId
-                            ? '可治疗的队友气血'
-                            : choice.label}
-                        </SelectOption>
-                      ))}
-                    </SelectField>
-                    <Button
-                      variant="secondary"
-                      className="min-h-9 pointer-coarse:min-h-11"
-                      aria-label={`移除第 ${at + 1} 个条件`}
-                      onClick={() =>
-                        onChange({
-                          ...rule,
-                          conditions: rule.conditions.filter(
-                            (_, position) => position !== at,
-                          ),
-                        })
-                      }
-                    >
-                      移除
-                    </Button>
-                  </div>
-                  <ConditionFields
-                    condition={condition}
-                    view={view}
-                    statuses={{
-                      self: statusChoices.self,
-                      target: targetStatuses,
-                    }}
-                    allyStatuses={allyStatuses}
-                    onChange={replace}
+              }}
+            >
+              添加排序
+            </Button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+export function CombatAutoStrategyRuleEditor({
+  ctx,
+  r,
+  set,
+}: {
+  ctx: Context;
+  r: Rule;
+  set: (v: Rule) => void;
+}) {
+  const player = ctx.catalog.actor === 'character';
+  const groups = 'any' in r.when ? r.when.any : [];
+  const actions: Record<string, string> = {
+    attack: '普通攻击',
+    defend: '防御',
+    protect: '保护',
+    ...(player
+      ? { summonNext: '补召下一只' }
+      : { spell: '攻击法术', active: '主动技能', support: '辅助技能' }),
+    ...Object.fromEntries(
+      ctx.catalog.skills.map((s) => ['id:' + s.id, s.name]),
+    ),
+  };
+  function action(k: string): Rule['action'] {
+    if (k.startsWith('id:')) return { type: 'skill', skillId: k.slice(3) };
+    if (k === 'spell' || k === 'active' || k === 'support')
+      return { type: 'category', category: k };
+    return { type: k as 'attack' | 'defend' | 'protect' | 'summonNext' };
+  }
+  function update(any: typeof groups) {
+    set({ ...r, when: any.length ? { any } : { always: true } });
+  }
+  return (
+    <div className="text-ink space-y-4">
+      <section className="space-y-3">
+        <Pick
+          label="执行行动"
+          value={
+            r.action.type === 'skill'
+              ? 'id:' + r.action.skillId
+              : r.action.type === 'category'
+                ? r.action.category
+                : r.action.type
+          }
+          items={actions}
+          change={(k) => set({ ...r, action: action(k), target: undefined })}
+        />
+        <TargetEditor
+          ctx={ctx}
+          a={r.action}
+          v={r.target}
+          set={(target) => set({ ...r, target })}
+        />
+      </section>
+      <section className="space-y-2">
+        <h4 className="font-semibold">
+          何时执行{!groups.length ? ' · 始终' : ''}
+        </h4>
+        {groups.map(({ all }, i) => {
+          function replace(next: Condition[]) {
+            update(
+              groups
+                .map((x, j) => (i === j ? { all: next } : x))
+                .filter((g) => g.all.length),
+            );
+          }
+          return (
+            <div key={i} className="border-ink/20 space-y-3 border-l-2 pl-3">
+              {i > 0 && <strong className="text-crimson">或者</strong>}
+              {all.map((v, j) => (
+                <div key={j}>
+                  <Trigger
+                    ctx={ctx}
+                    v={v}
+                    set={(n) => replace(all.map((x, k) => (k === j ? n : x)))}
                   />
-                  {hint && (
-                    <p className="text-ink-secondary col-span-2 text-xs leading-5">
-                      {hint}
-                    </p>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
+                  <Button
+                    variant="secondary"
+                    onClick={() => replace(all.filter((_, k) => j !== k))}
+                  >
+                    移除条件
+                  </Button>
+                </div>
+              ))}
+              {all.length < limits.conditions && (
+                <Button onClick={() => replace([...all, initial()])}>
+                  且满足
+                </Button>
+              )}
+            </div>
+          );
+        })}
+        {groups.length < limits.groups && (
+          <Button onClick={() => update([...groups, { all: [initial()] }])}>
+            {groups.length ? '或者满足另一组' : '添加条件'}
+          </Button>
         )}
       </section>
-
-      <div className="border-ink/15 flex flex-wrap items-center justify-between gap-x-2 border-t pt-2">
-        <div className="flex flex-wrap gap-x-1.5">
-          <Button
-            variant="secondary"
-            className="pointer-coarse:min-h-11"
-            disabled={index === 0}
-            onClick={() => onMove(-1)}
-          >
-            前移
-          </Button>
-          <Button
-            variant="secondary"
-            className="pointer-coarse:min-h-11"
-            disabled={last}
-            onClick={() => onMove(1)}
-          >
-            后移
-          </Button>
-        </div>
-        <Button
-          variant="secondary"
-          className="pointer-coarse:min-h-11"
-          onClick={onRemove}
-        >
-          删除此招
-        </Button>
-      </div>
-    </fieldset>
+      <InputField
+        label="规则名称（可选）"
+        value={r.title ?? ''}
+        maxLength={20}
+        onChange={(e) => set({ ...r, title: e.target.value || undefined })}
+      />
+      <p className="text-teal border-ink/15 border-t pt-3 text-sm leading-6">
+        {describe(r, ctx.catalog)}
+      </p>
+    </div>
   );
 }

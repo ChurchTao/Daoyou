@@ -102,8 +102,9 @@ export function AuctionCatalog({
       <nav aria-label="拍卖品类" className="sticky top-1 hidden md:block">
         <VerticalScroll
           label="品类列表"
+          indicator="fade"
           viewportClassName="max-h-[min(55dvh,32rem)]"
-          contentClassName="grid gap-1 pr-0.5 sm:pr-2"
+          contentClassName="grid gap-1"
         >
           {categoryButtons}
         </VerticalScroll>

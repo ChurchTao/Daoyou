@@ -1,3 +1,4 @@
+import { autoDecision } from '@server/combat/application/auto-decision.js';
 import type { ResourceChange } from '@daoyou/contracts/resources';
 import { publishResourceEvents } from '@server/realtime/infrastructure/playerStateBroadcaster.js';
 import { recoverPersistentBattleCondition, settlePersistentBattle } from '@server/combat/application/CombatV6PersistentCondition.js';
@@ -15,7 +16,6 @@ import {
   gainBeastExp,
 } from '@daoyou/game-rules/beasts/growth';
 import { publicUnitAppearances } from '@daoyou/game-rules/combat/appearance';
-import { automaticCommands } from '@daoyou/game-rules/combat/auto';
 import {
   compileDungeonEncounter,
   DUNGEON_VERSIONS,
@@ -372,6 +372,7 @@ export async function changeDungeonBattle(
   command?: { unitId: string; commands: CombatV6CommandGroup },
   autoRound?: number,
 ) {
+  const decision = autoDecision(actor.cultivatorId, id);
   const committed = await withRedisLock(
     {
       key: redisLockKeys.cultivatorMutation(actor.cultivatorId),
@@ -392,7 +393,7 @@ export async function changeDungeonBattle(
         if (autoRound !== undefined) {
           if (host.state.round !== autoRound)
             throw new Error('战斗回合已变化，请刷新');
-          const commands = automaticCommands(
+          const commands = decision.choose(
             host.state,
             host.playerId,
             payload.snapshot.input.skills ?? [],
@@ -499,6 +500,7 @@ export async function changeDungeonBattle(
       }),
   );
   publishResourceEvents(committed.changes);
+  await decision.accepted();
   return committed.battle;
 }
 

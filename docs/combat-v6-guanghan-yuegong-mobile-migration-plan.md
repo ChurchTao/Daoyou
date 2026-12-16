@@ -1,5 +1,7 @@
 # 广寒宫 · 手游月宫迁移方案
 
+> 本文记录迁移时的设计与取值。现行机制见[神通与状态](../packages/game-content/src/sects/data/guanghan-combat.json)、[经脉](../packages/game-content/src/sects/data/guanghan-paths.json)，伤害系数见[战斗参数](../packages/game-content/src/combat/tuning.ts)。
+
 **本地实现版 · 2026-12-12**　新增人族物理宗门 `guanghan`。战斗对照《梦幻西游》手游 2026 年 11 月 25 日正式服，纳入 11 月 27 日发布的版本解读。首版一起交付六卷、常驻月相、六个常规主动、一个战意绝技、两套经脉、默认及自定义战术、宗门组织和地图入口。原名用于核对来源，表内效果以《道友》的结算语言重述。[全服公告](https://news.17173.com/content/11242026/225341375.shtml) · [物理门派正式服解读](https://news.17173.com/content/11272026/200634987.shtml)
 
 | 玩家选择 | 每回合关心的事 | 第七层中央终点 |

@@ -172,7 +172,12 @@ export const InventoryActionSchema = z.discriminatedUnion('action', [
     })
     .strict(),
   z
-    .object({ action: z.literal('equip'), ...ref, equipped: z.boolean() })
+    .object({
+      action: z.literal('equip'),
+      ...ref,
+      equipped: z.boolean(),
+      swapInscriptionsWith: z.strictObject(ref).optional(),
+    })
     .strict(),
 ]);
 export type InventoryAction = z.infer<typeof InventoryActionSchema>;
