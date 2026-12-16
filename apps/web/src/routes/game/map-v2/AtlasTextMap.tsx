@@ -55,6 +55,7 @@ export function AtlasTextMap({
       >
         <VerticalScroll
           label="区域列表"
+          indicator="fade"
           className="h-full"
           contentClassName="p-2"
         >

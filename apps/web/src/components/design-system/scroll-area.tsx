@@ -1,6 +1,10 @@
 import { cn } from '@app/lib/cn';
 import { ScrollArea as BaseScrollArea } from '@base-ui/react/scroll-area';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
+import styles from './scroll-area.module.css';
+
+// 标签、导航和短说明用渐隐，长列表、正文、消息及宽表格用滚动条。
+type ScrollIndicator = 'fade' | 'scrollbar';
 
 function Scrollbar({
   orientation,
@@ -27,7 +31,7 @@ function Scrollbar({
 export function VerticalScroll({
   children,
   label,
-  edgeFade = true,
+  indicator = 'scrollbar',
   viewportClassName,
   contentClassName,
   className,
@@ -35,7 +39,7 @@ export function VerticalScroll({
 }: {
   children: ReactNode;
   label: string;
-  edgeFade?: boolean;
+  indicator?: ScrollIndicator;
   viewportClassName?: string;
   contentClassName?: string;
   className?: string;
@@ -55,6 +59,7 @@ export function VerticalScroll({
         style={{ overflowX: 'hidden', overflowY: 'auto' }}
         className={cn(
           'focus-visible:outline-teal min-h-0 flex-auto focus-visible:outline-2 focus-visible:outline-offset-2 data-has-overflow-y:overscroll-y-contain',
+          indicator === 'fade' && styles.fadeY,
           viewportClassName,
         )}
         onMouseDownCapture={(event) => {
@@ -79,19 +84,7 @@ export function VerticalScroll({
           {children}
         </BaseScrollArea.Content>
       </BaseScrollArea.Viewport>
-      {edgeFade && (
-        <>
-          <div
-            aria-hidden
-            className="from-bgpaper pointer-events-none absolute top-0 right-2 left-0 hidden h-4 bg-linear-to-b to-transparent [[data-overflow-y-start]>&]:block"
-          />
-          <div
-            aria-hidden
-            className="from-bgpaper pointer-events-none absolute right-2 bottom-0 left-0 hidden h-4 bg-linear-to-t to-transparent [[data-overflow-y-end]>&]:block"
-          />
-        </>
-      )}
-      <Scrollbar orientation="vertical" />
+      {indicator === 'scrollbar' && <Scrollbar orientation="vertical" />}
     </BaseScrollArea.Root>
   );
 }
@@ -99,12 +92,14 @@ export function VerticalScroll({
 export function HorizontalScroll({
   children,
   ariaLabel,
+  indicator = 'fade',
   className,
   viewportClassName,
   contentClassName,
 }: {
   children: ReactNode;
   ariaLabel?: string;
+  indicator?: ScrollIndicator;
   className?: string;
   viewportClassName?: string;
   contentClassName?: string;
@@ -114,6 +109,7 @@ export function HorizontalScroll({
       <BaseScrollArea.Viewport
         className={cn(
           'min-w-0 data-has-overflow-x:overscroll-x-contain',
+          indicator === 'fade' && styles.fadeX,
           viewportClassName,
         )}
         style={{ overflowX: 'auto', overflowY: 'hidden' }}
@@ -126,7 +122,7 @@ export function HorizontalScroll({
           {children}
         </BaseScrollArea.Content>
       </BaseScrollArea.Viewport>
-      <Scrollbar orientation="horizontal" />
+      {indicator === 'scrollbar' && <Scrollbar orientation="horizontal" />}
     </BaseScrollArea.Root>
   );
 }

@@ -1,0 +1,33 @@
+/* 只淡出仍有内容的边缘，保留底层的纸纹和场景背景。 */
+.fadeX[data-has-overflow-x],
+.fadeY[data-has-overflow-y] {
+  --fade-start: 0px;
+  --fade-end: 0px;
+  mask-image: linear-gradient(
+    var(--fade-direction),
+    transparent,
+    black var(--fade-start),
+    black calc(100% - var(--fade-end)),
+    transparent
+  );
+}
+
+.fadeX {
+  --fade-direction: to right;
+  --fade-size: min(1.75rem, 15%);
+}
+
+.fadeY {
+  --fade-direction: to bottom;
+  --fade-size: min(1rem, 15%);
+}
+
+.fadeX[data-overflow-x-start],
+.fadeY[data-overflow-y-start] {
+  --fade-start: var(--fade-size);
+}
+
+.fadeX[data-overflow-x-end],
+.fadeY[data-overflow-y-end] {
+  --fade-end: var(--fade-size);
+}

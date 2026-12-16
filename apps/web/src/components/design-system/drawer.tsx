@@ -272,6 +272,7 @@ function Panel({
                   ) : (
                     <VerticalScroll
                       label="抽屉说明"
+                      indicator="fade"
                       className="-mr-2"
                       viewportClassName="max-h-[20dvh]"
                       contentClassName="pr-2"

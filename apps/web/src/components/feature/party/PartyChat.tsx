@@ -341,7 +341,6 @@ export function PartyChat({
         ref={logRef}
         role="log"
         label="队伍消息"
-        edgeFade={false}
         className="flex-1"
         contentClassName="pr-2"
       >

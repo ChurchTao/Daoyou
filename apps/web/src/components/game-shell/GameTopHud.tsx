@@ -180,7 +180,6 @@ export function GameTopHud({ snapshot }: { snapshot: GameHudSnapshot | null }) {
           <div className="mt-3 md:hidden">
             <HorizontalScroll
               ariaLabel="角色状态，可横向滑动查看更多"
-              viewportClassName="pr-7"
               contentClassName="items-center gap-1.5"
             >
               {hudStatusItems.map((item) => (
