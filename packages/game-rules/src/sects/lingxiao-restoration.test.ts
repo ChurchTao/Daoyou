@@ -3,7 +3,7 @@ import { readMemory } from '@daoyou/combat-core/memory';
 import { describe, expect, it } from 'vitest';
 import { createBattle, restoreBattle } from '@daoyou/combat-core/session';
 import type { Command, LineupUnit, SkillDef, StatusDef } from '@daoyou/combat-core/types';
-import { barriersOf, statusesOf, effectiveAttrs, healTakenFactor } from '@daoyou/combat-core/units';
+import { isResting, barriersOf, statusesOf, effectiveAttrs, healTakenFactor } from '@daoyou/combat-core/units';
 import { COMBAT_V6_CHARACTER_BUILD_VERSIONS as versions } from '@daoyou/game-domain/combat';
 import { LINGXIAO_V6_DEFINITION } from '@daoyou/game-content/sects/lingxiao';
 import { createDaoyouRuleset } from '../combat/daoyou/index.js';
@@ -147,7 +147,7 @@ describe('红尘剑宗手游机制', () => {
     expect(damage(b, 's', 't0')).toEqual([1020, 1122, 1224]);
     expect(b.log().filter(event => event.type === 'hpCost')).toHaveLength(1);
     expect((5000 - b.unit('s').attrs.hp) % 100).toBe(0);
-    expect(b.unit('s').flags.skipNextAction).toBe(true);
+    expect(isResting(b.unit('s'))).toBe(true);
     round(b, cast('triple'));
     expect(b.log()).toContainEqual(expect.objectContaining({ type: 'actionSkip', unitId: 's', reason: 'rest' }));
   });
@@ -178,15 +178,17 @@ describe('红尘剑宗手游机制', () => {
     const four = setup({ path: 'zhanchen', nodes: ['invincible'] }).b;
     round(four, cast('triple'));
     expect(damage(four, 's', 't0')).toEqual([867, 969, 1071, 1173]);
-    expect(four.unit('s').flags.skipNextAction).toBe(true);
+    expect(isResting(four.unit('s'))).toBe(true);
     const outcomes = new Set<boolean>();
     for (let seed = 1; seed <= 24; seed += 1) {
       const { b } = setup({ nodes: ['mountains'], seed });
       round(b, cast('triple'));
       const rolls = b.log().filter(event => event.type === 'chanceResolved' && event.branchId === S('triple') + '.recovery');
       expect(rolls).toHaveLength(1);
-      expect(rolls[0]).toMatchObject({ chance: .15, success: !b.unit('s').flags.skipNextAction });
-      outcomes.add(b.unit('s').flags.skipNextAction);
+      expect(rolls[0]).toMatchObject({ chance: .15, success: !isResting(b.unit('s')) });
+      if (rolls[0].type === 'chanceResolved' && rolls[0].success)
+        expect(b.log().some(event => event.type === 'statusApplied' && event.statusId === T('recovery'))).toBe(false);
+      outcomes.add(isResting(b.unit('s')));
       expect(damage(b, 's', 't0')).toHaveLength(3);
     }
     expect(outcomes.size).toBe(2);

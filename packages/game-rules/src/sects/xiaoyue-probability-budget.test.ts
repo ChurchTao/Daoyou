@@ -1,4 +1,4 @@
-import { statusesOf } from '@daoyou/combat-core/units';
+import { isResting, statusesOf } from '@daoyou/combat-core/units';
 import { SeededRng } from '@daoyou/combat-core/rng';
 import { XIAOYUE_SKILL_ID as SKILL, XIAOYUE_STATUS_ID as STATUS } from '@daoyou/game-content/sects/xiaoyue';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -22,6 +22,6 @@ it('力拔击倒保留兽形，未击倒额外扣三回合，两种均休息', (
     if (kill) battle.unit('t0').attrs.hp = 1;
     playRound(battle, cast(SKILL.ChainStrike));
     expect(statusesOf(battle.unit('s')).find(status => status.id === STATUS.Transform)?.remainingRounds).toBe(kill ? 5 : 2);
-    expect(battle.unit('s').flags.skipNextAction).toBe(true);
+    expect(isResting(battle.unit('s'))).toBe(true);
   }
 });

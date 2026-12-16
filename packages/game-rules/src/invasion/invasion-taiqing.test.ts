@@ -32,6 +32,7 @@ const artSeal: StatusDef = {
   kind: 'test.art-seal',
   sealScope: 'arts',
 };
+const rest: StatusDef = { id: 'rest', kind: 'rest', name: '休息', selfRestriction: 'rest' };
 const slow: StatusDef = {
   id: 'test.slow',
   kind: 'test.slow',
@@ -76,7 +77,7 @@ function fixture() {
     invasion: { teamId: 'test', wave: 19, endsAt: 0 },
     skills: [...encounter.skills, dispel],
     statusDefs: [
-      ...encounter.statusDefs,
+      ...encounter.statusDefs, rest,
       soul,
       memory,
       undispellable,
@@ -220,8 +221,8 @@ describe('古魔太清诀', () => {
       for (const unit of ordinary.slice(0, 3)) apply(unit, soul);
       if (blocked === 'dead') leader.flags.dead = true;
       else if (blocked === 'art-sealed') apply(leader, artSeal);
-      else leader.flags.skipNextAction = true;
-      elites[0].flags.skipNextAction = true;
+      else apply(leader, rest);
+      apply(elites[0], rest);
       expect(
         commands()
           .filter(castsTaiqing)

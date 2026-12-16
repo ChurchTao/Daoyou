@@ -6,7 +6,6 @@ import { applyEntryStatuses } from "./status.js"
  * 这里不出现门派/技能 id 分支。
  */
 import { clearBarriers, consumeBarrier } from './barriers.js';
-import { recordChance } from './chance.js';
 import {
   fillMissingCommand,
   isUnsupported,
@@ -15,7 +14,7 @@ import {
 import { BUILTIN_SKILL_ID, MIN_HP, NORMAL_ATTACK_COEFF } from './constants.js';
 import { actionDefeatIds, failAction, hasActionDefeat, type BattleContext, type InvokedSkillOptions } from './context.js';
 import { finishPhysicalKillFollowUp, resolveNormalAttack, settleDeferredRetaliationFatal } from './damage.js';
-import { snapshotUnitMemory, storeMemory } from './memory.js';
+import { snapshotUnitMemory } from './memory.js';
 import { changeResource } from './resources.js';
 import { executeEffects, makeEnv } from './effects.js';
 import {
@@ -45,7 +44,7 @@ import { standingUnits, tryUnit } from './unit-query.js';
 import { checkSkillRequirements, lowHpBarrier, quoteSkillMpCost, randomHpSpend, skillCostsAndConditions, type SkillRequirementCheck } from './requirements.js';
 import { skillDomain } from './seal.js';
 import { passiveIds, commandSkill, invokesAttackSkills, isActiveAttackSkill, isInvokableAttackSkill, skillOf } from './skills.js';
-import { clearActionRest, commandBlockReason, commandPolicyOf, commandRestrictions, envFor, hasStatusFlag, skillCanSelfCleanse } from './status.js';
+import { commandBlockReason, commandPolicyOf, commandRestrictions, envFor, hasStatusFlag, skillCanSelfCleanse } from './status.js';
 import { removeStatus } from './status-removal.js';
 import { isUntargetableBy, poolFor, resolveAttackTarget, resolveSkillTargets, type SkillTargets } from './targeting.js';
 import type { Command, SkillDef, Unit } from './types.js';
@@ -53,6 +52,7 @@ import {
   canCollectCommand,
   effectiveAttrs,
   effectiveSpeed,
+  isResting,
   isStanding,
   resourceBalance,
   resourceOf,
@@ -212,17 +212,13 @@ function runBeforeAction(ctx: BattleContext, unit: Unit): boolean {
 }
 
 function beginAction(ctx: BattleContext, unit: Unit, beforeActionCompleted = false): boolean {
-  const selected = !unit.flags.skipNextAction && unit.command?.type === CommandType.Skill
+  const selected = !isResting(unit) && unit.command?.type === CommandType.Skill
     ? skillOf(ctx.skills, unit, unit.command.skillId) : undefined;
   const selfCleanse = selected && skillCanSelfCleanse(ctx, unit, selected) && unit.skills.includes(selected.id) &&
     !skillCostsAndConditions(ctx, unit, selected, [unit]).reasons.length &&
     !commandBlockReason(ctx, unit, unit.command!) ? selected : undefined;
   const skipReason = commandRestrictions(ctx, unit, unit.command?.type ?? CommandType.Defend, selfCleanse).turnSkip;
   if (skipReason) {
-    if (unit.flags.skipNextAction) {
-      storeMemory(unit, 'lastRestRound', ctx.state.round, ctx.state.round, 2);
-      clearActionRest(ctx, unit);
-    }
     for (const status of [...statusesOf(unit)]) {
       if (ctx.statusDefs.get(status.id)?.consumeOnSkippedAction)
         removeStatus(ctx, unit, status.id, StatusRemoveReason.Consumed, status.sourceId);
@@ -545,7 +541,7 @@ type SkillCast = { skill: SkillDef; targetIds: readonly string[]; quote: SkillRe
 
 /** A triggered cast respects skill eligibility and uses normal settlement without taking a turn. */
 export function invokeSkill(ctx: BattleContext, unit: Unit, skillId: string, targets: Unit[], options?: InvokedSkillOptions): void {
-  if (!isStanding(unit) || unit.flags.skipNextAction || ctx.state.result) return;
+  if (!isStanding(unit) || isResting(unit) || ctx.state.result) return;
   const skill = skillOf(ctx.skills, unit, skillId);
   if (!skill || skill.tags.includes(SkillTag.Passive) || !unit.skills.includes(skillId)) return;
   const castSkill = options?.waiveMpCost ? { ...skill, costMp: 0 } : skill;
@@ -836,9 +832,6 @@ function executeSkillCast(
   if (skill.cooldownRounds && !(hasActionDefeat(action.defeats, 'defeated') && modifiers.some(m => m.resetCooldownOnKill))) {
     (unit.cooldowns ??= {})[skill.id] = ctx.state.round + skill.cooldownRounds;
   }
-  const skipChance = modifierValue(modifiers, 'recoverySkipChance', unit, targets[0], skill);
-  if (skill.recoveryStatusId && skipChance > 0 && recordChance(ctx, `${skill.id}.recovery`, unit, Math.min(1, skipChance)))
-    clearActionRest(ctx, unit, skill.recoveryStatusId);
 }
 
 function resolveOffensiveAction(

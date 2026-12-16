@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 21,
+  "contentRevision": 22,
   "baseSkillIds": [
     "youdu.skill.edict",
     "youdu.skill.wither",
@@ -436,7 +436,6 @@
               "resultFactor": "if(targetIsNpc * (enemyPlayerCount == 0), 1.5, 1) * if(targetGroupValue.exposed * known.youdu.passive.soul_judge.marked_strike + targetGroupValue.poisoned * known.youdu.passive.poison_master.venom_strike, 1.15, 1)",
               "completeAfterSourceDown": true,
               "afterAttempt": [
-                { "type": "skipNextAction", "when": { "sourceStanding": true } },
                 { "type": "applyStatus", "self": true, "statusId": "youdu.status.rest", "duration": 1, "delivery": "attached", "applicationLevel": 0, "when": { "sourceStanding": true } },
                 {
                   "type": "modifyResource",
@@ -703,13 +702,15 @@
     },
     {
       "id": "youdu.status.rest",
-      "kind": "youdu.rest",
+      "kind": "rest",
       "name": "拘灵调息",
-      "category": "buff",
-      "description": "下回合休息。",
-      "dispellable": false,
+      "description": "仅可防御、召唤或召还灵兽。不可驱散，免疫封印。",
+      "category": "control",
       "selfRestriction": "rest",
-      "consumeOnSkippedAction": true
+      "immuneToSeal": true,
+      "dispellable": false,
+      "extendable": false,
+      "persistWhenDowned": true
     },
     {
       "id": "youdu.status.emptiness",

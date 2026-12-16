@@ -1,4 +1,4 @@
-import { statusesOf } from '@daoyou/combat-core/units';
+import { isResting, statusesOf } from '@daoyou/combat-core/units';
 import { createBattle } from '@daoyou/combat-core/session';
 import type { Command, CreateBattleInput } from '@daoyou/combat-core/types';
 import { XIAOYUE_V6_DEFINITION, XIAOYUE_SKILL_ID } from '@daoyou/game-content/sects/xiaoyue';
@@ -71,11 +71,11 @@ function simulate(path: Path, scenario: Scenario, level: number, seed: number, l
     let command: Command;
     if (turn === 0 && opening === 'lion' && available(XIAOYUE_SKILL_ID.LionStrike))
       command = { type: 'skill', skillId: XIAOYUE_SKILL_ID.LionStrike, targets: ['enemy0'] };
-    else if (!owner.flags.skipNextAction && !statusesOf(owner).some(status => status.kind === "xiaoyue.status.transform") && available(XIAOYUE_SKILL_ID.Transform))
+    else if (!isResting(owner) && !statusesOf(owner).some(status => status.kind === "xiaoyue.status.transform") && available(XIAOYUE_SKILL_ID.Transform))
       command = { type: 'skill', skillId: XIAOYUE_SKILL_ID.Transform, targets: ['owner'] };
-    else if (!owner.flags.skipNextAction && scenario !== 'single' && available(XIAOYUE_SKILL_ID.EagleStrike))
+    else if (!isResting(owner) && scenario !== 'single' && available(XIAOYUE_SKILL_ID.EagleStrike))
       command = { type: 'skill', skillId: XIAOYUE_SKILL_ID.EagleStrike, targets: ['enemy0'] };
-    else if (!owner.flags.skipNextAction && available(XIAOYUE_SKILL_ID.LionStrike))
+    else if (!isResting(owner) && available(XIAOYUE_SKILL_ID.LionStrike))
       command = { type: 'skill', skillId: XIAOYUE_SKILL_ID.LionStrike, targets: ['enemy0'] };
     else command = { type: 'defend' };
     battle.submit('owner', command);

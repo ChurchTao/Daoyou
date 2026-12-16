@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 12,
+  "contentRevision": 13,
   "effectImports": ["common"],
   "effectBlocks": {
     "expireSelfStatus": {
@@ -597,9 +597,7 @@
           "power": "skillLevel + 20",
           "resultAddBeforeMitigation": "known.xiaoyue.passive.mobile.blood * targetIsPlayer * min(floor(maxHp * 0.03), 3 * level)"
         },
-        {
-          "type": "skipNextAction"
-        }
+        {"type": "applyStatus", "statusId": "xiaoyue.status.rest", "duration": 1, "self": true, "delivery": "attached", "applicationLevel": 0}
       ],
       "failWithoutFallback": true,
       "costMp": "40 * targets",
@@ -644,9 +642,7 @@
           ],
           "power": "skillLevel"
         },
-        {
-          "type": "skipNextAction"
-        }
+        {"type": "applyStatus", "statusId": "xiaoyue.status.rest", "duration": 1, "self": true, "delivery": "attached", "applicationLevel": 0}
       ],
       "failWithoutFallback": true,
       "costMp": 80,
@@ -687,9 +683,7 @@
             "sourceStanding": true
           }
         },
-        {
-          "type": "skipNextAction"
-        }
+        {"type": "applyStatus", "statusId": "xiaoyue.status.rest", "duration": 1, "self": true, "delivery": "attached", "applicationLevel": 0}
       ],
       "failWithoutFallback": true,
       "costMp": 80,
@@ -875,9 +869,7 @@
           "coeff": 1,
           "power": "skillLevel + 20"
         },
-        {
-          "type": "skipNextAction"
-        }
+        {"type": "applyStatus", "statusId": "xiaoyue.status.rest", "duration": 1, "self": true, "delivery": "attached", "applicationLevel": 0}
       ],
       "failWithoutFallback": true,
       "resourceCosts": [
@@ -977,6 +969,18 @@
     }
   ],
   "statuses": [
+    {
+      "id": "xiaoyue.status.rest",
+      "kind": "rest",
+      "name": "休息",
+      "description": "仅可防御、召唤或召还灵兽。不可驱散，免疫封印。",
+      "category": "control",
+      "selfRestriction": "rest",
+      "immuneToSeal": true,
+      "dispellable": false,
+      "extendable": false,
+      "persistWhenDowned": true
+    },
     {
       "id": "xiaoyue.status.transform",
       "kind": "xiaoyue.status.transform",

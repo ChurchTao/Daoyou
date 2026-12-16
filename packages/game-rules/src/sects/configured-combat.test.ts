@@ -369,6 +369,12 @@ describe('宗门效果配置迁移', () => {
           "xiaoyue.status.slow",
           3,
         ],
+        [
+          "statusApplied",
+          "beast",
+          "xiaoyue.status.rest",
+          1,
+        ],
         "roundEnd",
         "roundStart",
       ]
@@ -385,8 +391,8 @@ describe('宗门效果配置迁移', () => {
         10,
         15,
         20,
-        26,
-        28,
+        27,
+        29,
       ]
     `);
 

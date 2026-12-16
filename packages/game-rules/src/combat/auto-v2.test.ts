@@ -728,8 +728,9 @@ describe('冻结方案生成实战指令', () => {
     battle.applyStatus('beast:main', 'beast.spirit-guard.status', 4);
     expect(choose()[1].type).toBe('attack');
   });
-  it('等待复生时不补召，补召后下一轮使用后备个体方案', () => {
+  it.each([false, true])('等待复生时不补召，补召后下一轮使用后备个体方案（休息 %s）', resting => {
     const { battle, plan, choose } = scene();
+    if (resting) battle.applyStatus('me', 'jiujie.status.rest', 1);
     plan.character.rules = [rule({ type: 'summonNext' })];
     plan.beasts.byInstance.reserve = { ...plan.beasts.common, mode: 'defend' };
     const pet = battle.unit('beast:main');
@@ -748,9 +749,13 @@ describe('冻结方案生成实战指令', () => {
   });
   it('乱神时由内核强制普攻，休息时不主动找攻击目标', () => {
     const { battle, choose } = scene();
-    battle.unit('me').flags.skipNextAction = true;
+    battle.applyStatus('me', 'jiujie.status.rest', 1);
     expect(choose()[0]).toEqual({ type: 'defend' });
-    battle.unit('me').flags.skipNextAction = false;
+    expect(() => validateArenaCommand(battle, 'me', { type: 'defend' })).not.toThrow();
+    expect(() => validateArenaCommand(battle, 'me', { type: 'skill', skillId: 'strike', targets: ['enemy'] })).toThrow('休息');
+    expect(() => validateArenaCommand(battle, 'me', { type: 'flee' })).toThrow('休息');
+    battle.lockAndResolve();
+    battle.lockAndResolve();
     battle.applyStatus('me', 'confused', 2);
     const [command] = choose();
     expect(command.type).toBe('attack');

@@ -1,3 +1,4 @@
+import { storeMemory } from './memory.js';
 import { transferControlBarriers } from './barriers.js';
 import { appendStatusInstance, removeStatusInstances, statusesOf } from './effect-instances.js';
 import { sealRestriction, selfRestriction } from './seal.js';
@@ -68,23 +69,17 @@ export function commandRestrictions(ctx: BattleContext, unit: Unit, type: Comman
     }
     const reason = selfRestriction(def, type, skill);
     independent ??= reason;
-    if (reason === 'blocks-action') turnSkip ??= SkipReason.Rest;
-    // A cost or rest that may be deferred must not hide a school/command prohibition.
-    if (reason === 'command-restricted' || !preselect) preselect = reason;
+    if (reason === 'rest') turnSkip ??= SkipReason.Rest;
+    // Rest and school restrictions also apply to deferred player commands.
+    if (reason === 'rest' || (reason === 'command-restricted' && preselect !== 'rest') || !preselect) preselect = reason;
   }
-  return { current: seal ?? independent, preselect, turnSkip: unit.flags.skipNextAction ? SkipReason.Rest : turnSkip };
+  return { current: seal ?? independent, preselect, turnSkip };
 }
 
 export function commandBlockReason(ctx: BattleContext, unit: Unit, command: Command, mode: CommandQueryMode | 'turn' = 'current'): string | undefined {
   const skill = command.type === 'skill' ? commandSkill(ctx.skills, unit, command.skillId) : undefined;
   const restriction = commandRestrictions(ctx, unit, command.type, skill);
   return mode === 'turn' ? restriction.turnSkip ?? restriction.current : restriction[mode];
-}
-
-/** Release the pending skipped turn and its linked visible status, if specified. */
-export function clearActionRest(ctx: BattleContext, unit: Unit, statusId?: StatusId): void {
-  unit.flags.skipNextAction = false;
-  if (statusId) removeStatus(ctx, unit, statusId, StatusRemoveReason.Consumed);
 }
 
 export function hasStatusFlag(
@@ -128,6 +123,8 @@ export function applyStatus(
     return reportStatusResult(ctx, unit, statusId, sourceId, 'rejected', { ...options.resolution, duration, reason: 'unknown-status' })
   }
 
+  if (def.refreshInPlace && blocksIncomingSeal(ctx, unit, def))
+    return reportStatusResult(ctx, unit, statusId, sourceId, 'immune', { ...options.resolution, duration });
   const source = options.env?.source ?? ctx.state.units.find(u => u.id === sourceId)
   const maxDuration = def.maxDuration ?? Infinity;
   if (options.useRefreshPolicy && def.refreshInPlace) {
@@ -392,6 +389,14 @@ export function advanceStatusClock(ctx: BattleContext, phase: StatusTick | 'afte
   for (const unit of owners) {
     for (const inst of [...statusesOf(unit)]) {
       const def = statusDef(ctx, inst.id)
+      // Rest covers the entire following rounds, including their final hooks.
+      if (def?.selfRestriction === 'rest') {
+        if (late && inst.appliedRound < round) {
+          storeMemory(unit, 'lastRestRound', round, round, 2);
+          tickStatusDuration(ctx, unit, inst, def);
+        }
+        continue;
+      }
       if (early && def?.upkeepMp && inst.appliedRound !== round && isStanding(unit)) {
         const caster = units.find(candidate => candidate.id === inst.sourceId)
         const cost = caster?.id === unit.id ? def.upkeepMp.self : def.upkeepMp.other
@@ -505,7 +510,12 @@ export function canReserveStatusHp(ctx: BattleReadContext, target: Unit, effect:
   });
 }
 
+function blocksIncomingSeal(ctx: BattleReadContext, unit: Unit, def: StatusDef): boolean {
+  return Boolean(def.isSeal || def.sealScope) && statusesOf(unit).some(status => statusDef(ctx, status.id)?.immuneToSeal);
+}
+
 export function isStatusImmune(ctx: BattleReadContext, unit: Unit, def: StatusDef, source?: Unit): boolean {
+  if (blocksIncomingSeal(ctx, unit, def)) return true;
   if ((unit.flags.statusImmunityThroughRound?.[def.kind] ?? -1) >= ctx.state.round) return true
   const passives = passiveSkills(ctx.skills, unit)
   if (def.category === StatusCategory.Buff && passives.some(s => s.innate?.rejectBuffs)) return true
@@ -526,8 +536,7 @@ export function canTransferStatus(ctx: BattleReadContext, to: Unit, inst: Status
     !def.blocksRevive && !def.selfRestriction && !def.untilBattleEnd && !def.sourceBound && !def.upkeepMp &&
     !def.physicalGuard?.barrierId && !inst.attrMods.maxHp && !inst.storedTargetId &&
     !statusesOf(to).some(status => status.id === inst.id || status.kind === inst.kind) &&
-    !isStatusImmune(ctx, to, def) &&
-    !(def.isSeal && statusesOf(to).some(status => statusDef(ctx, status.id)?.immuneToSeal)));
+    !isStatusImmune(ctx, to, def));
 }
 
 function transferStatuses(ctx: BattleContext, from: Unit, to: Unit, instances: readonly StatusInstance[]): boolean {
@@ -561,6 +570,7 @@ export function changeStatusInstances(
   if (change.operation === 'transfer') return transferStatuses(ctx, owner, change.to, selected) ? selected : [];
   const changed: StatusInstance[] = [];
   for (const status of selected) {
+    if (statusDef(ctx, status.id)?.selfRestriction === 'rest') continue;
     if (change.operation === 'copy') {
       const copy = copyStatusInstance(ctx, change.source, owner, status, change.durationAdd);
       if (copy) changed.push(copy);

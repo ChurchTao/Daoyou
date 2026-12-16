@@ -8,6 +8,7 @@ import { commandBlockReason } from "./status.js"
 import { enemiesOf, firstEnemy } from './unit-query.js';
 import type { Command, Unit } from "./types.js"
 
+import { isResting } from './units.js';
 import { commandSkill } from './skills.js';
 import { quoteSkillPayment } from './requirements.js';
 
@@ -20,6 +21,7 @@ export function isUnsupported(command: Command): boolean {
 export function materializeCommand(ctx: BattleContext, unit: Unit, command: Command): Command {
   if (command.type === CommandType.Auto) {
     unit.flags.auto = true
+    if (isResting(unit)) return { type: CommandType.Defend }
     if (unit.lastCommand && unit.lastCommand.type !== CommandType.Auto) {
       return preselectCommand(ctx, unit, unit.lastCommand)
     }
@@ -53,6 +55,7 @@ function preselectCommand(ctx: BattleContext, unit: Unit, command: Command): Com
 }
 
 export function fillMissingCommand(ctx: BattleContext, unit: Unit): Command {
+  if (isResting(unit)) return { type: CommandType.Defend }
   if (unit.flags.auto && unit.lastCommand && unit.lastCommand.type !== CommandType.Auto) {
     return preselectCommand(ctx, unit, unit.lastCommand)
   }

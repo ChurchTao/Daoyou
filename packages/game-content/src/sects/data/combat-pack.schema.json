@@ -3472,22 +3472,6 @@
           "properties": {
             "type": {
               "type": "string",
-              "const": "skipNextAction"
-            },
-            "when": {
-              "$ref": "#/$defs/combatCondition"
-            }
-          },
-          "required": [
-            "type"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "type": {
-              "type": "string",
               "const": "chooseEffects"
             },
             "when": {

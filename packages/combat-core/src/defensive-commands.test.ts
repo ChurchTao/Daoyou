@@ -30,6 +30,7 @@ function setup(skills: SkillDef[] = [defense]) {
     },
     skills,
     statusDefs: [
+      { id: 'rest', name: '休息', kind: 'rest', selfRestriction: 'rest', dispellable: false },
       { id: 'stun', name: 'stun', kind: 'stun', sealScope: 'all' },
       { id: 'forced', name: 'forced', kind: 'forced', commandPolicy: 'storedAttack', storedTargetId: 'enemy' },
     ],
@@ -43,8 +44,9 @@ function setup(skills: SkillDef[] = [defense]) {
 }
 
 describe('defensive commands at round lock', () => {
-  it('applies a slow defender’s barrier and preparation before a faster attack, exactly once', () => {
+  it.each([false, true])('applies a slow defender’s barrier and preparation before a faster attack, exactly once (rest=%s)', resting => {
     const battle = setup();
+    if (resting) battle.applyStatus('defender', 'rest', 1);
     battle.submit('defender', { type: CommandType.Defend });
     battle.submit('enemy', { type: CommandType.Attack, target: 'defender' });
     battle.lockAndResolve();
@@ -78,13 +80,11 @@ describe('defensive commands at round lock', () => {
 
   it('blocked commands grant neither early defense nor a barrier', () => {
     for (const mode of [
-      'rest',
       'control',
       'cancelled',
       'no-command',
     ] as const) {
       const battle = setup();
-      if (mode === 'rest') battle.unit('defender').flags.skipNextAction = true;
       if (mode === 'control')
         battle.applyStatus('defender', 'stun', 2, 'enemy');
       if (mode === 'cancelled' || mode === 'no-command')
@@ -99,7 +99,6 @@ describe('defensive commands at round lock', () => {
       expect(battle.unit('defender').attrs.hp).toBe(900);
       expect(barriersOf(battle.unit('defender'))).toEqual([]);
       expect(readMemory(battle.unit('defender'), 'prepared')).toBeUndefined();
-      expect(battle.unit('defender').flags.skipNextAction).toBe(false);
       expect(
         battle
           .log()

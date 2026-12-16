@@ -201,9 +201,6 @@ export function rankAutoActions(
     const wakingPenalties = new Map<string, number>();
     const intentions: AutoIntent[] = [];
     const notes = new Set<string>(['不可见的对方面板不进入估分；不推演被动连锁']);
-    const skipsNextAction = model.action.all('skipNextAction').some(
-      effect => matchesWhen(candidateContext, effect.when, { source, skill, skillId: skill.id }),
-    );
     function effects(
       phase: ReturnType<typeof model.list>,
       initial: Unit[],
@@ -642,10 +639,7 @@ export function rankAutoActions(
                   ? Math.min(8, Object.entries(def.attrMods).reduce((sum, [attr, amount]) =>
                       sum + Math.abs(value(amount)) / Math.max(1, Math.abs(target.attrs[attr as keyof typeof target.attrs])) * 20, 0))
                   : 8;
-              const controlDuration = def?.consumeOnSkippedAction ? Math.min(duration, 1) :
-                def?.selfRestriction === 'rest' && target.id === source.id && skipsNextAction
-                  ? Math.max(0, duration - 1)
-                  : duration;
+              const controlDuration = def?.consumeOnSkippedAction ? Math.min(duration, 1) : duration;
               control =
                 sign *
                 controlDuration *
@@ -743,8 +737,6 @@ export function rankAutoActions(
                 30;
           } else if (effect.type === 'loseHp') {
             survival = -(Math.min(1, value(effect.power) / Math.max(1, source.attrs.hp)) * 100);
-          } else if (effect.type === 'skipNextAction') {
-            survival = -15 / Math.max(1, targets.length);
           } else if (effect.type !== 'emitMechanic') {
             notes.add(`效果 ${effect.type} 暂不计额外收益`);
           }
@@ -966,7 +958,7 @@ export function rankAutoActions(
         const chance = Math.max(0, Math.min(1, passiveModel.number(hook.chance ?? 1, env)));
         const phase = passiveModel.list(hook.effects);
         for (const [effectIndex, effect] of phase.ordered.entries()) {
-          if (effect.type === 'applyStatus' && (!effect.targeting || effect.targeting.side === 'self') && recentDamage > 0 && uncovered > 0 && !source.flags.skipNextAction && matchesWhen(context, effect.when, scope)) {
+          if (effect.type === 'applyStatus' && (!effect.targeting || effect.targeting.side === 'self') && recentDamage > 0 && uncovered > 0 && matchesWhen(context, effect.when, scope)) {
             const ready = definitions.get(effect.statusId);
             if (!ready || ready.category !== 'buff' || passiveModel.number(effect.duration, env) < 1 || statusesOf(source).some(status => status.id === ready.id || status.kind === ready.kind)) continue;
             const prepared = { ...defender, flags: { ...defender.flags, defending: false }, memory: copyMemory(defender.memory), effectInstances: [...defender.effectInstances, { status: {

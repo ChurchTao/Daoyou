@@ -1,7 +1,7 @@
 {
   "$schema": "./path-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 8,
+  "contentRevision": 9,
   "passives": [
     {
       "id": "xiaoyue.passive.mobile.lionheart",
@@ -166,7 +166,7 @@
           "aim": "self",
           "when": {
             "sourceStanding": true,
-            "expression": "(skippingAction == 0) * (statusRounds.xiaoyue.status.transform == 1)"
+            "expression": "(statusRounds.rest == 0) * (statusRounds.xiaoyue.status.transform == 1)"
           },
           "effects": [
             {

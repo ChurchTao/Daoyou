@@ -291,7 +291,7 @@ export function chooseV2Command(
       return command;
     }
   }
-  // Forced/confused actors may only have a basic attack. A resting or downed
+  // Forced/confused actors may only have a basic attack. A downed
   // actor still needs a group entry, which the engine will skip at execution.
   const forced = !options.canDefend && options.attackTargetIds[0];
   explain?.({

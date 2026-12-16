@@ -11,7 +11,7 @@ import { statusCandidates } from './status-selection.js';
 import { canAttackTarget, poolFor, quoteSkillTargets } from './targeting.js';
 import type { CombatV6CommandOptions, Command, CommandPolicyView, CommandQueryMode, SkillId, Unit, UnitId } from './types.js';
 import { alliesOf, enemiesOf, unitById } from './unit-query.js';
-import { canCollectCommand, isStanding, snapshotUnit } from './units.js';
+import { canCollectCommand, isStanding, restRounds, snapshotUnit } from './units.js';
 
 /** The actor has reached its action window after faster units resolved. */
 export function commandPolicyView(ctx: BattleContext, unitId: UnitId): CommandPolicyView {
@@ -49,8 +49,8 @@ export function commandOptions(
     .filter((candidate) => candidate.id !== unit.id)
     .sort(stableUnitOrder);
   const canSubmit = reasons.length === 0;
-  const canActNow = isStanding(unit) && !unit.flags.skipNextAction;
-  const offerCommands = canSubmit && (mode === 'preselect' || canActNow);
+  const remainingRest = restRounds(unit);
+  const offerCommands = canSubmit && (mode === 'preselect' || isStanding(unit));
   const policy = commandPolicyOf(ctx, unit).policy;
   const forcedAttack = policy === 'storedAttack' || policy === 'random';
   const forcedAtSelection = forcedAttack && mode === 'current';
@@ -83,7 +83,6 @@ export function commandOptions(
     const restriction = commandRestrictions(ctx, unit, 'skill', skill);
     const executionReasons = [...reasons, ...check.reasons];
     if (!isStanding(unit) && canSubmit) executionReasons.push('unit-cannot-act');
-    if (unit.flags.skipNextAction) executionReasons.push('rest');
     if (restriction.current) executionReasons.push(restriction.current);
     if (forcedAttack && !skillCanSelfCleanse(ctx, unit, skill)) executionReasons.push('forced-attack');
     const captureFull = skill.capture && ctx.state.units.filter(
@@ -103,7 +102,7 @@ export function commandOptions(
       if (skill.requireCurrentCosts)
         preselectionReasons.push(...check.reasons.filter(reason =>
           reason === FailReason.InsufficientMp || reason.startsWith(FailReason.ResourceRequirement + ':')));
-      if (restriction.preselect === 'command-restricted') preselectionReasons.push(restriction.preselect);
+      if (restriction.preselect === 'command-restricted' || restriction.preselect === 'rest') preselectionReasons.push(restriction.preselect);
     } else {
       preselectionReasons.push(...check.reasons);
       if (restriction.preselect) preselectionReasons.push(restriction.preselect);
@@ -153,6 +152,7 @@ export function commandOptions(
   });
   return {
     unitId,
+    ...(remainingRest ? { restRounds: remainingRest } : {}),
     canSubmit,
     reasons,
     attackTargetIds: (!offerCommands || blocked('attack')

@@ -2,7 +2,7 @@ import { DEFAULT_DAMAGE_TAKEN, DEFAULT_HIT, MIN_DAMAGE, MIN_HP, MIN_MAX_HP } fro
 import { DamageKind, DamageOrigin } from "./enums.js"
 import { clamp01, finiteOr, floorAtLeast } from "./math.js"
 import { overridesFrom, passiveSkills } from "./skills.js"
-import type { Attrs, CombatResourceState, LineupUnit, SkillDef, SkillEffect, SkillId, StatusInstance, Unit, UnitResource } from "./types.js"
+import type { Attrs, Command, CombatResourceState, LineupUnit, SkillDef, SkillEffect, SkillId, StatusInstance, Unit, UnitResource } from "./types.js"
 import { statusesOf } from './effect-instances.js';
 export { appendStatusInstance, barrierRounds, barrierStatusOf, barriersOf, placeBarrierInstance, removeBarrierInstances, removeStatusInstances, statusesOf } from './effect-instances.js';
 
@@ -69,13 +69,24 @@ export function createUnit(input: LineupUnit, index: number): Unit {
     flags: {
       defending: false,
       auto: false,
-      skipNextAction: false,
       downed: false,
       dead: false,
       escaped: false,
       benched: input.benched ?? false,
     },
   }
+}
+
+export function restRounds(unit: Unit): number {
+  return statusesOf(unit).find(status => status.kind === 'rest')?.remainingRounds ?? 0
+}
+
+export function isResting(unit: Unit): boolean {
+  return restRounds(unit) > 0
+}
+
+export function allowedDuringRest(type: Command['type']): boolean {
+  return type === 'defend' || type === 'summon' || type === 'recall'
 }
 
 /** 场上可被选中、可出手：未死亡、未倒地、未逃跑、未坐板凳。 */

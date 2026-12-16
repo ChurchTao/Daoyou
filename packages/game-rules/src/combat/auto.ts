@@ -1,4 +1,4 @@
-import { statusesOf } from '@daoyou/combat-core/units';
+import { isResting, statusesOf } from '@daoyou/combat-core/units';
 
 
 import type { CombatV6CommandGroup } from '@daoyou/game-domain/combat';
@@ -164,6 +164,7 @@ export function automaticCommands(
       }, observation, policy, intents, options.explainRules);
       if (command) return { unitId: unit.id, command };
     }
+    if (isResting(unit)) return { unitId: unit.id, command: { type: 'defend' as const } };
     const commandOptions = smartOptions(raw, policy?.permissions);
     const path = unit.kind === 'player' && policy?.mode !== 'custom' ? frozen?.pathId : undefined;
     const strategy = path

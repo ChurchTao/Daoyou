@@ -10,7 +10,7 @@ import { applyDotDamage, applySplashDamage, canRevive, changeWound, depleteHp, r
 import { DamageKind, DamageOrigin, EffectType, EventType, FailReason, StatusCategory, StatusHit, StatusRemoveReason, UnitKind } from "./enums.js"
 import { captureExprValues, captureTargetGroup, evalExpr, fixedHitPower, healingBase, resolveSpellStrike, sampleCountEnv, sampleCountParameters, skillLevelOf, strikeCoefficient, strikeFactors, strikeFormula } from "./expr.js"
 import { atLeast, floorAtLeast } from "./math.js"
-import { advanceRoundEndDot, applyStatus, canReserveStatusHp, changeStatusInstances, clearActionRest, envFor, isOrdinarySchoolSeal, isStatusImmune } from './status.js';
+import { advanceRoundEndDot, applyStatus, canReserveStatusHp, changeStatusInstances, envFor, isOrdinarySchoolSeal, isStatusImmune } from './status.js';
 import { interceptHostileAction } from './action-guard.js';
 import { reportStatusResult } from './status-result.js';
 import { findStatus, resolveSelectedStatuses, selectStatuses, statusCandidates } from './status-selection.js';
@@ -19,7 +19,7 @@ import { expandTargetSelection, poolFor, resolveSkillTargets } from "./targeting
 import { passiveIds, passiveSkills, skillOf } from './skills.js';
 import { borrowPassives, releaseBorrowedPassives } from './passive-borrowing.js';
 import { changeResource, updateResourceQueue } from './resources.js';
-import { resolveChance, spendRoundFact } from './chance.js';
+import { recordChance, resolveChance, spendRoundFact } from './chance.js';
 import { clearMemory, memoryValue, readMemory, storeMemory } from './memory.js';
 import { emptyAttackOutcome, recordAttackHits } from './read-model.js';
 import type { ExprEnv, SkillDef, SkillEffect, SkillHook, StatusApplyResult, StatusInstance, StrikeEffect, Unit } from "./types.js"
@@ -187,9 +187,6 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
         sourceId: source.id, targetId: target.id });
     }
   },
-  [EffectType.SkipNextAction]: (_ctx, source) => {
-    source.flags.skipNextAction = true
-  },
   [EffectType.ApplyStatus]: handleApplyStatus,
   [EffectType.ChangeStatuses]: handleStatusChange,
   [EffectType.EmitMechanic]: (ctx, source, _skill, effect, targets, env) => {
@@ -295,7 +292,6 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
       }
     });
   },
-  [EffectType.ClearSkipNextAction]: (ctx, source) => clearActionRest(ctx, source),
 }
 
 function handleRandomBranch(
@@ -346,7 +342,6 @@ function canSettleAfterBattle(effect: SkillEffect, settling = false): boolean {
 
 const emptyTargetRules: Partial<Record<SkillEffect['type'], 'always' | 'effect' | 'reaction'>> = {
   [EffectType.ApplyStatus]: 'always',
-  [EffectType.ClearSkipNextAction]: 'always',
   [EffectType.ModifyChance]: 'always',
   [EffectType.ModifyDefenseIgnore]: 'always',
   [EffectType.ModifyFact]: 'always',
@@ -355,7 +350,6 @@ const emptyTargetRules: Partial<Record<SkillEffect['type'], 'always' | 'effect' 
   [EffectType.ModifyResourceQueue]: 'always',
   [EffectType.ModifyStrike]: 'always',
   [EffectType.SetCrit]: 'always',
-  [EffectType.SkipNextAction]: 'always',
   [EffectType.ModifyBarrier]: 'reaction',
   [EffectType.ModifyWound]: 'reaction',
   [EffectType.ChooseEffects]: 'effect',
@@ -655,6 +649,12 @@ function handleApplyStatus(
   targets: Unit[],
   env: ExprEnv,
 ): void {
+  if (effect.self && skill.recoveryStatusId === effect.statusId) {
+    const target = targets[0];
+    const modifiers = combatModifiers(ctx, source, { skill, skillId: skill.id, target });
+    const chance = modifierValue(modifiers, 'recoverySkipChance', source, target, skill);
+    if (chance > 0 && recordChance(ctx, `${skill.id}.recovery`, source, Math.min(1, chance))) return;
+  }
   for (const target of effect.self ? [source] : targets) {
     if (!canReserveStatusHp(ctx, target, effect)) continue;
     if (effect.skipIfImmune) {

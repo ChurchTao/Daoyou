@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 10,
+  "contentRevision": 11,
   "baseSkillIds": [
     "bailu.skill.shihun",
     "bailu.skill.dingshen",
@@ -533,7 +533,7 @@
             ]
           ]
         },
-        {"type": "skipNextAction"}
+        {"type": "applyStatus", "statusId": "bailu.status.rest", "duration": 1, "self": true, "delivery": "attached", "applicationLevel": 0}
       ],
       "resourceCosts": [{"resourceId": "combat.resource.rage", "amount": 130}],
       "equipmentRageDiscount": true,
@@ -579,6 +579,18 @@
     }
   ],
   "statuses": [
+    {
+      "id": "bailu.status.rest",
+      "kind": "rest",
+      "name": "休息",
+      "description": "仅可防御、召唤或召还灵兽。不可驱散，免疫封印。",
+      "category": "control",
+      "selfRestriction": "rest",
+      "immuneToSeal": true,
+      "dispellable": false,
+      "extendable": false,
+      "persistWhenDowned": true
+    },
     {
       "id": "bailu.status.soul",
       "name": "失魂",

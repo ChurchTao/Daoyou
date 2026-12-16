@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 18,
+  "contentRevision": 19,
   "baseSkillIds": [
     "lingxiao.skill.triple",
     "lingxiao.skill.waiting",
@@ -34,12 +34,9 @@
           "power": "skillLevel"
         },
         {
-          "type": "skipNextAction"
-        },
-        {
           "type": "applyStatus",
           "statusId": "lingxiao.status.recovery",
-          "duration": 2,
+          "duration": 1,
           "self": true
         }
       ],
@@ -241,12 +238,9 @@
           }
         },
         {
-          "type": "skipNextAction"
-        },
-        {
           "type": "applyStatus",
           "statusId": "lingxiao.status.recovery",
-          "duration": 2,
+          "duration": 1,
           "self": true
         }
       ],
@@ -265,14 +259,15 @@
   "statuses": [
     {
       "id": "lingxiao.status.recovery",
+      "kind": "rest",
       "name": "剑息",
-      "description": "下次行动时休息，剑息期间免疫封印。",
-      "kind": "lingxiao.rest",
-      "category": "buff",
-      "expireSameRound": true,
+      "description": "仅可防御、召唤或召还灵兽。不可驱散，免疫封印。",
+      "category": "control",
       "selfRestriction": "rest",
       "immuneToSeal": true,
-      "dispellable": false
+      "dispellable": false,
+      "extendable": false,
+      "persistWhenDowned": true
     },
     {
       "id": "lingxiao.status.waiting",

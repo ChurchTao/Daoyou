@@ -87,7 +87,7 @@ export function selectStatuses(ctx: SelectionContext, target: Unit, selection: S
   const passes = (when: Expr | undefined) => when === undefined || !!(conditionEnv && evalExpr(when, conditionEnv));
   const empty: { statuses: StatusInstance[]; limit: number; after?: SkillEffect[] } = { statuses: [], limit };
   if (!passes(selection.targetCondition) || transfer && (!source || source === target || !ctx.state || !ctx.skills)) return empty;
-  const entries = statusesOf(target);
+  const entries = statusesOf(target).filter(status => status.kind !== 'rest');
   if (!entries.length) return empty;
   const candidatesFor = (rule: StatusRule, selected?: StatusInstance[]) => {
     const candidates = entries.filter(status => !selected?.includes(status) && (!rule.match || matchesStatus(ctx, target, status, rule.match, source)));

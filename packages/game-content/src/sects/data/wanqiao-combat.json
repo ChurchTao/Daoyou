@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 16,
+  "contentRevision": 17,
   "baseSkillIds": [
     "wanqiao.skill.chorus",
     "wanqiao.skill.pierce",
@@ -567,14 +567,15 @@
     },
     {
       "id": "wanqiao.status.recovery",
-      "kind": "wanqiao.status.recovery",
+      "kind": "rest",
       "name": "调息",
-      "description": "下次轮到你出手时，跳过这次行动。",
+      "description": "仅可防御、召唤或召还灵兽。不可驱散，免疫封印。",
       "category": "control",
+      "selfRestriction": "rest",
+      "immuneToSeal": true,
       "dispellable": false,
       "extendable": false,
-      "selfRestriction": "rest",
-      "consumeOnSkippedAction": true
+      "persistWhenDowned": true
     },
     {
       "id": "wanqiao.status.clear_tone",
@@ -905,11 +906,10 @@
                       "omitTarget": true,
                       "successEffects": [{"type": "emitMechanic", "mechanicId": "wanqiao.no_recovery", "name": "无需调息", "omitTarget": true}],
                       "failureEffects": [
-                        {"type": "skipNextAction"},
                         {
                           "type": "applyStatus",
                           "statusId": "wanqiao.status.recovery",
-                          "duration": 2,
+                          "duration": 1,
                           "applicationLevel": 0,
                           "self": true,
                           "delivery": "attached"
@@ -920,11 +920,10 @@
                 },
                 {
                   "effects": [
-                    {"type": "skipNextAction"},
                     {
                       "type": "applyStatus",
                       "statusId": "wanqiao.status.recovery",
-                      "duration": 2,
+                      "duration": 1,
                       "applicationLevel": 0,
                       "self": true,
                       "delivery": "attached"

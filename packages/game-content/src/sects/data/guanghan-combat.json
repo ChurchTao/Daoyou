@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 5,
+  "contentRevision": 6,
   "effectBlocks": {
     "freeze": {
       "type": "applyStatus",
@@ -449,12 +449,9 @@
           ]
         },
         {
-          "type": "skipNextAction"
-        },
-        {
           "type": "applyStatus",
           "statusId": "guanghan.status.recovery",
-          "duration": 2,
+          "duration": 1,
           "self": true
         }
       ],
@@ -627,13 +624,15 @@
     },
     {
       "id": "guanghan.status.recovery",
-      "kind": "guanghan.status.recovery",
+      "kind": "rest",
       "name": "调息",
-      "description": "下次轮到你出手时，跳过这次行动。",
-      "category": "buff",
+      "description": "仅可防御、召唤或召还灵兽。不可驱散，免疫封印。",
+      "category": "control",
       "selfRestriction": "rest",
+      "immuneToSeal": true,
       "dispellable": false,
-      "expireSameRound": true
+      "extendable": false,
+      "persistWhenDowned": true
     },
     {
       "id": "guanghan.status.lone",

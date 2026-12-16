@@ -39,7 +39,6 @@ const effectLabels: Record<SkillEffect['type'], string> = {
   revive: '复活目标',
   applyStatus: '施加状态',
   emitMechanic: '触发附加效果',
-  skipNextAction: '下次行动休息',
   damageMp: '削减法力',
   wound: '造成伤势',
   removeWound: '恢复伤势',
@@ -58,7 +57,6 @@ const effectLabels: Record<SkillEffect['type'], string> = {
   spendHp: '支付气血',
   modifyChance: '调整触发概率',
   surviveFatal: '抵挡致死伤害并保留 1 点气血',
-  clearSkipNextAction: '取消休息',
   randomBranch: '随机触发效果',
 };
 

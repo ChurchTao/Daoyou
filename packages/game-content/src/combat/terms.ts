@@ -12,6 +12,7 @@ import {
 import { STANDARD_ENEMY_STATUSES } from './enemies/abilities.js';
 
 const realm = getRealmStageLevel('筑基', '初期');
+const restDescription = '仅可防御、召唤或召还灵兽。不可驱散，免疫封印。';
 const commonTerms = {
   境界等级: `由大境界和小境界换算，用于计算技能效果。炼气初期为${getRealmStageLevel('炼气', '初期')}，每提升1个小境界增加${LEVELS_PER_REALM_STAGE}。例如筑基初期为${realm}，其800%为${realm * 8}。`,
   心法等级: '该神通所属心法的修习等级。提升对应心法可增强神通。',
@@ -27,8 +28,8 @@ const commonTerms = {
   器诀: '由道装提供的主动招式，使用时受装备和战意限制。',
   法术连击: '同次行动中再次施放符合条件的法术，追加次数和伤害由该神通决定。',
   追击: '满足指定条件后自动追加攻击，无需再次选择指令。',
-  调息: '暂时无法主动出手，持续时间以技能说明为准。',
-  休息: '跳过指定回合的主动行动。',
+  调息: restDescription,
+  休息: restDescription,
   抗封: '抵抗封印的能力，影响敌方封印命中的概率。',
   封印: '限制行动的控制效果。禁止的行动取决于具体状态。封印命中率还受施法者炼体·脏腑与目标炼体·元神的等级差影响。',
   单封: '以1个敌人为目标施放的封印神通。',
