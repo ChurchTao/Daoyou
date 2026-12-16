@@ -126,7 +126,7 @@ it('固定种子保留啸月轮首、倒地、命中后和行动结束的结算'
         "state": "4982ca3df884c91c6064b2a1341486a16ee674b88893b36f8cc641bfcd5f170a",
       },
       {
-        "events": "41dfc4fc3f2bf8208a1c28b29ae647c175d9aa58a67199b360fa6054d59f5621",
+        "events": "4ea541e8b21b5316b29b6f46bdda6790721f8ab66d3b98ad61b1f910248b3ed4",
         "mode": "furious-rest",
         "replay": "37554ca04e3121dd2e51db69849d60521534c2721437e852f71bae2c589db97f",
         "state": "0927e018f356c0e23b9370cd09c9bf9e62390918910797a16d608fde120a97b8",

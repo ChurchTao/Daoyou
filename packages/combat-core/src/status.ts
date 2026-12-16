@@ -21,7 +21,6 @@ import {
   EventType,
   FailReason,
   failDetail,
-  SkipReason,
   StatusCategory,
   StatusFlag,
   StatusRemoveReason,
@@ -57,7 +56,7 @@ export function commandRestrictions(ctx: BattleContext, unit: Unit, type: Comman
   let seal: string | undefined;
   let independent: string | undefined;
   let preselect: string | undefined;
-  let turnSkip: 'seal-all' | typeof SkipReason.Rest | undefined;
+  let turnSkip: 'seal-all' | undefined;
   const selfCleanse = skill && skillCanSelfCleanse(ctx, unit, skill);
   for (const instance of statusesOf(unit)) {
     const def = statusDef(ctx, instance.id);
@@ -69,7 +68,6 @@ export function commandRestrictions(ctx: BattleContext, unit: Unit, type: Comman
     }
     const reason = selfRestriction(def, type, skill);
     independent ??= reason;
-    if (reason === 'rest') turnSkip ??= SkipReason.Rest;
     // Rest and school restrictions also apply to deferred player commands.
     if (reason === 'rest' || (reason === 'command-restricted' && preselect !== 'rest') || !preselect) preselect = reason;
   }

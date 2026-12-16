@@ -465,7 +465,7 @@ describe('大雷音宗', () => {
     round(ultimate, { s: cast(Skill.Bell, 'e') });
     expect(ultimate.log()).toContainEqual(
       expect.objectContaining({
-        type: 'actionSkip',
+        type: 'actionFailed',
         unitId: 's',
         reason: 'rest',
       }),

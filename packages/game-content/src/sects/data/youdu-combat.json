@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 22,
+  "contentRevision": 23,
   "baseSkillIds": [
     "youdu.skill.edict",
     "youdu.skill.wither",
@@ -409,7 +409,6 @@
           "amount": 130
         }
       ],
-      "recoveryStatusId": "youdu.status.rest",
       "effects": [
         {
           "type": "withTargets",

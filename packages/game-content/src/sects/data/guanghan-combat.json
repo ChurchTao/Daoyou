@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 6,
+  "contentRevision": 7,
   "effectBlocks": {
     "freeze": {
       "type": "applyStatus",
@@ -462,8 +462,7 @@
           "amount": 130
         }
       ],
-      "failWithoutFallback": true,
-      "recoveryStatusId": "guanghan.status.recovery"
+      "failWithoutFallback": true
     }
   ],
   "statuses": [

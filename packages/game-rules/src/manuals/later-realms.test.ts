@@ -59,7 +59,7 @@ function controlledStrike(effects: SkillDef['effects'] = [{ type: EffectType.Str
     ...skill, tags: [SkillTag.Physical], targeting: { side: TargetSide.Enemy, count: 1 },
     effects, successEffects: undefined, costHp: undefined, randomHpCost: undefined, costMp: undefined,
     successCostHp: undefined, successCostMp: undefined,
-    requireHpRatio: undefined, requireHpAboveRatio: undefined, recoveryStatusId: undefined,
+    requireHpRatio: undefined, requireHpAboveRatio: undefined,
   };
 }
 

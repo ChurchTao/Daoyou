@@ -217,7 +217,7 @@ function beginAction(ctx: BattleContext, unit: Unit, beforeActionCompleted = fal
   const selfCleanse = selected && skillCanSelfCleanse(ctx, unit, selected) && unit.skills.includes(selected.id) &&
     !skillCostsAndConditions(ctx, unit, selected, [unit]).reasons.length &&
     !commandBlockReason(ctx, unit, unit.command!) ? selected : undefined;
-  const skipReason = commandRestrictions(ctx, unit, unit.command?.type ?? CommandType.Defend, selfCleanse).turnSkip;
+  const { turnSkip: skipReason, preselect } = commandRestrictions(ctx, unit, unit.command?.type ?? CommandType.Defend, selfCleanse);
   if (skipReason) {
     for (const status of [...statusesOf(unit)]) {
       if (ctx.statusDefs.get(status.id)?.consumeOnSkippedAction)
@@ -229,6 +229,12 @@ function beginAction(ctx: BattleContext, unit: Unit, beforeActionCompleted = fal
       unitId: unit.id,
       reason: skipReason,
     });
+    return false;
+  }
+
+  if (preselect === 'rest') {
+    clearDefensiveFlags(unit);
+    failAction(ctx, unit.id, preselect);
     return false;
   }
 

@@ -1109,7 +1109,7 @@ export type CombatModifier = {
   deferFatalRetaliation?: boolean;
   splash?: { factor: number; count: Expr };
   mirrorToTargetPet?: boolean;
-  recoverySkipChance?: Expr;
+  restExemptionChance?: Expr;
   waiveHpCostAndRequirement?: boolean;
   hpRequirement?: { min: number };
   targetCountAdd?: Expr;
@@ -1139,7 +1139,6 @@ export type SkillDef = {
   modifiers?: CombatModifier[];
   cooldownRounds?: number;
   initialCooldownRounds?: number;
-  recoveryStatusId?: string;
   /** Use another learned action when the required form is absent. */
   fallbackWithoutStatus?: { skillId: SkillId; kind: StatusId };
   /** 折扣前资源标价，供跨系统效果读取。 */

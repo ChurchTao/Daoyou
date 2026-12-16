@@ -149,7 +149,7 @@ describe('红尘剑宗手游机制', () => {
     expect((5000 - b.unit('s').attrs.hp) % 100).toBe(0);
     expect(isResting(b.unit('s'))).toBe(true);
     round(b, cast('triple'));
-    expect(b.log()).toContainEqual(expect.objectContaining({ type: 'actionSkip', unitId: 's', reason: 'rest' }));
+    expect(b.log()).toContainEqual(expect.objectContaining({ type: 'actionFailed', unitId: 's', reason: 'rest' }));
   });
 
   it.each([50, 150])('剑息在休息行动前后均免疫封印（敌方速度 %i）', (speed) => {
@@ -166,7 +166,7 @@ describe('红尘剑宗手游机制', () => {
     const cursor = b.log().length;
     round(b, attack('t0'), { t0: sealCommand });
     const recoveryTurn = b.log().slice(cursor);
-    expect(recoveryTurn).toContainEqual(expect.objectContaining({ type: 'actionSkip', unitId: 's', reason: 'rest' }));
+    expect(recoveryTurn).toContainEqual(expect.objectContaining({ type: 'actionFailed', unitId: 's', reason: 'rest' }));
     expect(recoveryTurn).toContainEqual(expect.objectContaining({ type: 'miss', sourceId: 't0', targetId: 's', kind: 'seal' }));
     expect(statusesOf(b.unit('s')).some(effect => effect.id === sealed.id)).toBe(false);
 

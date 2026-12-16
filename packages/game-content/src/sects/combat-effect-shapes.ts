@@ -222,7 +222,7 @@ export const combatModifier = z.strictObject({
   damageTakenBonus: expression.optional(),
   barrierPowerAdd: expression.optional(),
   physicalAttackAdd: expression.optional(),
-  recoverySkipChance: expression.optional(),
+  restExemptionChance: expression.optional(),
   spellRepeatChanceAdd: expression.optional(),
   sealResistanceAdd: expression.optional(),
   magicAttackAdd: expression.optional(),

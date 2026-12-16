@@ -38,7 +38,6 @@ export const combatSkillShape = z.strictObject({
   ignoreProtection: z.boolean().optional(),
   excludeKillFollowUp: z.boolean().optional(),
   requireCurrentCosts: z.boolean().optional(),
-  recoveryStatusId: id.optional(),
   barrierAlternativeCost: id.optional(),
   failWithoutFallback: z.boolean().optional(),
   fallbackWithoutStatus: z.strictObject({ skillId: id, kind: id }).optional(),

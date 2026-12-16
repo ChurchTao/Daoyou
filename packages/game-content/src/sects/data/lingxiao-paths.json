@@ -1,7 +1,7 @@
 {
   "$schema": "./path-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 10,
+  "contentRevision": 11,
   "passives": [
     {
       "id": "lingxiao.passive.zhanchen.long_shadow",
@@ -582,7 +582,7 @@
               "lingxiao.skill.triple"
             ]
           },
-          "recoverySkipChance": 0.15
+          "restExemptionChance": 0.15
         }
       ]
     }

@@ -162,7 +162,7 @@ export function rankAutoActions(
       (source.skillOverrides[id] ?? skillDefinitions.get(id))?.modifiers ?? []);
     // Approximate local segment and shield changes without simulating hook chains.
     const segmentModifiers = ownPassives.filter(modifier => modifier.physicalAttackFactors ||
-      modifier.secondaryResultFactorAdd || modifier.barrierPowerAdd || modifier.recoverySkipChance ||
+      modifier.secondaryResultFactorAdd || modifier.barrierPowerAdd ||
       (skill.school === 'wuxiang' && (modifier.damageResultFactor !== undefined || modifier.magicAttackAdd !== undefined)));
     function modifiers(target: Unit, kind: 'physical' | 'spell' | 'fixed') {
       return [...(skill.modifiers ?? []), ...segmentModifiers].filter(m => {

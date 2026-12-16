@@ -649,18 +649,16 @@ function handleApplyStatus(
   targets: Unit[],
   env: ExprEnv,
 ): void {
-  if (effect.self && skill.recoveryStatusId === effect.statusId) {
+  const definition = ctx.statusDefs.get(effect.statusId);
+  if (effect.self && definition?.selfRestriction === 'rest') {
     const target = targets[0];
     const modifiers = combatModifiers(ctx, source, { skill, skillId: skill.id, target });
-    const chance = modifierValue(modifiers, 'recoverySkipChance', source, target, skill);
+    const chance = modifierValue(modifiers, 'restExemptionChance', source, target, skill);
     if (chance > 0 && recordChance(ctx, `${skill.id}.recovery`, source, Math.min(1, chance))) return;
   }
   for (const target of effect.self ? [source] : targets) {
     if (!canReserveStatusHp(ctx, target, effect)) continue;
-    if (effect.skipIfImmune) {
-      const definition = ctx.statusDefs.get(effect.statusId);
-      if (!definition || isStatusImmune(ctx, target, definition, source)) continue;
-    }
+    if (effect.skipIfImmune && (!definition || isStatusImmune(ctx, target, definition, source))) continue;
     const hitSkill = effect.statusSkill
       ? skillOf(ctx.skills, source, effect.statusSkill.id) ?? { ...skill, ...effect.statusSkill }
       : skill;

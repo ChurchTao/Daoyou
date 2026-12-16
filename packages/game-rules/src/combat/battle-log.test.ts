@@ -27,6 +27,11 @@ const damage = (targetId: string, amount: number): CombatV6DisplayEvent => ({
 });
 
 describe('battle log presentation', () => {
+  it.each(['actionSkip', 'actionFailed'] as const)('explains rest restrictions for %s', type => {
+    const log = appendBattleEntries(empty, events([{ type, unitId: 'a', reason: 'rest' }]), view);
+    expect(log.entries[0].title).toBe('甲行动失败 · 休息期间仅可防御、召唤或召还灵兽');
+  });
+
   it('preserves critical, protection and knockout boundaries while compacting adjacent hits', () => {
     const log = appendBattleEntries(
       empty,

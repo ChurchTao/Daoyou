@@ -261,7 +261,7 @@ describe('白鹿手游神通', () => {
     for (const [rate] of rolls.mock.calls) expect(rate).toBeCloseTo(0.22);
     expect(battle.unit('s').resources.find(resource => resource.id === RAGE)?.current).toBe(20);
     round(battle, { s: cast(skill.Shihun, 't1') });
-    expect(battle.log()).toContainEqual(expect.objectContaining({ type: 'actionSkip', unitId: 's', reason: 'rest' }));
+    expect(battle.log()).toContainEqual(expect.objectContaining({ type: 'actionFailed', unitId: 's', reason: 'rest' }));
     expect(battle.unit('s').attrs.mp).toBe(stats.mp);
   });
 

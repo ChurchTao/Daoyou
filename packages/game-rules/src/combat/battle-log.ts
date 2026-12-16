@@ -161,9 +161,7 @@ export function appendBattleEntries(
     }
     if (e.type === 'actionSkip' || e.type === 'actionFailed') {
       const reason = preselectionMessages[e.reason.split(':')[0]];
-      const title = e.type === 'actionSkip' && e.reason === 'rest'
-        ? `${name(e.unitId)}调息，跳过行动`
-        : `${name(e.unitId)}行动失败${reason ? ` · ${reason}` : ''}`;
+      const title = `${name(e.unitId)}行动失败${reason ? ` · ${reason}` : ''}`;
       if (e.type === 'actionFailed' && entry?.actorId === e.unitId) {
         add(seq, { text: title });
         continue;

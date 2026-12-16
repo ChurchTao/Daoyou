@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 19,
+  "contentRevision": 20,
   "baseSkillIds": [
     "lingxiao.skill.triple",
     "lingxiao.skill.waiting",
@@ -46,7 +46,6 @@
         "maxPercent": 13,
         "basis": "max"
       },
-      "recoveryStatusId": "lingxiao.status.recovery",
       "failWithoutFallback": true
     },
     {
@@ -252,8 +251,7 @@
       ],
       "ignoreProtection": true,
       "excludeKillFollowUp": true,
-      "failWithoutFallback": true,
-      "recoveryStatusId": "lingxiao.status.recovery"
+      "failWithoutFallback": true
     }
   ],
   "statuses": [

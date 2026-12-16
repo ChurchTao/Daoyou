@@ -11,7 +11,7 @@ export function visitCombatRecords(value: unknown,
 }
 
 const statusReferenceFields = new Set([
-  'statusId', 'linkedStatusId', 'markStatusId', 'recoveryStatusId', 'statusIds', 'requireStatusIds',
+  'statusId', 'linkedStatusId', 'markStatusId', 'statusIds', 'requireStatusIds',
   'removeLinkedStatuses', 'deprioritizeStatusIds', 'removedStatusIds', 'resolvedStatusIds', 'dotStatusId', 'guaranteeStatusId',
 ]);
 const statusKindReferenceFields = new Set([

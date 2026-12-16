@@ -221,9 +221,6 @@
         "requireCurrentCosts": {
           "type": "boolean"
         },
-        "recoveryStatusId": {
-          "$ref": "#/$defs/__schema1"
-        },
         "barrierAlternativeCost": {
           "$ref": "#/$defs/__schema1"
         },
@@ -978,7 +975,7 @@
         "physicalAttackAdd": {
           "$ref": "#/$defs/combatExpression"
         },
-        "recoverySkipChance": {
+        "restExemptionChance": {
           "$ref": "#/$defs/combatExpression"
         },
         "spellRepeatChanceAdd": {

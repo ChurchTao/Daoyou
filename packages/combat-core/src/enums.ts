@@ -166,7 +166,6 @@ export const HpZeroOutcome = {
 export type HpZeroOutcome = (typeof HpZeroOutcome)[keyof typeof HpZeroOutcome];
 
 export const SkipReason = {
-  Rest: 'rest',
   Hook: 'hook',
   NoCommand: 'no-command',
 } as const;

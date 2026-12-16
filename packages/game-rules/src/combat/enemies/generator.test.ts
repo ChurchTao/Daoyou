@@ -132,6 +132,25 @@ const spawn: EnemySpawn = {
 };
 
 describe('通用战斗单位生成', () => {
+  it('从嵌套攻击和施放结算中收集技能包的休息状态', () => {
+    const rest = (statusId: string) => ({ type: 'applyStatus' as const, statusId, self: true, duration: 1 });
+    const skills = STANDARD_ENEMY_DEFINITIONS.skills.map((skill): SkillDef =>
+      skill.id !== 'enemy.restoration' ? skill : {
+        ...skill,
+        effects: [{ type: 'withTargets', effects: [
+          { type: 'strike', kind: 'physical', afterAttempt: [rest('after-hit')] },
+        ] }],
+        resolutionEffects: [rest('after-cast')],
+      },
+    );
+    const statuses = ['after-hit', 'after-cast'].map(id => ({
+      id, name: '调息', kind: 'rest', category: 'control' as const, selfRestriction: 'rest' as const,
+      immuneToSeal: true, dispellable: false, persistWhenDowned: true,
+    }));
+    const nested = loadEnemyCatalog(pack, { skills, statuses: [...STANDARD_ENEMY_DEFINITIONS.statuses, ...statuses] });
+    expect(nested.kitStatusIds.get('restoration')).toEqual(expect.arrayContaining(['after-hit', 'after-cast']));
+  });
+
   it('编队只统计启用行动，并在约束冲突时尝试候选变体', () => {
     const withControl = {
       id: 'tagged-seal',
