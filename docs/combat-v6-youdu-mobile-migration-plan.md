@@ -1,5 +1,7 @@
 # 幽都 → 阴曹地府手游迁移方案
 
+> 本文记录迁移时的设计与取值。现行机制见[神通与状态](../packages/game-content/src/sects/data/youdu-combat.json)、[经脉](../packages/game-content/src/sects/data/youdu-paths.json)，伤害系数见[战斗参数](../packages/game-content/src/combat/tuning.ts)。
+
 幽都改为**物理队的进攻型辅助**。日常用裂魂咒清场，团队缺血时选一个高气血敌人放销魂蚀骨，准备点杀时用摄魂降物防，再用拘灵术封住复活。**拘魂锁命**擅长驱散、限制复活和复活队友，七层终点为「魂契共鸣」。**蚀魂摧形**擅长毒疗和物理推进，七层终点为「舍命渡魂」。两派都能学到同一套七个基础神通，经脉决定在同一次战斗里把回合花在哪里。
 
 沿用[宗门手游化迁移手册](combat-v6-sect-mobile-migration-guide.md)。本文记录实现基线、停机步骤与本地验收结果。
@@ -146,7 +148,7 @@ S 为所属心法等级，C 为施法者人物等级，T 为目标人物等级�
 
 | 范围 | 同批完成 |
 | --- | --- |
-| 配置、编译与内容检验 | 重写幽都 combat 和 paths 配置、形状校验和两份 JSON Schema，更新配置修订。同步学习关系、心法及面板成长，删除旧的经脉替换和未引用的被动。编译在任意可选路线下校验技能、状态、来源与两派终点。 [配置入口](../packages/game-content/src/sects/youdu.ts) · [Pack](../packages/game-content/src/sects/youdu-pack.ts) · [形状校验](../packages/game-content/src/sects/youdu-shapes.ts) |
+| 配置、编译与内容检验 | 重写幽都 combat 和 paths 配置、形状校验和两份 JSON Schema，更新配置修订。同步学习关系、心法及面板成长，删除旧的经脉替换和未引用的被动。编译在任意可选路线下校验技能、状态、来源与两派终点。 [配置入口](../packages/game-content/src/sects/youdu.ts) · [Pack](../packages/game-content/src/sects/youdu-pack.ts) · [效果校验](../packages/game-content/src/sects/combat-effect-shapes.ts) |
 | 共享结算与回放 | 复用 V6 目标、封印、固定伤、伤害公式、施疗、费用、复活资格和战斗 RNG。若现有原语表达不足，只扩展可复用的驱散概率及来源、显形时机、精确复活和死前标记归因。宗门取值和顺序留在内容／规则层。资源扣除、实际驱散、提前跳毒、战意和复活均有可查战报。现代规则和旧回放走各自已有入口。 [战斗内核](../packages/combat-core/src/damage.ts) · [目标选取](../packages/combat-core/src/unit-query.ts) |
 | 九劫与矿洞切磋 | 九劫雷醒继续识别 `youdu.status.soul_seal`，核对敌方五蕴皆空的短禁锢共享该交互。保留 `youdu.skill.siphon` 和基础 `youdu.status.siphon` 供矿洞脚本和战术引用，移除加强状态分支。沿用切磋原有事件标记，以本人主动施放摄魂并成功施加状态为达成条件。裂魂咒附带同名状态不算主动摄魂。更新宗门引导、矿道争执、入门流派说明和切磋回执，让教学依据变成减物防及后续物理攻击。 [切磋判定](../packages/game-rules/src/story/mine-sparring.ts) · [切磋数据](../packages/game-content/src/story/data/mine-sparring.json) · [入门流派](../packages/game-content/src/performance/sect-first-path.ts) |
 | 玩家入口 | 验证六本心法、技能图鉴、两套经脉、战术选择和状态、战斗出手报价及战报。查看拘灵术禁复活和休息、幽影遁的提前显形、舍命渡魂费用及自锁、魂契共鸣的倒地与可复活条件，确保预览和实战一致。 |

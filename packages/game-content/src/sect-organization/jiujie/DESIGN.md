@@ -63,4 +63,4 @@
 ## 当前内容入口
 
 - [组织身份](definition.ts)、[组织主题](organization.ts)和[舆图与场景](presentation.ts)
-- [现行战斗方案](../../../../../docs/combat-v6-jiujie-tiangong-redesign.md)
+- [九劫天宫战斗配置](../../sects/data/jiujie-combat.json)

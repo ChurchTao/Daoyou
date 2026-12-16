@@ -1,10 +1,10 @@
 # 无相禅宗 → 小雷音手游迁移方案
 
-> 2026-12-15 更新。直接伤害参数按[本作的宗门定位与实测](spell-balance-roles-2026-12-15.md)调整。手游资料仅作为机制与历史版本参考。
+> 本文记录迁移时的设计与取值。现行机制见[神通与状态](../packages/game-content/src/sects/data/wuxiang-combat.json)、[经脉](../packages/game-content/src/sects/data/wuxiang-paths.json)，伤害系数见[战斗参数](../packages/game-content/src/combat/tuning.ts)。
 
 > 万法从心生，佛魔一念间。
 
-无相禅宗改为**节奏型法系**。玩家以斩业火蓄寂念、以迷心障蓄烈念，两种念共占一个两格念池。看战况用一念成佛铺开群伤，或用一劫为魔集中打断一个敌人的节奏。佛心度厄借当前两色念护住一人，使预备好的攻势也能用来救急。两条流派都能随回合用佛法或魔功，选择流派只决定专精方向。旧版佛相治疗、魔相物理输出和蓄满自动变身退出战斗循环。 [无相禅宗设定](../packages/game-content/src/sect-organization/wuxiang/DESIGN.md) · [旧版天机城迁移方案](combat-v6-wuxiang-tianji-redesign.md) · [宗门手游化迁移手册](combat-v6-sect-mobile-migration-guide.md)
+无相禅宗改为**节奏型法系**。玩家以斩业火蓄寂念、以迷心障蓄烈念，两种念共占一个两格念池。看战况用一念成佛铺开群伤，或用一劫为魔集中打断一个敌人的节奏。佛心度厄借当前两色念护住一人，使预备好的攻势也能用来救急。两条流派都能随回合用佛法或魔功，选择流派只决定专精方向。旧版佛相治疗、魔相物理输出和蓄满自动变身退出战斗循环。 [无相禅宗设定](../packages/game-content/src/sect-organization/wuxiang/DESIGN.md) · [宗门手游化迁移手册](combat-v6-sect-mobile-migration-guide.md)
 
 | 流派 | 战斗任务 | 第七层唯一终点 |
 | --- | --- | --- |
@@ -54,7 +54,7 @@
 
 [技能配置](../packages/game-content/src/sects/data/wuxiang-combat.json) · [逐档战斗回归](../packages/game-rules/src/combat/wuxiang-mobile.test.ts)
 
-法力以本作群法按目标计费的档位为基础。斩业火沿用原价，一念成佛用 50 法力换取无衰减群伤，迷心障与一劫为魔按单次行动收固定／逐念费用。开藏占一个准备回合，佛心度厄从原单回合减伤迁为三回合盾，分别定为 100 和 90 法力。 [现行法力定价](sect-mana-cost-comparison.md)
+法力以本作群法按目标计费的档位为基础。斩业火沿用原价，一念成佛用 50 法力换取无衰减群伤，迷心障与一劫为魔按单次行动收固定／逐念费用。开藏占一个准备回合，佛心度厄从原单回合减伤迁为三回合盾，分别定为 100 和 90 法力。
 
 斩业火和一念成佛的费用按出手锁定的主、副目标数计算。出手时重新校验，待机预览随选目标和念数更新。锁定后目标提前倒地等情况照常跳过，已开始的动作费用一次扣清。迷心障、一劫为魔和绝技的单体部分在主目标倒地或变为非法时停止，无剩余段转火。两种耗念神通零念也可用，另一色念和原有顺序保留。
 
@@ -178,7 +178,7 @@
 
 绝技战意门槛由动作可用性检查报价，避免固定的 130 战意条件屏蔽器诀减耗。战术编辑只给出有意义的念数、开藏、佛心度厄及目标冰封、火纹类型。两种目标状态都支持只检查自己施加的实例。自动行为不得读取对手私有的念池。常规战斗按钮展示当前数量、两种念的占位先后、当前可打目标或段数与足额费用。战报区分蓄念、挤出、主动耗念、火纹施加与跳伤、冰封、破冰和暗影迷心追击。图鉴、两套经脉页、心法永久投影、流派入门对话以及无相施法的剧情切磋一起更新。「矿洞切磋」沿用技能 ID `wuxiang.skill.pierce` 和剧情命中标志，按斩业火的两目标法术更新台词。 [战术状态选项](../packages/game-content/src/combat/auto-status-options.ts) · [入门演出](../packages/game-content/src/performance/sect-first-path.ts) · [剧情切磋判定](../packages/game-rules/src/story/mine-sparring.ts)
 
-实现时重写现有 `wuxiang-combat.json` 和 `wuxiang-paths.json`、运行时装配与配套内容 schema，更新内容修订。共享层复用 V6 法术、封印概率、目标选取、施法报价、战意和经脉编译。新增或扩充的通用原语限定在有序共享容量、一次动作的直接命中统计、与封印绑定且可追踪原因和来源的破冰、随有效盾存在的承伤结果调节。念的颜色、火纹条件、追击迷心障和所有节点效果由无相内容与规则层表达。机锋应在目标实际获得该次受击战意时作用，沿用现有以有效气血损失计算战意的入口。新版取消 `wuxiang-shapes.ts` 的战斗挂接、旧显相和门派特有状态，清理只为旧宗门存在的派生类型。 [当前配置包](../packages/game-content/src/sects/wuxiang-pack.ts) · [旧显相规则](../packages/game-content/src/sects/wuxiang-shapes.ts) · [现有战意规则](../packages/game-content/src/equipment/special-compiler.ts)
+实现时重写现有 `wuxiang-combat.json` 和 `wuxiang-paths.json`、运行时装配与配套内容 schema，更新内容修订。共享层复用 V6 法术、封印概率、目标选取、施法报价、战意和经脉编译。新增或扩充的通用原语限定在有序共享容量、一次动作的直接命中统计、与封印绑定且可追踪原因和来源的破冰、随有效盾存在的承伤结果调节。念的颜色、火纹条件、追击迷心障和所有节点效果由无相内容与规则层表达。机锋应在目标实际获得该次受击战意时作用，沿用现有以有效气血损失计算战意的入口。新版取消 `wuxiang-shapes.ts` 的战斗挂接、旧显相和门派特有状态，清理只为旧宗门存在的派生类型。 [当前配置包](../packages/game-content/src/sects/wuxiang-pack.ts) · [现有战意规则](../packages/game-content/src/equipment/special-compiler.ts)
 
 ## 玩家可见文案
 

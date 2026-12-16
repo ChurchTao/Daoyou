@@ -35,3 +35,9 @@
 - 同一支队伍先在擂台同侧完成切磋，再选定讨伐目标、准备并进入共用战局。验证了讨伐招募范围、非队员传音权限及擂台拒绝使用旧名单开战。
 - 古魔首波开战后退出通用队伍的成员仍可回原局，尝试再次报名被拒绝。通用队伍补入新成员后，原局仍显示开战名单。另验证准备时队伍仍保持私密，队长可主动公开或停止营地招募。
 - `lint`、`typecheck`、`build`、全量 3648 个单元测试和本地数据库迁移均通过。未验收存量 Redis 队伍迁入、跨实例压力和预发布环境。
+
+## 阵法与阵位
+
+队员从随身物品中使用[阵法秘籍](../apps/api/src/inventory/application/FormationManualService.ts)学习阵法。队伍中有人学会即可选用。队长用当前参队角色在[队伍阵图](../apps/web/src/components/feature/party/PartyFormation.tsx)排位，四名队员各占一席。[队伍服务](../apps/api/src/parties/party.service.ts)校验权限与名单。
+
+开战时按实际参战成员校验并冻结阵位，普通阵或无效选择不生成特殊阵法快照。阵位效果见[阵法配置](../packages/game-content/src/formations/index.ts)，学习、排位和快照逻辑见[阵法规则](../packages/game-rules/src/formations/index.ts)。

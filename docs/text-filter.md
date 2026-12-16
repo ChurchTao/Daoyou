@@ -74,3 +74,11 @@ const { text, changed } = textFilter.mask(input);
 角色昵称、公告、社区正文、道具快照中的名称等尚未接入，需要在各自写入入口接入。历史记录不自动重刷；不额外保存玩家原文，删掉屏蔽词也不会恢复已打码内容。
 
 算法位于 `packages/game-domain/src/social/text-filter.ts`，不访问数据库和网络；词库与单例位于服务端，前端不导入词库。以后需要动态维护时替换服务端加载方式，保留业务接口。
+
+## 世界频道管理
+
+[后台管理](../apps/api/src/admin/world-chat.controller.ts)提供系统发言、清屏和禁言。清屏通过 [Redis 序号](../apps/api/src/lib/redis/worldChatClear.ts)限制玩家可见的历史范围，后台仍可核查保留期内的消息。
+
+[禁言](../apps/api/src/lib/redis/worldChatModeration.ts)按账号作用于世界频道，期限和原因见[管理请求约束](../packages/contracts/src/adminWorldChat.ts)。禁言不影响登录、阅读或其他频道。Redis 中的禁言记录丢失会使限制提前失效。
+
+2026 年 11 月本地验证覆盖禁言、解除、到期和被拒绝时的红包余额。超过 150 条消息的滚动窗口及红包并发扣款未在该轮验证。

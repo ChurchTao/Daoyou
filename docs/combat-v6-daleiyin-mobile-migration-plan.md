@@ -1,5 +1,7 @@
 # 化生寺手游 → 大雷音宗新宗门设计方案
 
+> 本文记录迁移时的设计与取值。现行机制见[神通与状态](../packages/game-content/src/sects/data/daleiyin-combat.json)、[经脉](../packages/game-content/src/sects/data/daleiyin-paths.json)，伤害系数见[战斗参数](../packages/game-content/src/combat/tuning.ts)。
+
 设计基线为 2026 年 12 月 9 日。大雷音宗使用 ID `daleiyin`，以《侞莱大乘经》为主心法，补足 V6 的主动群体治疗、复活支援和团队物理防守。两条流派分别负责**拉回全队血线**和**保住关键队友的下一次行动**。首版按新增宗门交付，玩家通过现有入宗或转宗入口建立培养记录。
 
 ## 1. 宗门定位与入门体验

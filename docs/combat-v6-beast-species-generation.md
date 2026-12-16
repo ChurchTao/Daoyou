@@ -2,13 +2,13 @@
 
 > 2026-09-19：出生技能已全局改为天生全集3—6项、必带0—2项，允许零技能与满天生技能。当前规则及全物种审查见 [天生技能机制修订](combat-v6-beast-birth-skills.md)。下文旧概率与验收结果保留为当时记录。
 
-> 当前物种包修订8共十八种：新增炼气咪咪与化神幽冥虎，完整设计和本轮验收见[扩展记录](combat-v6-mimi-nether-tiger.md)，全部物种数值见[设计确认基准](../.agents/skills/daoyou-beast-design/references/first-release.md)。咪咪加入初始伙伴，两个物种均已接入头像和[野外寻觅](combat-v6-wild-seeking.md)。已有个体名、资质、成长、技能及加点保持存量事实；玩家主动洗炼仍使用当前配置。以下保留早期生成底座及十六物种的实施记录，旧名单和“后续接入”状态不代表当前配置。
+> 物种包在修订 8 时共十八种：新增炼气咪咪与化神幽冥虎，完整设计和本轮验收见[扩展记录](combat-v6-mimi-nether-tiger.md)，首版物种数值见[设计确认基准](../.agents/skills/daoyou-beast-design/references/first-release.md)。咪咪加入初始伙伴，两个物种均已接入头像和[野外寻觅](combat-v6-wild-seeking.md)。已有个体名、资质、成长、技能及加点保持存量事实；玩家主动洗炼仍使用当前配置。以下保留早期生成底座及十六物种的实施记录，旧名单和“后续接入”状态不代表当前配置。
 
 2026-09-12。用户已确认十五种物种、资质成长区间、核心技能、出生候选及概率。本次将这些事实写入策划配置，并接通已有初始领取和捕捉个体生成；新增野外遭遇编排和金柳露洗炼玩法是后续接入，不属于本次功能。
 
 ## 数据权威与版本
 
-- `packages/shared/src/engine/combat-v6/beasts/data/species.json` 是物种权威：格式2、内容修订5。
+- 现行物种和版本见[物种配置](../packages/game-content/src/beasts/data/species.json)。下文记录格式 2、内容修订 5 的实现。
 - `species.schema.json` 由 `BeastSpeciesPackShape` 生成，提供编辑提示；`loadBeastPacks` 负责结构与跨技能引用校验。
 - 图标、名称、描述、开放境界、携带等级、初始伙伴资格、五项资质、成长及出生技能概率都在JSON中。没有固定定位或物种加点偏好。
 - 讨论中的“结丹”对应游戏已有“金丹”键；炼气／筑基／金丹／元婴／化神初期分别为5／25／45／65／85级。

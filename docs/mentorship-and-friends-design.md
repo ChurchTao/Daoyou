@@ -1,4 +1,4 @@
-# 师徒好友与私聊系统设计和实现计划
+# 师徒、好友与私聊规则及验收
 
 日期：2026-11-13。状态：已实现并完成重点本地验收，未部署生产。验收记录见文末。
 
@@ -29,7 +29,7 @@
 | 存在物理删角、死亡、转世和跨服状态 | 历史归属与账号防重奖不能依赖角色级联存活 |
 | 角色称号是可编辑字符串，现有声望是游戏资源 | 师徒荣誉单独展示，不冒充已有称号解锁或写入 `reputation` |
 
-实现入口见文末。旧文档 `channel-chat-redesign.md` 将私聊排除在当时范围之外，本方案接续其范围；现状以代码为准。
+私聊由[社交模块](../apps/api/src/social)处理。世界频道管理另见[文字过滤与禁言](text-filter.md#世界频道管理)。
 
 ## 2 入口和页面分工
 
@@ -85,7 +85,7 @@
 
 保留现有好友名单，不要求所有老玩家重新确认。上线提示“好友现已支持私聊，可删除或屏蔽不希望联系的道友”；旧记录只代表既有关系，不宣称它们曾经过双向申请。
 
-首版建议每账号每天最多主动申请 20 次，被拒绝后同一对象 24 小时内不能重发。接受、撤回和合法重试不重复扣申请额度。过期由服务端时间判定，清理作业迟到不使过期请求恢复可接受。
+每账号在 24 小时内最多主动申请 20 次，被拒绝后同一对象 24 小时内不能重发。接受、撤回和合法重试不重复扣申请额度。过期由服务端时间判定，清理作业迟到不使过期请求恢复可接受。
 
 同对旧请求已到期但尚未清理时，新申请事务先终结旧请求再创建，不能被未决唯一索引一直挡住。角色对、账号归属、期限和配额均由服务端判断。
 
@@ -115,11 +115,11 @@
 
 支持 1 至 500 个 Unicode 字符的纯文字和换行，免费发送。复用确定性文本过滤，按纯文本渲染，不开放 HTML、任意 Markdown、图片、文件、红包或物品转移。首版不提供对方已读回执、正在输入、在线状态承诺、撤回或全文搜索。
 
-建议正文保留 30 天，好友页和会话规则入口明确显示。师徒关系、最终出师结果和成就独立保存，不因私聊正文过期丢失。私聊使用独立清理规则，不能让公开聊天清理任务直接扫描私聊。
+正文保留 30 天，好友页和会话规则入口明确显示。师徒关系、最终出师结果和成就独立保存，不因私聊正文过期丢失。私聊使用独立清理规则，不能让公开聊天清理任务直接扫描私聊。
 
 过期清除正文与引用内容，保留最小消息序号、发送成员及幂等标识作为占位；历史接口不返回过期正文。相同旧 `clientMessageId` 重试返回“原消息已过期”的确定结果，不当成一条新消息。账号注销另按第七节清理，不能以普通历史保留为理由继续保有注销内容。
 
-建议统一 Redis 限流为账号每秒一条、每分钟 30 条，合法幂等重试不重复扣额。该限制与世界频道发言冷却分别管理，避免私聊次数挤占公开聊天额度。
+Redis 限流为账号每秒一条、每分钟 30 条，合法幂等重试不重复扣额。该限制与世界频道发言冷却分别管理，避免私聊次数挤占公开聊天额度。
 
 ### 4.3 发送与恢复
 
@@ -280,56 +280,20 @@
 | `game-rules` | 资格、状态转移、目标判定、成就metric条件与展示等纯规则 |
 | `contracts` | 好友申请、私聊、师徒、摘要和实时协议的显式公共导出 |
 | API `social` | 好友、申请、屏蔽、私聊控制器及 application 服务 |
-| API 新 `mentorship` | 招募、请求、关系、出师结算与公告编排 |
-| API 新 `achievements` | 通用解锁账本、可信事实补齐、目录读取与名片展示授权 |
+| API `mentorship` | 招募、请求、关系、出师结算与公告编排 |
+| API `achievements` | 通用解锁账本、可信事实补齐、目录读取与名片展示授权 |
 | API `runtime` | 消费者注册、通用 outbox 新通知目的与生命周期 |
 | Web `feature/friends`、`feature/direct-chat`、`feature/mentorship` | 跨页面展示、请求状态与增量同步 |
 
-新 `MentorshipModule` 接入 `AppModule`。全部复用当前数据库、Redis 和实时连接；领域库不读数据库、网络或时钟，不引入战斗内核改动。常规界面不导入完整内容注册表来完成简单状态展示。
+`MentorshipModule` 接入 `AppModule`。全部复用当前数据库、Redis 和实时连接；领域库不读数据库、网络或时钟，不引入战斗内核改动。常规界面不导入完整内容注册表来完成简单状态展示。
 
-### 9.2 建议新增数据
+### 9.2 持久化
 
-以下为逻辑表名，正式表加 `wanjiedaoyou_` 前缀，字段和 SQL 在实施迁移中生成。
-
-| 表 | 核心职责和约束 |
-| --- | --- |
-| `friend_requests` | 双方角色及账号、方向、状态、过期、revision、操作幂等；角色对未决唯一 |
-| `social_blocks` | 发起账号与目标账号唯一；内部保存归属，外部只暴露角色操作 |
-| `direct_conversations` | 规范化原角色对唯一、最后提交序号、最近活动 |
-| `direct_conversation_members` | 固定两名成员、账号归属、不可变原角色键、身份快照、已读水位 |
-| `direct_messages` | 会话内序号唯一、发送成员、正文、时间、客户端 ID 和指纹；支持正文过期占位 |
-| `mentorship_profiles` | 公开收徒开关、方向、时段、自述；不把自述当认证 |
-| `mentorship_requests` | 双方、方向、状态、有效期、revision 和幂等结果 |
-| `mentorship_relations` | 双方账号与原角色快照、状态、起止时间、席位、结束原因；双方出师声望及结算时间快照；旧指导水位仅历史保留 |
-| `social_accounts` | 账号唯一的社交锁行，串行化好友、私聊和师徒变更 |
-| `mentorship_account_states` | 账号永久首次拜师身份和时间、一次性补给领取结果，普通删角不级联 |
-| `mentorship_guidance` | 已退役旧表，运行接口不再使用；保留注销擦除路径 |
-| `achievement_unlocks` | 角色+成就定义唯一，来源键、解锁时间与服务端metadata，物理删角级联删除 |
-
-继续使用原好友关系表，不重建好友主表。历史表引用角色时使用可空关联并保留不可变原身份键和快照，或明确不设会导致历史丢失的外键；不能只有一个删角后变空的 FK。账号永久师承不随角色删除；角色成就随角色隔离，物理删角级联删除，也不依赖会被清理的消息消费记录或玩家日志防重。
-
-以上身份保留针对普通删角；账号注销是明确例外，按第七节清理身份和内容。私聊占位保留发送成员序号而非必须保留注销账号原键，避免防重与注销要求冲突。
-
-主要索引包括会话成员账号与最近活动、消息 `(conversation_id, sequence)`、账号与客户端消息 ID、未决请求接收者与有效期、在授学徒账号唯一，以及在授 `(mentor_user_id, seat)` 唯一。导师席位固定为 1 或 2，同时用事务容量检查；请求待处理不占席。
+好友申请、屏蔽、私聊、师徒关系与角色成就的表结构、索引和历史字段见[业务表定义](../apps/api/src/lib/drizzle/schema.ts)。账号的首次拜师记录与角色成就分别归属账号和角色。
 
 ## 10 接口和实时协议
 
-路径是实施约定，正式 schema 位于 contracts。身份来自 Guard 和服务端归属查询，客户端不提交奖励金额、完成事实、消息作者或任意账号接收者。
-
-| 能力 | 建议接口 |
-| --- | --- |
-| 好友 | 保留 `GET /api/friends`、search、invite 查询与 DELETE；旧直接添加 POST 改为申请语义，不留可绕过确认的入口 |
-| 好友申请 | `GET/POST /api/friends/requests`，以及 `/:id/accept`、reject、cancel |
-| 屏蔽 | `GET/POST /api/social/blocks`，创建只传目标角色；`DELETE /api/social/blocks/:blockId` 只管理本方记录，目标删角后仍可解除 |
-| 获取或创建私聊 | `POST /api/direct-messages/conversations`，传目标角色；好友且可互动时幂等创建 |
-| 私聊读取 | `GET /api/direct-messages/conversations`、`/:id/messages`，支持历史会话与游标 |
-| 发送与已读 | `POST .../:id/messages`，`PUT .../:id/read` |
-| 师徒总览与招募 | `GET /api/mentorship`、`/mentors`；`PUT /api/mentorship/profile` |
-| 师徒申请 | `GET/POST /api/mentorship/requests`，以及 `/:id/accept`、reject、cancel |
-| 关系管理 | `POST /api/mentorship/relations/:id/dissolve`、`/graduate` |
-| 成就目录 | `GET /api/achievements`，只由服务端可信事实解锁 |
-| 名片成就 | `GET/PUT /api/cultivator/card/settings`，最多选三项已解锁成就 |
-| 社交摘要 | `GET /api/social/summary`，分别返回私聊未读、好友申请和师徒待办 |
+路由、请求校验和鉴权见[好友](../apps/api/src/social/friends.controller.ts)、[屏蔽与社交摘要](../apps/api/src/social/social.controller.ts)、[私聊](../apps/api/src/social/direct-messages.controller.ts)及[师徒](../apps/api/src/mentorship/mentorship.controller.ts)。成就与名片规则见[角色成就簿](achievements.md)。
 
 私聊读取采用 `@Access('user')` 并逐次检查会话成员账号，支持没有活跃角色时的历史归属；发送、关系建立、出师和名片修改采用 `@Access('active')`。Web 当前活跃角色页不能成为唯一鉴权依据。历史会话后端可读，不在本轮扩出新的无角色游戏壳；转世后从好友页历史入口查看。
 
@@ -361,33 +325,13 @@
 
 上线不回填不存在的师徒历史，也不为旧出师自动发放新声望；只有本次明确出师请求提交奖励。既有真实师承/出师事实可以补齐成就。
 
-新增功能按下面批次实施，但面向玩家只开放已完整可用的入口。部署时 API、contracts 与 Web 同步切换好友添加语义，避免旧客户端把申请误报为已成为好友；保留的旧 POST 返回明确申请状态，所有第一方调用方同步更新。
+部署时 API、contracts 与 Web 同步切换好友添加语义，避免旧客户端把申请误报为已成为好友；保留的旧 POST 返回明确申请状态，所有第一方调用方同步更新。
 
 出现问题时先回退 Web 新入口和新写入调用，保留新增表及已提交记录，不执行反向删表或撤销已合法发放资源。回退版本仍需保留好友确认与屏蔽边界，不能回到任意单方添加即可私聊的服务端行为。完整替换部署按现有维护发布流程执行，生产发布另行安排。
 
-## 13 分阶段实现计划
+## 13 回归范围
 
-| 阶段 | 主要改动 | 完成条件 |
-| --- | --- | --- |
-| P1 好友独立和申请 | 拆 mail 好友 UI；独立数据入口；账号锁行、好友申请和屏蔽；旧链接迁移；原调用方同步；申请与屏蔽的注销清理 | 老好友不丢失；新关系双向确认；删除、屏蔽、容量和旧邀请可用；传音附件无回归 |
-| P2 好友私聊 | 私聊表、幂等 HTTP、会话序号、历史与已读、账号定向通知、会话 UI；过期、旧角色只读、注销正文清理与服务端 WS 失效 | 双账号从好友页聊天，离线、多端、重连可恢复；越权拒绝；删好友停发；正文和身份按期清理 |
-| P3 师徒关系 | 新模块、公开招募、申请接受、原子建好友、账号席位、退出、师徒首页；死亡、删角、离服释放关系 | 可寻师收徒；并发不超额；跨宗可用；解除无损；关系变化通知、暂停原因与生命周期准确 |
-| P4 固定进度与出师 | 四项权威进度、永久拜师记录、好友私聊、自主出师、双方声望与世界公告、桃李成就 | 无需选目标或写指导；解除后不能重拜；每段关系只结算一次，公告与成就不重复 |
-| P5 导航和完整验收 | 核心底栏、展开交游入口、分项徽标、移动端键盘、跨系统生命周期回归、文档与验收记录 | 独立好友、私聊、师徒、传音端到端成立，旧入口及公开聊天回归通过 |
-
-依赖关系为 P1 先行，P2 和 P3 可在协议约定后并行，P4 依赖 P3，P5 贯穿并最终收口。导航骨架可在 P1 先接好友，师徒入口要等 P3、P4 完整后公开。
-
-每阶段按数据库与协议、API 编排、Web 交互、运行验收形成可审查改动。P1、P2 可作为先行交付；师徒首版必须包含 P3、P4 与相应 P5 验收，不能以“已能绑定关系”代替完整师徒系统。
-
-每一阶段自己的生命周期和注销清理都是交付前提，P5 只做跨系统回归，不作为这些边界第一次落地的阶段。账号注销清理状态必须区别于现有删除留档，不能改写其原有成功语义。
-
-## 14 验证计划
-
-纯资格、状态转移、成就条件、动态名称与解锁去重在 `packages/game-domain` 或 `packages/game-rules` 写必要的确定性测试。API、Web、数据库、WS 和第三方依赖不新增单元或模拟集成测试，不新增一次性 E2E、seed 或故障脚本。
-
-按变更范围运行 `pnpm run lint`、`pnpm run typecheck`、`pnpm run test` 和 `pnpm run build`；共享规则先跑聚焦测试。文档阶段只检查 Markdown、代码依据与 `git diff --check`。
-
-本地浏览器与真实接口按 `docs/testing.md` 使用现有账号和角色；为师父境界、目标或容量准备的数据限本地环境并恢复。仅查询数据库挑选账号，不要求用户重发已记录的凭据。请求验收使用完整客户端载荷，记录返回、数据库提交及后续摘要或资源读取。
+按[测试规范](testing.md)核对以下路径。
 
 | 验收组 | 必须覆盖 |
 | --- | --- |
@@ -403,89 +347,22 @@
 
 运行验收记录真实命令、账号角色范围、恢复情况和未覆盖项，不能用 lint 或构建通过代替真实权限与消息恢复结果。
 
-## 15 效果观察
+## 14 实施代码入口
 
-先观察新人申请获得回应的时间、真实私聊双方互发比例、有效授业目标完成率、失联和主动解除比例、四项条件齐备后的自主出师率，以及出师后是否继续往来。按资格与活跃 cohort 分开统计，不把所有新账号或消息总量当作教学效果。
+- [好友申请与受理](../apps/api/src/social/application/FriendRequestService.ts)与[私聊](../apps/api/src/social/direct-messages.service.ts)分别维护申请配额、会话权限及消息保留期。
+- [师徒服务](../apps/api/src/mentorship)处理关系和出师结算。[好友工作区](../apps/web/src/routes/game/friends)承载好友、私聊与系统传音。
 
-桃李出师数量和成就反映系统记录的师承成果。首版不做公开收徒排行榜、不以聊天频次发奖，也不收集私聊正文供运营统计。需要的业务计数来自师徒关系和结算记录。
+## 15 早期验收边界
 
-## 16 实施代码入口
+旧研习授业流程已由私聊与自主出师替代。早期本地验收没有实际执行死亡、转世、删号或跨服，也没有覆盖 30 天真实等待、海量历史翻页和移动设备真机软键盘。
 
-| 领域 | 当前入口 |
-| --- | --- |
-| 好友 | `apps/api/src/social/application/FriendService.ts`、`friends.controller.ts`、`friends.service.ts`、`social.module.ts` |
-| 传音与交易 | `apps/web/src/routes/game/friends/components/SystemMailPanel.tsx` 与 `SystemMailLetter.tsx` 负责收件；`apps/web/src/routes/game/trades/`、`apps/api/src/trades/` 负责好友交易 |
-| 共享好友弹层 | `apps/web/src/components/feature/friends/FriendTargetModal.tsx` |
-| 现有聊天持久化 | `apps/api/src/lib/repositories/chatRepository.ts`、`worldChatRepository.ts`、`sectChatRepository.ts` |
-| 实时 | `apps/api/src/realtime/realtime.service.ts`、`infrastructure/huntTeamChatBroadcaster.ts`、`apps/web/src/lib/realtime/realtimeClient.ts` |
-| 事务消息与消费 | `apps/api/src/lib/mq/transactionalMessagePublisher.ts`、`domainEventWriter.ts`、`apps/api/src/runtime/messaging/domainEventRegistry.ts` |
-| 资源执行 | `apps/api/src/player/application/state/DomainEventExecutor.ts`、现有命令执行和资源提交路径 |
-| 玩法证据 | `apps/api/src/forging/application/ForgingService.ts`、`dungeon/application/flow/DungeonFlowService.ts`、`inventory/application/InventoryService.ts`、`combat/application/CombatV6ManualService.ts` |
-| 生命周期 | `apps/api/src/lib/lifespan/handleLifespan.ts`、`player/application/state/ResourceEngine.ts`、`cultivator/application/CultivatorProfileApplicationService.ts`、`cultivator/application/readers/CultivatorStateRepository.ts`、`transfer/transfer.service.ts` |
-| 账号注销 | `apps/api/src/lib/auth/auth.ts`、`lib/repositories/accountDeletionRepository.ts` |
-| Schema 与迁移 | `apps/api/src/lib/drizzle/schema.ts`、`drizzle/` |
-| 路由与导航 | `apps/web/src/route-definitions/viewport.tsx`、`viewport/social.tsx`、`viewport/daily.tsx`、`apps/web/src/components/game-shell/gameNavigation.ts`、`GameBottomDock.tsx` |
-| 协议和配置 | `packages/contracts/src/friends.ts`、`packages/game-content/src/social/config.ts`、`packages/game-content/src/cultivation/cultivationExpGain.ts` |
-
-已同步 `docs/game-layout-ownership.md`、`docs/nats-domain-events.md` 及旧频道聊天提案的后续链接；本次没有新增图标素材或修改图标协议。固定四项进度直接读取权威状态，没有新增课程事件消费者。
-
-## 17 旧版研习授业本地验收记录（历史）
-
-以下为指导留言及150修为补给仍在运行时的历史证据；新规则与新验收以第19节为准。
-
-2026-11-13，在 `env/local.env` 的本地 PostgreSQL、Redis、NATS 和 Mailpit 环境验收。只使用已存在且已验证邮箱的本地测试账号，不涉及 staging、生产或批量模型生成。
-
-### 17.1 静态检查与迁移
-
-- `node --env-file=env/local.env node_modules/drizzle-kit/bin.cjs generate --name social_mentorship` 生成业务迁移 `0076_social_mentorship.sql`、快照和 journal；SQL 仅新增社交表、索引和注销清理字段，没有删除原业务表或修改 Better Auth schema。
-- `node --env-file=env/local.env node_modules/drizzle-kit/bin.cjs migrate` 已在本地成功应用。
-- `pnpm run lint` 通过，包含全仓 ESLint 和 API 类型感知 Oxlint。
-- `pnpm run typecheck` 通过，14 项 Turbo 任务全部成功。
-- `pnpm run test` 通过，301 个文件、3334 个用例；新增师徒规则覆盖各境界与等级临界值、不能合并多个低层功法凑门槛、永久拜师记录及当前角色事实。
-- `pnpm run build` 通过，八项构建成功。`git diff --check` 通过。
-- 最后补齐申请及指导限额后再次通过 lint、typecheck、build，并聚焦重跑11个师徒纯规则用例；新的合法申请、同ID重试与撤回真实返回200，撤回不占永久拜师资格。
-
-日志分别为 `/tmp/daoyou-social-lint.log`、`/tmp/daoyou-social-typecheck.log`、`/tmp/daoyou-mentorship-full-tests.log`、`/tmp/daoyou-social-build.log`。
-
-### 17.2 真实接口与页面
-
-| 项目 | 本轮结果 |
-| --- | --- |
-| 师徒资格 | 元婴师父收徒返回409；临时准备化神师父后，完整拜师与接受载荷成功；同请求重试没有建立第二份关系 |
-| 固定四条件 | 通过正式学习和培养将一门元婴功法练到六层；当前宗门三门心法60级、元婴后期和两轨炼体20级分别从权威数据读出，缺项时出师409 |
-| 授业 | 指导写入成功；徒弟摘要新指导从1变0；同步进度后原基线未达的指导记功 |
-| 自主出师 | 四项齐备、师父浏览器离线时，在360px页面自主出师200；关系变为graduated，席位释放；师父记录为一次有效授业、一次参与出师 |
-| 一次性补给 | 完整领取请求使修为40000变40150；更换请求ID重复领取仍为40150，返回已领取 |
-| 永久拜师 | 恢复徒弟原筑基境界后，再次向符合资格的原师父拜师仍返回409，并明确账号不能再次拜师 |
-| 招募 | 化神公开收徒后在另一账号导师列表可见，显示真实宗门与毕业后空出的两个席位；验收后关闭招募并恢复境界 |
-| 好友 | 新申请未接受时不能开私聊；对方接受后可开会话；同申请ID更换目标409；删除好友成功 |
-| 屏蔽 | 屏蔽后申请和发私聊均403；解除屏蔽后仍是非好友，不自动恢复联系 |
-| 私聊权限 | 第三账号读取非本人会话404；其他会话的消息ID不能用作已读位置 |
-| 私聊幂等 | 相同ID和正文返回同一条消息；不同正文或跨会话复用ID均409 |
-| 收发与恢复 | 双账号页面实时往来，可视已读清零；离线期间保存的消息在重连后自动补齐 |
-| 草稿与失败 | 刷新保留未发送草稿；离线发送失败后刷新，原待确认消息保留；恢复后重试只存一份 |
-| 输入边界 | 新接口多余字段和坏JSON均400，客户端不能声明出师达标或消息作者 |
-| 导航与传音 | 旧mail好友链接replace到新名录；有效composeTo预选对应好友；非好友目标展示错误且不回落到默认好友 |
-| 窄屏 | 360px好友、私聊与师徒页面无横向溢出，固定四项、出师和补给操作可达；桌面与窄屏截图留在本次Playwright产物 |
-
-### 17.3 数据恢复和剩余运行范围
-
-临时准备的师徒境界、宗门心法等级、修为和感悟已通过现有本地调试接口恢复，修为保留正式领取的150。测试功法已正式遗忘，返还玉简及未使用样本已仅按本次物品ID丢弃，临时存放的两枚阵纹已回原背包；最终背包40格，无残留测试玉简或丹药。
-
-按测试规范，保留真实服药产生的两轨20级炼体成长、一次性补给及拜师出师记录，不直接改数据库伪装撤销正式玩法。测试新增的好友关系和屏蔽已经解除，原好友关系保留。私聊验收文字按正常30天保留规则保存。
-
-新建浏览器会话均已正常退出并关闭，保留原先主会话；视口已恢复桌面。临时 API 与 Web 服务已关闭，API 日志确认请求排空、消息停止及数据库和 Redis 连接释放；本地基础容器保持原状。
-
-死亡、物理删角、跨服确认与回退、账号注销清理已经接入并审查事务、锁与历史保留，但本轮未对已有测试角色实际执行死亡、转世、删号或跨服。未做30天真实时间等待、海量历史翻页或移动设备真机软键盘验收；这些不能由静态检查替代。未执行生产迁移、部署或提交推送。
-
-
-## 18 一体化好友聊天打磨与本轮验收
+## 16 一体化好友聊天打磨与本轮验收
 
 2026-11-13按玩家反馈改为单一工作区。默认首屏只保留联系人选择与当前聊天，搜索结缘、申请和屏蔽在管理面板，移出、屏蔽、师徒和赠物资料按对象披露。旧私聊路径保留replace重定向，师徒、好友名片和传音返回入口直接使用统一地址。未改变师徒门槛、好友双向同意或私聊500字限制。
 
 实现包含：共享`ChatMessageFrame`与`ChatTextComposer`；当前好友和最近会话按双方角色归属合并，当前角色与前世历史分开；会话最后一句批量读取，空会话为null、过期和擦除正文不回退展示更早文字；前向读取未读消息后仍能翻到更早历史。会话状态通过React Activity保留，隐藏时停止订阅与已读观测，恢复时还原消息锚点；已读同时检查弹层遮挡和visualViewport。WS连接状态仅提示，HTTP私聊仍可发送和重试。
 
-### 18.1 本轮真实运行
+### 16.1 本轮真实运行
 
 本地既有账号local1/local2，API3001与Vite5174；后台LLM显式关闭，没有发放物资、改变好友或师徒关系，也没有发送公开频道消息。
 
@@ -505,26 +382,26 @@
 
 截图为`.playwright-mcp/unified-friends-desktop.png`、`unified-friends-mobile-chat.png`、`unified-friends-mobile-list.png`。验收文本按正常30天保留规则保存；没有改变物资、培养或关系状态。真机软键盘及原生输入法组合仍需实机确认，本轮桌面浏览器窄屏不能替代。
 
-### 18.2 检查
+### 16.2 检查
 
 本轮全仓`pnpm run lint`、`pnpm run typecheck`、`pnpm run build`和`git diff --check`均通过。日志分别为`/tmp/daoyou-unified-chat-lint.log`、`/tmp/daoyou-unified-chat-typecheck.log`、`/tmp/daoyou-unified-chat-build.log`。本轮没有修改可复用纯规则，未重跑完整纯逻辑测试，也未新增API/Web单元测试或临时测试脚本。无新迁移，无生产迁移、部署或提交推送。
 
 本轮新建的第二账号浏览器会话已正常退出并关闭，保留原主会话，视口恢复1280×900，测试草稿与待确认队列均为空。临时API/Web服务已停止，本地基础容器保留。
 
 
-## 19 私聊授业、出师奖励与通用成就
+## 17 私聊授业、出师奖励与通用成就
 
 按最新需求移除独立指导留言及计分，仅保留好友私聊和最终桃李出师记录。新出师给徒弟100、原师父300声望，并推送世界系统公告；原150修为补给接口移除。新增角色成就目录、解锁账本及名片最多三项展示，接入拜师动态成就与2/6/12/20/30名成功出师阈值。
 
 业务迁移`0077_achievements_and_graduation.sql`直接新增角色成就解锁表、角色+成就唯一索引、关系出师奖励时间及双方实际声望增量快照。保留旧指导及补给数据库字段供历史与注销擦除使用，运行接口不再写读这些机制。功能尚未发布，开发数据与迁移记录只在本地整理，未接触staging或生产。
 
-### 19.1 本轮检查
+### 17.1 本轮检查
 
 该阶段`pnpm run lint`、`pnpm run typecheck`、`pnpm run build`和`git diff --check`通过。`pnpm run test`通过302个文件、3357个用例，其中新增23个成就纯规则用例覆盖2/6/12/20/30边界、其他玩法metric、非法进度、动态名称缺失回退和永久解锁。
 
 日志为`/tmp/daoyou-achievements-{lint,typecheck,build,tests}.log`，生成与本地迁移日志为`/tmp/daoyou-achievements-migration-{generate,apply}.log`。通用扩展说明见[成就系统](achievements.md)。
 
-### 19.2 真实接口和页面验收
+### 17.2 真实接口和页面验收
 
 本地local2作为师父、local3作为此前未绑定的徒弟，通过正常密码页面登录，使用既有本地调试接口临时准备境界、当前宗门心法、修为感悟及测试物品。全部请求提交完整客户端载荷并回读结果；无staging/生产访问，无后台LLM生成。
 
@@ -548,7 +425,7 @@
 
 截图位于`.playwright-mcp/achievements-mentor-catalog-desktop.png`、`achievements-apprentice-catalog-mobile.png`及`achievement-public-card-desktop.png`。
 
-### 19.3 恢复与剩余范围
+### 17.3 恢复与剩余范围
 
 本地师徒原境界、心法等级、准备修为感悟与资源已通过原调试接口恢复；测试功法正式遗忘，返还玉简按本轮ID丢弃，淬体样本已正常消耗，徒弟背包恢复4格，无残留测试玉简或丹药。测试新增好友关系已删除，双方名片展示选择恢复为空。
 
@@ -559,7 +436,7 @@
 本轮新建的师徒两账号浏览器会话均已正常退出并关闭，保留原主会话，视口恢复1280×900。临时API/Web服务已关闭，API日志确认排空请求、消息停止和连接释放，本地基础容器保持原状。
 
 
-## 20 成就角色隔离
+## 18 成就角色隔离
 
 成就按角色隔离；永久拜师限制仍按原账号规则，100/300声望及出师公告不变。
 
@@ -567,7 +444,7 @@
 
 成就功能尚未发布，0077直接按最终角色结构建表，不保留独立的账号转角色过渡迁移或账号归档表。混合多个角色的账号累计出师数不能用来解锁任一单独角色的成就。运行表以角色外键及角色+成就唯一键约束归属；物理删角级联删除，账号注销覆盖全部角色的成就。
 
-### 20.1 检查与真实运行
+### 18.1 检查与真实运行
 
 角色隔离阶段`pnpm run lint`、`pnpm run typecheck`、`pnpm run build`和`git diff --check`通过。定向运行`pnpm exec vitest run packages/game-rules/src/achievements.test.ts packages/game-rules/src/mentorship.test.ts`，2个文件34个用例通过；该阶段没有修改共享纯规则，未重跑完整纯逻辑测试，未新增API/Web单元测试。
 
@@ -588,7 +465,7 @@
 
 本轮新增的local2浏览器会话已正常退出并关闭，原主会话保留，成就抽屉关闭，视口恢复1280×900。临时API/Web服务已停止，API日志确认完成关闭，本地基础容器保留。
 
-### 20.2 未发布迁移整理
+### 18.2 未发布迁移整理
 
 按用户确认的未发布范围，将0077重新生成为直接创建角色成就表及出师奖励字段，删除账号转角色的独立过渡迁移、快照和journal项，移除旧账号归档表及注销清理分支。
 
@@ -596,7 +473,7 @@
 
 本轮`pnpm run lint`、`pnpm run typecheck`、`pnpm run build`和`git diff --check`通过。日志为`/tmp/daoyou-achievements-consolidate-{lint,typecheck,build,generate,migrate,check}.log`。本轮只收敛迁移与移除归档代码，没有改动玩法规则或页面；未重跑单元测试或浏览器验收，未启动临时API/Web服务，未接触预发布或生产。
 
-## 21 师徒页面与交互重构
+## 19 师徒页面与交互重构
 
 按游戏UI原则重组师门、寻师、结缘和桃李簿。保留现有纸墨主题、常规场景壳与共享Ink控件，数字使用font-mono；正文不复制HUD或额外增加场景级标题。路由摘要改为简短场景文案。
 
@@ -614,7 +491,7 @@
 
 招募编辑冻结打开时草稿；字段错误与服务端失败在原编辑区呈现。版本冲突可读取最新已发布资料，明确对比后选择“保留草稿并采用此版本”，再保存；不会因后台刷新静默清空输入。所有详情、管理和确认复用有焦点约束的InkDetailDrawer，确认操作在抽屉底部，返回不会丢失筛选或资料对象。
 
-### 21.1 真实本地接口与页面
+### 19.1 真实本地接口与页面
 
 复用local1、local2、local4的正常登录会话，通过页面操作并回读API/数据库。本地临时把local2调整到化神以验证招募，完成后恢复原元婴初期。
 
@@ -630,7 +507,7 @@
 
 local2原招募状态与文字已恢复为关闭、空方向/时段/自述，声望仍365；仅资料revision正常递增。local4账号first_bound_at仍为空，全库师徒关系仍是原2条已出师记录，没有新永久绑定或出师奖励。新建两账号会话已正常退出200并关闭，原主会话保留、视口1280×900，抽屉关闭。
 
-### 21.2 隔离页面状态模拟
+### 19.2 隔离页面状态模拟
 
 以下使用单个测试浏览器上下文拦截GET响应，仅验证前端状态、交互与布局；不冒充后端玩法结算证据，不提交接受、解除或出师请求。
 
@@ -644,7 +521,7 @@ local2原招募状态与文字已恢复为关闭、空方向/时段/自述，声
 
 已人工查看截图：`.playwright-mcp/mentorship-mentor-desktop.png`、`mentorship-mentor-detail-mobile.png`、`mentorship-state-study-desktop.png`、`mentorship-state-paused-mobile.png`、`mentorship-state-ready-mobile.png`、`mentorship-state-graduate-confirm-mobile.png`、`mentorship-state-full-desktop.png`。`state-*`均为上述页面状态模拟。
 
-### 21.3 检查与边界
+### 19.3 检查与边界
 
 最终`pnpm run lint`、`pnpm run typecheck`、`pnpm run build`和`git diff --check`通过，日志为`/tmp/daoyou-mentorship-ui-{lint,typecheck,build}.log`。控制台除预期的错误状态模拟、开发提示与页面重载时的WebSocket关闭提示，未见渲染异常。
 

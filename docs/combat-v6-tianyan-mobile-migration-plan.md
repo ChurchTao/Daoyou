@@ -1,5 +1,7 @@
 # 天衍圣地手游化迁移方案
 
+> 本文记录迁移时的设计与取值。现行机制见[神通与状态](../packages/game-content/src/sects/data/tianyan-combat.json)、[经脉](../packages/game-content/src/sects/data/tianyan-paths.json)，伤害系数见[战斗参数](../packages/game-content/src/combat/tuning.ts)。
+
 天衍用**一道法术留下的印，决定下一道法术的用途**。七个主动入口是五行各一招、澄灵诀和战意绝技五气归元。**衍法天师**顺着相生轮转，把攻击的间隙变成保护或治疗队友的机会。**执衡真君**先看对方的守势和出手顺序，再选择相克破守、压伤或点杀。两派都能用十种普通变式，流派差异由各自七层经脉兑现。
 
 ## 1. 战斗定位与强度标尺

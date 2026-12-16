@@ -1,6 +1,6 @@
 # combat-v6 战斗体系设计基线
 
-迁移阶段入口和已完成的过程记录已退役。当前实现、保留的旧资产入口及发布边界见 [V6 当前实现与退役边界](combat-v6-runtime.md)。本篇保留设计基线；功法规则以 [境界功法层数养成](combat-v6-manual-system-design.md) 为准，数值后续调整见 [手游数值治理计划](combat-v6-mobile-numerical-governance-plan.md)。具体实现应核对当前代码。
+迁移阶段入口和已完成的过程记录已退役。当前实现、保留的旧资产入口及发布边界见 [V6 当前实现与退役边界](combat-v6-runtime.md)。本篇保留设计基线；功法规则以 [境界功法层数养成](combat-v6-manual-system-design.md) 为准，战斗数值见[参数配置](../packages/game-content/src/combat/tuning.ts)和[伤害公式](../packages/game-rules/src/combat/daoyou/formulas.ts)。具体实现应核对当前代码。
 
 ## 1. 最终目标
 
