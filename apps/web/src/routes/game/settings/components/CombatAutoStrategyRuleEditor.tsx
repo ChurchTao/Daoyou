@@ -482,12 +482,26 @@ export function CombatAutoStrategyRuleEditor({
   }
   return (
     <div className="text-ink space-y-4">
-      <InputField
-        label="规则名称（可选）"
-        value={r.title ?? ''}
-        maxLength={20}
-        onChange={(e) => set({ ...r, title: e.target.value || undefined })}
-      />
+      <section className="space-y-3">
+        <Pick
+          label="执行行动"
+          value={
+            r.action.type === 'skill'
+              ? 'id:' + r.action.skillId
+              : r.action.type === 'category'
+                ? r.action.category
+                : r.action.type
+          }
+          items={actions}
+          change={(k) => set({ ...r, action: action(k), target: undefined })}
+        />
+        <TargetEditor
+          ctx={ctx}
+          a={r.action}
+          v={r.target}
+          set={(target) => set({ ...r, target })}
+        />
+      </section>
       <section className="space-y-2">
         <h4 className="font-semibold">
           何时执行{!groups.length ? ' · 始终' : ''}
@@ -532,26 +546,12 @@ export function CombatAutoStrategyRuleEditor({
           </Button>
         )}
       </section>
-      <section className="border-ink/15 space-y-3 border-t pt-3">
-        <Pick
-          label="执行行动"
-          value={
-            r.action.type === 'skill'
-              ? 'id:' + r.action.skillId
-              : r.action.type === 'category'
-                ? r.action.category
-                : r.action.type
-          }
-          items={actions}
-          change={(k) => set({ ...r, action: action(k), target: undefined })}
-        />
-        <TargetEditor
-          ctx={ctx}
-          a={r.action}
-          v={r.target}
-          set={(target) => set({ ...r, target })}
-        />
-      </section>
+      <InputField
+        label="规则名称（可选）"
+        value={r.title ?? ''}
+        maxLength={20}
+        onChange={(e) => set({ ...r, title: e.target.value || undefined })}
+      />
       <p className="text-teal border-ink/15 border-t pt-3 text-sm leading-6">
         {describe(r, ctx.catalog)}
       </p>

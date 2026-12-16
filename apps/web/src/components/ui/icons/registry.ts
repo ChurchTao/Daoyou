@@ -1,5 +1,9 @@
 /** GameIcon alone resolves these names; all icon files live in public/assets/icons. */
 export const iconRegistry: ReadonlyMap<string, string> = new Map([
+  ['drag-handle', '/assets/icons/drag-handle.svg'],
+  ['rename', '/assets/icons/rename.svg'],
+  ['copy', '/assets/icons/copy.svg'],
+  ['trash', '/assets/icons/trash.svg'],
   ['baixiao-pass', '/assets/icons/baixiao-pass.webp'],
   ['invasion-assault', '/assets/icons/invasion-assault.webp'],
   ['invasion-guard', '/assets/icons/invasion-guard.webp'],

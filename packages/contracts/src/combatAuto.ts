@@ -55,6 +55,8 @@ export type AutoSettings<Catalog> = {
     id: string;
     name: string;
     level: number;
+    speciesId: string;
+    isMutant?: boolean;
     carried: boolean;
     lead: boolean;
     catalog: Catalog;

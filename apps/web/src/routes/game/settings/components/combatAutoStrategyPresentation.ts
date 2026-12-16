@@ -81,21 +81,6 @@ export const ops = {
   gt: '＞',
   between: '介于',
 };
-export const reasons: Record<string, string> = {
-  sect: '宗门智能',
-  smart: '智能估分',
-  attack: '普攻兜底',
-  defend: '防御兜底',
-  forcedAttack: '强制普攻',
-  noCompliantAction: '没有合规行动',
-  invalidRule: '构筑已变',
-  disabled: '已停用',
-  cannotSubmit: '无法下令',
-  condition: '条件未满足',
-  noTarget: '无合法目标',
-  unavailable: '行动不可用',
-  noBenefit: '无有效收益',
-};
 export function blank(slot: number): AutoPlanV2 {
   return {
     name: ['战术一', '战术二', '战术三'][slot],
@@ -126,7 +111,7 @@ export function fresh(action: Rule['action'] = { type: 'attack' }): Rule {
 }
 export const clearPet = (): Rule => ({
   ...fresh(),
-  title: '优先清宠',
+  title: '只打灵兽',
   target: {
     scope: { relation: 'enemy', kind: 'pet', life: 'standing' },
     where: [],
@@ -238,15 +223,14 @@ function condition(v: AutoConditionV2, c: AutoCatalogV2): string {
       return `${skillName(c, v.skillId)}${v.afterSkillId ? '、' + skillName(c, v.afterSkillId) : ''}后留蓝≥${v.minimum}`;
   }
 }
-export function describe(r: Rule, c: AutoCatalogV2) {
+export function describe(r: Rule, c: AutoCatalogV2, omitAction = false) {
   return (
     ('any' in r.when
       ? r.when.any
           .map((g) => g.all.map((v) => condition(v, c)).join('且'))
           .join(' 或 ')
       : '始终') +
-    ' → ' +
-    actionName(r.action, c) +
+    (omitAction ? '' : ' → ' + actionName(r.action, c)) +
     targetText(r.target, c)
   );
 }
@@ -260,7 +244,9 @@ export function targetText(t: AutoTargetV2 | undefined, c: AutoCatalogV2) {
       ? ''
       : `仅${kinds[t.scope.kind]}`) +
     (t.scope.life === 'standing' ? '' : lives[t.scope.life]) +
-    t.where.map((p) => predicate(p, c)).join('且') +
+    (t.where.length
+      ? ' · ' + t.where.map((p) => predicate(p, c)).join('且')
+      : '') +
     t.order
       .map(
         (p) =>

@@ -83,6 +83,8 @@ async function settings(owner: string, q: DbExecutor): Promise<View> {
           id: b.id,
           name: b.name,
           level: b.level,
+          speciesId: b.speciesId,
+          isMutant: b.isMutant,
           carried: !!player.beasts?.lineup.carriedBeastIds.includes(b.id),
           lead: player.beasts?.lineup.leadBeastId === b.id,
           catalog: autoCatalogV2(
