@@ -777,6 +777,7 @@ export async function mutateInventory(
         if (input.action !== 'sort' && !item)
           throw new InventoryError('物品已变化，请刷新后重试');
         let result: {
+          inscriptionsSwapped?: boolean;
           gained?: number;
           wasted?: number;
           lifespanGained?: number;
@@ -1060,7 +1061,9 @@ export async function mutateInventory(
               item.id,
               input.equipped,
               previous?.equipmentInstanceId,
+              input.swapInscriptionsWith,
             );
+            if (input.swapInscriptionsWith) result.inscriptionsSwapped = true;
             if (input.equipped) {
               await tx
                 .insert(cultivatorEquipmentSlots)

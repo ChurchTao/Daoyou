@@ -10,6 +10,6 @@ export {
   sameStack,
   sortBag,
 } from '../inventory/index.js';
-export { changeEquipmentLocation } from '../inventory/equipment-location.js';
+export { canSwapEquipmentInscriptions, changeEquipmentLocation } from '../inventory/equipment-location.js';
 export { sortInventoryItems } from '../inventory/sorting.js';
 export { tradeDay, remainingActiveTrades, tradeItemBlockReason, tradeBeastBlockReason } from '../inventory/trade.js';

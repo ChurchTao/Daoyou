@@ -34,6 +34,7 @@ import type {
   InventoryAction,
   InventoryView,
 } from '@daoyou/contracts/inventory';
+import { daoFormationInscriptionOf } from '@daoyou/game-content/equipment/base';
 import { findMysteryBag } from '@daoyou/game-content/items/mystery-bags';
 import type {
   DaoEquipmentInstanceV1,
@@ -46,6 +47,7 @@ import {
 } from '@daoyou/game-domain/inventory';
 import { getRealmStageLevel as combatCharacterLevel } from '@daoyou/game-domain/progression';
 import {
+  canSwapEquipmentInscriptions,
   itemDefinition,
   sortInventoryItems,
 } from '@daoyou/game-rules/inventory';
@@ -76,6 +78,16 @@ function inventoryActionMessage(action: BagAction) {
   if (action.action === 'sort') return '已整理随身物品。';
   return '物品已更新。';
 }
+function inscriptionSummary(equipment: DaoEquipmentInstanceV1) {
+  return equipment.formationInscriptions
+    .map((pattern) =>
+      pattern
+        ? `${daoFormationInscriptionOf(pattern.patternId)!.name} ${pattern.level}级`
+        : '空孔',
+    )
+    .join(' / ');
+}
+
 export default function InventoryV6() {
   const identity = useCultivatorIdentity();
   const character = identity.data?.cultivator;
@@ -172,11 +184,17 @@ export default function InventoryV6() {
     reader.current?.abort();
     try {
       let message = inventoryActionMessage(action);
+      let inscriptionsSwapped = false;
       if (action.action === 'study_formation') {
         const result = await consumeResourceMutation<{ name: string }>(
           await apiFetch(endpoint, mutationBody(action)),
         );
         message = `已学会${result.name}。`;
+      } else if (action.action === 'equip' && action.swapInscriptionsWith) {
+        const result = await consumeResourceMutation<{
+          inscriptionsSwapped?: boolean;
+        }>(await apiFetch(endpoint, mutationBody(action)));
+        inscriptionsSwapped = result.inscriptionsSwapped === true;
       } else if (action.action === 'use') {
         const result = await consumeInventoryItem(
           action,
@@ -195,6 +213,8 @@ export default function InventoryV6() {
         title: message,
         type: 'success',
       });
+      if (inscriptionsSwapped)
+        addToast({ title: '原装备的阵纹已移至新装备。', type: 'success' });
       setSelectedIds(new Set());
     } catch (e) {
       bagQuery.invalidate();
@@ -328,6 +348,65 @@ export default function InventoryV6() {
       </AlertDialog.Surface>,
     );
   }
+  function confirmInscriptionSwap(
+    entry: Item,
+    previous: Item,
+    action: Extract<BagAction, { action: 'equip' }>,
+  ) {
+    const current = previous.instanceData as DaoEquipmentInstanceV1;
+    const incoming = entry.instanceData as DaoEquipmentInstanceV1;
+    const hasIncoming = incoming.formationInscriptions.some(Boolean);
+    confirmationDialog.openWithPayload(
+      <AlertDialog.Surface
+        title="换装时一并转移阵纹？"
+        footer={
+          <DialogActions>
+            <AlertDialog.Close render={<Button variant="secondary" />}>
+              取消
+            </AlertDialog.Close>
+            <Button
+              onClick={() => {
+                confirmationDialog.close();
+                void act(action);
+              }}
+            >
+              仅换装备
+            </Button>
+            <DialogSubmit
+              action={() =>
+                act({
+                  ...action,
+                  swapInscriptionsWith: {
+                    id: previous.id,
+                    revision: previous.revision,
+                  },
+                })
+              }
+              onComplete={() => confirmationDialog.close()}
+            >
+              {hasIncoming ? '换装并互换阵纹' : '换装并转移阵纹'}
+            </DialogSubmit>
+          </DialogActions>
+        }
+      >
+        <div className="space-y-2">
+          <p>
+            当前「{previous.name}」<br />
+            {inscriptionSummary(current)}
+          </p>
+          <p>
+            换上「{entry.name}」<br />
+            {inscriptionSummary(incoming)}
+          </p>
+          <p className="text-crimson">
+            {hasIncoming
+              ? '两件装备将互换全部阵纹，孔位和等级不变。'
+              : '阵纹将按原孔位移至新装备，旧装备将清空阵纹。'}
+          </p>
+        </div>
+      </AlertDialog.Surface>,
+    );
+  }
   function renderActions(entry: Item, close: () => void) {
     return (
       <ItemActions
@@ -337,6 +416,19 @@ export default function InventoryV6() {
         equipped={equipped}
         level={level}
         act={async (action) => {
+          if (action.action === 'equip' && action.equipped) {
+            const previous = equipped.find((item) =>
+              canSwapEquipmentInscriptions(
+                item.instanceData as DaoEquipmentInstanceV1,
+                entry.instanceData as DaoEquipmentInstanceV1,
+              ),
+            );
+            if (previous) {
+              close();
+              confirmInscriptionSwap(entry, previous, action);
+              return;
+            }
+          }
           await act(action);
           close();
         }}
