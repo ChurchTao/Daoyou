@@ -273,8 +273,8 @@ describe('天衍手游构筑', () => {
       `);
     expect([hash(b.log()), hash(timeline), b.snapshot().rngState]).toMatchInlineSnapshot(`
       [
-        "748a02e2b30f36f728ababe359984f84642bb045bf625e12e986d1a6e9d6e62c",
-        "3112c6c1223a85d926abbcea530f2a475ac3b9857a8714e3fedf93663b85f14b",
+        "9eacebb54bfe69e2a62370d46ec86c454c20023810ca7855aa481e1e1394f282",
+        "9cddff1c3df5142d825a6d6e85c5ecbd5757d8cd549498c667cada007d9a42ca",
         12,
       ]
     `);
@@ -1037,17 +1037,17 @@ describe('天衍手游构筑', () => {
         ],
         [
           "pending",
-          "84eb6904e167797bb0032274f26ffe3f444738602466c03a45ab882a16ecbf87",
-          "f55490faa25eed6e6b6bbdb37e6037718211bca2daa105a02242298f9a71882f",
+          "2e2b76b4cf8e67f19def715489170541488f1d14282bd352a805a5641b000fec",
+          "b7f29f1500a8be97ec0bfc7e06f2ddbc9a8ea2f54144868e84520150a95f9276",
           12,
-          "f94740d02181c6680eb6b127ef5a42fa7d8fb45d27480513aa5dd47c8dc2a54c",
+          "37106f005ed74cdd1e4ce22a4bbb7a4cf3449d4125b1422b6471236535eb00dd",
         ],
         [
           "acted",
-          "5b0732e803da602f253dcd9045a9f3f3d5efd11aa3296d7c0928054bf3bc855c",
-          "ad9e6f225791d9363066c1dfa474e64b356c4746909e33a6efc76fa45d8791fd",
+          "f6485c5b9378becb695299df72069bdc7641b2395e6a00d7f0fb0f1085ce9ea7",
+          "1f33a98109463f47d87d8b495f1ca557f1b6db9c4fb7491f30946e3ac573e3e8",
           12,
-          "eced8f9e2fc638eb013b16a5a1d06a4b5979e4e3bcd8c571defa8c34f539cc3e",
+          "c2aedbb966750f741fd38a412a6d02b422e74a3367fef387ccf374d0e6f6a16c",
         ],
       ]
     `);

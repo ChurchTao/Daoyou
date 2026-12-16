@@ -181,11 +181,11 @@ describe('广寒宫', () => {
   it('同一月相结算月刃两段，原有标记从下次攻击起增伤', () => {
     const { round, unit } = fixture();
     round(cast('blade'));
-    expect(unit('e0').attrs.hp).toBe(4000 - 2 * 449);
+    expect(unit('e0').attrs.hp).toBe(4000 - 2 * 423);
     round(cast('blade'));
-    expect(unit('e0').attrs.hp).toBe(4000 - 2 * (449 + 570));
+    expect(unit('e0').attrs.hp).toBe(4000 - 2 * (423 + 537));
     round(cast('radiance', 'e1'));
-    expect(unit('e1').attrs.hp).toBe(4000 - 814);
+    expect(unit('e1').attrs.hp).toBe(4000 - 770);
   });
 
   it.each([
@@ -203,7 +203,7 @@ describe('广寒宫', () => {
         round(cast(name, 'e' + phase));
         const amounts = battle.log().slice(before).flatMap(e =>
           e.type === 'damage' && e.sourceId === 's' ? [e.amount] : []);
-        const base = Math.floor((620 + (blade ? 36 : 60)) * factor);
+        const base = Math.floor((580 + (blade ? 36 : 60)) * factor);
         const expected = blade && phase !== 2 ? Math.floor(base * penalty) : base;
         expect(amounts).toEqual(Array(blade ? 2 : 3).fill(expected));
       });
@@ -217,7 +217,7 @@ describe('广寒宫', () => {
     unit().attrs.attackCultivate = 12;
     unit('e0').attrs.physicalDef = 1100;
     round(cast('blade'));
-    expect(unit('e0').attrs.hp).toBe(4000 - 2 * Math.floor((112 + 72) * 0.9 * 1.1 + 25));
+    expect(unit('e0').attrs.hp).toBe(4000 - 2 * Math.floor((108 + 72) * 0.9 * 1.1 + 25));
   });
 
   it('桂花醉和满月终点独立掷骰，加人不加费，法力不足不掷骰', () => {
@@ -316,7 +316,7 @@ describe('广寒宫', () => {
     round(cast('osmanthus', ''));
     expect(find('frost')?.remainingRounds).toBe(1);
     round(cast('blade', 'e1'));
-    expect(unit('e1').attrs.hp).toBe(4000 - 2 * (622 + 120));
+    expect(unit('e1').attrs.hp).toBe(4000 - 2 * (586 + 120));
     expect(find('frost')).toBeUndefined();
   });
 

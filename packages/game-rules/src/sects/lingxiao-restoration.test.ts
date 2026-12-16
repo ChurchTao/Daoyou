@@ -78,8 +78,8 @@ describe('红尘剑宗手游机制', () => {
       round(b, cast(name));
       return b.log().flatMap(e => e.type === 'damage' && e.sourceId === 's' ? [e.amount] : []);
     };
-    // 物攻 1000，保底 100 后加 120。修炼乘 1.1 后加 25。
-    const expected = (factor: number) => Math.floor(220 * factor * 1.1 + 25);
+    // 物攻 1000 × 1.08，保底 108 后加 120。修炼乘 1.1 后加 25。
+    const expected = (factor: number) => Math.floor(228 * factor * 1.1 + 25);
     expect(run('triple')).toEqual([1, 1.1, 1.2].map(expected));
     expect(run('formation')).toEqual([1, 0.85, 0.6, 0.5].map(expected));
   });
@@ -89,19 +89,19 @@ describe('红尘剑宗手游机制', () => {
     b.unit('s').attrs.attackCultivate = 12;
     b.unit('t0').attrs.physicalDef = 500;
     round(b, cast('rage_finisher'));
-    const perHit = Math.floor((500 + level) * 0.6 * 1.1 + 25);
+    const perHit = Math.floor((580 + level) * 0.6 * 1.1 + 25);
     expect(damage(b, 's', 't0')).toEqual(Array(5).fill(perHit));
   });
 
   it('正式公式下惊雷反击和惊鸿首击无附伤，长驱的重创独立结算', () => {
     const b = formalBattle();
     round(b, cast('waiting', 's'), { t0: attack() });
-    expect(damage(b, 's', 't0')).toEqual([900]);
+    expect(damage(b, 's', 't0')).toEqual([980]);
     b.unit('t1').attrs.hp = 1;
     round(b, cast('shadow_strike', 't1'));
-    expect(damage(b, 's', 't1')).toEqual([900]);
+    expect(damage(b, 's', 't1')).toEqual([980]);
     round(b, cast('long_drive', 't2'));
-    expect(damage(b, 's', 't2')).toEqual([1224, 360]);
+    expect(damage(b, 's', 't2')).toEqual([1320, 360]);
   });
 
   it('正式公式下破极先加物攻，四剑击倒后按各段结果半伤追击', () => {
@@ -110,7 +110,7 @@ describe('红尘剑宗手游机制', () => {
     b.unit('t0').attrs.hp = 1;
     b.unit('t1').attrs.hp = 9000;
     round(b, cast('triple'));
-    const base = 1000 + 120 - 100 + 120;
+    const base = (1000 + 120) * 1.08 - 100 + 120;
     expect(damage(b, 's', 't0')).toEqual([Math.floor(base * 0.85)]);
     expect(damage(b, 's', 't1')).toEqual([0.85, 0.95, 1.05, 1.15].map(k => Math.floor(base * k * 0.5)));
   });

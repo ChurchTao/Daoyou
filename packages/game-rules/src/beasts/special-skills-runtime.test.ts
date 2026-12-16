@@ -152,10 +152,10 @@ describe('灵兽特殊技能首轮战斗', () => {
 
   it('善恶根据抽签计算伤害与治疗分支', () => {
     for (const [evil, critical, expected] of [
-      [true, 0, 100],
-      [true, 1, 150],
-      [false, 0, 50],
-      [false, 1, 100],
+      [true, 0, 108],
+      [true, 1, 162],
+      [false, 0, 54],
+      [false, 1, 108],
     ] as const) {
       const skill = definition('beast.karmic-retribution');
       if (skill.effects[0].type !== 'randomBranch')

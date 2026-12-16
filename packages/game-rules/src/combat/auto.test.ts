@@ -630,8 +630,8 @@ describe('通用效用策略与观察边界', () => {
     const observation = observeAutoBattle(battle.snapshot(), 'player', []);
     const candidate = rankAutoActions(observation, 'player', [skill], [], battle.queryCommands('player'))
       .find(({ command }) => command.type === 'skill' && command.skillId === skill.id);
-    // 以零防估分，基础为 50 + 35。两段各自乘 1.1，再加 25。
-    expect(candidate?.intents.map(i => i.damage)).toEqual([118 + 81, 71 + 53]);
+    // 以零防估分，基础为 50 × 1.08 + 35。两段各自乘 1.1，再加 25。
+    expect(candidate?.intents.map(i => i.damage)).toEqual([122 + 83, 73 + 54]);
   });
 
   it('改变敌方隐藏属性、技能、指令和 RNG，不影响观察和评分', () => {
