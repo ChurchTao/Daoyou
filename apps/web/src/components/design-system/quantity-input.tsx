@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { Button } from './button';
 import { FieldLayout } from './field';
 import { NumberField } from './number-field';
 
@@ -11,6 +10,8 @@ export interface QuantityInputProps {
   min?: number;
   disabled?: boolean;
   showLabel?: boolean;
+  showMaxButton?: boolean;
+  allowOutOfRange?: boolean;
   hint?: ReactNode;
   error?: string;
   containerClassName?: string;
@@ -26,6 +27,8 @@ export function QuantityInput({
   max,
   disabled = false,
   showLabel = false,
+  showMaxButton = true,
+  allowOutOfRange = true,
   hint,
   error,
   containerClassName,
@@ -42,7 +45,7 @@ export function QuantityInput({
       max={Math.max(min, max)}
       step={1}
       disabled={unavailable}
-      allowOutOfRange
+      allowOutOfRange={allowOutOfRange}
       value={numeric}
       format={{ useGrouping: false, maximumFractionDigits: 12 }}
       onValueChange={(next) => onValueChange(next === null ? '' : String(next))}
@@ -55,20 +58,17 @@ export function QuantityInput({
         <NumberField.Decrement aria-label={`减少${label}`} />
         <NumberField.Input
           aria-label={label}
-          inputMode="numeric"
+          max={max}
           aria-invalid={error ? true : undefined}
-          style={{ width: `${Math.max(5, String(max).length + 1)}ch` }}
         />
         <NumberField.Increment aria-label={`增加${label}`} />
-        <Button
-          variant="icon"
-          aria-label={`设为最多${max}`}
-          disabled={unavailable || numeric === max}
-          onClick={() => onValueChange(String(max))}
-          className="h-full shrink-0 px-1.5"
-        >
-          最多
-        </Button>
+        {showMaxButton && (
+          <NumberField.Max
+            max={max}
+            disabled={unavailable || numeric === max}
+            onClick={() => onValueChange(String(max))}
+          />
+        )}
       </NumberField.Group>
     </NumberField.Root>
   );

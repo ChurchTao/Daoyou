@@ -1,4 +1,4 @@
-import { AttributeNumberField as NumberField } from '@app/components/design-system/number-field';
+import { QuantityInput } from '@app/components/design-system/quantity-input';
 
 export function AttributePointInput({
   label,
@@ -14,18 +14,15 @@ export function AttributePointInput({
   disabled: boolean;
 }) {
   return (
-    <NumberField.Root
+    <QuantityInput
+      label={`${label}加点`}
       min={0}
       max={Math.max(0, points + remaining)}
       value={points}
       disabled={disabled}
-      onValueChange={(next) => onChange(() => Math.trunc(next ?? 0))}
-    >
-      <NumberField.Group role="group" aria-label={`${label}加点`}>
-        <NumberField.Decrement aria-label={`减少${label}`} />
-        <NumberField.Input aria-label={`${label}加点`} inputMode="numeric" />
-        <NumberField.Increment aria-label={`增加${label}`} />
-      </NumberField.Group>
-    </NumberField.Root>
+      showMaxButton={false}
+      allowOutOfRange={false}
+      onValueChange={(next) => onChange(() => Math.trunc(Number(next)))}
+    />
   );
 }

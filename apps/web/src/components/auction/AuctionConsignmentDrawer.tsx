@@ -189,12 +189,12 @@ export function AuctionConsignmentDrawer({
           <div
             className={
               max > 1
-                ? 'grid grid-cols-[minmax(0,1fr)_minmax(9.5rem,1fr)] items-start gap-3'
+                ? 'grid grid-cols-[repeat(auto-fit,minmax(min(100%,10.5rem),1fr))] items-start gap-x-5 gap-y-3'
                 : undefined
             }
           >
             <InputField
-              size="sm"
+              size="lg"
               inputMode="numeric"
               hint={
                 <>

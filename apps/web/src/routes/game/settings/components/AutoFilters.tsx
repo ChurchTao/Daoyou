@@ -1,5 +1,5 @@
 import { Button } from '@app/components/design-system/button';
-import { NumberField } from '@app/components/design-system/number-field';
+import { QuantityInput } from '@app/components/design-system/quantity-input';
 import {
   SelectField,
   SelectOption,
@@ -71,22 +71,18 @@ export function Num({
   max?: number;
 }) {
   return (
-    <NumberField.Root
+    <QuantityInput
+      label={label}
+      showLabel
+      showMaxButton={false}
+      allowOutOfRange={false}
       value={n}
       min={min}
       max={max}
-      onValueChange={(v) => {
-        if (v !== null) set(v);
+      onValueChange={(value) => {
+        if (value !== '') set(Number(value));
       }}
-      className="min-w-0"
-    >
-      <div className="text-ink-secondary text-sm">{label}</div>
-      <NumberField.Group>
-        <NumberField.Decrement aria-label={'减少' + label} />
-        <NumberField.Input aria-label={label} />
-        <NumberField.Increment aria-label={'增加' + label} />
-      </NumberField.Group>
-    </NumberField.Root>
+    />
   );
 }
 export function Compare({

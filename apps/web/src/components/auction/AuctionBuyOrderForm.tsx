@@ -490,7 +490,7 @@ export function AuctionBuyOrderForm({
       {useCondition ? conditionTarget : exactTarget}
       {targetDefinitionId && (
         <div className="border-ink/15 space-y-3 border-t pt-3">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10.5rem),1fr))] items-start gap-x-5 gap-y-3">
             <QuantityInput
               showLabel
               label="收购数量"
@@ -500,6 +500,7 @@ export function AuctionBuyOrderForm({
               disabled={busy}
             />
             <InputField
+              size="lg"
               label="单价（灵石／件）"
               type="number"
               inputMode="numeric"
