@@ -7,7 +7,7 @@ import type { DungeonMode } from '@app/lib/hooks/dungeon/useDungeonActions';
 import { useDungeonViewModel } from '@app/lib/hooks/dungeon/useDungeonViewModel';
 import { isDungeonFoodWindow } from '@daoyou/game-rules/dungeon';
 import { Suspense, useCallback, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { DungeonViewRenderer } from './components/DungeonViewRenderer';
 import { DungeonSceneScreen } from './dungeonScene';
 import { resolveDungeonSceneDescriptor } from './dungeonSceneRegistry';
@@ -68,7 +68,6 @@ function DungeonContent() {
     },
     [setSearchParams],
   );
-  const navigate = useNavigate();
 
   // 使用 ViewModel Hook 管理所有业务逻辑和状态
   const {
@@ -83,11 +82,15 @@ function DungeonContent() {
     dismissSettlement,
   } = useDungeonViewModel(!!cultivator, cultivator?.id, preSelectedNodeId);
 
-  // 结算确认回调：刷新库存后跳转首页
-  const handleSettlementConfirm = useCallback(() => {
+  function handleSettlementConfirm() {
+    if (viewState.type !== 'settlement') return;
+    // 从洞府恢复的云游可能没有地图参数，以本局实际地点和玩法为准。
+    const next = new URLSearchParams(searchParams);
+    next.set('nodeId', viewState.mapNodeId);
+    next.set('mode', viewState.exorcism ? 'exorcism' : 'mystery');
     dismissSettlement();
-    navigate('/game');
-  }, [navigate, dismissSettlement]);
+    setSearchParams(next, { replace: true });
+  }
 
   // 修正加载状态：ViewModel 内部已经处理了副本状态的加载
   // 这里只需要处理用户信息的加载

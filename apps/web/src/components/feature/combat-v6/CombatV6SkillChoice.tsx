@@ -182,6 +182,16 @@ export function CombatV6SkillChoice({
             >
               <h3>{selected.name}</h3>
               <p className="cv6-choice-scope">{scope(selected)}</p>
+              {selected.targetCooldownRemaining ? (
+                <ul aria-label="受术间隔">
+                  {session.units.filter(unit => selected.targetCooldownRemaining?.[unit.id]).map(unit => (
+                    <li key={unit.id}>
+                      <strong>{unit.name}</strong> · 受术间隔剩余{' '}
+                      <span className="font-mono">{selected.targetCooldownRemaining?.[unit.id]}</span> 回合
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
               {selected.targetNotes ? (
                 <ul aria-label="各目标当前可处理的状态">
                   {session.units.filter(unit => selected.targetNotes?.[unit.id]).map(unit => (

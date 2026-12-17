@@ -1,6 +1,10 @@
 import { Badge, TierBadge } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
-import { Dialog } from '@app/components/design-system/dialog';
+import {
+  AlertDialog,
+  Dialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
 import { Toast } from '@app/components/design-system/toast';
 
 import { SpiritStones } from '@app/components/ui/SpiritStones';
@@ -113,13 +117,21 @@ export function YieldCard({ cultivator, onOk, trigger }: YieldCardProps) {
   }, []);
 
   const pendingYield = owner ? hasPendingCommandRequest(owner, 'yield') : false;
+  const [confirming, setConfirming] = useState(false);
+  const requestClaim = () => {
+    if (Date.now() - lastYield < 6 * 3_600_000) {
+      setConfirming(true);
+      return;
+    }
+    void handleClaimYield();
+  };
   const actionButton = (
     <Button
       variant={timeSinceYield >= 1 ? 'primary' : 'secondary'}
       disabled={timeSinceYield < 1 && !pendingYield}
       loading={claiming}
       loadingLabel="结算中……"
-      onClick={handleClaimYield}
+      onClick={requestClaim}
       className="min-w-20"
     >
       {pendingYield ? '重试领取' : timeSinceYield < 1 ? '历练中' : '领取'}
@@ -136,7 +148,7 @@ export function YieldCard({ cultivator, onOk, trigger }: YieldCardProps) {
           hours: timeSinceYield,
           retry: pendingYield,
           claiming,
-          claim: () => void handleClaimYield(),
+          claim: requestClaim,
         })
       ) : (
         <div className="border-ink/20 dark:bg-paper-2 relative mb-6 overflow-hidden border bg-white/70 p-4">
@@ -159,6 +171,30 @@ export function YieldCard({ cultivator, onOk, trigger }: YieldCardProps) {
           </div>
         </div>
       )}
+
+      <AlertDialog.Root open={confirming} onOpenChange={setConfirming}>
+        <AlertDialog.Surface
+          title="现在领取历练收益？"
+          description="本次历练尚未满 6 小时，领取后将重新计时。"
+          footer={
+            <DialogActions>
+              <AlertDialog.Close render={<Button variant="secondary" />}>
+                继续历练
+              </AlertDialog.Close>
+              <Button
+                variant="primary"
+                disabled={claiming}
+                onClick={() => {
+                  setConfirming(false);
+                  void handleClaimYield();
+                }}
+              >
+                确认领取
+              </Button>
+            </DialogActions>
+          }
+        />
+      </AlertDialog.Root>
 
       <Dialog.Root
         open={!!yieldResult}

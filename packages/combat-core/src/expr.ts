@@ -8,7 +8,7 @@ import { actionDefeatIds, hasActionDefeat } from './context.js';
 import { ExprFn, ExprVar, FormulaFamily, UnitKind } from "./enums.js"
 import type { EffectWhen, Expr, ExprEnv, SkillDef, SkillEffect, StrikeEffect, SpellStrikeOverrides, Unit } from "./types.js"
 import { damageTakenFactor, effectiveAttrs, isStanding, resourceBalance, resourceOf } from './units.js'
-import { injuredAllyTargets } from './unit-query.js'
+import { injuredAllyTargets, isStealthed } from './unit-query.js'
 import { passiveIds, borrowedPassiveIds, hasBorrowedPassive, knowsSkill, skillOf } from './skills.js'
 import { readMemory } from './memory.js';
 import { findStatus, matchesStatus } from './status-selection.js';
@@ -445,7 +445,7 @@ function lookup(name: string, env: ExprEnv): number {
   if (name === 'targetSpellDamageTaken') return env.targetSpellDamageTaken ?? (env.target ? damageTakenFactor(env.target, 'spell') : 1)
   if (name === 'targetIsPlayer') return env.target?.kind === 'player' ? 1 : 0
   if (name === 'targetIsNpc') return env.target?.kind === 'npc' ? 1 : 0
-  if (name === 'targetUntargetable') return Number(!!findStatus(env, env.target, { includeStatusFlags: ['untargetable'] }))
+  if (name === 'targetUntargetable') return Number(isStealthed(env.target, env.statusDefs))
   if (name === 'targetDefending') return env.target?.flags.defending ? 1 : 0
   if (name.startsWith('targetFact.')) return readMemory(env.target, name.slice(11)) ?? 0
   if (name.startsWith('targetFactFromSource.')) {

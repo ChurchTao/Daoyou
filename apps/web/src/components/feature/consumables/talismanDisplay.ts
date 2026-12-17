@@ -18,11 +18,15 @@ import {
   TRADE_RESET_TALISMAN_SCENARIO,
 } from '@daoyou/game-content/social/config';
 import type { Consumable } from '@daoyou/game-domain/character';
-import { isTalismanConsumable } from '@daoyou/game-domain/consumables';
+import {
+  isTalismanConsumable,
+  QUICK_TRAVEL_TALISMAN_SCENARIO,
+} from '@daoyou/game-domain/consumables';
 import { isQiRestoreTalismanScenario } from '@daoyou/game-rules/qi';
 
 const TALISMAN_SCENARIO_LABELS: Record<string, string> = {
   [TRADE_RESET_TALISMAN_SCENARIO]: '恢复主动交易次数',
+  [QUICK_TRAVEL_TALISMAN_SCENARIO]: '快速探秘或快速除魔',
   [AVATAR_TALISMAN_SCENARIO]: '绘制头像',
   [ATTRIBUTE_RESET_TALISMAN_SCENARIO]: '根基属性重洗',
   [CHEAT_HEAVEN_TALISMAN_SCENARIO]: '欺天符·无损转宗',
@@ -53,6 +57,7 @@ const TALISMAN_SCENARIO_ACTION_LABELS: Record<string, string> = {
 };
 
 const TALISMAN_USAGE_HINTS: Record<string, string> = {
+  [QUICK_TRAVEL_TALISMAN_SCENARIO]: '【快速探秘或快速除魔每次消耗 1 张】',
   [TRADE_RESET_TALISMAN_SCENARIO]:
     '【主动交易次数用尽后，可在背包或发起交易时使用】',
   [ATTRIBUTE_RESET_TALISMAN_SCENARIO]: `【可在背包中直接使用，重置六维自由分配并返还属性点】`,
@@ -163,6 +168,12 @@ export function talismanDetailRows(
       },
       { label: '使用', value: '次数用尽后可再次使用，每日不限张数' },
       { label: '计次', value: '仅自己发起且成交时扣次，北京时间零点刷新' },
+    ];
+  }
+  if (scenario === QUICK_TRAVEL_TALISMAN_SCENARIO) {
+    return [
+      { label: '消耗', value: '每次消耗 1 张随身流光符' },
+      { label: '使用方式', value: '仅在快速玩法中自动扣除，不能在背包中直接使用' },
     ];
   }
   if (scenario === AVATAR_TALISMAN_SCENARIO) {

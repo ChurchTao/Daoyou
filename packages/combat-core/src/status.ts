@@ -21,7 +21,6 @@ import {
   FailReason,
   failDetail,
   StatusCategory,
-  StatusFlag,
   StatusRemoveReason,
   StatusTick,
   TickKind,
@@ -79,16 +78,8 @@ export function commandBlockReason(ctx: BattleContext, unit: Unit, command: Comm
   return mode === 'turn' ? restriction.turnSkip ?? restriction.current : restriction[mode];
 }
 
-export function hasStatusFlag(
-  ctx: BattleContext,
-  unit: Unit,
-  key:
-    | typeof StatusFlag.BlocksRevive
-    | typeof StatusFlag.ActFirst
-    | typeof StatusFlag.Untargetable
-    | typeof StatusFlag.RevealStealth,
-): boolean {
-  return statusesOf(unit).some((s) => statusDef(ctx, s.id)?.[key])
+export function actsFirst(ctx: BattleContext, unit: Unit): boolean {
+  return statusesOf(unit).some(status => statusDef(ctx, status.id)?.actFirst);
 }
 
 export function commandPolicyOf(ctx: BattleContext, unit: Unit): {

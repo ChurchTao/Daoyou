@@ -743,6 +743,13 @@
       "when": 1797408051151,
       "tag": "0106_red_packet_max_realm",
       "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1797490593924,
+      "tag": "0107_dungeon_quick_unlocks",
+      "breakpoints": true
     }
   ]
 }

@@ -10,13 +10,23 @@ type VisibilityContext = {
   statusDefs: ReadonlyMap<string, StatusDef>;
 };
 
-export function sourceRevealsStealth(ctx: VisibilityContext, source: Unit): boolean {
+function sourceRevealsStealth(ctx: VisibilityContext, source: Unit): boolean {
   return statusesOf(source).some(status => ctx.statusDefs.get(status.id)?.revealStealth) ||
     passiveIds(source).some(id => skillOf(ctx.skills, source, id)?.innate?.revealStealth);
 }
 
-export function isUntargetableBy(ctx: VisibilityContext, source: Unit, target: Unit): boolean {
-  return !sourceRevealsStealth(ctx, source) && statusesOf(target).some(status => ctx.statusDefs.get(status.id)?.untargetable);
+/** 看破不会移除隐身，增伤等表达式仍可读取状态本身。 */
+export function isStealthed(target: Unit | undefined, statusDefs?: VisibilityContext['statusDefs']): boolean {
+  return !!target && statusesOf(target).some(status => statusDefs?.get(status.id)?.untargetable);
+}
+
+/** 仅用于实际行动和即时查询，指令预选允许点选隐身单位。 */
+export function isHiddenFrom(ctx: VisibilityContext, source: Unit, target: Unit): boolean {
+  return isStealthed(target, ctx.statusDefs) && !sourceRevealsStealth(ctx, source);
+}
+
+export function canForceAttackTarget(ctx: VisibilityContext, source: Unit, target: Unit): boolean {
+  return target.id !== source.id && isStanding(target) && !isHiddenFrom(ctx, source, target);
 }
 
 /** Ordinary standing ally pool, before skill-specific restrictions. */
@@ -27,7 +37,7 @@ export function selectableAllyTargets(
   statusDefs: ReadonlyMap<string, StatusDef> = new Map(),
 ): Unit[] {
   return units.filter(target => target.side === source.side && isStanding(target) && !target.flags.capturedBy &&
-    !isUntargetableBy({ skills, statusDefs }, source, target))
+    !isHiddenFrom({ skills, statusDefs }, source, target))
     .sort((a, b) => a.slot - b.slot);
 }
 
@@ -38,8 +48,12 @@ export function injuredAllyTargets(
   skills: ReadonlyMap<string, SkillDef> = new Map(),
   statusDefs: ReadonlyMap<string, StatusDef> = new Map(),
 ): Unit[] {
-  return selectableAllyTargets(source, units, skills, statusDefs).filter(target =>
-    target.attrs.hp < recoverableHp(target) && acceptsHpRecovery(target, skills));
+  return selectableAllyTargets(source, units, skills, statusDefs).filter(target => isInjuredAlly(source, target, skills));
+}
+
+/** Visibility belongs to the caller's selection phase, not to the injury check. */
+export function isInjuredAlly(source: Unit, target: Unit, skills: ReadonlyMap<string, SkillDef>): boolean {
+  return target.side === source.side && isStanding(target) && target.attrs.hp < recoverableHp(target) && acceptsHpRecovery(target, skills);
 }
 
 export function acceptsHpRecovery(target: Unit, skills: ReadonlyMap<string, SkillDef>): boolean {

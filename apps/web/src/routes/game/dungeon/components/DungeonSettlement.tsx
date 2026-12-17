@@ -17,7 +17,7 @@ interface DungeonSettlementProps {
   realGains?: ResourceOperation[];
   mysteryResult?: MysteryPlayerView['result'];
   exorcism?: ExorcismRunState;
-  onConfirm?: () => void;
+  onConfirm: () => void;
 }
 
 export function DungeonSettlement({
@@ -27,22 +27,13 @@ export function DungeonSettlement({
   exorcism,
   onConfirm,
 }: DungeonSettlementProps) {
-  const handleConfirm = () => {
-    if (onConfirm) {
-      onConfirm();
-      return;
-    }
-
-    window.location.href = '/game';
-  };
-
   const confirmButton = (
     <Button
-      onClick={handleConfirm}
+      onClick={onConfirm}
       variant="primary"
       className="mt-4 block w-full text-center"
     >
-      返回洞府
+      返回云游
     </Button>
   );
 

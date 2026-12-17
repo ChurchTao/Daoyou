@@ -2,6 +2,7 @@ import { cn } from '@app/lib/cn';
 import { Select as BaseSelect } from '@base-ui/react/select';
 import { Children, Fragment, isValidElement, type ReactNode } from 'react';
 import { FieldLayout } from './field';
+import { fieldBackground } from './field-style';
 import { PaperSurface } from './paper-surface';
 
 const popupStyle =
@@ -25,7 +26,8 @@ function Trigger({
     <BaseSelect.Trigger
       {...props}
       className={cn(
-        'group text-ink bg-ink/4 enabled:hover:bg-ink/8 enabled:hover:text-crimson focus-visible:outline-crimson data-placeholder:text-ink-secondary data-popup-open:text-crimson after:bg-ink/35 data-popup-open:after:bg-crimson relative inline-flex w-fit max-w-full min-w-9 cursor-pointer items-center gap-1.5 self-start text-left font-sans text-base leading-5 after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-px focus-visible:outline focus-visible:outline-offset-1 disabled:cursor-not-allowed disabled:opacity-60',
+        fieldBackground,
+        'group text-ink data-popup-open:bg-ink/5 enabled:hover:bg-ink/8 enabled:hover:text-crimson focus-visible:outline-crimson data-placeholder:text-ink-secondary data-popup-open:text-crimson after:bg-ink/35 data-popup-open:after:bg-crimson relative inline-flex w-fit max-w-full min-w-9 cursor-pointer items-center gap-1.5 self-start text-left font-sans text-base leading-5 after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-px focus-visible:outline focus-visible:outline-offset-1 disabled:cursor-not-allowed disabled:opacity-60',
         triggerSizes[size],
       )}
     >

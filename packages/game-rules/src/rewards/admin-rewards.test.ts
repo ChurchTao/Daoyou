@@ -3,6 +3,7 @@ import { ConsumableFactsSchema } from '@daoyou/game-domain/inventory';
 import { ItemLibraryEntrySchema } from '@daoyou/game-domain/items/catalog';
 import { describe, expect, it } from 'vitest';
 import { generateForgedEquipment } from '../equipment/forging.js';
+import { addItems } from '../inventory/test-helpers.js';
 import { MailAttachmentsSchema } from '../mail/attachments.js';
 import { buildSpiritFruitSpec } from '../spirit-field/spiritFruit.js';
 import {
@@ -93,6 +94,26 @@ describe('current admin rewards', () => {
         },
       }).success,
     ).toBe(false);
+  });
+  it('accepts quick travel talismans and stacks identical grants in the bag', () => {
+    const talisman = RewardItemSchema.parse({
+      definitionId: 'consumable.v1',
+      quantity: 1,
+      instanceData: {
+        name: '流光符',
+        type: '符箓',
+        quality: '凡品',
+        spec: {
+          kind: 'talisman',
+          scenario: 'quick_travel',
+          sessionMode: 'consume_on_action',
+        },
+      },
+    });
+    const bag = addItems([], talisman, 'bag', false, () => 'first');
+    expect(addItems(bag, talisman, 'bag', false, () => 'second')).toMatchObject([
+      { id: 'first', quantity: 2 },
+    ]);
   });
   it('freezes effects while assigning fresh equipment identities on every delivery', () => {
     const first = materializeRewardItem(grant, () => 'recipient-one');

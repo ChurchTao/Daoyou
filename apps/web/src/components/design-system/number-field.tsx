@@ -1,63 +1,91 @@
+import { Button as BaseButton } from '@base-ui/react/button';
 import { NumberField as BaseNumberField } from '@base-ui/react/number-field';
-import { fieldSurface } from './field-style';
+import { fieldSurface, stepperHeight } from './field-style';
 
-function Group(props: Omit<BaseNumberField.Group.Props, 'className'>) {
+function Root(props: Omit<BaseNumberField.Root.Props, 'className' | 'style'>) {
+  return <BaseNumberField.Root {...props} className="min-w-0" />;
+}
+
+function Group(
+  props: Omit<BaseNumberField.Group.Props, 'className' | 'style'>,
+) {
   return (
     <BaseNumberField.Group
       {...props}
-      className={`${fieldSurface} inline-flex min-h-11 max-w-full items-stretch data-disabled:opacity-60`}
+      className={`${fieldSurface} ${stepperHeight} flex w-fit max-w-full items-stretch data-disabled:opacity-60`}
     />
   );
 }
 
-function Input(props: Omit<BaseNumberField.Input.Props, 'className'>) {
+function Input({
+  max,
+  ...props
+}: Omit<BaseNumberField.Input.Props, 'className' | 'style' | 'max'> & {
+  max: number;
+}) {
+  const digits = String(max).length;
   return (
     <BaseNumberField.Input
       {...props}
-      className="text-ink placeholder:text-ink/55 w-[5ch] min-w-0 bg-transparent px-1 text-center font-mono text-base focus:outline-none"
+      inputMode="numeric"
+      className="text-ink placeholder:text-ink/55 bg-transparent px-1 text-center font-mono text-base leading-6 focus:outline-none"
+      style={{
+        width: `${Math.max(5, digits + 1)}ch`,
+        minWidth: `${Math.min(5, digits + 1)}ch`,
+      }}
     />
   );
 }
 
-const stepStyle =
-  'text-ink-secondary focus-visible:outline-crimson min-w-10 shrink-0 cursor-pointer focus-visible:outline-2 disabled:cursor-default disabled:opacity-50';
+const actionStyle =
+  'text-ink-secondary enabled:hover:text-crimson focus-visible:outline-crimson grid place-items-center self-stretch p-0 font-sans text-base leading-none cursor-pointer focus-visible:outline-2 disabled:cursor-default disabled:opacity-50';
 
-function Decrement(props: BaseNumberField.Decrement.Props) {
+// 两条笔画共用同一格的中心，避免不同字体的加减号基线偏移。
+const stepStyle = `${actionStyle} w-10 min-w-7 before:col-start-1 before:row-start-1 before:h-px before:w-[11px] before:bg-current`;
+
+function Decrement(
+  props: Omit<
+    BaseNumberField.Decrement.Props,
+    'className' | 'style' | 'children'
+  >,
+) {
+  return <BaseNumberField.Decrement {...props} className={stepStyle} />;
+}
+
+function Increment(
+  props: Omit<
+    BaseNumberField.Increment.Props,
+    'className' | 'style' | 'children'
+  >,
+) {
   return (
-    <BaseNumberField.Decrement {...props} className={stepStyle}>
-      −
-    </BaseNumberField.Decrement>
+    <BaseNumberField.Increment
+      {...props}
+      className={`${stepStyle} after:col-start-1 after:row-start-1 after:h-[11px] after:w-px after:bg-current`}
+    />
   );
 }
 
-function Increment(props: BaseNumberField.Increment.Props) {
+function Max({
+  max,
+  disabled,
+  onClick,
+}: {
+  max: number;
+  disabled: boolean;
+  onClick: () => void;
+}) {
   return (
-    <BaseNumberField.Increment {...props} className={stepStyle}>
-      +
-    </BaseNumberField.Increment>
+    <BaseButton
+      type="button"
+      aria-label={`设为最多${max}`}
+      disabled={disabled}
+      onClick={onClick}
+      className={`${actionStyle} min-w-11 shrink-0 whitespace-nowrap`}
+    >
+      最多
+    </BaseButton>
   );
 }
 
-export const NumberField = {
-  Root: BaseNumberField.Root,
-  Group,
-  Input,
-  Decrement,
-  Increment,
-};
-
-export const AttributeNumberField = {
-  ...NumberField,
-  Group: (props: Omit<BaseNumberField.Group.Props, 'className'>) => (
-    <BaseNumberField.Group
-      {...props}
-      className="border-ink/20 focus-within:border-crimson inline-flex min-h-11 max-w-full items-stretch border data-disabled:opacity-60"
-    />
-  ),
-  Input: (props: Omit<BaseNumberField.Input.Props, 'className'>) => (
-    <BaseNumberField.Input
-      {...props}
-      className="border-ink/20 w-[5ch] min-w-0 border-x bg-transparent px-1 text-center font-mono focus:outline-none"
-    />
-  ),
-};
+export const NumberField = { Root, Group, Input, Decrement, Increment, Max };

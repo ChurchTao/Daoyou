@@ -825,6 +825,9 @@
             "cooldownRounds": {
               "$ref": "#/$defs/__schema19"
             },
+            "targetCooldownRounds": {
+              "$ref": "#/$defs/__schema19"
+            },
             "initialCooldownRounds": {
               "type": "integer",
               "minimum": 0,
@@ -1359,9 +1362,6 @@
             "recoverableHp",
             "playerThenRecoverableHp"
           ]
-        },
-        "includeUntargetable": {
-          "type": "boolean"
         },
         "requireStatusKinds": {
           "type": "array",

@@ -70,6 +70,7 @@ export {
   stableSerializeConsumableSpec,
 } from '../consumables/identity.js';
 export {
+  QUICK_TRAVEL_TALISMAN_SCENARIO,
   TALISMAN_SCENARIO_OPTIONS,
   isTalismanScenario,
 } from '../consumables/talisman-scenarios.js';

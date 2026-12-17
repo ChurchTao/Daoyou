@@ -1,3 +1,5 @@
+export const QUICK_TRAVEL_TALISMAN_SCENARIO = 'quick_travel';
+
 export const TALISMAN_SCENARIO_OPTIONS = [
   {
     value: 'attribute_reset',
@@ -42,6 +44,10 @@ export const TALISMAN_SCENARIO_OPTIONS = [
   {
     value: 'cultivator_avatar',
     label: '写影符·绘制头像',
+  },
+  {
+    value: QUICK_TRAVEL_TALISMAN_SCENARIO,
+    label: '流光符·快速探秘或快速除魔',
   },
 ] as const;
 

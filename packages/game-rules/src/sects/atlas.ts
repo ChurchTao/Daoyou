@@ -105,7 +105,7 @@ const maxCharacterLevel = getRealmStageLevel(REALM_VALUES.at(-1)!, REALM_STAGE_V
 const expressionFields = new Set(('add aimCount allDamageTakenBonus amount barrierDamageBonus barrierDrainBonus chance chanceFactor costHp costMp count critChanceAdd critMultiplierAdd damageAdd damageBonus damageResultFactor damageTakenAdd damageTakenBonus defenseIgnore defenseIgnoreAdd defenseSubtract duration durationAdd expression extraChance extraCount factor finalAdd immediateWhen redirectOnFullWhen hitAdd hits hp hpCap hpPower hpRatio magicDefenseAdd maxCount maxGainPerAction maxGainPerRound maxPower mpCap mpPower physicalAttackAdd physicalDefenseAdd physicalFuryChanceAdd power priority protectedDamageBonus restExemptionChance requirement sealChanceAdd sealChanceCeilAdd sealChanceCeilTakenAdd sealChanceFactor sealHitAdd sealResistanceAdd speedMod spellCultivationCap successCostHp successCostMp targetCount targetCountAdd value').split(' '));
 const labels: Record<string, string> = {
   costMp: '法力消耗', costHp: '气血消耗', successCostMp: '成功后法力消耗', successCostHp: '成功后气血消耗',
-  cooldownRounds: '冷却回合', initialCooldownRounds: '开场冷却', requireHpRatio: '最低气血比例', requireHpAboveRatio: '气血须高于', requireHpBelowRatio: '气血须低于',
+  cooldownRounds: '冷却回合', targetCooldownRounds: '受术间隔', initialCooldownRounds: '开场冷却', requireHpRatio: '最低气血比例', requireHpAboveRatio: '气血须高于', requireHpBelowRatio: '气血须低于',
   count: '目标数量', targetCount: '目标数量', targetCountAdd: '增加目标数', hits: '攻击段数', coeff: '伤害系数', resultFactors: '伤害结果倍率',
   power: '效果威力', maxPower: '效果威力上限', duration: '持续回合', durationAdd: '增加持续回合', chance: '触发概率', chanceFactor: '概率倍率',
   min: '最低值', max: '最高值', amount: '变化量', factor: '效果倍率', add: '额外加值', finalAdd: '结果加值', value: '效果数值', expression: '生效条件', requirement: '施放条件',
@@ -189,7 +189,7 @@ function displayValue(value: number | string, key: string): string {
       ? `${ratioDelta && value > 0 ? '+' : ''}${formatRatioPercent(value, 6)}`
       : `(${expression}) × 100%`;
   if (key === 'sealBase') return `${expression}%`;
-  if (['duration', 'durationAdd', 'cooldownRounds', 'initialCooldownRounds', 'immunityRounds', 'minDuration', 'maxDuration'].includes(key)) return `${expression}回合`;
+  if (['duration', 'durationAdd', 'cooldownRounds', 'targetCooldownRounds', 'initialCooldownRounds', 'immunityRounds', 'minDuration', 'maxDuration'].includes(key)) return `${expression}回合`;
   if (['count', 'targetCount', 'targetCountAdd', 'aimCount'].includes(key)) return `${expression}个目标`;
   if (key === 'hits') return `${expression}段`;
   if (key === 'maxStacks') return `${expression}层`;

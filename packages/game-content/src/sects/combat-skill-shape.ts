@@ -34,6 +34,7 @@ export const combatSkillShape = z.strictObject({
   requirement: expression.optional(),
   requirementReason: id.optional(),
   cooldownRounds: positiveInteger.optional(),
+  targetCooldownRounds: positiveInteger.optional(),
   initialCooldownRounds: z.number().int().nonnegative().optional(),
   ignoreProtection: z.boolean().optional(),
   excludeKillFollowUp: z.boolean().optional(),

@@ -24,6 +24,7 @@ export type Choice = {
   ids: string[];
   count: number;
   skillId?: string;
+  targetCooldownRemaining?: Record<string, number>;
 };
 export function CombatV6Commands({
   allowAbandon = true,
@@ -366,6 +367,7 @@ export function CombatV6Commands({
                   name: skill.name,
                   skillId: skill.skillId,
                   ids: skill.selectableTargetIds,
+                  targetCooldownRemaining: skill.targetCooldownRemaining,
                   count:
                     skill.targetMode === 'explicit'
                       ? Math.min(

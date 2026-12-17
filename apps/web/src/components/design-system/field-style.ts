@@ -1,9 +1,13 @@
-export const fieldSurface =
-  'border-ink/35 focus-within:border-crimson focus-within:bg-ink/5 aria-invalid:border-crimson border-b bg-transparent';
+export const fieldBackground = 'bg-ink/3 focus-within:bg-ink/5';
+
+export const fieldSurface = `${fieldBackground} border-ink/35 focus-within:border-crimson aria-invalid:border-crimson border-b`;
+
+export const stepperHeight = 'min-h-11';
 
 const fieldSizes = {
   sm: 'min-h-8 px-1 pointer-coarse:min-h-9',
   md: 'min-h-9 px-1.5 pointer-coarse:min-h-10',
+  lg: `${stepperHeight} px-1.5`,
 };
 
 export type FieldSize = keyof typeof fieldSizes;

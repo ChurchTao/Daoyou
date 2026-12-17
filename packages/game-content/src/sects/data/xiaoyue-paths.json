@@ -310,7 +310,6 @@
                 "side": "ally",
                 "mode": "all",
                 "requireOwnedPet": true,
-                "includeUntargetable": true,
                 "order": "lineup",
                 "count": 1
               },

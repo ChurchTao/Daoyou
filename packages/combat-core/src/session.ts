@@ -1,3 +1,4 @@
+import { startSkillCooldown } from './cooldown.js';
 import { passiveSkills } from "./skills.js"
 import { recoverHp } from "./damage.js"
 import { applyEntryStatuses } from "./status.js"
@@ -107,7 +108,7 @@ export class BattleSession {
         }
         for (const id of unit.skills) {
           const initial = (unit.skillOverrides[id] ?? skills.get(id))?.initialCooldownRounds
-          if (initial) (unit.cooldowns ??= {})[id] = this.ctx.state.round + initial
+          if (initial) startSkillCooldown(unit, id, this.ctx.state.round, initial)
         }
         applyEntryStatuses(this.ctx, unit)
       }

@@ -121,7 +121,7 @@ function battleWith(reveal?: 'passive' | 'status') {
 }
 
 describe('passive targeting', () => {
-  it('skips untargetable enemies when pursuing another target after a normal attack kill', () => {
+  it('skips unseen stealthed enemies when pursuing another target after a normal attack kill', () => {
     const battle = battleWith();
     expect(battle.queryCommands('source').attackTargetIds).not.toContain(
       'hidden',

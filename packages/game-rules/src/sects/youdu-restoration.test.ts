@@ -224,7 +224,8 @@ describe('幽都手游神通', () => {
       const snapshot = battle.snapshot();
       trace.finish(snapshot, battle.log().length - 1);
       expect(source.resources[0].current).toBe(138);
-      expect(battle.unit('a').attrs.hp).toBeGreaterThan(3800);
+      expect(battle.unit('a').attrs.hp).toBe(3800); // 幽影遁不能被无看破的群疗命中。
+      expect(battle.unit('a2').attrs.hp).toBeGreaterThan(4000);
       expect(battle.unit('pet').attrs.hp).toBe(4000);
       if (mode === 'refresh') {
         expect(statusesOf(target).find(status => status.id === Status.PoisonMana)?.advancedTickRound).toBe(1);
@@ -239,45 +240,45 @@ describe('幽都手游神通', () => {
       [
         [
           "refresh",
-          "4d7e0a6656ee1edaebe88af94c7f2dd437f592b8aacb311d3aed413499778a48",
-          "9c6bbcd5abeb2b0d4db80f4b1f096e86b30768eca2db607531da16c314341304",
-          "5beb75d616c9c9adee039a43bdd3c99ed5dff745fa387ec9fb424868e08e6a58",
+          "cdeba6a3bf4229e9232130261066b877343db4fa84d2f1feaa1701941e9dc88f",
+          "f803551e5f114b6873568a366158e6512173e04e9570ad9d1f5d5bb710108a06",
+          "3e44f15799dffaea31c02ab253f799769578d0556e188d84879cc4fe48dd29dc",
         ],
         [
           "foreignStrong",
-          "fa7f9dc81fca9b2ecbe262fdd804102e7783a0d1cdd677925f9f49eef9ed030c",
-          "ac25b6d8d7c1c20ad70c539e7a4a24e3a6e96a57dcd12ad9de51d181a73399a7",
-          "3ee74afb3a83ece65b49bba8787959d9a8bad0ec98db1565f0acc439d2ffd39d",
+          "a15f8759cecbdbdc6ebb568326ce665e54faf0e5fc33d1dc3be8b2b84622533e",
+          "f5570bc2d3b5164a02ae3de84763eeacd158a7b48ca2ca1977f2e1eda9885921",
+          "bc4a3cf5962fd1d24dfbe9a6f86dc70ebfb5ffae049a996d0994b6a80b8d4ef4",
         ],
         [
           "foreignEqual",
-          "b0044ca7bcfb4c456b2a164b88ecd9abac48af08abed81823e9f0ab77ba1e5fe",
-          "ef996e782422e28caee5dfb512a9e552cec37c6f1c63b3d2c52538c51f3a27e9",
-          "db57d5436aa3d4bc67111987639d2b974acd0a4df561f4a34b99224663dc3baa",
+          "0cb7499d9333428db95092172009fa94f78f7c2e8b69c19ad793a254ff5944a1",
+          "cbbc5e4e839f6fc2f229754b904567cd422adf0ec7179a98485ae2a1450a8341",
+          "0b25c3c26e73577806941bd14b74cb55d33e48fbdfdc2f3d46a9e346f6d9c6c4",
         ],
         [
           "foreignWeak",
-          "fd0c8c7af58def4172ad72c7edb5a0525add8e1152e9ab800444165e5f219715",
-          "b451b2eb12318b5fb7a305b27cdf00046df8c44802f477935cafbf7a0b75dfe3",
-          "05a40d856c0edf656788b6ffd1c05bb740a653cce1b2b02a6d5890f44b475ca1",
+          "5f7a0bc1d8569f3b4c649b51f15816cc295b6076da2c0c8e8bdd607ffe4dfb1b",
+          "0a1c11b492b6af2d2f1ae1357ceddb402200029f750e9a4fe7201760130baf0b",
+          "1121ef108b5cdc4c94cf43055b9cf365d3ec1c0c3ace8f8466bec7933ee6bf16",
         ],
         [
           "guard",
-          "d2475c7f4639055826b6e95bf7bab5e0e2ec590a49405b7cb14122f647d2686d",
-          "d05cc8cbd1fef63266febe27d74ac001173c9fc6af18f173b233f0cf4ff3a41e",
-          "61b439f06821f01b677ec93415be9c55120dcc24d2bebda84861ecf57810e86c",
+          "342a0ee691f58ba05fe8cdc35127a292def08b15bfb6dddd4513c1fc5d43434f",
+          "2573d78cfcc70867e97110906b9e77363c3eb57a6d696f74f427e54a1462a218",
+          "bb3db9c9fadc10e0ab7fe3c22c31ef98d5eefea54d4fe1d6dfe7fd23961bdad7",
         ],
         [
           "lethalTick",
-          "831cd0332e3319f1cda34509ef26c6a375c4ddf1308af78cea5b07db0cf95888",
-          "642456414533d6c3a7bfb9726f75b9ee45314fedecb554c66eb544f55926f51b",
-          "15eb3f1bc34499dedc6f2d4f814e7fae2a5ac2138c190ab72c548e4c75504b08",
+          "12416aeaa589c38d69cebd1f2051721689c6b1d31881f901b81aff6280c7e1fd",
+          "e68a8871f4f984798505ccfc7df228739cf9c2837afcaf64a4dbaae8d30497e1",
+          "440607d57d27485047608a24b45f17590b2d66b04a7374cd6f4c15b92fe246d4",
         ],
         [
           "lethalHit",
-          "2da11ca875dd1976c552e37b99e68efc24b038b6a3bd5cb0353bd848d38ea559",
-          "002ef14592e4932c2d084115a7bb2b0994f2af7745c28ee3feb207954ccdc8b6",
-          "3e89aa4f4ef3fd57f83f595b1ebf0c2a592086a4ccc4d3a52200a3521e507214",
+          "90ac05e3ee6a30dc0c75ed757996bad2bb3f068b9babdcf443b393caefbd0d4a",
+          "0ea5d7daee7c740c7a3d74d7a24e6db11a0e48eb4b3f68975f821af70e4510b3",
+          "181cefc9ee785b345d3ebd9294bf566890d717bac5f93ab3c3cdc6c777a69558",
         ],
       ]
     `);
@@ -425,6 +426,35 @@ describe('幽都手游神通', () => {
     `);
   });
 
+  it('幽影遁预检失败不占受术间隔，成功后战局恢复保留间隔', () => {
+    const { battle, input } = fixture();
+    battle.unit('s').attrs.mp = 69;
+    round(battle, { s: cast(Skill.Stealth, 'a') });
+    expect(battle.unit('a').targetCooldowns).toBeUndefined();
+    battle.unit('s').attrs.mp = 70;
+    round(battle, { s: cast(Skill.Stealth, 'a') });
+    const restored = restoreBattle(input, battle.snapshot(), battle.log());
+    expect(restored.queryCommands('s', 'preselect').skills.find(s => s.skillId === Skill.Stealth))
+      .toMatchObject({ targetCooldownRemaining: { a: 3 } });
+    expect(restored.unit('a').targetCooldowns?.[Skill.Stealth]).toBe(6);
+  });
+
+  it('两名幽都同回合对同一可见队友施法，后手不扣费，仍能给其他队友施法', () => {
+    const { battle } = fixture(90, [{ id: 'other', name: '幽都乙', kind: 'player', side: 0,
+      skills: [Skill.Stealth], attrs: { hp: 1000, mp: 200, maxMp: 200, speed: 700 } }]);
+    battle.applyStatus('other', Status.Insight, 4, 's');
+    round(battle, { s: cast(Skill.Stealth, 'a'), other: cast(Skill.Stealth, 'a') });
+    expect(battle.unit('other').attrs.mp).toBe(200);
+    for (const id of ['s', 'other']) {
+      const option = battle.queryCommands(id, 'preselect').skills.find(s => s.skillId === Skill.Stealth)!;
+      expect(option.targetCooldownRemaining).toEqual({ a: 3 });
+      expect(option.selectableTargetIds).not.toContain('a');
+      expect(option.selectableTargetIds).toContain('pet');
+    }
+    round(battle, { other: cast(Skill.Stealth, 'pet') });
+    expect(battle.unit('pet').targetCooldowns?.[Skill.Stealth]).toBe(6);
+  });
+
   it('幽影遁可给队友，器诀结算前显形，四回合间隔照常持续', () => {
     const { battle, input } = fixture(90);
     battle.unit('s').passives.push('youdu.passive.soul_judge.deep_veil', 'youdu.passive.soul_judge.veil_heal');
@@ -436,8 +466,11 @@ describe('幽都手游神通', () => {
       trace.finish(battle.snapshot(), battle.log().length - 1);
     };
     play({ s: cast(Skill.Stealth, 'a') });
+    expect(battle.unit('a').targetCooldowns).toEqual({ [Skill.Stealth]: 5 });
+    expect(statusesOf(battle.unit('a')).map(status => status.id)).toEqual([Status.Stealth]);
     expect(effectiveAttrs(battle.unit('a')).physicalDef).toBe(684);
     expect(effectiveAttrs(battle.unit('a')).physicalAtk).toBe(1072);
+    expect(battle.queryCommands('t', 'preselect').attackTargetIds).toContain('a');
     expect(battle.queryCommands('t').attackTargetIds).not.toContain('a');
     play({ a: cast(support.id, 'a') });
     expect(battle.queryCommands('t').attackTargetIds).toContain('a');
@@ -448,8 +481,8 @@ describe('幽都手游神通', () => {
     const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
     expect([hash(battle.log()), hash(timeline), battle.snapshot().rngState]).toMatchInlineSnapshot(`
       [
-        "9d475f1994b8ba994a96dfb3e27056e9234e3213f11290c2ef279f06f425831f",
-        "1a38ce54b62d24454a085a788064d9f5ef1f7a70720bf4484282c4acce3daa12",
+        "ac09baca8904a42374cd281787671a96e062ca7dcdfdd92ae9ffa791fa48a555",
+        "ea00adaa47f240b39fe7ae426f6a646e852efe0ae00e97a68df7874f9a96ef9e",
         1831565832,
       ]
     `);

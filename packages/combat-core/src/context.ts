@@ -73,6 +73,7 @@ export type BattleContext = {
     hpRestoreGains: Record<string, number>
     /** Valid direct healing effects, including healing an already full target. */
     healedTargetIds?: UnitId[]
+    recipients?: Set<Unit>
     impacts: Record<UnitId, ActionImpact & { directPhysicalHit?: true; receivedDirectHpDamage?: true }>
     beforeSpellRepeat?: {
       impacts: Readonly<Record<UnitId, Readonly<ActionImpact>>>

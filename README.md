@@ -98,17 +98,13 @@ pnpm run dev
 - 1群: 1107586928
 - 2群: 308933047
 
-## 💖 赞助与鸣谢
-
-感谢每一位帮助《万界道友》持续维护与成长的道友。新的赞助统一通过 [爱发电](https://afdian.com/u/baef2b20501311f09da252540025c377) 进行；具体规则请见 [赞助说明](SPONSORING.md)，公开赞助人名单与历史鸣谢请见 [SPONSORS.md](SPONSORS.md)。
+## [赞助名单](SPONSORS.md)
 
 <p align="center">
-  <a href="https://afdian.com/u/baef2b20501311f09da252540025c377">
-    <img src="sponsorkit/sponsors.svg" alt="爱发电赞助人名单" width="720" />
+  <a href="SPONSORS.md">
+    <img src="sponsorkit/sponsors.svg" alt="赞助名单" width="720" />
   </a>
 </p>
-
-赞助名单不会展示支付信息或具体金额，赞助不会影响游戏数值、账号权益或项目决策权。
 
 ## 🤝 致谢
 

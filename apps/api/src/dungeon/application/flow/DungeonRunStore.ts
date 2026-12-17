@@ -4,7 +4,11 @@ import {
 } from '@daoyou/game-domain/dungeon/exorcism';
 import type { ResourceOperation } from '@daoyou/game-domain/resources';
 import type { DbClient, DbTransaction } from '@server/lib/drizzle/db.js';
-import { dungeonHistories, dungeonRuns } from '@server/lib/drizzle/schema.js';
+import {
+  dungeonHistories,
+  dungeonQuickUnlocks,
+  dungeonRuns,
+} from '@server/lib/drizzle/schema.js';
 import { and, desc, eq, isNull, ne, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { mysteryHistorySnapshot } from '../mystery/mysteryHistory.js';
@@ -16,7 +20,8 @@ import { DungeonFlowError, DungeonFlowErrorCode } from './errors.js';
 import type { DungeonSettlement, DungeonState } from './types.js';
 
 const RUN_TERMINAL_STATUSES = new Set(['FINISHED']);
-export type DungeonRunBattlePayload = DungeonBattlePayload | DungeonEncounterPayload;
+export type DungeonRunBattlePayload =
+  DungeonBattlePayload | DungeonEncounterPayload;
 function isActiveRunStatus(status: string | null | undefined) {
   return Boolean(status && !RUN_TERMINAL_STATUSES.has(status));
 }
@@ -212,6 +217,24 @@ export class DungeonRunStore {
         const mystery = state.mystery
           ? mysteryHistorySnapshot(state.mystery)
           : undefined;
+        if (
+          settlement.settlement.reward_tier === 'S' &&
+          (mystery || state.exorcism)
+        ) {
+          const rewards = state.v6Rewards ?? [];
+          await tx
+            .insert(dungeonQuickUnlocks)
+            .values({
+              cultivatorId: state.cultivatorId,
+              mapNodeId: state.mapNodeId,
+              mode: state.exorcism ? 'exorcism' : 'mystery',
+              clues: rewards.filter(({ key }) => key.startsWith('clue:'))
+                .length,
+              battles: rewards.filter(({ key }) => key.startsWith('battle:'))
+                .length,
+            })
+            .onConflictDoNothing();
+        }
         await tx.insert(dungeonHistories).values({
           cultivatorId: state.cultivatorId,
           theme: state.theme,

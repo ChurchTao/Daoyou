@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 23,
+  "contentRevision": 24,
   "baseSkillIds": [
     "youdu.skill.edict",
     "youdu.skill.wither",
@@ -76,7 +76,7 @@
       "id": "youdu.skill.wither",
       "name": "销魂蚀骨",
       "school": "youdu",
-      "description": "对1名敌人造成固定伤害，并施加5回合魂毒。首次伤害随目标当前气血和自身法攻提高，最高为心法等级的1500%。魂毒每回合末造成固定伤害并扣除法力。施放时治疗包括自己在内的所有存活友方修士。敌人当前气血越高、受治疗者气血比例越低，回复越多。",
+      "description": "对1名敌人造成固定伤害，并施加5回合魂毒。首次伤害随目标当前气血和自身法攻提高，最高为心法等级的1500%。魂毒每回合末造成固定伤害并扣除法力。施放时治疗包括自己在内的存活友方修士，未看破时跳过隐身目标。敌人当前气血越高、受治疗者气血比例越低，回复越多。",
       "tags": [
         "spell",
         "support"
@@ -89,7 +89,7 @@
         {
           "type": "withTargets",
           "when": { "targetStanding": true },
-          "select": { "side": "ally", "mode": "all", "requireKind": "player", "includeUntargetable": true, "order": "lineup" },
+          "select": { "side": "ally", "mode": "all", "requireKind": "player", "order": "lineup" },
           "snapshots": {
             "cap": "15 * skillLevel",
             "rawDamage": "floor(0.10 * primaryTarget.hp + 0.10 * effective.magicAtk + 1.37 * skillLevel) + known.youdu.passive.poison_master.poison_power * floor(0.4 * skillLevel)",
@@ -255,16 +255,14 @@
       "id": "youdu.skill.stealth",
       "name": "幽影遁",
       "school": "youdu",
-      "description": "使1名友方隐身3回合，物防降低10%，物攻提高。施展法术或器诀会解除隐身。同一目标4回合内只能被施加1次。",
+      "description": "使1名友方隐身3回合，物防降低10%，物攻提高。施展法术或器诀会解除隐身。",
       "tags": [
         "spell"
       ],
       "targeting": {
-        "side": "ally",
-        "excludeStatusKinds": [
-          "youdu.stealth_lock"
-        ]
+        "side": "ally"
       },
+      "targetCooldownRounds": 4,
       "costMp": 70,
       "failWithoutFallback": true,
       "effects": [
@@ -279,13 +277,6 @@
             "amount": 1
           },
           "afterApplied": [
-            {
-              "type": "applyStatus",
-              "statusId": "youdu.status.stealth_lock",
-              "duration": 4,
-              "delivery": "attached",
-              "applicationLevel": 0
-            },
             {
               "type": "heal",
               "power": "floor(1.5 * skillLevel)",
@@ -664,16 +655,6 @@
         "spell",
         "art"
       ]
-    },
-    {
-      "id": "youdu.status.stealth_lock",
-      "kind": "youdu.stealth_lock",
-      "name": "幽影遁间隔",
-      "category": "debuff",
-      "description": "间隔结束前无法再次获得幽影遁。",
-      "expireSameRound": true,
-      "dispellable": false,
-      "defeatPolicy": "persistWhenDead"
     },
     {
       "id": "youdu.status.soul_seal",

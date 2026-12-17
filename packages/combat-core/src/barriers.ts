@@ -28,19 +28,19 @@ export function applyBarrier(
     reserveHp?: boolean;
     damageKinds?: BarrierState['damageKinds'];
   },
-): void {
-  if (!isStanding(target)) return;
+): boolean {
+  if (!isStanding(target)) return false;
   const limit = spec.maxAmount === undefined ? Infinity : atLeast(0, Math.floor(spec.maxAmount));
   const amount = Math.min(limit, atLeast(0, Math.floor(spec.amount)));
   const duration = floorAtLeast(1, spec.duration);
-  if (amount <= 0) return;
+  if (amount <= 0) return false;
   const existing = barriersOf(target).find(barrier => barrier.kind === spec.kind);
   const before = existing?.current ?? 0;
   let current = existing ? Math.min(limit, spec.stack ? before + amount : Math.max(before, amount)) : amount;
   if (spec.reserveHp) {
-    if (existing || !spec.linkedStatusId || !spec.absorbsHealing) return;
+    if (existing || !spec.linkedStatusId || !spec.absorbsHealing) return false;
     current = Math.min(current, target.attrs.hp - 1);
-    if (current <= 0) return;
+    if (current <= 0) return false;
     target.attrs.hp -= current;
   }
   if (!existing && !spec.reserveHp) for (const status of [...statusesOf(target)]) {
@@ -53,9 +53,9 @@ export function applyBarrier(
     if (loss <= 0) continue;
     current -= loss;
     if (reduction.consume) removeStatus(ctx, target, status.id, StatusRemoveReason.Consumed, status.sourceId);
-    if (!current) return;
+    if (!current) return false;
   }
-  if (!existing && !current) return;
+  if (!existing && !current) return false;
   const balance = { current, remainingRounds: duration };
   const attribution = { sourceId: source.id, appliedRound: ctx.state.round };
   const { untilBattleEnd, decayPerRound, breakStatus, expireSameRound, damageKinds } = spec;
@@ -79,6 +79,7 @@ export function applyBarrier(
   };
   placeBarrierInstance(target, barrier);
   reportBarrierChange(ctx, target, barrier, existing ? 'refreshed' : 'applied', before, current);
+  return true;
 }
 
 export function absorbBarriers(

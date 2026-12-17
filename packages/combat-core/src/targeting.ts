@@ -1,3 +1,4 @@
+import { targetCooldownRemaining } from './cooldown.js';
 import { statusesOf } from './effect-instances.js';
 import { combatModifiers, modifierValue, isReviveBlocked } from './modifiers.js';
 import { DEFAULT_TARGET_COUNT } from './constants.js';
@@ -5,15 +6,15 @@ import type { BattleContext, BattleReadContext } from './context.js';
 import { resolveChance } from './chance.js';
 import { EventType, TargetMode, TargetSide, UnitKind } from './enums.js';
 import { evalExpr, skillLevelOf } from './expr.js';
-import { acceptsHpRecovery, alliesOf, enemiesOf, injuredAllyTargets, isUntargetableBy } from './unit-query.js';
+import { acceptsHpRecovery, alliesOf, canForceAttackTarget, enemiesOf, isInjuredAlly, isHiddenFrom } from './unit-query.js';
 import { passiveSkills } from './skills.js';
 import { checkSkillRequirements } from './requirements.js';
 import { allowsSelfCleanseTarget, canReserveStatusHp } from './status.js';
 import { findStatus, statusCandidates } from './status-selection.js';
-import type { Expr, ExprEnv, SkillDef, SkillPayment, Unit } from './types.js';
-import { effectiveSpeed, isStanding, recoverableHp, resourceBalance, resourceOf } from './units.js';
+import type { CommandQueryMode, Expr, ExprEnv, SkillDef, SkillPayment, Unit } from './types.js';
+import { effectiveSpeed, recoverableHp, resourceBalance, resourceOf } from './units.js';
 
-export { injuredAllyTargets, selectableAllyTargets, isUntargetableBy, sourceRevealsStealth } from './unit-query.js';
+export { injuredAllyTargets, selectableAllyTargets } from './unit-query.js';
 
 export function compareLowestHp(a: Unit, b: Unit, preferGreaterHpDeficit = false): number {
   return a.attrs.hp / Math.max(1, a.attrs.maxHp) - b.attrs.hp / Math.max(1, b.attrs.maxHp) ||
@@ -27,16 +28,16 @@ export function rankTargets(targets: readonly Unit[], rankBy: Expr, env: ExprEnv
 }
 
 /** Only presence, life state and visibility cause target loss, not tactical changes such as a new seal. */
-function targetLost(ctx: BattleReadContext, source: Unit, target: Unit, targeting?: SkillDef['targeting']): boolean {
+function targetLost(ctx: BattleReadContext, source: Unit, target: Unit, targeting?: SkillDef['targeting'], mode: CommandQueryMode = 'current'): boolean {
   const { capturedBy, benched, escaped, dead, downed } = target.flags;
   if (capturedBy || benched || escaped) return true;
   if ((dead && !targeting?.includeDead) || (downed && !targeting?.includeDowned)) return true;
   if ((targeting?.onlyDowned || targeting?.recoveryTarget === 'reviveNow') && !downed && !dead) return true;
-  return targeting?.side !== TargetSide.Self && !targeting?.includeUntargetable && isUntargetableBy(ctx, source, target);
+  return mode === 'current' && targeting?.side !== TargetSide.Self && isHiddenFrom(ctx, source, target);
 }
 
-export function canAttackTarget(ctx: BattleReadContext, source: Unit, target: Unit): boolean {
-  return source.side !== target.side && !targetLost(ctx, source, target);
+export function canAttackTarget(ctx: BattleReadContext, source: Unit, target: Unit, mode: CommandQueryMode = 'current'): boolean {
+  return source.side !== target.side && !targetLost(ctx, source, target, undefined, mode);
 }
 
 export function resolveAttackTarget(ctx: BattleContext, source: Unit, id?: string): Unit | undefined {
@@ -52,6 +53,8 @@ function canSelect(
   source: Unit,
   target: Unit,
   skill: SkillDef,
+  mode: CommandQueryMode = 'current',
+  blocked?: Map<string, number>,
 ): boolean {
   if (skill.targeting.excludeSelf && source.id === target.id) return false;
   if (statusesOf(target).some(status => skill.targeting.excludeStatusKinds?.includes(status.kind))) return false;
@@ -62,7 +65,7 @@ function canSelect(
   if (skill.targeting.requireKind && target.kind !== skill.targeting.requireKind) return false;
   if (skill.targeting.requireKinds && !skill.targeting.requireKinds.includes(target.kind)) return false;
   if (skill.targeting.requireOwnedPet && (target.kind !== 'pet' || target.ownerId !== source.id)) return false;
-  if (targetLost(ctx, source, target, skill.targeting)) return false;
+  if (targetLost(ctx, source, target, skill.targeting, mode)) return false;
   if (skill.targeting.requireRevivable &&
     (isReviveBlocked(ctx, target) ||
       passiveSkills(ctx.skills, target).some(s => s.innate?.rejectHpRecovery))) return false;
@@ -76,7 +79,7 @@ function canSelect(
   const recovery = skill.targeting.recoveryTarget;
   if (recovery) {
     if (recovery === 'healable' && !acceptsHpRecovery(target, ctx.skills)) return false;
-    const injured = () => injuredAllyTargets(source, [target], ctx.skills, ctx.statusDefs).length > 0;
+    const injured = () => isInjuredAlly(source, target, ctx.skills);
     const canReviveNow = () => target.flags.downed && target.flags.reviveAtRound === undefined &&
       !isReviveBlocked(ctx, target) && !passiveSkills(ctx.skills, target).some(passive => passive.innate?.rejectHpRecovery);
     if (recovery === 'injured' && !injured()) return false;
@@ -84,6 +87,11 @@ function canSelect(
     if (recovery === 'injuredOrReviveNow' && !(target.flags.downed ? canReviveNow() : injured())) return false;
   }
   const side = skill.targeting.side;
+  const left = targetCooldownRemaining(target, skill, ctx.state.round);
+  if (left) {
+    blocked?.set(target.id, left);
+    return false;
+  }
   if (side === TargetSide.Self) return target.id === source.id;
   if (side === TargetSide.Enemy && target.side === source.side) return false;
   if (side === TargetSide.Ally && target.side !== source.side) return false;
@@ -102,6 +110,8 @@ export function poolFor(
   ctx: BattleReadContext,
   source: Unit,
   skill: SkillDef,
+  mode: CommandQueryMode = 'current',
+  blocked?: Map<string, number>,
 ): Unit[] {
   const side = skill.targeting.side;
   let pool: Unit[];
@@ -122,10 +132,10 @@ export function poolFor(
   }
 
   const legal = pool
-    .filter((u) => canSelect(ctx, source, u, skill))
+    .filter((u) => canSelect(ctx, source, u, skill, mode, blocked))
     .sort((a, b) => a.slot - b.slot);
   if (skill.targeting.preferInjured) {
-    const injured = injuredAllyTargets(source, legal, ctx.skills, ctx.statusDefs);
+    const injured = legal.filter(target => isInjuredAlly(source, target, ctx.skills));
     if (injured.length) return injured;
   }
   return legal;
@@ -197,7 +207,7 @@ export function resolveSkillTargets(
   { command, forcedPrimaryId, effectEnv, excludeIds, payment }: TargetSelectionOptions = {},
 ): SkillTargets & { commandIds: readonly string[] } {
   if (skill.targeting.side === TargetSide.Self)
-    return { targets: excludeIds?.includes(source.id) ? [] : [source], ordinary: [], commandIds: targetIds };
+    return { targets: excludeIds?.includes(source.id) || targetCooldownRemaining(source, skill, ctx.state.round) ? [] : [source], ordinary: [], commandIds: targetIds };
 
   const pool = poolFor(ctx, source, skill);
   const commandIds = command && !forcedPrimaryId ? resolveCommandTargetIds(ctx, source, skill, targetIds, pool) : targetIds;
@@ -211,7 +221,7 @@ export function resolveSkillTargets(
 export function quoteEffectTargets(
   ctx: BattleReadContext, skill: SkillDef, targetIds: readonly string[], env: ExprEnv, excludeIds?: readonly string[],
 ): Unit[] {
-  if (skill.targeting.side === TargetSide.Self) return excludeIds?.includes(env.source.id) ? [] : [env.source];
+  if (skill.targeting.side === TargetSide.Self) return excludeIds?.includes(env.source.id) || targetCooldownRemaining(env.source, skill, ctx.state.round) ? [] : [env.source];
   const count = effectTargetCount(skill.targeting, env);
   const plan = targetPlan(ctx, env.source, skill, count, poolFor(ctx, env.source, skill), env, excludeIds);
   return selectBaseTargets(ctx, env.source, skill, plan, targetIds, excludeIds) ?? [];
@@ -258,7 +268,7 @@ function selectBaseTargets(
       !pool.some(unit => unit.id === targetIds[0])) return undefined;
   if (forcedPrimaryId) {
     const forced = ctx.state.units.find((unit) => unit.id === forcedPrimaryId);
-    if (forced && forced.id !== source.id && !excludeIds?.includes(forced.id) && isStanding(forced) &&
+    if (forced && !targetCooldownRemaining(forced, skill, ctx.state.round) && !excludeIds?.includes(forced.id) && canForceAttackTarget(ctx, source, forced) &&
       (!skill.targeting.requireKind || forced.kind === skill.targeting.requireKind) &&
       (!skill.targeting.requireKinds || skill.targeting.requireKinds.includes(forced.kind)) &&
       (!skill.targeting.requireOwnedPet || (forced.kind === 'pet' && forced.ownerId === source.id))) {

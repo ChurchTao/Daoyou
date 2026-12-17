@@ -1,3 +1,4 @@
+import { skillCooldownRemaining } from './cooldown.js';
 /**
  * 战场查询。standing = 可出手/可被单体选中；板凳宠不算存活，挡不住灭队。
  */
@@ -10,7 +11,7 @@ import { commandPolicyOf, commandRestrictions, skillCanSelfCleanse } from './sta
 import { statusCandidates } from './status-selection.js';
 import { canAttackTarget, poolFor, quoteSkillTargets } from './targeting.js';
 import type { CombatV6CommandOptions, Command, CommandPolicyView, CommandQueryMode, SkillId, Unit, UnitId } from './types.js';
-import { alliesOf, enemiesOf, unitById } from './unit-query.js';
+import { alliesOf, enemiesOf, isHiddenFrom, unitById } from './unit-query.js';
 import { canCollectCommand, isStanding, restRounds, snapshotUnit } from './units.js';
 
 /** The actor has reached its action window after faster units resolved. */
@@ -59,18 +60,24 @@ export function commandOptions(
   const prospective = ctx.rules.deferredPlayerCommands && (mode === 'preselect' || deferred)
     ? afterPossibleRevivals(ctx, unitId)
     : undefined;
+  // Reuse the live pool unless visibility actually distinguishes selection from execution.
+  const hasHiddenTargets = ctx.state.units.some(target => isHiddenFrom(ctx, unit, target));
   const skills = unit.skills.flatMap((skillId) => {
     const original = skillOf(ctx.skills, unit, skillId);
     const skill = commandSkill(ctx.skills, unit, skillId);
     if (!skill) return [];
-    const currentTargets = poolFor(ctx, unit, skill).sort(stableUnitOrder);
-    let targets = currentTargets;
+    const cooldownRemaining = skillCooldownRemaining(unit, skill.id, ctx.state.round);
+    const blocked = skill.targetCooldownRounds ? new Map<string, number>() : undefined;
+    const currentTargets = poolFor(ctx, unit, skill, 'current', blocked).sort(stableUnitOrder);
+    const checkPreselection = mode === 'preselect' || !currentTargets.length;
+    let targets = hasHiddenTargets && checkPreselection
+      ? poolFor(ctx, unit, skill, 'preselect', mode === 'preselect' ? blocked : undefined).sort(stableUnitOrder) : currentTargets;
     // A current query still reports whether a skill with no live targets can be queued.
-    if (prospective && (mode === 'preselect' || !currentTargets.length)) {
-      const additional = poolFor(prospective.ctx, prospective.source, skill)
-        .filter(target => !currentTargets.some(current => current.id === target.id));
+    if (prospective && checkPreselection) {
+      const additional = poolFor(prospective.ctx, prospective.source, skill, 'preselect', mode === 'preselect' ? blocked : undefined)
+        .filter(target => !targets.some(current => current.id === target.id));
       if (additional.length)
-        targets = [...currentTargets, ...additional.map(target => unitById(ctx.state, target.id))].sort(stableUnitOrder);
+        targets = [...targets, ...additional.map(target => unitById(ctx.state, target.id))].sort(stableUnitOrder);
     }
     const currentPlan = quoteSkillTargets(ctx, unit, skill, currentTargets);
     const check = skillCostsAndConditions(ctx, unit, skill, currentPlan.ordinary);
@@ -104,7 +111,7 @@ export function commandOptions(
           reason === FailReason.InsufficientMp || reason.startsWith(FailReason.ResourceRequirement + ':')));
       if (restriction.preselect === 'command-restricted' || restriction.preselect === 'rest') preselectionReasons.push(restriction.preselect);
     } else {
-      preselectionReasons.push(...check.reasons);
+      preselectionReasons.push(...check.reasons.filter(reason => reason !== FailReason.NoTarget || !targets.length));
       if (restriction.preselect) preselectionReasons.push(restriction.preselect);
       if (captureFull) preselectionReasons.push('capture-capacity');
     }
@@ -127,9 +134,8 @@ export function commandOptions(
         skillId,
         ...(skill.id !== skillId ? { resolvedSkillId: skill.id } : {}),
         domain: skillDomain(skill),
-        ...((unit.cooldowns?.[skillId] ?? 0) > ctx.state.round
-          ? { cooldownRemaining: unit.cooldowns![skillId] - ctx.state.round }
-          : {}),
+        ...(cooldownRemaining ? { cooldownRemaining } : {}),
+        ...(blocked?.size ? { targetCooldownRemaining: Object.fromEntries(blocked) } : {}),
         name: original && original.id !== skill.id ? original.name + "（" + skill.name + "）" : skill.name,
         costs: {
           mp: quote.mpCost,
@@ -159,7 +165,7 @@ export function commandOptions(
       ? []
       : enemies
     )
-      .filter((target) => canAttackTarget(ctx, unit, target))
+      .filter((target) => canAttackTarget(ctx, unit, target, mode))
       .map((target) => target.id),
     protectTargetIds: (!offerCommands || forcedAtSelection || blocked('protect')
       ? []

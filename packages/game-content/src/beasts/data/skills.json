@@ -1599,7 +1599,7 @@
       "advanced": false,
       "icon": "🌫️",
       "flavorText": "首次出战时隐身数回合，期间不能施法，造成的物理伤害降低。",
-      "effectDescription": "每场首次出战时隐身 2～3 回合（含入场回合），使没有灵觉或看破效果的敌人无法攻击自身。期间不能施法，自身造成的物理伤害降低 20%。多项灵兽技能的自身物伤代价同时生效时，只取最大降幅。",
+      "effectDescription": "每场首次出战时隐身 2～3 回合（含入场回合），未看破隐身的普攻和技能无法命中自身。期间不能施法，自身造成的物理伤害降低 20%。多项灵兽技能的自身物伤代价同时生效时，只取最大降幅。",
       "combat": {
         "tags": [
           "passive"
@@ -1636,7 +1636,7 @@
       "advanced": true,
       "icon": "🌫️",
       "flavorText": "首次出战时隐身数回合，期间不能施法，造成的物理伤害降低。",
-      "effectDescription": "每场首次出战时隐身 3～5 回合（含入场回合），使没有灵觉或看破效果的敌人无法攻击自身。期间不能施法，自身造成的物理伤害降低 15%。多项灵兽技能的自身物伤代价同时生效时，只取最大降幅。",
+      "effectDescription": "每场首次出战时隐身 3～5 回合（含入场回合），未看破隐身的普攻和技能无法命中自身。期间不能施法，自身造成的物理伤害降低 15%。多项灵兽技能的自身物伤代价同时生效时，只取最大降幅。",
       "combat": {
         "tags": [
           "passive"
@@ -3270,7 +3270,7 @@
       "id": "beast.stealth.status",
       "name": "隐身",
       "kind": "beast.stealth",
-      "description": "无法被没有灵觉或看破效果的敌人选为目标；期间不能施法，造成的物理伤害降低 20%。",
+      "description": "可被选中，未看破隐身的普攻和技能无法命中；期间不能施法，造成的物理伤害降低 20%。",
       "category": "buff",
       "untargetable": true,
       "selfRestriction": "spells",
@@ -3280,7 +3280,7 @@
       "id": "beast.advanced-stealth.status",
       "name": "高级隐身",
       "kind": "beast.stealth",
-      "description": "无法被没有灵觉或看破效果的敌人选为目标；期间不能施法，造成的物理伤害降低 15%。",
+      "description": "可被选中，未看破隐身的普攻和技能无法命中；期间不能施法，造成的物理伤害降低 15%。",
       "category": "buff",
       "untargetable": true,
       "selfRestriction": "spells",

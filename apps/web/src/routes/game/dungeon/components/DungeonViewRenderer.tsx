@@ -61,7 +61,7 @@ interface DungeonViewRendererProps {
     mysteryTalk: (npcId: string, question: string) => Promise<boolean>;
     mysteryGuard: (guardId: string) => Promise<void>;
   };
-  onSettlementConfirm?: () => void;
+  onSettlementConfirm: () => void;
   mode?: 'mystery' | 'exorcism';
   onModeChange?: (mode: 'mystery' | 'exorcism') => void;
 }

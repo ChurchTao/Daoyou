@@ -1,11 +1,14 @@
 import { CombatV6BuildError } from '@server/combat/application/CombatV6BuildService.js';
+import { CombatV6MutationLockedError } from '@server/combat/mutation-policy.js';
 import {
   QiInsufficientError,
   QiServiceError,
 } from '@server/cultivator/application/QiService.js';
 import { DungeonStartError } from '@server/dungeon/application/DungeonApplicationService.js';
 import { DungeonFlowError } from '@server/dungeon/application/flow/DungeonFlowService.js';
+import { InventoryError } from '@server/inventory/operations.js';
 import { redisLockErrorResponse } from '@server/lib/http/errors.js';
+import { PlayerCommandIdempotencyError } from '@server/player/application/state/CommandExecutors.js';
 import { ZodError } from 'zod';
 import { apiErrorFilter } from '../http/error-filter.js';
 import { JsonBodyParseError } from '../http/json-body.js';
@@ -30,6 +33,12 @@ export const DungeonStartErrors = apiErrorFilter((error) => {
       { error: '开局请求无效，请刷新后重试' },
       { status: 400 },
     );
+  if (
+    error instanceof PlayerCommandIdempotencyError ||
+    error instanceof CombatV6MutationLockedError ||
+    error instanceof InventoryError
+  )
+    return Response.json({ error: error.message }, { status: 409 });
   if (error instanceof DungeonStartError)
     return Response.json(
       {

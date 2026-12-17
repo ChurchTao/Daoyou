@@ -45,9 +45,11 @@ describe('command targets at the start of an action', () => {
 
   function battle(skill: SkillDef, outcome: 'dead' | 'downed' = 'dead') {
     const b = createBattle({ seed: 1, versions, ruleset: { ...rules, hpZeroOutcome: () => outcome },
-      skills: [skill, revive, hide, { id: 'reveal', name: 'reveal', tags: ['passive'], targeting: { side: 'self' },
+      skills: [skill, revive, hide, { id: 'immune', name: 'immune', tags: ['passive'], targeting: { side: 'self' },
+        effects: [], innate: { immuneStatusKinds: ['hidden'] } }, { id: 'reveal', name: 'reveal', tags: ['passive'], targeting: { side: 'self' },
         effects: [], innate: { revealStealth: true } }],
-      statusDefs: [{ id: 'hidden', name: 'hidden', kind: 'hidden', untargetable: true }],
+      statusDefs: [{ id: 'hidden', name: 'hidden', kind: 'hidden', untargetable: true },
+        { id: 'splash', name: 'splash', kind: 'splash', modifiers: [{ splash: { factor: 0.5, count: 2 } }] }],
       units: [
         { id: 'fast', name: 'fast', kind: 'player', side: 0, attrs: { hp: 100, speed: 500 } },
         { id: 'slow', name: 'slow', kind: 'player', side: 0, skills: [skill.id], attrs: { hp: 100, mp: 100, maxMp: 100, speed: 100 } },
@@ -58,6 +60,37 @@ describe('command targets at the start of an action', () => {
     b.submit('slow', { type: 'skill', skillId: skill.id, targets: [skill.targeting.side === 'ally' ? 'fast' : 'a'] });
     return b;
   }
+
+  it('群体受术冷却只记录成功目标，独立于施法冷却，免疫者仍可选', () => {
+    const group: SkillDef = { ...hide, id: 'group', cooldownRounds: 2, targetCooldownRounds: 4,
+      targeting: { side: 'enemy', mode: 'all' } };
+    const b = battle(group);
+    b.unit('c').passives.push('immune');
+    b.lockAndResolve();
+    expect(b.unit('slow').cooldowns?.group).toBe(3);
+    expect(b.unit('c').targetCooldowns).toBeUndefined();
+    const option = () => b.queryCommands('slow', 'preselect').skills[0];
+    expect(option()).toMatchObject({ cooldownRemaining: 1, selectableTargetIds: ['c'], targetCooldownRemaining: { a: 3, b: 3 } });
+    b.lockAndResolve();
+    expect(option().canPreselect).toBe(true);
+    expect(option().selectableTargetIds).toEqual(['c']);
+    b.lockAndResolve();
+    b.lockAndResolve();
+    expect(option().targetCooldownRemaining).toBeUndefined();
+    expect(option().selectableTargetIds).toHaveLength(3);
+  });
+
+  it('受术间隔随绝对回合推进，倒地复活不重置', () => {
+    const mark: SkillDef = { ...single, targetCooldownRounds: 4 };
+    const b = battle(mark, 'downed');
+    b.lockAndResolve();
+    expect(b.unit('a').flags.downed).toBe(true);
+    expect(b.unit('a').targetCooldowns?.strike).toBe(5);
+    b.submit('c', { type: 'skill', skillId: revive.id, targets: ['a'] });
+    b.lockAndResolve();
+    expect(b.unit('a').flags.downed).toBeFalsy();
+    expect(b.queryCommands('slow').skills[0].targetCooldownRemaining).toEqual({ a: 2 });
+  });
 
   it.each(['attack', 'skill'] as const)('uses the same visible slot order for %s after a kill', type => {
     const b = battle(single);
@@ -124,6 +157,40 @@ describe('command targets at the start of an action', () => {
     expect(b.unit('a').attrs.hp).toBe(40);
   });
 
+  it.each(['attack', 'skill'] as const)('隐身不影响 %s 预选，出手时无看破才转火', type => {
+    const b = battle(single);
+    b.applyStatus('a', 'hidden', 3);
+    const pre = b.queryCommands('slow', 'preselect');
+    expect(pre.attackTargetIds).toContain('a');
+    expect(pre.skills[0].selectableTargetIds).toContain('a');
+    expect(b.queryCommands('slow', 'current').attackTargetIds).not.toContain('a');
+    b.submit('slow', type === 'attack' ? { type, target: 'a' } : { type, skillId: single.id, targets: ['a'] });
+    b.lockAndResolve();
+    expect(b.log()).toContainEqual({ type: 'retarget', unitId: 'slow', from: 'a', to: 'b' });
+    expect(b.unit('a').attrs.hp).toBe(1);
+    expect(b.unit('b').attrs.hp).toBe(90);
+  });
+
+  it('全员隐身时仍可预选，出手无替代目标不扣费也不命中', () => {
+    const b = battle(single);
+    for (const id of ['a', 'b', 'c']) b.applyStatus(id, 'hidden', 3);
+    expect(b.queryCommands('slow', 'preselect').skills[0]).toMatchObject({ canPreselect: true, canExecuteNow: false });
+    b.lockAndResolve();
+    expect(b.unit('slow').attrs.mp).toBe(100);
+    expect(b.log()).toContainEqual(expect.objectContaining({ type: 'actionFailed', unitId: 'slow', reason: 'no-target' }));
+  });
+
+  it('隐身伤员可预选，治疗只补到出手时可命中的伤员', () => {
+    const b = battle({ ...single, targeting: { side: 'ally', recoveryTarget: 'injured', preferInjured: true },
+      effects: [{ type: 'heal', power: 10 }] });
+    for (const id of ['slow', 'fast']) Object.assign(b.unit(id).attrs, { hp: 50, maxHp: 100 });
+    b.applyStatus('fast', 'hidden', 3);
+    expect(b.queryCommands('slow', 'preselect').skills[0].selectableTargetIds).toContain('fast');
+    b.lockAndResolve();
+    expect(b.unit('fast').attrs.hp).toBe(50);
+    expect(b.unit('slow').attrs.hp).toBe(60);
+  });
+
   it('replaces a hidden required primary before filling and charging the group once', () => {
     const b = battle({ ...strike, targeting: { ...strike.targeting, requireSelectedPrimary: true } });
     b.submit('a', { type: 'skill', skillId: hide.id, targets: [] });
@@ -152,6 +219,16 @@ describe('command targets at the start of an action', () => {
     expect(b.log()).toContainEqual(expect.objectContaining({ type: 'actionStart', unitId: 'source',
       command: { type: 'skill', skillId: single.id, targets: ['enemy4', 'enemy0', 'enemy1'] } }));
     expect(b.unit('source').attrs.mp).toBe(60);
+  });
+
+  it.each([false, true])('溅射按攻击者的看破能力筛选隐身目标（看破 %s）', reveal => {
+    const b = battle(single);
+    if (reveal) b.unit('slow').passives = ['reveal'];
+    b.applyStatus('slow', 'splash', 3);
+    b.applyStatus('c', 'hidden', 3);
+    b.lockAndResolve();
+    expect(b.unit('b').attrs.hp).toBe(95);
+    expect(b.unit('c').attrs.hp).toBe(reveal ? 95 : 100);
   });
 
   it('keeps a visible stealth target when the caster has reveal', () => {

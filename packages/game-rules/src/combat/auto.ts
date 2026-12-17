@@ -4,7 +4,7 @@ import { isResting, statusesOf } from '@daoyou/combat-core/units';
 import type { CombatV6CommandGroup } from '@daoyou/game-domain/combat';
 
 import type { BattleState, CombatV6CommandOptions, CommandPolicyView, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
-import { passiveIds, isActiveAttackSkill, isStanding, isUntargetableBy } from '@daoyou/combat-core';
+import { passiveIds, isActiveAttackSkill, isStanding, isHiddenFrom } from '@daoyou/combat-core';
 import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
 import { LINGXIAO_PATH_ID, LINGXIAO_SKILL_ID } from '@daoyou/game-content/sects/lingxiao';
 import { XIAOYUE_GATHER_PASSIVE_ID, XIAOYUE_PATH_ID, XIAOYUE_SKILL_ID } from '@daoyou/game-content/sects/xiaoyue';
@@ -93,7 +93,7 @@ function attackableEnemyCount(
   visibility: { skills: ReadonlyMap<string, SkillDef>; statusDefs: ReadonlyMap<string, StatusDef> },
 ): number {
   return state.units.filter(unit => unit.side !== source.side && isStanding(unit) &&
-    !isUntargetableBy(visibility, source, unit)).length;
+    !isHiddenFrom(visibility, source, unit)).length;
 }
 
 export function reselectSectDefaultCommand(view: CommandPolicyView, policy: string) {

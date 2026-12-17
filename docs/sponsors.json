@@ -1,30 +1,25 @@
 {
   "version": 1,
   "updatedAt": "2026-11-03",
-  "sponsorUrl": "https://afdian.com/u/baef2b20501311f09da252540025c377",
   "tiers": [
     {
       "id": "kindling",
       "name": "一盏微光",
-      "description": "微光落在道途上，也照亮万界继续生长的前路。",
       "order": 10
     },
     {
       "id": "companion",
       "name": "山水同程",
-      "description": "山高水长，感谢你与万界并肩走过这一程。",
       "order": 20
     },
     {
       "id": "guardian",
       "name": "长夜护道",
-      "description": "长夜未尽，感谢你守护这个世界持续运转与更新。",
       "order": 30
     },
     {
       "id": "co-builder",
       "name": "共证长生",
-      "description": "愿与你共筑万界，也共同见证它走向更远的未来。",
       "order": 40
     }
   ],

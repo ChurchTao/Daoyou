@@ -5,6 +5,7 @@ import { BEAST_SKILLS, BEAST_STATUS_DEFS } from '@daoyou/game-content/beasts';
 import { YOUDU_V6_DEFINITION } from '@daoyou/game-content/sects/youdu';
 import { COMBAT_V6_SEAL_CURVE_TRAINING_VERSIONS } from '@daoyou/game-domain/combat';
 import { expect, it } from 'vitest';
+import { validateArenaCommand } from '../combat/arena.js';
 import { createDaoyouRuleset } from '../combat/daoyou/index.js';
 const ruleset = createDaoyouRuleset({
   formulas: {
@@ -86,6 +87,32 @@ it('隐身计入入场回合，禁法与物理代价随之结束', () => {
     expect(statusesOf(b.unit('pet'))).toHaveLength(0);
     expect(b.queryCommands('pet').skills[0].canExecuteNow).toBe(true);
   }
+});
+
+it('竞技场允许点选隐身灵兽，普通攻击和单法在出手时转向主人', () => {
+  for (const command of [
+    { type: CommandType.Attack, target: 'pet' },
+    { type: CommandType.Skill, skillId: 'beast.spirit-flame', targets: ['pet'] },
+  ]) {
+    const data = input();
+    const b = createBattle({ ...data, units: data.units.map(u => u.id === 'enemy' ? { ...u, kind: 'player' } : u) });
+    validateArenaCommand(b, 'enemy', command);
+    b.submit('enemy', command);
+    b.lockAndResolve();
+    expect(b.log()).toContainEqual({ type: EventType.Retarget, unitId: 'enemy', from: 'pet', to: 'owner' });
+    expect(b.unit('pet').attrs.hp).toBe(1000);
+    expect(b.unit('owner').attrs.hp).toBe(900);
+  }
+});
+
+it.each(['beast.perception', 'beast.advanced-perception', 'youdu.status.insight'])('%s 在出手时看破隐身，群攻命中原目标', reveal => {
+  const b = createBattle(input('beast.advanced-stealth', reveal.startsWith('beast.') ? [reveal] : []));
+  expect(b.queryCommands('enemy', 'preselect').attackTargetIds).toContain('pet');
+  b.submit('enemy', { type: CommandType.Skill, skillId: 'beast.thunderstorm', targets: ['pet'] });
+  if (reveal === 'youdu.status.insight') b.applyStatus('enemy', reveal, 3);
+  b.lockAndResolve();
+  expect(b.unit('pet').attrs.hp).toBe(900);
+  expect(b.unit('owner').attrs.hp).toBe(900);
 });
 
 it('群法选敌的各类目标模式均不能绕过隐身', () => {

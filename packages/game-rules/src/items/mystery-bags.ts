@@ -130,6 +130,15 @@ export function loadMysteryBagRewards(input: unknown) {
 const rewards = loadMysteryBagRewards(MYSTERY_BAG_REWARD_DATA);
 type MysteryBagReward = z.infer<typeof reward>;
 
+export function shouldAnnounceMysteryBagReward(
+  reward: MysteryBagReward,
+): boolean {
+  // 按奖池条目的概率判断，避免二次随机选取具体图纸、灵印时稀释概率。
+  return reward.type === 'spirit_stones'
+    ? reward.quantity >= 5_000_000
+    : reward.chanceBps <= 800;
+}
+
 export function rollMysteryBagReward(
   id: MysteryBagId,
   randomInt: (max: number) => number,
