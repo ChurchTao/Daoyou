@@ -9,7 +9,10 @@ import {
   SelectOption,
 } from '@app/components/design-system/select';
 import { Toast } from '@app/components/design-system/toast';
-import { requestAutoStrategy, useAutoStrategy } from '@app/lib/api/autoStrategy';
+import {
+  requestAutoStrategy,
+  useAutoStrategy,
+} from '@app/lib/api/autoStrategy';
 import type { AutoMutation } from '@daoyou/contracts/combat/auto';
 import {
   AutoPlanV2Schema,
@@ -29,6 +32,7 @@ import { useBeforeUnload, useBlocker } from 'react-router';
 import { Pick } from './AutoFilters';
 import { ActorList, PlanTabs } from './AutoPlanHeader';
 import { AutoRuleOrder, RuleTools } from './AutoRuleOrder';
+import { AutoShareActions } from './AutoShareActions';
 import {
   CombatAutoStrategyRuleEditor,
   TargetEditor,
@@ -614,6 +618,22 @@ function Plans({ initial }: { initial: View }) {
           </section>
         </div>
         <div className="border-ink/15 mt-3 flex flex-wrap items-center justify-between gap-1 border-t py-2">
+          <AutoShareActions
+            view={view}
+            slot={slot}
+            drafts={drafts}
+            onImport={(target, draft) => {
+              select(target);
+              setSubjects({ ...subjects, [target]: 'character' });
+              setDrafts((current) => ({ ...current, [target]: draft }));
+              setUndo(undefined);
+              fail('');
+              toast.add({
+                type: 'success',
+                title: `已导入${labels[target]}草稿，保存后生效`,
+              });
+            }}
+          />
           {slots.some((i) => i !== slot && book.slots[i]) && (
             <SelectField
               aria-label="复制其他方案"

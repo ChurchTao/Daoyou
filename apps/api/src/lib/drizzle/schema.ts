@@ -360,6 +360,18 @@ export const cultivatorAutoStrategies = pgTable(
   (table) => [primaryKey({ columns: [table.cultivatorId, table.pathId] })],
 );
 
+export const autoStrategyShares = pgTable(
+  'wanjiedaoyou_auto_strategy_shares',
+  {
+    code: varchar('code', { length: 12 }).primaryKey(),
+    cultivatorId: uuid('cultivator_id').notNull().references(() => cultivators.id, { onDelete: 'cascade' }),
+    digest: varchar('digest', { length: 64 }).notNull(),
+    snapshot: jsonb('snapshot').notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex('auto_strategy_share_owner_digest').on(table.cultivatorId, table.digest)],
+);
+
 // 个人灵田领域聚合：不再寄生 cultivators.game_settings。
 export const spiritFields = pgTable(
   'wanjiedaoyou_spirit_fields',

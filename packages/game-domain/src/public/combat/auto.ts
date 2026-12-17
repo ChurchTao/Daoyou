@@ -28,8 +28,11 @@ export {
   AutoBookV2Schema,
   AutoPlanV2Schema,
   AutoRuleV2Schema,
+  AutoShareSchema,
   FrozenAutoV2Schema,
   freezeAutoV2,
+  importAutoPlan,
+  snapshotAutoPlan,
 } from '../../combat/auto-v2.js';
 export type {
   AutoBookV2,
@@ -39,6 +42,7 @@ export type {
   AutoPredicateV2,
   AutoRuleV2,
   AutoScopeV2,
+  AutoShare,
   AutoStatusV2,
   AutoTargetV2,
   FrozenAutoV2,

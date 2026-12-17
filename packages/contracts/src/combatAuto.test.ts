@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import {
   AutoResetSchema,
   AutoSaveSchema,
+  AutoShareRequestSchema,
   CombatAutoRequestSchema,
 } from './combatAuto.js';
 it('AUTO 是带回合和版本号的一次性请求，不接受旧开关协议', () => {
@@ -58,4 +59,29 @@ it('V2 战术一次保存整槽，严格区分启用、恢复与删除', () => {
   expect(AutoResetSchema.safeParse({ ...base, op: 'removeSlot' }).success).toBe(
     false,
   );
+});
+
+it('分享只允许引用已保存的槽位，预览规范化短码', () => {
+  const base = { pathId: 'jiujie.path.thunder', expectedRevision: 0 };
+  const create = { ...base, op: 'create', slot: 1 };
+  expect(AutoShareRequestSchema.parse(create)).toEqual(create);
+  for (const patch of [
+    { slot: 3 },
+    { plan: {} },
+    { expectedRevision: -1 },
+    { cultivatorId: 'other' },
+  ])
+    expect(
+      AutoShareRequestSchema.safeParse({ ...create, ...patch }).success,
+    ).toBe(false);
+  expect(
+    AutoShareRequestSchema.parse({
+      ...base,
+      op: 'preview',
+      code: ' dyabcd2345 ',
+    }),
+  ).toEqual({ ...base, op: 'preview', code: 'DY-ABCD-2345' });
+  expect(
+    AutoShareRequestSchema.safeParse({ op: 'revoke', code: 'DY-123' }).success,
+  ).toBe(false);
 });
