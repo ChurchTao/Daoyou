@@ -33,8 +33,6 @@ export type ExpiredDataCleanupCutoffs = {
   qiLogs: Date;
   dungeonHistories: Date;
   dungeonRuns: Date;
-  reputationShopPurchases: Date;
-  sectShopPurchases: Date;
   sectStipendClaims: Date;
   auctionListings: Date;
   auctionBuyOrders: Date;
@@ -47,8 +45,6 @@ export type ExpiredDataCleanupResult = {
   qiLogs: number;
   dungeonHistories: number;
   dungeonRuns: number;
-  reputationShopPurchases: number;
-  sectShopPurchases: number;
   sectStipendClaims: number;
   auctionListings: number;
   auctionBuyOrders: number;
@@ -127,6 +123,47 @@ async function pruneCombatReplayBodies(q: DbExecutor, cutoff: Date) {
   return rows.length;
 }
 
+// Run outside the other retention transaction so each batch commits independently.
+export async function pruneShopSales(cutoff: Date) {
+  const q = getExecutor();
+  async function prune(
+    table: typeof reputationShopPurchases | typeof sectShopPurchases,
+  ) {
+    let total = 0;
+    for (;;) {
+      const deleted = await q
+        .delete(table)
+        .where(
+          inArray(
+            table.id,
+            q
+              .select({ id: table.id })
+              .from(table)
+              .where(lt(table.createdAt, cutoff))
+              .orderBy(table.createdAt)
+              .limit(2000),
+          ),
+        );
+      const count = deleted.rowCount ?? 0;
+      total += count;
+      if (count < 2000) return total;
+    }
+  }
+  let shopBuyerDays = 0;
+  for (;;) {
+    const batch =
+      await q.execute(sql`delete from wanjiedaoyou_shop_buyer_daily_stats where ctid in
+      (select ctid from wanjiedaoyou_shop_buyer_daily_stats where day <= (${cutoff.toISOString()}::timestamptz at time zone 'Asia/Shanghai')::date order by day limit 2000)`);
+    shopBuyerDays += batch.rowCount ?? 0;
+    if ((batch.rowCount ?? 0) < 2000) break;
+  }
+  return {
+    shopBuyerDays,
+    reputationShopPurchases: await prune(reputationShopPurchases),
+    sectShopPurchases: await prune(sectShopPurchases),
+  };
+}
+
 export async function pruneExpiredData(
   cutoffs: ExpiredDataCleanupCutoffs,
   q: DbExecutor | DbTransaction = getExecutor(),
@@ -166,27 +203,6 @@ export async function pruneExpiredData(
       .returning({ id: dungeonRuns.id }),
   );
 
-  const reputationShopPurchasesDeleted = await deleteExpiredRows(
-    q,
-    (executor) =>
-      executor
-        .delete(reputationShopPurchases)
-        .where(
-          lt(
-            reputationShopPurchases.createdAt,
-            cutoffs.reputationShopPurchases,
-          ),
-        )
-        .returning({ id: reputationShopPurchases.id }),
-  );
-
-  const sectShopPurchasesDeleted = await deleteExpiredRows(q, (executor) =>
-    executor
-      .delete(sectShopPurchases)
-      .where(lt(sectShopPurchases.createdAt, cutoffs.sectShopPurchases))
-      .returning({ id: sectShopPurchases.id }),
-  );
-
   const sectStipendClaimsDeleted = await deleteExpiredRows(q, (executor) =>
     executor
       .delete(sectStipendClaims)
@@ -224,8 +240,6 @@ export async function pruneExpiredData(
     qiLogs: qiLogsDeleted,
     dungeonHistories: dungeonHistoriesDeleted,
     dungeonRuns: dungeonRunsDeleted,
-    reputationShopPurchases: reputationShopPurchasesDeleted,
-    sectShopPurchases: sectShopPurchasesDeleted,
     sectStipendClaims: sectStipendClaimsDeleted,
     auctionListings: auctionListingsDeleted,
     auctionBuyOrders: auctionBuyOrdersDeleted,

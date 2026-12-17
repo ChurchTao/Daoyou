@@ -45,6 +45,10 @@ export class InternalCronController {
   resourceReplayCleanup() {
     return this.jobs.resourceReplayCleanup();
   }
+  @Get('shop-analytics')
+  shopAnalytics() {
+    return this.jobs.shopAnalytics();
+  }
   @Get('expired-data-cleanup')
   expiredDataCleanup() {
     return this.jobs.expiredDataCleanup();

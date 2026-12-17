@@ -57,12 +57,21 @@ Bun Cron 只负责把以下 command 发布到 WorkQueue Stream，实际 job runn
 - `market.refresh`
 - `tower.enemy-sets.refresh`
 - `resource-replay.cleanup`
+- `shop.analytics`（每小时及凌晨错峰消费商店兑换变更并发布后台统计快照）
 - `expired-data.cleanup`
 - `material-library.generate`
 
 调度器按 command 类型和时间槽生成 JetStream `Nats-Msg-Id`。多个应用实例同时注册相同 Cron 时，同一时间槽只保留一个 command；业务 job 原有 Redis 锁和幂等检查继续作为执行层保护。
 
 JetStream 只能保证“已经发布成功”的 command 持久化；如果所有应用实例在 Cron 触发时都处于停机状态，则不会自动补发该时间槽。每日任务需要通过 `/internal/cron/*` 人工补跑，或在需要自动补偿时改由外部持久化调度器发布 command。
+
+### 商店销量快照
+
+升级时先停旧版兑换写入和统计消费者，执行 `0108_shop_analytics` 后统一上线新版 API。不要混跑按行计限购的旧版与按份计限购的新版。两店结算在同一事务内按商品写入流水并显式登记统计队列，失败一起回滚。每次结算每种商品写一行，历史流水的 `purchase_count` 默认为 1。限购累加份数，发放量和货币消耗分别按每份数量、单价乘以份数。
+
+首次迁移仅排队最近 90 个北京时间自然日；已清理的旧流水不能恢复。生产按北京时间调度，非生产或人工补跑使用受 `InternalCronGuard` 保护的 `GET /internal/cron/shop-analytics`。不要用生产模式启动本地 API。故障排查检查 `wanjiedaoyou_shop_analytics_queue` 积压、`wanjiedaoyou_shop_analytics_snapshots.through` 和任务日志；两店共 14 个周期快照。`processed` 为本次重建的快照数，未变化时可以是 0。
+
+按角色对商品的每日记录重算，次日校准前一天。今日、本周在每小时第 03 分钟刷新。昨日、上周、近 7 天、近 30 天、近 90 天分别在北京时间 01:07、01:17、01:27、01:37、01:47 刷新，避开 01:00 材料库生成。保留 5 分钟消息去重桶，确保 01:03 与 01:07 分属不同时间槽。首次缺失的快照直接生成，此后同一时段重复运行会跳过，漏掉的日更可由当天后续调度补齐。每个周期的概览、商品明细和详情在同一事务发布；管理端只读快照，版本失效返回 409，刷新后重取。限购达成率按统计时配置估算。近 90 天没有完整前期的角色明细，不做同期比较。原始购买流水和角色日汇总由 `expired-data.cleanup` 分批清理，商品日汇总不随之删除。
 
 ## 实时 Subject
 

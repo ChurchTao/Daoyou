@@ -11,6 +11,7 @@ export const BACKGROUND_COMMAND_TYPES = [
   'ranking.rewards.distribute',
   'market.refresh',
   'resource-replay.cleanup',
+  'shop.analytics',
   'expired-data.cleanup',
   'material-library.generate',
   'dungeon-scenario.generate',
@@ -63,6 +64,11 @@ export const BACKGROUND_COMMAND_DEFINITIONS = {
     version: 1,
     subject: `${BACKGROUND_COMMAND_SUBJECT_PREFIX}.resource-replay-cleanup.v1`,
     scheduleBucketMs: 24 * 60 * 60_000,
+  },
+  'shop.analytics': {
+    version: 1,
+    subject: `${BACKGROUND_COMMAND_SUBJECT_PREFIX}.shop-analytics.v1`,
+    scheduleBucketMs: 5 * 60_000,
   },
   'expired-data.cleanup': {
     version: 1,

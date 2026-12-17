@@ -13,6 +13,12 @@ import { Access, CurrentUser } from '../auth/access.js';
 import { FirstQuery } from '../http/first-query.js';
 import { JsonBody } from '../http/json-body.js';
 import { AdminErrors } from './admin-errors.js';
+import {
+  shopDetail,
+  shopOverview,
+  shopPage,
+  weeklySales,
+} from './application/ShopAnalyticsReader.js';
 import { AdminSectShopService } from './sect-shop.service.js';
 
 @Controller('api/admin/sect-shop')
@@ -24,8 +30,25 @@ export class AdminSectShopController {
   ) {}
 
   @Get()
-  list(@FirstQuery() query: Record<string, string | undefined>) {
-    return this.shop.list(query.status);
+  async list(@FirstQuery() query: Record<string, string | undefined>) {
+    const result = await this.shop.list(query.status);
+    return { ...result, weekly: await weeklySales('sect') };
+  }
+
+  @Get('analytics')
+  async analytics(@FirstQuery() query: Record<string, string | undefined>) {
+    return { overview: await shopOverview('sect', query) };
+  }
+  @Get('analytics/items')
+  sales(@FirstQuery() query: Record<string, string | undefined>) {
+    return shopPage('sect', query);
+  }
+  @Get('analytics/items/:id')
+  detail(
+    @Param('id') id: string,
+    @FirstQuery() query: Record<string, string | undefined>,
+  ) {
+    return shopDetail('sect', id, query);
   }
 
   @Post()

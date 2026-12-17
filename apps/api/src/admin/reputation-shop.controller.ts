@@ -13,6 +13,12 @@ import { Access, CurrentUser } from '../auth/access.js';
 import { FirstQuery } from '../http/first-query.js';
 import { JsonBody } from '../http/json-body.js';
 import { AdminErrors } from './admin-errors.js';
+import {
+  shopDetail,
+  shopOverview,
+  shopPage,
+  weeklySales,
+} from './application/ShopAnalyticsReader.js';
 import { AdminReputationShopService } from './reputation-shop.service.js';
 
 @Controller('api/admin/reputation-shop')
@@ -25,8 +31,25 @@ export class AdminReputationShopController {
   ) {}
 
   @Get()
-  list(@FirstQuery() query: Record<string, string | undefined>) {
-    return this.shop.list(query.status);
+  async list(@FirstQuery() query: Record<string, string | undefined>) {
+    const result = await this.shop.list(query.status);
+    return { ...result, weekly: await weeklySales('reputation') };
+  }
+
+  @Get('analytics')
+  async analytics(@FirstQuery() query: Record<string, string | undefined>) {
+    return { overview: await shopOverview('reputation', query) };
+  }
+  @Get('analytics/items')
+  sales(@FirstQuery() query: Record<string, string | undefined>) {
+    return shopPage('reputation', query);
+  }
+  @Get('analytics/items/:id')
+  detail(
+    @Param('id') id: string,
+    @FirstQuery() query: Record<string, string | undefined>,
+  ) {
+    return shopDetail('reputation', id, query);
   }
 
   @Post()

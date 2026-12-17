@@ -31,6 +31,7 @@ import {
 } from '@server/lib/repositories/playerStateRepository.js';
 import {
   pruneExpiredData,
+  pruneShopSales,
   type ExpiredDataCleanupResult,
 } from '@server/lib/repositories/retentionRepository.js';
 import { prunePublishedTransactionalMessages } from '@server/lib/repositories/transactionalMessageRepository.js';
@@ -47,6 +48,7 @@ import {
 import { reconcileSubscriptionTerms } from '@server/sponsorship/application/SubscriptionPassService.js';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
+import { refreshShopAnalytics } from './shopAnalytics.js';
 
 const RANK_REWARD_SETTLED_PREFIX = 'golden_rank:weekly_rewards:settled:';
 const RANK_REWARD_SNAPSHOT_PREFIX = 'golden_rank:weekly_rewards:snapshot:';
@@ -61,8 +63,7 @@ const MAIL_RETENTION_MS = 14 * 24 * 60 * 60 * 1000;
 const QI_LOG_RETENTION_MS = 14 * 24 * 60 * 60 * 1000;
 const DUNGEON_HISTORY_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const DUNGEON_RUN_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
-const REPUTATION_SHOP_PURCHASE_RETENTION_MS = 21 * 24 * 60 * 60 * 1000;
-const SECT_SHOP_PURCHASE_RETENTION_MS = 8 * 7 * 24 * 60 * 60 * 1000;
+const SHOP_PURCHASE_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 const SECT_STIPEND_CLAIM_RETENTION_MS = 60 * 24 * 60 * 60 * 1000;
 const AUCTION_LISTING_RETENTION_MS = 14 * 24 * 60 * 60 * 1000;
 const TRANSACTIONAL_MESSAGE_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
@@ -132,11 +133,12 @@ export type RankRewardsJobResult = CronJobResult & {
 };
 
 export type ExpiredDataCleanupJobResult = CronJobResult & {
-  deleted: ExpiredDataCleanupResult & {
-    transactionalMessages: number;
-    messageConsumptions: number;
-    captchaEvents: number;
-  };
+  deleted: ExpiredDataCleanupResult &
+    Awaited<ReturnType<typeof pruneShopSales>> & {
+      transactionalMessages: number;
+      messageConsumptions: number;
+      captchaEvents: number;
+    };
 };
 
 function buildRankingRewardAttachment(reward: number): MailAttachment[] {
@@ -438,6 +440,18 @@ export async function runResourceReplayCleanupJob(): Promise<CronJobResult> {
   });
 }
 
+export function runShopAnalyticsJob() {
+  return withJobLock(
+    'shop-analytics',
+    async (lease) => ({
+      success: true,
+      processed: await refreshShopAnalytics(() => lease.assertHeld()),
+      skipped: false,
+    }),
+    300,
+  );
+}
+
 export async function runExpiredDataCleanupJob(): Promise<
   ExpiredDataCleanupJobResult | CronJobResult
 > {
@@ -450,10 +464,6 @@ export async function runExpiredDataCleanupJob(): Promise<
           qiLogs: new Date(now - QI_LOG_RETENTION_MS),
           dungeonHistories: new Date(now - DUNGEON_HISTORY_RETENTION_MS),
           dungeonRuns: new Date(now - DUNGEON_RUN_RETENTION_MS),
-          reputationShopPurchases: new Date(
-            now - REPUTATION_SHOP_PURCHASE_RETENTION_MS,
-          ),
-          sectShopPurchases: new Date(now - SECT_SHOP_PURCHASE_RETENTION_MS),
           sectStipendClaims: new Date(now - SECT_STIPEND_CLAIM_RETENTION_MS),
           auctionListings: new Date(now - AUCTION_LISTING_RETENTION_MS),
           auctionBuyOrders: new Date(now - AUCTION_LISTING_RETENTION_MS),
@@ -471,7 +481,11 @@ export async function runExpiredDataCleanupJob(): Promise<
         tx,
       ),
     }));
-    const allDeleted = { ...deleted, captchaEvents: await pruneCapEvents(now) };
+    const allDeleted = {
+      ...deleted,
+      ...(await pruneShopSales(new Date(now - SHOP_PURCHASE_RETENTION_MS))),
+      captchaEvents: await pruneCapEvents(now),
+    };
     const processed = Object.values(allDeleted).reduce(
       (sum, count) => sum + count,
       0,
