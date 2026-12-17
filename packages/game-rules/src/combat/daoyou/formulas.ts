@@ -124,6 +124,34 @@ export function baseDamage(input: StrikeFormulaInput): number {
   return families[input.family](input)
 }
 
+export function sealChanceFromDeltas(
+  levelDelta: number,
+  cultivationDelta: number,
+  pointDelta: number,
+  sealBase?: number,
+  additiveChance = 0,
+  ceiling: number = DaoyouRule.sealChanceCeil,
+): number {
+  const percent =
+    (sealBase ?? DaoyouRule.sealChanceBase * 100) +
+    levelDelta * DaoyouRule.sealLevelWeight +
+    cultivationModifiers(cultivationDelta).sealPercent +
+    (pointDelta / DaoyouRule.sealPointScale) * 100 +
+    additiveChance * 100
+  const floor = DaoyouRule.sealChanceFloor * 100
+  const ceil = clamp(DaoyouRule.sealChanceFloor, 1, ceiling) * 100
+  if (percent < DaoyouRule.sealSoftFloorStart) {
+    const span = DaoyouRule.sealSoftFloorStart - floor
+    return Math.min(ceil, floor + span * Math.exp((percent - DaoyouRule.sealSoftFloorStart) / span)) / 100
+  }
+  const softCeilStart = Math.min(DaoyouRule.sealSoftCeilStart, ceil)
+  if (percent > softCeilStart) {
+    const span = ceil - softCeilStart
+    return span === 0 ? ceil / 100 : (softCeilStart + span * (1 - Math.exp(-(percent - softCeilStart) / span))) / 100
+  }
+  return percent / 100
+}
+
 export const daoyouFormulas: FormulaSet = {
   fluctuationMin: DaoyouRule.spellFluctuationMin,
   fluctuationMax: DaoyouRule.spellFluctuationMax,
@@ -138,32 +166,13 @@ export const daoyouFormulas: FormulaSet = {
     const delta = source.attrs.hit - target.attrs.dodge
     return normalAttackChanceFromDelta(delta, Math.max(source.level, target.level))
   },
-  sealHitChance(source, target, skillLevel, sealBase, additiveChance = 0, ceiling = DaoyouRule.sealChanceCeil) {
-    const level = skillLevel ?? source.level
-    const basePercent = (sealBase ?? DaoyouRule.sealChanceBase * 100)
-    const combatLevel = Math.max(source.level, target.level)
-    const pointScale = Math.max(
-      DaoyouRule.hitChanceScale,
-      combatLevel * DaoyouRule.sealPointScalePerLevel,
+  sealHitChance(source, target, skillLevel, sealBase, additiveChance, ceiling) {
+    return sealChanceFromDeltas(
+      (skillLevel ?? source.level) - target.level,
+      source.attrs.spellCultivate - target.attrs.resistSpellCultivate,
+      source.attrs.sealHit - target.attrs.sealResist,
+      sealBase, additiveChance, ceiling,
     )
-    const percent =
-      basePercent +
-      (level - target.level) * DaoyouRule.sealLevelWeight +
-      cultivationModifiers(source.attrs.spellCultivate - target.attrs.resistSpellCultivate).sealPercent +
-      ((source.attrs.sealHit - target.attrs.sealResist) / pointScale) * 100 +
-      additiveChance * 100
-    const floor = DaoyouRule.sealChanceFloor * 100
-    const ceil = clamp(DaoyouRule.sealChanceFloor, 1, ceiling) * 100
-    if (percent < DaoyouRule.sealSoftFloorStart) {
-      const span = DaoyouRule.sealSoftFloorStart - floor
-      return Math.min(ceil, floor + span * Math.exp((percent - DaoyouRule.sealSoftFloorStart) / span)) / 100
-    }
-    const softCeilStart = Math.min(DaoyouRule.sealSoftCeilStart, ceil)
-    if (percent > softCeilStart) {
-      const span = ceil - softCeilStart
-      return span === 0 ? ceil / 100 : (softCeilStart + span * (1 - Math.exp(-(percent - softCeilStart) / span))) / 100
-    }
-    return percent / 100
   },
   fleeChance(unit, enemies) {
     const averageEnemySpeed =

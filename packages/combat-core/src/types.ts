@@ -193,7 +193,9 @@ export type CombatV6VersionStamp = {
     | 'daoyou_rules_v11'
     | 'daoyou_rules_v12'
     | 'daoyou_rules_v13'
-    | 'daoyou_rules_v14_pvp';
+    | 'daoyou_rules_v14_pvp'
+    | 'daoyou_rules_v15'
+    | 'daoyou_rules_v15_pvp';
   contentVersion:
     | 'daoyou_wild_inventory_content_v1'
     | 'daoyou_wild_seeking_content_v2'
@@ -241,6 +243,7 @@ export type CombatV6VersionStamp = {
     | 'wild_beast_v1'
     | 'arena_encounter_v1'
     | 'character_panel_v1'
+    | 'character_panel_v2'
     | 'character_training_v1'
     | 'character_sect_v1'
     | 'character_equipment_v1'
@@ -251,6 +254,7 @@ export type CombatV6VersionStamp = {
     | 'character_build_v4'
     | 'character_build_v5'
     | 'character_build_v6'
+    | 'character_build_v7'
     | 'training_encounter_v1'
     | 'wild_encounter_v1';
 };

@@ -53,7 +53,15 @@ function cultivator(
   }
 }
 
-describe("character_panel_v1", () => {
+describe("character_panel_v2", () => {
+  it('封命和封抗每五点取整，体魄和神识的治疗贡献相加后取整', () => {
+    const attributes = { ...BASE_ATTRIBUTES, vitality: 15, spirit: 19, willpower: 15 };
+    expect(compileCharacterPanelV1(attributes)).toMatchObject({ sealHit: 3, sealResist: 3, healPower: 9 });
+    expect(compileCharacterPanelV1({ ...attributes, spirit: 20, willpower: 20 })).toMatchObject({
+      sealHit: 4, sealResist: 4, healPower: 11,
+    });
+  });
+
   it('projects each attribute contribution independently', () => {
     for (const [attribute, expected] of [
       ['vitality', [80, 0, 0, 0, 0, 4, 2]],
@@ -185,13 +193,13 @@ describe("current body cultivation projection", () => {
     expect(result.unit.attrs).toMatchObject({
       hp: 516,
       maxHp: 516,
-      healPower: 19,
+      healPower: 13,
       attackCultivate: 13,
       defenseCultivate: 12,
       spellCultivate: 14,
       resistSpellCultivate: 16,
     });
-    expect(result.versions.projectionVersion).toBe('character_build_v6');
+    expect(result.versions.projectionVersion).toBe('character_build_v7');
     expect(condition).toEqual(before);
   });
 

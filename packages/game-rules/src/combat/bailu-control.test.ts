@@ -126,37 +126,37 @@ describe('白鹿手游神通', () => {
           "events": "56acda9263af9f6c3d8a419915603dc18d8d9afbc668dc1cf94b40212f7ddd8c",
           "name": "失魂的护甲快照、幻月、推拒与追击",
           "replay": "1d614db7faf80998cd0f426fd30bb9869b4a77f76bccd439dc7b1de3585c5d98",
-          "state": "8a353948e69d8044531b19b3ee05409e0a701f3f978b4b7621a46e23a99545a3",
+          "state": "165e88d4f8018abd20bdc01a0183e175546e226b5090387de02bae8932fac894",
         },
         {
           "events": "d50ec911186fb3fd8155c77beded73ddc4422d6e8237d46c16a94ccceb64f45a",
           "name": "定身下回合惩罚与乱神逐目标累计",
           "replay": "7ab318f16efebd548c6e9d2a911844bf18ca281908df1fab80c265406e34f1cf",
-          "state": "c5087f4d002b0d2f9b6943261c7376f66d9eefefa49e3283c9554a6197156e3e",
+          "state": "f82c7bd59a23e3718ba73ff474caa8dc141ad42b0d61f909d0498b9b96ef6be2",
         },
         {
           "events": "2ef5334366df828de515f910af6a43f8cb2a0a7f4cdf18515417a3acd90329ef",
           "name": "未命中后的补封与失念快照",
           "replay": "e1bda94c5af4818b39a3ed944d429650776ce4217a5537a92c1f3e748d64c1c9",
-          "state": "0cdbc74ece076f854555a0f6014f8056a3e5d64f87d94e2b816cff9b1e8dc6dc",
+          "state": "d5704d5070ae97734d1c8bc4ab02ac270d35b5bf5e7669766e9c8c64afed4acb",
         },
         {
           "events": "eeeca7ba646fdefddc7db1a6e21d79881e3e5e3f56e20baf179c05255e23c3a6",
           "name": "噤声八十九级分档与目标免疫",
           "replay": "151acba88639d27ad3711d725f6b35abdba88b9e1a25ab6740230f6d1e438060",
-          "state": "85bfc9bfc174f6f7417bfdca615aedbbe2ec52a2db5eef426082e5657bf3f4ce",
+          "state": "539ece549c0c1743df87ce1f4ce940efca912a7c8e48f732934111db49469bc4",
         },
         {
           "events": "49bd7a438a0403aa5eca46e2b35fe77cc6eeb8f07a098856251106e12f0ad37f",
           "name": "噤声九十级分档与目标免疫",
           "replay": "739d24e0bcdfa43676798041b497ce9b31691d2ad8027f6e4350685e798aa5b0",
-          "state": "5f3d724107e32c23e946f27aaa82baae092bf4bacdd15b31ab0379080e613082",
+          "state": "73a408ce974acfb6b3250c77aa58024f91c93a881ba2631d663103f73080b9fe",
         },
         {
           "events": "4a48a97a774efe32f3c42f0e28f36b3813d04d7e5be052149c906ded3e251905",
           "name": "噤声一百二十级分档与目标免疫",
           "replay": "0eaef5c92da5e20a2aac11c0687f49592181f7ee151c75ef6efb791e595a4ef8",
-          "state": "6f88681a0b5662461a8ba5f0a0d595f9bb8cb9436c74620e350b093719a85cb4",
+          "state": "15084e1a3c589dcff5fae4079593a5b85470060bccef939bca1e6207f41059ea",
         },
       ]
     `);
@@ -334,7 +334,7 @@ describe('白鹿手游神通', () => {
     const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
     expect([hash(battle.log()), hash(timeline), snapshot.rngState]).toMatchInlineSnapshot(`
       [
-        "e5a57235e0f7edb75e8df77eef2de04155cd763dce55f002c70480e5434efe81",
+        "6c4282d36f980f6852b60f9fea7cde3fbc2a2927e32c4319296e2d80d6d79854",
         "97421f7fb248ebb08d068af81ee0a7f7a05719a99aeac1ea11aa4270148d6d28",
         21,
       ]
@@ -406,28 +406,28 @@ describe('白鹿手游经脉联动', () => {
     expect(actual).toMatchInlineSnapshot(`
       [
         {
-          "events": "b5f245697e4d122a41a14e41e5d9834df1f524b5a0f244577c1f81da85d970a8",
+          "events": "7b79da43f1ae57948ebc0aaaedc9d9108bc4b0e44c6e9a3da918c403d4c22168",
           "mode": "sole",
           "replay": "52105118b5c277cf431f477b31a7a536daf5ab28d88418799cffa40e171351b6",
-          "state": "bd111829eecb3ce6322299e304ede956ec1280d839deb0e26227e787d431d9a4",
+          "state": "8bea829f863ca02de50845912c4b1ff4a77cc01f3a47f03457be84376a2169d0",
         },
         {
-          "events": "7a3e3c11a527f3e257eae58d3960a689a1b98b625f51156d210592343b427d88",
+          "events": "913503409fcfe7aac94ec16facd0bcc54540b42704981509be233567cc87a035",
           "mode": "shade",
           "replay": "9b60e15d982fc27cb6cdbc92850078ab1d808c2630bcb3abb677966cadcd7dc6",
-          "state": "b6f751660b9c02afa5ecca133286e6d015c6fec86e7b46f23494d2f724167bd3",
+          "state": "a294527d48bca717fe7a6b9f63321bc78fe01c6c000e9e1a6e90697f5f09183d",
         },
         {
-          "events": "ed5e1d6e14cbd7fd40ece9bfcfb228093e742a963c488846cd805141b234fa0b",
+          "events": "f20e825614b8799d761f0f13619f29981e3beacc1f40863513ccc203e4dfe483",
           "mode": "phantom",
           "replay": "d273f92c0577b1d8041b994493eee00278decfee63f3fc50d11f7da7930256e2",
-          "state": "e3604153374aedb8783005c21fe7ed058841fe08a059bf4efd226bc5f4ed6a0e",
+          "state": "436e5ac2723f5717b1bfcd7e323dc79f9cc9bd4dd8a480ebaffc93ecabfbaeee",
         },
         {
-          "events": "4d26abeffc809abb17dde205c4ce0aff644e448f380642d4d1d196ebdc260599",
+          "events": "4731b6b227871006e1e04ddf6f523904ebfd75e16b59a89b983ad1954a4b532e",
           "mode": "recollect",
           "replay": "84d606da622960f4238762f68989470f0365cee79eac071c06a3a09a26b75fb2",
-          "state": "0334a52a3d46610a0a6abe683c04b7df6485bc3840ce77ccb47d2fc1c20c49b5",
+          "state": "d172874c11128395d8b05be214a89191819b0afe797588ef9ac3f909d2c3926f",
         },
       ]
     `);
@@ -466,56 +466,56 @@ describe('白鹿手游经脉联动', () => {
           "repeated": true,
           "replay": "75d2e589b279c02417ae0637ea667216485432e4f4c31b5dd0ccc1eeda88d688",
           "seed": 7,
-          "state": "82af814f276620470f310f4394368424cf473504c03cd5860bf68c32593bcb72",
+          "state": "1136c086298f26959faf10c62229ecc555ea3a45318e51aeb42b64484229ce3f",
         },
         {
           "events": "ba1db7034f7515c5da04161d5a7c12e49efd0850f16a70842be7bf1f8a92ef46",
           "repeated": true,
           "replay": "9a6ecd382a957cdd82a862f49e16a87d79e7af4802dcf786359db52fd6986543",
           "seed": 23,
-          "state": "27a3bc45febd1e15716c883200db683fb5f2ab723cd5fe15c86e479c41c3b188",
+          "state": "9b9b5fb3a629a79e5b5f9699962a28c33d8c1fa228ed8ce2051ce67091fbdc4c",
         },
         {
           "events": "574fc91f165b700664ea7e2e5907a2a91f05d66d92f20b70438795222e9bacc1",
           "repeated": false,
           "replay": "0a84fe7592873a4d44730ea6d00823e2e8c905500a70593edc5917d7dda98937",
           "seed": 29,
-          "state": "659e8d75aea7317638f12ca32615369179e6b7581fd9abb5b49ddc24fa721371",
+          "state": "05a7a6ae6d0f4469bc69eba535f0fbc1649a57336eba92a82ac332c6163aa06e",
         },
         {
           "events": "53ad356656bcb14bedaf03a3987200778bb019f743446549f88486efc7028368",
           "repeated": false,
           "replay": "75678c5db329250f0a55ea92eb34dd5278ffd94fd1e69d6552c05f1930ff5297",
           "seed": 95,
-          "state": "1c174a140935dd26ffae5f982261e6b075f014304a9541f08550ecfcd339bea1",
+          "state": "c69f10aefd0fd6e71ff0ea06f12d5bf22223d245d923d88dc12d212bf1a21842",
         },
         {
           "events": "574fc91f165b700664ea7e2e5907a2a91f05d66d92f20b70438795222e9bacc1",
           "repeated": false,
           "replay": "0a84fe7592873a4d44730ea6d00823e2e8c905500a70593edc5917d7dda98937",
           "seed": 123,
-          "state": "62bc4b0dcc3377c0b615c1724e2767672507374a5c1f6c58beeb8844acff9c48",
+          "state": "568bc6be447f0e32fadb692497ad6628ec74417a4cf48e71b8ee58723d84ef72",
         },
         {
           "events": "d1792ca9e836b7729d88e53bf417abc2a49b972e143555cc687c471f8d644c3c",
           "repeated": false,
           "replay": "6dd34e18ebbdb33690de7faf7d5329bfa2c40a9a8e52789bd61dc930d7e5990e",
           "seed": 144,
-          "state": "418b7c6c6ddaa68d42725f399819a66284b0d565767e0c0c9f67a8def5dd2eea",
+          "state": "ca7c4543f0e2d4d5552af54b7c41ae57e7ea344e222a65215ee673b641b7371c",
         },
         {
           "events": "574fc91f165b700664ea7e2e5907a2a91f05d66d92f20b70438795222e9bacc1",
           "repeated": false,
           "replay": "0a84fe7592873a4d44730ea6d00823e2e8c905500a70593edc5917d7dda98937",
           "seed": 211,
-          "state": "38eaf8de4d8fe094e5ea9437a08ce64857f65aa92cdd1e3dd14dbaad6ceec31d",
+          "state": "6528f57c99364a4dca469cbeddef435bc42ce3cb04b6c98c30853750587747db",
         },
         {
           "events": "5547f12779653c0ea396596aa84d582d4705340cb6d8e252ef5e4463c727b9d6",
           "repeated": false,
           "replay": "2ba340372e711309392639e6ebfb2dadf61dcac4b1f3a3c473101befab9f69c3",
           "seed": 377,
-          "state": "53ccff93e5c39dd903526c95f06e4fa782b87fb8e8d74c11c1658c8f31b9542d",
+          "state": "506caa154c8af4ed95ad1471f8a58a7a5d9c8d90641ee088b2410082a7a8269b",
         },
       ]
     `);
@@ -660,28 +660,28 @@ describe('白鹿手游经脉联动', () => {
     expect(results).toMatchInlineSnapshot(`
       [
         [
-          "e1a248c82abd8852ba5c4eac4064a0f08e47b974a8428c9b8a86b8e92a00c441",
+          "52edfc689397d13ab1e42989f66a12c9e64f5f162ecbb1fd83633aac719f6404",
           "eaac09b7f33c423137db1963b4c72c1284ddb1d7ea8c7fb89da92cacb43cc188",
           1831565820,
           3500,
           1,
         ],
         [
-          "fbdc64b76e312a8a96c9264d31f9475f3ba591615736bbe9df7ba17aa3010cf9",
+          "012b94df14ce7762716174bdd6fb95b25c7ca88038baf585945e40249829296a",
           "641627b2a59d2a23ca71c182687d003bcf91bdb92f088401faa03eec80d0bb98",
           1831565820,
           2000,
           1,
         ],
         [
-          "5d1625dc5c12fa00a394483e8a4d425357fc13ec1875f49fdd3998ea3b630b0d",
+          "4da8513abba9fde2fcd365754124ddc0fe4bb21aea850111a96fb5d81f52b766",
           "d79ed41a532b8b204e8ef918b2ff8a7a0509f3be06ecb49671f041452d7ac211",
           7,
           0,
           0,
         ],
         [
-          "8cd126f23424d67b05562524151b4b31626873b977afa1d1d4d4870dbfc08aa2",
+          "3bd904023bf85cb8efe9d5de32a54870f6e7b13f83a1ee30246789e1502286d5",
           "aa6fa566280f0c192feff207b82ce4c33b9b79ea106702d927e8685caaef2bde",
           3663131633,
           3500,

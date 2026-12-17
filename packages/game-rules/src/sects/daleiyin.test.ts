@@ -432,7 +432,7 @@ describe('大雷音宗', () => {
     const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
     expect([hash(battle.log()), hash(timeline), battle.snapshot().rngState]).toMatchInlineSnapshot(`
       [
-        "536fdf4b30f5f112e55b827cda8178ff32cb9cfa2c5f08ebe6d3ca1accac4dba",
+        "6ce15ec53fc2aaffe554c11fb3c14fbba5c9eeb56c2d2487dbc865f9ffc5745d",
         "548ffbbcd33a84b9b805c75ca408ca82135f12c3a709917708d2de6407f109ad",
         1831565844,
       ]
@@ -489,7 +489,7 @@ describe('大雷音宗', () => {
       [
         [
           [
-            "16719e59ee12d81a69f03b5983d031ebce65b4b426492aca1fa0d1550e5cecf0",
+            "21bc677ffac93ac2e514089cc564670e665d8e14dfab5ec318cc59a103867280",
             "2b6c582cd99fb59bcb3db152c6df189fe661a82a776847f91940883b15b81c28",
             31,
           ],
@@ -500,7 +500,7 @@ describe('大雷音宗', () => {
         ],
         [
           [
-            "74d8de118c726307194474c1bd27a5b1fe0cff54761892358315f9f4d4caa743",
+            "e462f8013c8744c9efe5e1ccba5ed85e337adb7e361d50b5e057dbbac4e0914d",
             "7d39f11f3b140641e82324c44e2bbda090236fd61c0a168e97754732decda892",
             31,
           ],

@@ -8,7 +8,7 @@ export const COMBAT_V6_BASE_PROJECTION_VERSIONS: CombatV6VersionStamp = Object.f
   engineVersion,
   rulesetVersion: 'daoyou_rules_v1',
   contentVersion: 'empty_content_v1',
-  projectionVersion: 'character_panel_v1',
+  projectionVersion: 'character_panel_v2',
 });
 
 /** Current character build stamp. */
@@ -16,13 +16,13 @@ export const COMBAT_V6_CHARACTER_BUILD_VERSIONS: CombatV6VersionStamp = Object.f
   engineVersion,
   rulesetVersion: 'daoyou_rules_v5',
   contentVersion: 'daoyou_character_build_content_v7',
-  projectionVersion: 'character_build_v6',
+  projectionVersion: 'character_build_v7',
 });
 
 export const COMBAT_V6_SEAL_CURVE_ARENA_VERSIONS: CombatV6VersionStamp = Object.freeze({
   engineVersion,
   autoPolicyVersion: AUTO_POLICY_VERSION,
-  rulesetVersion: 'daoyou_rules_v13',
+  rulesetVersion: 'daoyou_rules_v15',
   contentVersion: 'daoyou_arena_beast_content_v1',
   projectionVersion: 'arena_beast_v2',
 });

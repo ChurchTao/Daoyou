@@ -35,7 +35,7 @@ export const DaoyouRule = {
   sealSoftCeilStart: 75,
   sealLevelWeight: 1,
   sealCultivateRate: 2,
-  sealPointScalePerLevel: 4,
+  sealPointScale: 1000, // 封命与封抗每相差 10 点，原始概率相差 1 个百分点。
   fleeChanceFloor: 0.1,
   fleeChanceCeil: 0.9,
   fleeChanceBase: 0.4,

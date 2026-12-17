@@ -25,7 +25,7 @@ import { playerAppearances } from '../combat/unit-appearance.js';
 const STORY_BATTLE_VERSIONS = {
   ...COMBAT_V6_CHARACTER_BUILD_VERSIONS,
   autoPolicyVersion: AUTO_POLICY_VERSION,
-  rulesetVersion: 'daoyou_rules_v13',
+  rulesetVersion: 'daoyou_rules_v15',
   contentVersion: 'combat-v6-story-v1',
 } as const;
 

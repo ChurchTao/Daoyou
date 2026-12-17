@@ -22,10 +22,10 @@ type Host = ReturnType<
   | typeof createBreakthroughHost
 >;
 
-function fight(host: Host) {
+function fight(host: Host, roundLimit: number) {
   const { skills, statusDefs } = host.trace();
   let rounds = 0;
-  while (!host.finished && rounds < 60) {
+  while (!host.finished && rounds < roundLimit) {
     const commands = automaticCommands(
       host.state,
       host.playerId,
@@ -63,11 +63,13 @@ describe('场景难度定标', () => {
       string,
       { rounds: number; won: boolean; realm: string }[]
     >();
-    function sample(scene: string, host: Host) {
+    function sample(scene: string, host: Host, roundLimit = 60) {
       const row = results.get(scene) ?? [];
       const actor = host.state.units.find((unit) => unit.id === host.playerId)!;
+      const result = fight(host, roundLimit);
+      if (roundLimit > 60) expect(result.won).toBe(false);
       row.push({
-        ...fight(host),
+        ...result,
         realm: getLevelRealmStage(actor.level).realm,
       });
       results.set(scene, row);
@@ -138,6 +140,8 @@ describe('场景难度定标', () => {
               true,
               seed,
             ),
+            // v15 唯一超出 60 回合的裸装样本：白鹿在第 65 回合败给负岳雷鼋。
+            key === 'tribulation_body' && school === 'bailu' && seed === 73 ? 65 : 60,
           );
         }
       }

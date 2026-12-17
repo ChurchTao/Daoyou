@@ -1,8 +1,7 @@
 import { FormulaFamily } from '@daoyou/combat-core/enums';
 import type { StrikeFormulaInput, Unit } from '@daoyou/combat-core/types';
 import { DaoyouRule } from '@daoyou/game-content/combat/tuning';
-import { applyCultivate, attackDifferenceBase, fixedDamage, normalAttackChanceFromDelta, physicalDamage, spellDamage } from './daoyou/formulas.js';
-import { cultivationModifiers } from './daoyou/cultivation.js';
+import { applyCultivate, attackDifferenceBase, fixedDamage, normalAttackChanceFromDelta, physicalDamage, sealChanceFromDeltas, spellDamage } from './daoyou/formulas.js';
 
 /** 公开气血比例低于此值时，给自动估分一小段收尾加分。 */
 export const ENEMY_EXECUTE_HP_RATIO = 0.2;
@@ -32,10 +31,6 @@ export function expressionReadsHiddenTarget(expression: string): boolean {
   return [...expression.matchAll(/targetFact\.([A-Za-z0-9_]+)/g)].some(
     (match) => !PUBLIC_FACTS.has(match[1] ?? ''),
   );
-}
-
-function clamp(min: number, max: number, value: number): number {
-  return Math.min(max, Math.max(min, value));
 }
 
 function finish(raw: number): number {
@@ -78,37 +73,10 @@ export function visibleSealHitChance(
   additiveChance = 0,
   ceiling: number = DaoyouRule.sealChanceCeil,
 ): number {
-  const level = skillLevel ?? source.level;
-  const basePercent = sealBase ?? DaoyouRule.sealChanceBase * 100;
-  const combatLevel = Math.max(source.level, targetLevel);
-  const pointScale = Math.max(
-    DaoyouRule.hitChanceScale,
-    combatLevel * DaoyouRule.sealPointScalePerLevel,
+  return sealChanceFromDeltas(
+    (skillLevel ?? source.level) - targetLevel,
+    source.attrs.spellCultivate,
+    source.attrs.sealHit,
+    sealBase, additiveChance, ceiling,
   );
-  const percent =
-    basePercent +
-    (level - targetLevel) * DaoyouRule.sealLevelWeight +
-    cultivationModifiers(source.attrs.spellCultivate).sealPercent +
-    (source.attrs.sealHit / pointScale) * 100 +
-    additiveChance * 100;
-  const floor = DaoyouRule.sealChanceFloor * 100;
-  const ceil = clamp(DaoyouRule.sealChanceFloor, 1, ceiling) * 100;
-  if (percent < DaoyouRule.sealSoftFloorStart) {
-    const span = DaoyouRule.sealSoftFloorStart - floor;
-    return (
-      Math.min(ceil, floor + span * Math.exp((percent - DaoyouRule.sealSoftFloorStart) / span)) /
-      100
-    );
-  }
-  const softCeilStart = Math.min(DaoyouRule.sealSoftCeilStart, ceil);
-  if (percent > softCeilStart) {
-    const span = ceil - softCeilStart;
-    if (span === 0) return ceil / 100;
-    return (
-      (softCeilStart +
-        span * (1 - Math.exp(-(percent - softCeilStart) / span))) /
-      100
-    );
-  }
-  return percent / 100;
 }
