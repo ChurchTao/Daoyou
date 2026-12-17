@@ -45,6 +45,7 @@ export type DungeonViewState =
   | { type: 'recoverable_error'; state: DungeonState }
   | {
       type: 'settlement';
+      mapNodeId: string;
       settlement?: DungeonSettlement;
       realGains?: ResourceOperation[];
       mystery?: MysteryPlayerView;
@@ -142,6 +143,7 @@ export function useDungeonViewModel(
     if (state?.status === 'FINISHED' || state?.isFinished) {
       return {
         type: 'settlement',
+        mapNodeId: state.mapNodeId,
         settlement: state.settlement,
         realGains: state.realGains,
         mystery: state.mysteryView,

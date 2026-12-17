@@ -31,6 +31,7 @@ import {
 
 import { DungeonSceneProvider } from '@app/routes/game/dungeon/dungeonScene';
 import { useResolvedDungeonScene } from '@app/routes/game/dungeon/dungeonSceneContext';
+import { resolveDungeonSceneDescriptor } from '@app/routes/game/dungeon/dungeonSceneRegistry';
 import {
   useCallback,
   useEffect,
@@ -474,6 +475,9 @@ function GameDungeonLayoutBody() {
   }, []);
 
   useEffect(() => {
+    if (descriptor === resolveDungeonSceneDescriptor('map_selection')) {
+      mainRef.current?.scrollTo(0, 0);
+    }
     updateScrollState();
   }, [descriptor, updateScrollState]);
 
