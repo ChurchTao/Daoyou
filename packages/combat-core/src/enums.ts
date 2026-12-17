@@ -340,7 +340,7 @@ export const StatusFlag = {
   SelfRestriction: 'selfRestriction',
   BlocksRevive: 'blocksRevive',
   ActFirst: 'actFirst',
-  Untargetable: 'untargetable',
+  Stealth: 'untargetable',
   RevealStealth: 'revealStealth',
 } as const;
 export type StatusFlag = (typeof StatusFlag)[keyof typeof StatusFlag];

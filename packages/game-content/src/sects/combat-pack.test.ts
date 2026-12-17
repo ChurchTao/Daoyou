@@ -36,6 +36,14 @@ it('休息默认倒地保留，拒绝倒地清除和旧白名单配置', () => {
   expect(() => parse({ persistWhenDowned: true })).toThrow();
 });
 
+it('技能与嵌套选靶不得绕过出手时的看破判定', () => {
+  const strike = { type: 'strike', kind: 'spell', power: 10 };
+  const data = pack(strike);
+  const targeting = { side: 'enemy', mode: 'all', includeUntargetable: true };
+  expect(() => parseCombatPack({ ...data, skills: [{ ...data.skills[0], targeting }] }, 'practice', learning)).toThrow();
+  expect(() => parseCombatPack(pack({ type: 'withTargets', select: targeting, effects: [strike] }), 'practice', learning)).toThrow();
+});
+
 it('拒绝已退役的原选主目标表达式和无触发点的目标丢失钩子', () => {
   const strike = { type: 'strike', kind: 'spell', power: 10 };
   const data = pack(strike);

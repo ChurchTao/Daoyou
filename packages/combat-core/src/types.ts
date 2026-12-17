@@ -464,7 +464,6 @@ export type SkillTargeting = {
   /** Prefer the higher evaluated score when filling or taking the first eligible targets. */
   rankBy?: Expr;
   order?: 'lineup';
-  includeUntargetable?: boolean;
   extraWhenAffordable?: boolean;
   /** Maximum manually selected targets; fill chooses the remainder. */
   maxSelected?: number;
@@ -1333,6 +1332,7 @@ export type StatusDef = {
   defeatPolicy?: DefeatPolicy;
   /** 收回时保留，板凳期间暂停持续时间。 */
   persistWhenBenched?: boolean;
+  /** 隐身。沿用冻结战局的字段名，预选不受限，出手时判定看破。 */
   untargetable?: boolean;
   revealStealth?: boolean;
   actFirst?: boolean;

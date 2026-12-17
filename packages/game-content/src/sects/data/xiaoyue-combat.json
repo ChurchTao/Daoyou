@@ -909,7 +909,6 @@
             "mode": "all",
             "count": 1,
             "requireOwnedPet": true,
-            "includeUntargetable": true,
             "order": "lineup"
           },
           "when": {

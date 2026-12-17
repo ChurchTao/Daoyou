@@ -857,9 +857,6 @@
             "playerThenRecoverableHp"
           ]
         },
-        "includeUntargetable": {
-          "type": "boolean"
-        },
         "requireStatusKinds": {
           "type": "array",
           "items": {

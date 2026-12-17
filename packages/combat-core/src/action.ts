@@ -30,7 +30,6 @@ import {
   ResultReason,
   SkillTag,
   SkipReason,
-  StatusFlag,
   StatusRemoveReason,
   TargetMode,
   TargetSide,
@@ -40,13 +39,13 @@ import { evalExpr } from './expr.js';
 import { skillReadModel } from './read-model.js';
 import { atLeast } from './math.js';
 import { commandPolicyView } from './query.js';
-import { standingUnits, tryUnit } from './unit-query.js';
+import { canForceAttackTarget, standingUnits, tryUnit } from './unit-query.js';
 import { checkSkillRequirements, lowHpBarrier, quoteSkillMpCost, randomHpSpend, skillCostsAndConditions, type SkillRequirementCheck } from './requirements.js';
 import { skillDomain } from './seal.js';
 import { passiveIds, commandSkill, invokesAttackSkills, isActiveAttackSkill, isInvokableAttackSkill, skillOf } from './skills.js';
-import { commandBlockReason, commandPolicyOf, commandRestrictions, envFor, hasStatusFlag, skillCanSelfCleanse } from './status.js';
+import { commandBlockReason, commandPolicyOf, commandRestrictions, envFor, actsFirst, skillCanSelfCleanse } from './status.js';
 import { removeStatus } from './status-removal.js';
-import { isUntargetableBy, poolFor, resolveAttackTarget, resolveSkillTargets, type SkillTargets } from './targeting.js';
+import { poolFor, resolveAttackTarget, resolveSkillTargets, type SkillTargets } from './targeting.js';
 import type { Command, SkillDef, Unit } from './types.js';
 import {
   canCollectCommand,
@@ -93,8 +92,8 @@ export function turnOrder(ctx: BattleContext): Unit[] {
     .filter((unit) => canCollectCommand(unit, ctx.rules.deferredPlayerCommands))
     .sort((a, b) => {
       const first =
-        Number(hasStatusFlag(ctx, a, StatusFlag.ActFirst)) -
-        Number(hasStatusFlag(ctx, b, StatusFlag.ActFirst));
+        Number(actsFirst(ctx, a)) -
+        Number(actsFirst(ctx, b));
       if (first !== 0) return -first;
       const ds = effectiveSpeed(b) - effectiveSpeed(a);
       if (ds !== 0) return ds;
@@ -364,13 +363,8 @@ function applyCommandPolicy(ctx: BattleContext, unit: Unit): void {
     return;
   }
   if (policy === CommandPolicy.Random) {
-    const pool = randomAttackPool(ctx, unit).filter(target => !isUntargetableBy(ctx, unit, target));
-    if (pool.length === 0) {
-      unit.command = undefined;
-      return;
-    }
-    const pick = pool[Math.floor(ctx.rng.next() * pool.length)];
-    unit.command = { type: CommandType.Attack, target: pick.id };
+    const pick = pickRandomAttackTarget(ctx, unit);
+    unit.command = pick ? { type: CommandType.Attack, target: pick.id } : undefined;
     return;
   }
   if (policy === CommandPolicy.RandomAttackTarget || policy === CommandPolicy.RandomNormalAttackTarget) {
@@ -384,9 +378,8 @@ function applyCommandPolicy(ctx: BattleContext, unit: Unit): void {
           ),
         ));
     if (!physical) return;
-    const pool = randomAttackPool(ctx, unit);
-    if (pool.length === 0) return;
-    const pick = pool[Math.floor(ctx.rng.next() * pool.length)];
+    const pick = pickRandomAttackTarget(ctx, unit);
+    if (!pick) return;
     unit.lastTargetId = pick.id;
     unit.command =
       command.type === CommandType.Attack
@@ -414,17 +407,10 @@ function randomizeSkillTarget(ctx: BattleContext, unit: Unit, command: Extract<C
   unit.command = { ...command, targets: [pick.id, ...command.targets.slice(1).filter(id => id !== pick.id)] };
 }
 
-function randomAttackPool(ctx: BattleContext, unit: Unit): Unit[] {
-  return ctx.state.units
-    .filter((candidate) => candidate.id !== unit.id && isStanding(candidate))
+function pickRandomAttackTarget(ctx: BattleContext, unit: Unit): Unit | undefined {
+  const pool = ctx.state.units
+    .filter(candidate => canForceAttackTarget(ctx, unit, candidate))
     .sort((a, b) => a.slot - b.slot || a.id.localeCompare(b.id));
-}
-
-function pickRandomAttackTarget(
-  ctx: BattleContext,
-  unit: Unit,
-): Unit | undefined {
-  const pool = randomAttackPool(ctx, unit);
   return pool.length > 0
     ? pool[Math.floor(ctx.rng.next() * pool.length)]
     : undefined;
@@ -438,7 +424,7 @@ function resolvePhysicalAttack(
 ): void {
   const direct = ctx.state.units.find((candidate) => candidate.id === targetId);
   const target =
-    allowAlly && direct && direct.id !== unit.id && isStanding(direct)
+    allowAlly && direct && canForceAttackTarget(ctx, unit, direct)
       ? direct
       : resolveAttackTarget(ctx, unit, targetId);
   if (!target) {
@@ -941,7 +927,7 @@ function fallbackToAttack(
             (candidate) => candidate.id === (targetIds[0] ?? unit.lastTargetId),
           )
         : pickRandomAttackTarget(ctx, unit);
-    if (target && target.id !== unit.id && isStanding(target))
+    if (target && canForceAttackTarget(ctx, unit, target))
       resolveOffensiveAction(ctx, unit, [target], [target.id]);
     return;
   }

@@ -1038,7 +1038,7 @@
     {
       "id": "exorcism.faded",
       "name": "隐去身形",
-      "description": "本回合无法被选为目标。",
+      "description": "本回合隐身。可被选中，未看破隐身的普攻和技能无法命中。",
       "kind": "exorcism.faded",
       "category": "buff",
       "untargetable": true,

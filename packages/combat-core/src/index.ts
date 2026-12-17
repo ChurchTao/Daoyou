@@ -90,4 +90,4 @@ export type {
   UnitId,
 } from "./types.js"
 
-export { isUntargetableBy } from "./unit-query.js";
+export { isHiddenFrom } from "./unit-query.js";

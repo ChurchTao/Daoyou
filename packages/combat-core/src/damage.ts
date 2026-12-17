@@ -15,12 +15,12 @@ import { effectOrigin, failAction, hasActionDefeat, type BattleContext, type Fat
 import { DamageKind, DamageOrigin, EventType, FailReason, HookName, SkillTag, StatusRemoveReason, TargetMode, TargetSide } from "./enums.js"
 import { interceptHostileAction } from './action-guard.js';
 import { atLeast, floorAtLeast } from "./math.js"
-import { alliesOf, tryUnit } from "./unit-query.js"
+import { alliesOf, isHiddenFrom, tryUnit } from "./unit-query.js"
 import { breakStatusesOnDamage } from "./status-removal.js"
 import { recordChance, resolveChance, spendRoundFact } from './chance.js';
 import { commandRestrictions, envFor } from './status.js';
 import { resolveSelectedStatuses } from './status-selection.js';
-import { isUntargetableBy, poolFor, targetCount } from "./targeting.js"
+import { poolFor, targetCount } from "./targeting.js"
 import type { DamageKind as DamageKindType, DamageOrigin as DamageOriginType } from './enums.js';
 import type { CombatModifier, SchoolTerm, SkillDef, SpellImpactStatusEffects, SplashSpec, StrikeFacts, Unit } from './types.js';
 import { damageTakenFactor, effectiveAttrs, healingAmounts, type HealingPolicy, isStanding, recoverableHp } from "./units.js"
@@ -129,6 +129,8 @@ export function resolveNormalAttack(ctx: BattleContext, input: StrikeInput): voi
 
 function prepareStrike(ctx: BattleContext, input: StrikeInput) {
   const { source, target, kind } = input;
+  // Counters and derived strikes can inherit a target without going through the command pool.
+  if (source !== target && isHiddenFrom(ctx, source, target)) return;
   const defaultOrigin = effectOrigin(ctx);
   const origin = input.origin ?? defaultOrigin;
   const silent = origin !== DamageOrigin.ActionDirect || defaultOrigin === DamageOrigin.HookDerived;
@@ -306,7 +308,7 @@ function settleStrike(ctx: BattleContext, input: StrikeInput, prepared: NonNulla
     const derived: DamagePacket = { kind, origin: DamageOrigin.HookDerived };
     for (const modifier of modifiers) {
       if (modifier.splash) {
-        const pool = ctx.state.units.filter(u => u.side !== source.side && u.id !== target.id && isStanding(u))
+        const pool = ctx.state.units.filter(u => u.side !== source.side && u.id !== target.id && isStanding(u) && !isHiddenFrom(ctx, source, u))
         const count = Math.max(0, Math.floor(evalExpr(modifier.splash.count, { source, target, targets: pool.length, skillLevel: source.level })))
         const key = `${target.id}:${modifier.splash.factor}:${count}`
         const cache = ctx.currentAction?.sourceId === source.id ? (ctx.currentAction.splashTargetIds ??= {}) : undefined
@@ -317,12 +319,13 @@ function settleStrike(ctx: BattleContext, input: StrikeInput, prepared: NonNulla
         }
         for (const id of targetIds) {
           const recipient = ctx.state.units.find(u => u.id === id)!
+          if (isHiddenFrom(ctx, source, recipient)) continue;
           settleDamage(ctx, source, recipient, Math.floor(amount * modifier.splash.factor), derived);
         }
       }
       if (modifier.mirrorToTargetPet && target.kind === 'player') {
         for (const pet of ctx.state.units.filter(u => u.ownerId === target.id && u.kind === 'pet' && isStanding(u)))
-          settleDamage(ctx, source, pet, amount, derived);
+          if (!isHiddenFrom(ctx, source, pet)) settleDamage(ctx, source, pet, amount, derived);
       }
     }
   }
@@ -395,7 +398,7 @@ export function finishPhysicalKillFollowUp(ctx: BattleContext, source: Unit, ski
   })[0];
   if (!followUp) return;
   const candidates = skill ? poolFor(ctx, source, skill)
-    : ctx.state.units.filter(unit => unit.side !== source.side && !isUntargetableBy(ctx, source, unit));
+    : ctx.state.units.filter(unit => unit.side !== source.side && !isHiddenFrom(ctx, source, unit));
   const target = candidates.filter(isStanding)
     .sort((a, b) => a.attrs.hp - b.attrs.hp || a.slot - b.slot || a.id.localeCompare(b.id))[0];
   if (!target) return;
@@ -519,6 +522,7 @@ function incomingDamage(ctx: BattleContext, source: Unit, target: Unit, skill: S
 
 /** Apply an already rolled result with the recipient's own damage reductions and absorption. */
 export function applySplashDamage(ctx: BattleContext, source: Unit, target: Unit, amount: number, kind: DamageKindType): void {
+  if (source !== target && isHiddenFrom(ctx, source, target)) return;
   const origin = DamageOrigin.HookDerived
   const skillId = ctx.currentAction?.skillId
   const skill = skillId ? skillOf(ctx.skills, source, skillId) : undefined

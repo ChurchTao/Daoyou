@@ -14,8 +14,8 @@ import { commandRestrictions } from './status.js'
 import { settlePeriodicHealing } from './periodic-healing.js';
 import { removeStatusInstance } from './status-removal.js';
 import { passiveIds, skillOf } from "./skills.js"
-import { enemiesOf } from './unit-query.js';
-import { isUntargetableBy, poolFor, resolveSkillTargets, selectAutomaticTargets } from "./targeting.js"
+import { enemiesOf, isHiddenFrom } from './unit-query.js';
+import { poolFor, resolveSkillTargets, selectAutomaticTargets } from "./targeting.js"
 import type { HookAim as HookAimType } from './enums.js';
 import type { SkillDef, SkillHook, StatusReaction, Unit } from './types.js';
 import { claimWhen, consumeWhen, matchesWhen, targetStatusStacks, type WhenScope } from "./when.js"
@@ -234,7 +234,7 @@ function resolveHookTargets(
   if (aim === HookAim.HookTarget) return hctx.target ? [hctx.target] : []
   if (aim === HookAim.Others) {
     const exclude = new Set<string>([unit.id, hctx.target?.id].filter((id): id is string => Boolean(id)))
-    const pool = enemiesOf(ctx.state, unit).filter((u) => isStanding(u) && !exclude.has(u.id) && !isUntargetableBy(ctx, unit, u))
+    const pool = enemiesOf(ctx.state, unit).filter((u) => !exclude.has(u.id) && !isHiddenFrom(ctx, unit, u))
     const count = Math.max(1, Math.floor(evalExpr(hook.aimCount ?? 1, { skillLevel: 0, targets: pool.length, source: unit })))
     return selectAutomaticTargets(ctx.rng, pool, hook.aimMode ?? TargetMode.Random, count)
   }

@@ -757,9 +757,6 @@
             "playerThenRecoverableHp"
           ]
         },
-        "includeUntargetable": {
-          "type": "boolean"
-        },
         "requireStatusKinds": {
           "type": "array",
           "items": {
@@ -5154,10 +5151,6 @@
           ]
         },
         "requireOwnedPet": {
-          "type": "boolean",
-          "const": true
-        },
-        "includeUntargetable": {
           "type": "boolean",
           "const": true
         },
