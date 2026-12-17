@@ -2,6 +2,7 @@ import { Drawer } from '@app/components/design-system/drawer';
 import { DockVitalsOutline } from '@app/components/game-shell/DockVitalsOutline';
 import { FloatingDock } from '@app/components/game-shell/FloatingDock';
 import { lazy, Suspense, useState } from 'react';
+import { AutoStrategyQuickSwitch } from './AutoStrategyQuickSwitch';
 import { CultivatorAvatar, RoundCultivatorAvatar } from './CultivatorAvatar';
 import { CultivatorVitals } from './CultivatorVitals';
 import { useCultivatorDisplayProjection } from './useCultivatorDisplayProjection';
@@ -100,6 +101,7 @@ export function CharacterQuickDock({
           {data ? (
             <div className="space-y-1">
               <CultivatorVitals projection={data} compact />
+              {open && actor?.sect && <AutoStrategyQuickSwitch />}
               {blockedReason ? (
                 <p role="status" className="text-ink-secondary text-sm">
                   {blockedReason}

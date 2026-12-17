@@ -9,7 +9,7 @@ import {
   SelectOption,
 } from '@app/components/design-system/select';
 import { Toast } from '@app/components/design-system/toast';
-import { apiFetch } from '@app/lib/api/fetch';
+import { requestAutoStrategy, useAutoStrategy } from '@app/lib/api/autoStrategy';
 import type { AutoMutation } from '@daoyou/contracts/combat/auto';
 import {
   AutoPlanV2Schema,
@@ -48,56 +48,13 @@ import {
   type View,
 } from './combatAutoStrategyPresentation';
 
-async function request<T>(input?: AutoMutation): Promise<T> {
-  const res = await apiFetch(
-    '/api/combat-v6/auto-strategy',
-    input
-      ? {
-          method:
-            input.op === 'useDefault' || input.op === 'removeSlot'
-              ? 'DELETE'
-              : 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(input),
-        }
-      : { method: 'GET' },
-  );
-  const payload = await res.json();
-  if (!res.ok || !payload.success)
-    throw new Error(payload.error ?? '战术读取失败，请稍后重试');
-  return payload.data;
-}
 export function CombatAutoStrategyTab() {
-  const [view, load] = useState<View>();
-  const [error, fail] = useState('');
-  const [retry, reload] = useState(0);
-  useEffect(() => {
-    let live = true;
-    request<View>()
-      .then((v) => {
-        if (live) load(v);
-      })
-      .catch((e) => {
-        if (live) fail(e.message);
-      });
-    return () => {
-      live = false;
-    };
-  }, [retry]);
+  const { view, error, refresh } = useAutoStrategy();
   if (!view)
     return (
       <SettingsMessage>
         {error || '正在读取自动战术…'}
-        {error && (
-          <Button
-            onClick={() => {
-              fail('');
-              reload(retry + 1);
-            }}
-          >
-            重试
-          </Button>
-        )}
+        {error && <Button onClick={refresh}>重试</Button>}
       </SettingsMessage>
     );
   return <Plans initial={view} />;
@@ -253,7 +210,7 @@ function Plans({ initial }: { initial: View }) {
           ? { ...base, op }
           : { ...base, op, slot };
     try {
-      const v = await request<View>(input);
+      const v = await requestAutoStrategy(input);
       load(v);
       if (op !== 'useDefault') clearDraft();
       compare(undefined);
@@ -277,7 +234,7 @@ function Plans({ initial }: { initial: View }) {
   }
   async function compareServer() {
     try {
-      compare(await request<View>());
+      compare(await requestAutoStrategy());
     } catch {
       fail('重新读取失败，草稿已保留');
     }
