@@ -244,6 +244,7 @@ export type CombatV6VersionStamp = {
     | 'arena_encounter_v1'
     | 'character_panel_v1'
     | 'character_panel_v2'
+    | 'character_panel_v3'
     | 'character_training_v1'
     | 'character_sect_v1'
     | 'character_equipment_v1'
@@ -255,6 +256,7 @@ export type CombatV6VersionStamp = {
     | 'character_build_v5'
     | 'character_build_v6'
     | 'character_build_v7'
+    | 'character_build_v8'
     | 'training_encounter_v1'
     | 'wild_encounter_v1';
 };

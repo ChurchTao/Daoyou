@@ -97,7 +97,7 @@ describe('无相禅宗手游规则', () => {
       `);
     expect([hash(battle.log()), hash(timeline), battle.snapshot().rngState]).toMatchInlineSnapshot(`
       [
-        "d687a7219150ea0da0fbf11fb203060882e5ed0afbb63d836caadf28429b1895",
+        "9b9505a47cad1360e584b2cd67e03bad04192642efdd66ad53710b585bde521e",
         "5926c390641e40b41ca86765fd40750b3ec1eada8b0604dbf9a0175275d1aad3",
         1199730214,
       ]
@@ -122,12 +122,12 @@ describe('无相禅宗手游规则', () => {
     expect(summaries).toMatchInlineSnapshot(`
       [
         [
-          "2099aeeb900e561b3c409118b3da4259587c9d9b2d706fcd316f10bfe6995709",
+          "5e126a393cb178a2ef7332d09d70b1d1f12895dc2551947b3c22ce04120337b0",
           "1bf4463f3b9866e4ccb3cf1f12cf5b01b44965e727c25508427d7827d4377605",
           4167085743,
         ],
         [
-          "653320f8c4232151b0c0a62461402b6a4808fdbf2492b904d994ceb7558b9e3f",
+          "6dcce6be00278e084578a9b89fa2b769bf98837fe237e08cdf0bc451f74fdca1",
           "a6f6bff211ee27dce2d80cc4c44e2fd7d72f56b53ca99a6a85898d1de5f2e792",
           1703684260,
         ],
@@ -177,17 +177,17 @@ describe('无相禅宗手游规则', () => {
     expect(snapshots).toMatchInlineSnapshot(`
       [
         [
-          "2c7f3e6889c2c271224526f50f756600b0aa2baa2b8b1fc9079f506d6ceed819",
+          "a7cce729abcba332cde39e96cb9dbdef7a54cb5c048731e700f4b0f170b45faf",
           "d4cdd7ae3aeef0f568f0934abf76bfc8eb1e4806f6a00868e78ccff79d143717",
           71,
         ],
         [
-          "b30f74226c2b30a6019cece50f95bfebb745d383dd084c806cfa27404ee68771",
+          "23f83e97ed76bcc91e9442c3020ebedc8f6168dbc0f55179baefc101bf5093be",
           "ae69996a502e5c697a7050490282545ad637a41c02bcea8100c15c22d7f2087e",
           2335519160,
         ],
         [
-          "d4bc04e2bd72761140fce0012141eee2139aff11f4701a2fc58452268e992cc5",
+          "bc267473379752cd84daccfba3c32efc6c746d2db7cc41278c499610e18f6363",
           "ca0ce60c6782d5fb43a10387fb0bfe841bbac1a700d6c15e03aced642305c732",
           71,
         ],
@@ -234,17 +234,17 @@ describe('无相禅宗手游规则', () => {
     expect(results).toMatchInlineSnapshot(`
       [
         [
-          "b50c3fb22781c13012b2e4991738f5a2ec89fae59e9246952a32fda2b575cd2e",
+          "d85e8ea4dea67cfc4a371d9fbedb69a89cb26cbf58d80528746dcc86e0a9c215",
           "e701b3e887bc120cd91ffe11e17939e10288971594963a11c23b70c59ed7a8b1",
           1767624645,
         ],
         [
-          "fe9d8860e71596db24a8a7eedc207b7390bbe7c341e8b87a382a611dc957c763",
+          "3f33719614aed2923cf9f97cf439266e652ec8d60fe7becd9561de6c7551eb18",
           "5897df144951fc038c8519c5151099dbe566cf1b1a83b05fe1cf34da7c300a18",
           3599190500,
         ],
         [
-          "533af470c38486d8a91a3061842f0db6f328fa600eee46dd8c756be0b512949a",
+          "8773082e716bf0f033043c05f81384ddc224e18022bc737418513bf3bcc309ee",
           "72237176b173582652011886688ccc36004f7970154be4a179abcc0865d0d8fc",
           1135790992,
         ],
@@ -548,13 +548,13 @@ describe('无相禅宗手游规则', () => {
     expect(results).toMatchInlineSnapshot(`
       [
         [
-          "399cd7232af78fcce184cf306f148805f03a324e3d481f69018eb49f8c508738",
+          "1cb510de42b1017304d7fa1ebc11b6cf582e6a826c05cb1c4103ed264335ff75",
           "4ed1ba940fa8d9015f5ac8feece3f3d20ffd5d37a2ef35df0cb6e6471c2ca09b",
           3663131633,
           2,
         ],
         [
-          "fd300a45c3d8ccb203a4dd09fe6ff0013c03b84cf8c1247fad1862341d4a897f",
+          "3640a6ba900c16636ac10772763468bd7b0f7bb26aa7fb43321c8b4ae1a1b51e",
           "c806c10f5d477ac88d23eb6cb11866d0e0b6f2f7c60c54fdc955937681813a2d",
           3663131633,
           0,

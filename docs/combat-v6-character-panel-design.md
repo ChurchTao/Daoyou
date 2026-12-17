@@ -5,7 +5,7 @@
 > 上位设计：[`combat-v6 梦幻式战斗体系设计稿与迁移路线图`](./combat-v6-mhxy-redesign-roadmap.md)
 > 适用范围：combat-v6 人物永久六维、有效六维、裸身面板与入场面板编译
 
-本文定义角色现有六维如何进入 combat-v6，并采用第二版面板公式 `character_panel_v2`。
+本文定义角色现有六维如何进入 combat-v6，并采用第三版面板公式 `character_panel_v3`。
 
 角色迁移通过预算补差保留自由加点与额外培养成果。面板公式由 combat-v6 实现、测试和版本化。
 
@@ -88,7 +88,7 @@ level = (realmIndex × 4 + stageIndex + 1) × 5
 
 ---
 
-## 5. `character_panel_v2` 裸身公式
+## 5. `character_panel_v3` 裸身公式
 
 设有效六维为：
 
@@ -120,7 +120,7 @@ speed       = floor(V × 0.2 + S × 0.2 + E × 0.2 + A × 1.5)
 hit         = floor(80 + A)
 dodge       = floor(A)
 
-healPower   = floor((V + 5 × W) / 10)
+healPower   = floor((3 × V + 13 × W) / 20)
 
 sealHit     = floor(P / 5)
 sealResist  = floor(W / 5)
@@ -141,7 +141,7 @@ physicalFuryRate  = 0
 | 物理攻击 | 50 | 法术攻击 | 50 |
 | 物理防御 | 32 | 法术防御 | 44 |
 | 最大气血 | 480 | 最大法力 | 300 |
-| 速度 | 21 | 治疗强度 | 6 |
+| 速度 | 21 | 治疗强度 | 8 |
 | 命中 | 90 | 闪避 | 10 |
 | 封禁命中 | 2 | 封禁抵抗 | 2 |
 | 物理暴击率 | 5% | 法术暴击率 | 5% |
@@ -225,7 +225,7 @@ physicalFuryRate
 level = (getRealmStageRank(realm, realmStage) + 1) × 5
 ```
 
-`level` 用于封禁等级差、逃跑、技能开放和内容条件，不参与 `character_panel_v2`，因为境界已经通过六维自然成长影响面板。
+`level` 用于封禁等级差、逃跑、技能开放和内容条件，不参与 `character_panel_v3`，因为境界已经通过六维自然成长影响面板。
 
 ### 8.2 技能等级
 
@@ -246,7 +246,7 @@ resistSpellCultivate
 
 四项修炼直接读取新修炼系统等级，在伤害和封禁公式中计算修炼差。它们不修改有效六维，也不提前折算为攻防面板。
 
-生命根基在裸身公式之后增加 `maxHp/healPower`：每级增加 `character_panel_v2` 裸身气血 0.5%，每两级增加 1 点固定治疗强度。只放大裸身气血，不放大道装和其他 build 的固定气血。
+生命根基在裸身公式之后增加 `maxHp/healPower`：每级增加 `character_panel_v3` 裸身气血 0.5%，每两级增加 1 点固定治疗强度。只放大裸身气血，不放大道装和其他 build 的固定气血。
 
 ---
 
@@ -262,7 +262,7 @@ resistSpellCultivate
 = 有效六维
 
 有效六维
-→ character_panel_v2 裸身面板
+→ character_panel_v3 裸身面板
 → 道装器胚、阵法灵纹直接面板
 → 四修炼字段与生命根基贡献
 → 功法被动与允许的面板贡献
@@ -298,8 +298,8 @@ resistSpellCultivate
 正式版本标识：
 
 ```text
-裸身 projectionVersion = character_panel_v2
-完整构筑 projectionVersion = character_build_v7
+裸身 projectionVersion = character_panel_v3
+完整构筑 projectionVersion = character_build_v8
 ```
 
 以后修改任一系数、六维职责、取整顺序、贡献阶段或等级参与方式，都必须发布新的 projection version。旧战斗记录继续使用其保存的版本戳和入场快照解释，不静默套用新公式。

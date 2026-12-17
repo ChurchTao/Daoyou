@@ -115,12 +115,12 @@ describe('幽都手游经脉和托管', () => {
     expect(traces).toMatchInlineSnapshot(`
       [
         [
-          "4f1edd5f12d59c6476f51fd24d7e57327c50a5493c8329b052779c1a481555e3",
+          "dd8e373c036007893991d216102abf8f6b28839aae95b9b0a055c27006680b9b",
           "f46bce13ce7e7504f62e4ba74e5a1d37660a3896a5d9926fe863a2826df248dc",
           3663131657,
         ],
         [
-          "da00f2441f81c3141167e4c2094831e68a44051ee200357c4e03aed1d3f9ac39",
+          "155434c7b76eb61111d611544ac2f1246de51b7ddde3e435c6941262dbfbc56b",
           "35e1c2136fd8a440ac832d3f67b2e81019ebe9af6d790a38e419732a04d92c3f",
           31,
         ],
@@ -230,32 +230,32 @@ describe('幽都手游经脉和托管', () => {
       [
         [
           "zero",
-          "a7693f75fdcab7a04cc71dbd6635af0198c09b207c7163df93f510d544ad4882",
-          "e15661a28eca0917024cea90a11ae4304f7ba4d5a041a3d03ca226fe94c17589",
+          "0b39116f72afd2d575d9c513609fb08bc2380eaa0324468081965731df916dff",
+          "85bccb19a2c0d9d06d4e5bd67ae63b2e32014ccd907716163d301081a56d7d83",
           "f6a80cfcb5fac0dfc0841c348f92f8f652ad2759e1c9c7bffe539cc1932c685f",
         ],
         [
           "saturated",
-          "fd9b0f807f5ff47f454fdb7e4a8422eea9fb4644051ddc71c3f59fa4abe34d48",
-          "5b30efbc3ceddfe170399a44c5557f15e7c93149073694ca649b3ba30375e726",
+          "fd2af07cee3c337fa7bd87a36b998a16d46cb472a3eb517ee45907f6135ab5b8",
+          "681c8c39395197c58a1e5e87bbd3ab83523d037af27fe87378e2931a3a4be936",
           "a239ffcde3eacc0a883b417405ad90ad3d911154d7ad390e8da6750e9f944d07",
         ],
         [
           "intercepted",
-          "43c41a57c070e1ea70fc3c91eb1d76c331a37fc7a843fe5d4835dc11dd77107f",
-          "9b13165133282be307e10155ec84290c752753ca72ea746acf9d48b68775afbf",
+          "e78ccff70465d81f03000f0f910b62b3615406d185c0fbf9c5330a8b9912a17f",
+          "beaaae796ac298f3906f846ea1f7b3ae1dff8b407e86ce0229fd350d9ee0d018",
           "9bd88653bf1a08f113fc454e3cc1a7ef918a66f7a33d2769662d3daf509c3c96",
         ],
         [
           "void",
-          "ff681d785dcc88eb378194b73458de525c0a77f0e78e767cd16ef551d3875630",
-          "4da8b400e101995c09eb3f1d96d298af503da3d5fbe8023a405854bdcf58ebfd",
+          "2499cdaf4caafc049e01a4bedba3fd13cb2dfeb1abf2e524ae24cc7ea6cc5ef1",
+          "7fdd6a8e02fd18ca56e350e8cf1841609f3a59d28fc8b70d0c3fa78043bf7d39",
           "0e2ea102aef1feb13b85f11a470e4d30c870808d86cfe0a122e5ebe5f7bb6f79",
         ],
         [
           "longerLock",
-          "506028fe5c9b9cd459c3f142f8e9b3ae335da3074ba803034613a6bfb9bca28b",
-          "d3df81ca2a6b3aaaa4caafbc9c654b5a9b3a5e1a79280488cc57ede7860e480d",
+          "62b2911e4a5027daa5149521f13aa5afd8ea6708e87aabe4b538c120207c0a7a",
+          "787f1911ac5d9e23c0aa1bd479e1c705cb117d2f9d6def554e23cd6af43b7b73",
           "7975ca97e2f9172f39a7d289efb03e8f4b4a8c39a0ccdf0479b86b21e9021d04",
         ],
       ]
