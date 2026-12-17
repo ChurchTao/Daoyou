@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 17,
+  "contentRevision": 18,
   "baseSkillIds": [
     "wanqiao.skill.chorus",
     "wanqiao.skill.pierce",
@@ -416,14 +416,39 @@
           "effects": [{"type": "modifyResource", "resourceId": "wanqiao.resource.chime", "amount": 3}]
         },
         {
+          "on": "onHpDamage",
+          "aim": "self",
+          "targetIsSelf": true,
+          "sourceIsEnemy": true,
+          "when": {"expression": "(resource.wanqiao.resource.chime == 7) * (known.wanqiao.passive.resonance.overflow + known.wanqiao.passive.subtlety.overflow)"},
+          "effects": [{
+            "type": "modifyFact", "key": "wanqiao_gathered_loss", "valueType": "integer", "lifetime": 1,
+            "value": "fact.wanqiao_gathered_loss + hpDamage"
+          }]
+        },
+        {
           "on": "onBeforeDown",
           "aim": "self",
           "targetIsSelf": true,
           "effects": [
             {"type": "modifyResource", "resourceId": "wanqiao.resource.chime", "amount": 0,"mode": "set"},
+            {"use": "clearGatheredLoss"},
             {"type": "modifyFact", "key": "wanqiao_held_chime", "valueType": "number", "lifetime": "battle", "mode": "clear"},
             {"type": "modifyFact", "key": "wanqiao_blood_attack", "valueType": "integer", "lifetime": "battle", "mode": "clear"},
             {"type": "modifyFact", "key": "wanqiao_answer", "valueType": "flag", "lifetime": "battle", "mode": "clear"}
+          ]
+        },
+        {
+          "on": "onRoundEnd",
+          "order": 100,
+          "aim": "self",
+          "when": {"sourceStanding": true, "expression": "fact.wanqiao_gathered_loss > 0"},
+          "effects": [
+            {"type": "restoreHp", "power": "min(floor(fact.wanqiao_gathered_loss / 10), 3 * source.level)", "gainCounter": "wanqiao_recovered"},
+            {"use": "clearGatheredLoss"},
+            {"use": "reportResonance"},
+            {"use": "reportSubtlety"},
+            {"use": "clearRecovery"}
           ]
         },
         {
@@ -438,6 +463,14 @@
               "mode": "set",
               "when": {"expression": "fact.wanqiao_held_chime"}
             },
+            {
+              "type": "restoreHp",
+              "when": {"expression": "fact.wanqiao_held_chime > 1"},
+              "power": "min(2, fact.wanqiao_held_chime - 1) * floor(2.5 * source.level)",
+              "gainCounter": "wanqiao_recovered"
+            },
+            {"type": "emitMechanic", "mechanicId": "wanqiao.hold", "name": "潮止六声", "omitTarget": true, "when": {"expression": "fact.wanqiao_recovered"}},
+            {"use": "clearRecovery"},
             {
               "type": "modifyFact",
               "key": "wanqiao_held_chime", "valueType": "number", "lifetime": "battle",
@@ -590,6 +623,16 @@
     }
   ],
   "effectBlocks": {
+    "clearGatheredLoss": {"type": "modifyFact", "key": "wanqiao_gathered_loss", "valueType": "integer", "lifetime": 1, "mode": "clear"},
+    "clearRecovery": {"type": "modifyFact", "key": "wanqiao_recovered", "valueType": "integer", "lifetime": "battle", "mode": "clear"},
+    "reportResonance": {
+      "type": "emitMechanic", "mechanicId": "wanqiao.resonance.overflow", "name": "余音护身", "omitTarget": true,
+      "when": {"expression": "fact.wanqiao_recovered * known.wanqiao.passive.resonance.overflow"}
+    },
+    "reportSubtlety": {
+      "type": "emitMechanic", "mechanicId": "wanqiao.subtlety.overflow", "name": "息波", "omitTarget": true,
+      "when": {"expression": "fact.wanqiao_recovered * known.wanqiao.passive.subtlety.overflow"}
+    },
     "clearChorusAnswer": {"type": "modifyFact", "key": "wanqiao_answer", "valueType": "flag", "lifetime": "battle", "when": {"expression": "targetGroupValue.chorus"},"mode": "clear"},
     "clearBloodRefill": {
       "type": "modifyFact",

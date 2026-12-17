@@ -164,6 +164,92 @@ describe('万窍山手游神通与经脉', () => {
     expect(spellDamage(battle)).toMatchObject(Array(4).fill({ amount: Math.floor(1301 * 1.12 + 54) }));
   });
 
+  it.each([1, 2, 3])('潮止六声：获得%d点时只补偿超过7的部分，不进入聚声', gain => {
+    roll(...(gain === 3 ? [0.8] : []));
+    const battle = createBattle(setup('resonance', ['5.1', '6.1']).input);
+    if (gain > 1) round(battle, { s: cast(skillId.Harmony, []) });
+    battle.unit('s').attrs.hp = 3500;
+    battle.unit('t0').attrs.hp = 1;
+    chime(battle).current = 6;
+    round(battle, { s: cast(skillId.Pierce) });
+    expect(chime(battle).current).toBe(6);
+    expect(active(battle, 's', statusId.Echo)).toBeUndefined();
+    expect(battle.unit('s').attrs.hp).toBe(3500 + (gain - 1) * 450);
+    expect(battle.log().filter(e => e.type === 'mechanicTriggered' && e.name === '潮止六声')).toHaveLength(gain > 1 ? 1 : 0);
+    round(battle, { s: cast(skillId.Chorus, ['t1']) });
+    expect(chime(battle).current).toBe(7);
+    expect(battle.unit('s').attrs.hp).toBe(3500 + (gain - 1) * 450);
+  });
+
+  function attacked(path: Path, nodes: string[], hits: number[]) {
+    const { input } = setup(path, nodes);
+    const hit: SkillDef = { id: 'test.hits', name: '多段', tags: ['spell'], targeting: { side: 'enemy' },
+      effects: hits.map(power => ({ type: 'strike', kind: 'fixed', power })) };
+    input.skills!.push(hit);
+    for (const target of input.units.filter(unit => unit.side === 1)) target.skills = [hit.id];
+    input.units.find(unit => unit.id === 't1')!.attrs.speed = 3000;
+    return { battle: createBattle(input), attack: cast(hit.id, ['s']) };
+  }
+
+  it.each(['resonance', 'subtlety'] as const)('%s 只累计受击当时已聚声的实扣，出手退出后仍结算一次', path => {
+    roll();
+    const { battle, attack } = attacked(path, [path === 'resonance' ? '6.3' : '5.3'], [109, 111]);
+    chime(battle).current = 6;
+    round(battle, { t1: attack, s: cast(skillId.Pierce), t0: attack });
+    expect(battle.unit('s').attrs.hp).toBe(10000 - 440 + 22);
+    round(battle, { t1: attack, s: cast(skillId.Resonate), t0: attack });
+    expect(battle.unit('s').attrs.hp).toBe(10000 - 880 + 44);
+    round(battle);
+    expect(battle.unit('s').attrs.hp).toBe(10000 - 880 + 44);
+    const name = path === 'resonance' ? '余音护身' : '息波';
+    expect(battle.log().filter(e => e.type === 'mechanicTriggered' && e.name === name)).toHaveLength(2);
+  });
+
+  it('倒地后同回合复活不补发聚声回复', () => {
+    roll();
+    const { input } = setup('resonance', ['6.3']);
+    const defeat: SkillDef = { id: 'test.defeat', name: '击倒', tags: ['spell'], targeting: { side: 'enemy' },
+      effects: [{ type: 'strike', kind: 'fixed', power: 20000 }] };
+    const revive: SkillDef = { id: 'test.revive', name: '苏生', tags: ['spell'], targeting: { side: 'ally', includeDowned: true },
+      effects: [{ type: 'revive', hp: 1000 }] };
+    input.skills!.push(defeat, revive);
+    input.units[1].skills = [revive.id];
+    input.units[1].attrs.speed = 10;
+    input.units[2].skills = [defeat.id];
+    const battle = createBattle(input);
+    chime(battle).current = 6;
+    round(battle, { s: cast(skillId.Pierce), t0: cast(defeat.id, ['s']), a: cast(revive.id, ['s']) });
+    expect(chime(battle).current).toBe(0);
+    expect(battle.unit('s').attrs.hp).toBe(1000);
+    expect(battle.log().some(e => e.type === 'mechanicTriggered' && e.name === '余音护身')).toBe(false);
+  });
+
+  it('余音护身不返还气血费用，扣除护盾吸收后按回合封顶', () => {
+    roll();
+    const { battle, attack } = attacked('resonance', ['6.3'], [6000]);
+    chime(battle).current = 6;
+    round(battle, { s: cast(skillId.Refill, []) });
+    const owner = battle.unit('s');
+    expect(owner.attrs.hp).toBe(9000);
+    placeBarrierInstance(owner, { id: 'shield', kind: 'shield', name: '护盾', current: 4200,
+      remainingRounds: 3, sourceId: owner.id, appliedRound: 1 });
+    round(battle, { t0: attack });
+    expect(owner.attrs.hp).toBe(9000 - 1800 + 180);
+    round(battle, { t0: attack });
+    expect(owner.attrs.hp).toBe(9000 - 1800 + 180 - 6000 + 540);
+  });
+
+  it('息波同时享受断弦和和合，超出3点仍只回2点，承伤另算', () => {
+    roll(0.12, 0.8);
+    const { battle, attack } = attacked('subtlety', ['2.1', '4.3', '5.3'], [1000]);
+    round(battle, { s: cast(skillId.Harmony, []) });
+    battle.unit('s').attrs.hp = 3500;
+    chime(battle).current = 6;
+    battle.unit('t2').attrs.hp = 1;
+    round(battle, { s: cast(skillId.Pierce, ['t2']), t0: attack });
+    expect(battle.unit('s').attrs.hp).toBe(3500 + 900 - 1000 + 100);
+  });
+
   it('固定种子保留越过满息门槛与余量回血的全量战报和回放', () => {
     const { input } = setup('resonance', ['6.3'], { seed: 149 });
     input.units[0].attrs.hp = 3500;
