@@ -32,7 +32,6 @@ export const YOUDU_STATUS_ID = {
   SoulSeal: "youdu.status.soul_seal",
   Insight: "youdu.status.insight",
   Stealth: "youdu.status.stealth",
-  StealthLock: "youdu.status.stealth_lock",
   Siphon: "youdu.status.siphon",
   PoisonMana: "youdu.status.poison_mana",
   SacrificeLock: "youdu.status.sacrifice_lock",

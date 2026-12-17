@@ -1,3 +1,4 @@
+import { modifySkillCooldown, recordRecipient } from './cooldown.js';
 import { barriersOf, statusesOf } from './effect-instances.js';
 /**
  * 效果原语派发。新增效果 = 注册一个 handler，不要在 applyEffect 里继续堆 if。
@@ -161,8 +162,7 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
   },
   [EffectType.ModifyCooldown]: (ctx, source, _skill, effect, _targets, env) => {
     const settle = () => {
-      const ready = source.cooldowns?.[effect.skillId];
-      if (ready !== undefined && ready > ctx.state.round) source.cooldowns![effect.skillId] = Math.max(ctx.state.round, ready + Math.floor(evalExpr(effect.amount, { ...env, state: ctx.state })));
+      modifySkillCooldown(source, effect.skillId, ctx.state.round, evalExpr(effect.amount, { ...env, state: ctx.state }));
     };
     const settlements = ctx.commandScope?.settlements;
     if (effect.timing === 'afterCommand' && settlements) settlements.push(settle);
@@ -244,7 +244,7 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
         skillId: ctx.currentAction?.skillId,
       }).barrier ?? 0;
       if (existing && existing.current > amount) continue;
-      applyBarrier(ctx, source, target, {
+      const applied = applyBarrier(ctx, source, target, {
         id: effect.id,
         kind: effect.kind,
         linkedStatusId,
@@ -260,7 +260,8 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
         decayPerRound: effect.decayPerRound,
         expireSameRound: effect.expireSameRound,
         breakStatus: effect.breakStatus && { ...effect.breakStatus, duration: effect.breakStatus.duration + durationAdd, skillLevel: env.skillLevel },
-      })
+      });
+      if (applied) recordRecipient(ctx, source, skill, target);
       if (amount > 0 && effect.afterAccepted) executeEffects(ctx, source, skill, effect.afterAccepted, [target], { ...env, target });
     }
   },
@@ -446,6 +447,7 @@ function handleHeal(ctx: BattleContext, source: Unit, skill: SkillDef,
       if (!healed.includes(target.id)) healed.push(target.id);
     }
     if (healing.netHpGain <= 0) continue;
+    recordRecipient(ctx, source, skill, target);
     healingOutcome.restoredCount++;
     if (target.kind === UnitKind.Player) healingOutcome.restoredPlayerCount++;
     if (effect.afterHealed) executeEffects(ctx, source, skill, effect.afterHealed, [target], { ...env, target, heal: healing.netHpGain });
@@ -480,6 +482,7 @@ function handleRestoreHp(
     const targetPower = roundCap === undefined ? power
       : Math.min(power, Math.max(0, roundCap - (readMemory(source, roundKey, target.id) ?? 0)))
     const { restored } = recoverHp(ctx, source, target, targetPower, { mode: 'restore' })
+    if (restored > 0) recordRecipient(ctx, source, skill, target);
     totalRestored += restored;
     if (roundCap !== undefined && restored > 0)
       storeMemory(source, roundKey, (readMemory(source, roundKey, target.id) ?? 0) + restored, ctx.state.round, 1, target.id);
@@ -570,6 +573,7 @@ function handleStatusChange(ctx: BattleContext, source: Unit, skill: SkillDef,
     if (guard === 'target' && guarded(target)) continue;
     const result = resolveSelectedStatuses(ctx, target, { selection, change }, { source, skill, env: { ...env, target } });
     if (!result.changed.length) continue;
+    recordRecipient(ctx, source, skill, target);
     if (changed) {
       changed.push(...result.changed);
       byTarget!.set(target.id, result.changed.length);
@@ -673,6 +677,7 @@ function handleApplyStatus(
       checkImmunityBeforeRoll: effect.checkImmunityBeforeRoll,
       origin: effect.origin,
     });
+    if (result === 'applied') recordRecipient(ctx, source, skill, target);
     if (result === 'applied' && snapshot) {
       const current = statusesOf(target).find(status => status.id === effect.statusId &&
         (!ctx.statusDefs.get(status.id)?.sourceBound || status.sourceId === source.id));
@@ -818,7 +823,8 @@ function handleRevive(
 ): void {
   for (const t of targets) {
     if (effect.standingHeal !== undefined && isStanding(t)) {
-      recoverHp(ctx, source, t, evalExpr(effect.standingHeal, { ...env, target: t }), { mode: 'heal' });
+      const healing = recoverHp(ctx, source, t, evalExpr(effect.standingHeal, { ...env, target: t }), { mode: 'heal' });
+      if (healing.netHpGain > 0) recordRecipient(ctx, source, skill, t);
       if (effect.afterRecovery) executeEffects(ctx, source, skill, effect.afterRecovery, [t], { ...env, target: t });
       continue;
     }
@@ -833,6 +839,7 @@ function handleRevive(
         : evalExpr(effect.hp, { ...env, target: t })
     const restore = revivalPower(t, hp, effect.respectHealTaken)
     const { revived } = recoverHp(ctx, source, t, restore, { mode: 'revive', natural: effect.natural });
+    if (revived) recordRecipient(ctx, source, skill, t);
     if (revived && effect.afterRevived) executeEffects(ctx, source, skill, effect.afterRevived, [t], { ...env, target: t });
     if (revived && effect.afterRecovery) executeEffects(ctx, source, skill, effect.afterRecovery, [t], { ...env, target: t });
   }
@@ -923,6 +930,7 @@ function handleHit(
         if (continueAfterStrike !== undefined) break;
         continue;
       }
+      recordRecipient(ctx, source, skill, t);
       if (outcome) recordAttackHits(outcome, t.id, isPrimary, result.targetDamage);
       if (!afterStrike?.length && continueAfterStrike === undefined) continue;
       const resultEnv = { ...targetEnv, strike: { ...result, segment: i + 1 } };

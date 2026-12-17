@@ -1,3 +1,4 @@
+import { skillCooldownRemaining } from './cooldown.js';
 /**
  * 战场查询。standing = 可出手/可被单体选中；板凳宠不算存活，挡不住灭队。
  */
@@ -65,13 +66,15 @@ export function commandOptions(
     const original = skillOf(ctx.skills, unit, skillId);
     const skill = commandSkill(ctx.skills, unit, skillId);
     if (!skill) return [];
-    const currentTargets = poolFor(ctx, unit, skill).sort(stableUnitOrder);
+    const cooldownRemaining = skillCooldownRemaining(unit, skill.id, ctx.state.round);
+    const blocked = skill.targetCooldownRounds ? new Map<string, number>() : undefined;
+    const currentTargets = poolFor(ctx, unit, skill, 'current', blocked).sort(stableUnitOrder);
     const checkPreselection = mode === 'preselect' || !currentTargets.length;
     let targets = hasHiddenTargets && checkPreselection
-      ? poolFor(ctx, unit, skill, 'preselect').sort(stableUnitOrder) : currentTargets;
+      ? poolFor(ctx, unit, skill, 'preselect', mode === 'preselect' ? blocked : undefined).sort(stableUnitOrder) : currentTargets;
     // A current query still reports whether a skill with no live targets can be queued.
     if (prospective && checkPreselection) {
-      const additional = poolFor(prospective.ctx, prospective.source, skill, 'preselect')
+      const additional = poolFor(prospective.ctx, prospective.source, skill, 'preselect', mode === 'preselect' ? blocked : undefined)
         .filter(target => !targets.some(current => current.id === target.id));
       if (additional.length)
         targets = [...targets, ...additional.map(target => unitById(ctx.state, target.id))].sort(stableUnitOrder);
@@ -131,9 +134,8 @@ export function commandOptions(
         skillId,
         ...(skill.id !== skillId ? { resolvedSkillId: skill.id } : {}),
         domain: skillDomain(skill),
-        ...((unit.cooldowns?.[skillId] ?? 0) > ctx.state.round
-          ? { cooldownRemaining: unit.cooldowns![skillId] - ctx.state.round }
-          : {}),
+        ...(cooldownRemaining ? { cooldownRemaining } : {}),
+        ...(blocked?.size ? { targetCooldownRemaining: Object.fromEntries(blocked) } : {}),
         name: original && original.id !== skill.id ? original.name + "（" + skill.name + "）" : skill.name,
         costs: {
           mp: quote.mpCost,

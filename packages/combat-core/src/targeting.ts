@@ -1,3 +1,4 @@
+import { targetCooldownRemaining } from './cooldown.js';
 import { statusesOf } from './effect-instances.js';
 import { combatModifiers, modifierValue, isReviveBlocked } from './modifiers.js';
 import { DEFAULT_TARGET_COUNT } from './constants.js';
@@ -53,6 +54,7 @@ function canSelect(
   target: Unit,
   skill: SkillDef,
   mode: CommandQueryMode = 'current',
+  blocked?: Map<string, number>,
 ): boolean {
   if (skill.targeting.excludeSelf && source.id === target.id) return false;
   if (statusesOf(target).some(status => skill.targeting.excludeStatusKinds?.includes(status.kind))) return false;
@@ -85,6 +87,11 @@ function canSelect(
     if (recovery === 'injuredOrReviveNow' && !(target.flags.downed ? canReviveNow() : injured())) return false;
   }
   const side = skill.targeting.side;
+  const left = targetCooldownRemaining(target, skill, ctx.state.round);
+  if (left) {
+    blocked?.set(target.id, left);
+    return false;
+  }
   if (side === TargetSide.Self) return target.id === source.id;
   if (side === TargetSide.Enemy && target.side === source.side) return false;
   if (side === TargetSide.Ally && target.side !== source.side) return false;
@@ -104,6 +111,7 @@ export function poolFor(
   source: Unit,
   skill: SkillDef,
   mode: CommandQueryMode = 'current',
+  blocked?: Map<string, number>,
 ): Unit[] {
   const side = skill.targeting.side;
   let pool: Unit[];
@@ -124,7 +132,7 @@ export function poolFor(
   }
 
   const legal = pool
-    .filter((u) => canSelect(ctx, source, u, skill, mode))
+    .filter((u) => canSelect(ctx, source, u, skill, mode, blocked))
     .sort((a, b) => a.slot - b.slot);
   if (skill.targeting.preferInjured) {
     const injured = legal.filter(target => isInjuredAlly(source, target, ctx.skills));
@@ -199,7 +207,7 @@ export function resolveSkillTargets(
   { command, forcedPrimaryId, effectEnv, excludeIds, payment }: TargetSelectionOptions = {},
 ): SkillTargets & { commandIds: readonly string[] } {
   if (skill.targeting.side === TargetSide.Self)
-    return { targets: excludeIds?.includes(source.id) ? [] : [source], ordinary: [], commandIds: targetIds };
+    return { targets: excludeIds?.includes(source.id) || targetCooldownRemaining(source, skill, ctx.state.round) ? [] : [source], ordinary: [], commandIds: targetIds };
 
   const pool = poolFor(ctx, source, skill);
   const commandIds = command && !forcedPrimaryId ? resolveCommandTargetIds(ctx, source, skill, targetIds, pool) : targetIds;
@@ -213,7 +221,7 @@ export function resolveSkillTargets(
 export function quoteEffectTargets(
   ctx: BattleReadContext, skill: SkillDef, targetIds: readonly string[], env: ExprEnv, excludeIds?: readonly string[],
 ): Unit[] {
-  if (skill.targeting.side === TargetSide.Self) return excludeIds?.includes(env.source.id) ? [] : [env.source];
+  if (skill.targeting.side === TargetSide.Self) return excludeIds?.includes(env.source.id) || targetCooldownRemaining(env.source, skill, ctx.state.round) ? [] : [env.source];
   const count = effectTargetCount(skill.targeting, env);
   const plan = targetPlan(ctx, env.source, skill, count, poolFor(ctx, env.source, skill), env, excludeIds);
   return selectBaseTargets(ctx, env.source, skill, plan, targetIds, excludeIds) ?? [];
@@ -260,7 +268,7 @@ function selectBaseTargets(
       !pool.some(unit => unit.id === targetIds[0])) return undefined;
   if (forcedPrimaryId) {
     const forced = ctx.state.units.find((unit) => unit.id === forcedPrimaryId);
-    if (forced && !excludeIds?.includes(forced.id) && canForceAttackTarget(ctx, source, forced) &&
+    if (forced && !targetCooldownRemaining(forced, skill, ctx.state.round) && !excludeIds?.includes(forced.id) && canForceAttackTarget(ctx, source, forced) &&
       (!skill.targeting.requireKind || forced.kind === skill.targeting.requireKind) &&
       (!skill.targeting.requireKinds || skill.targeting.requireKinds.includes(forced.kind)) &&
       (!skill.targeting.requireOwnedPet || (forced.kind === 'pet' && forced.ownerId === source.id))) {

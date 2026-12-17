@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 23,
+  "contentRevision": 24,
   "baseSkillIds": [
     "youdu.skill.edict",
     "youdu.skill.wither",
@@ -255,16 +255,14 @@
       "id": "youdu.skill.stealth",
       "name": "幽影遁",
       "school": "youdu",
-      "description": "使1名友方隐身3回合，物防降低10%，物攻提高。施展法术或器诀会解除隐身。同一目标4回合内只能被施加1次。",
+      "description": "使1名友方隐身3回合，物防降低10%，物攻提高。施展法术或器诀会解除隐身。",
       "tags": [
         "spell"
       ],
       "targeting": {
-        "side": "ally",
-        "excludeStatusKinds": [
-          "youdu.stealth_lock"
-        ]
+        "side": "ally"
       },
+      "targetCooldownRounds": 4,
       "costMp": 70,
       "failWithoutFallback": true,
       "effects": [
@@ -279,13 +277,6 @@
             "amount": 1
           },
           "afterApplied": [
-            {
-              "type": "applyStatus",
-              "statusId": "youdu.status.stealth_lock",
-              "duration": 4,
-              "delivery": "attached",
-              "applicationLevel": 0
-            },
             {
               "type": "heal",
               "power": "floor(1.5 * skillLevel)",
@@ -664,16 +655,6 @@
         "spell",
         "art"
       ]
-    },
-    {
-      "id": "youdu.status.stealth_lock",
-      "kind": "youdu.stealth_lock",
-      "name": "幽影遁间隔",
-      "category": "debuff",
-      "description": "间隔结束前无法再次获得幽影遁。",
-      "expireSameRound": true,
-      "dispellable": false,
-      "defeatPolicy": "persistWhenDead"
     },
     {
       "id": "youdu.status.soul_seal",

@@ -302,6 +302,7 @@ export function CombatV6Battle({
               : undefined
           }
           targetIds={disabled ? undefined : choice?.ids}
+          targetCooldownRemaining={disabled ? undefined : choice?.targetCooldownRemaining}
           feedback={
             playing ? frameFeedback(log.entries, shown.visibleSeq) : undefined
           }

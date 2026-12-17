@@ -1,3 +1,4 @@
+import { startSkillCooldown, startTargetCooldowns } from './cooldown.js';
 import { barriersOf, statusesOf } from './effect-instances.js';
 import { combatModifiers, modifierValue } from './modifiers.js';
 import { applyEntryStatuses } from "./status.js"
@@ -822,8 +823,9 @@ function executeSkillCast(
   if (action.failed) return;
   const modifiers = combatModifiers(ctx, unit, { skill, skillId: skill.id, target: targets[0], kind });
   if (skill.cooldownRounds && !(hasActionDefeat(action.defeats, 'defeated') && modifiers.some(m => m.resetCooldownOnKill))) {
-    (unit.cooldowns ??= {})[skill.id] = ctx.state.round + skill.cooldownRounds;
+    startSkillCooldown(unit, skill.id, ctx.state.round, skill.cooldownRounds);
   }
+  startTargetCooldowns(skill, action.recipients, ctx.state.round);
 }
 
 function resolveOffensiveAction(

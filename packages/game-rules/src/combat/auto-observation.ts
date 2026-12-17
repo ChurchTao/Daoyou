@@ -91,6 +91,7 @@ export function observeAutoBattle(
           hpDamageThisRound: owned && unit.hpDamageThisRound ? { ...unit.hpDamageThisRound } : undefined,
           hpLossThisRound: owned && unit.hpLossThisRound ? { ...unit.hpLossThisRound } : undefined,
           cooldowns: owned ? { ...unit.cooldowns } : undefined,
+          ...(owned && unit.targetCooldowns && { targetCooldowns: { ...unit.targetCooldowns } }),
           entryRound: owned ? unit.entryRound : undefined,
           spellActionsSinceEntry: owned ? unit.spellActionsSinceEntry : undefined,
           skillLevels: owned ? { ...unit.skillLevels } : {},

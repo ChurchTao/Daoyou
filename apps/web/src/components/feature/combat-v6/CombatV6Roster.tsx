@@ -18,6 +18,7 @@ type UnitProps = {
   feedback?: ReturnType<typeof frameFeedback>;
   selecting: boolean;
   targetable: boolean;
+  cooldown?: number;
   selected: boolean;
   onInspect: (id: string) => void;
   onPick: (id: string) => void;
@@ -32,6 +33,7 @@ const UnitRow = memo(function UnitRow({
   feedback,
   selecting,
   targetable,
+  cooldown,
   selected,
   onInspect,
   onPick,
@@ -59,7 +61,7 @@ const UnitRow = memo(function UnitRow({
       <button
         className="cv6-unit-body"
         disabled={selecting && !targetable}
-        aria-label={`${label}${appearance?.speciesName && appearance.speciesName !== u.name ? `，${appearance.speciesName}` : ''}${selecting ? (targetable ? '，选择目标' : '，不是合法目标') : '，查看详情'}`}
+        aria-label={`${label}${appearance?.speciesName && appearance.speciesName !== u.name ? `，${appearance.speciesName}` : ''}${selecting ? (targetable ? '，选择目标' : cooldown ? `，受术间隔剩余${cooldown}回合` : '，不是合法目标') : '，查看详情'}`}
         aria-pressed={selecting ? selected : undefined}
         onClick={() => (selecting ? onPick(u.id) : onInspect(u.id))}
       >
@@ -123,7 +125,9 @@ const UnitRow = memo(function UnitRow({
             ) : null}
           </span>
         </span>
-        {state ? (
+        {cooldown ? (
+          <span className="cv6-status">间隔 <span className="font-mono">{cooldown}</span> 回合</span>
+        ) : state ? (
           <span
             className={`cv6-status ${importantStatus?.importance || u.dead || u.downed ? 'is-critical' : ''}`}
             title={state}
@@ -169,6 +173,7 @@ export function CombatV6Roster({
   recalledOwnerIds = [],
   feedback,
   targetIds,
+  targetCooldownRemaining,
   selectedIds,
   onInspect,
   onPick,
@@ -184,6 +189,7 @@ export function CombatV6Roster({
   recalledOwnerIds?: string[];
   feedback?: ReturnType<typeof frameFeedback>;
   targetIds?: string[];
+  targetCooldownRemaining?: Record<string, number>;
   selectedIds: string[];
   onInspect: (id: string) => void;
   onPick: (id: string) => void;
@@ -213,6 +219,7 @@ export function CombatV6Roster({
       feedback={feedback}
       selecting={!!targetIds}
       targetable={targets.has(u.id)}
+      cooldown={targetCooldownRemaining?.[u.id]}
       selected={selected.has(u.id)}
       onInspect={onInspect}
       onPick={onPick}

@@ -45,7 +45,8 @@ describe('command targets at the start of an action', () => {
 
   function battle(skill: SkillDef, outcome: 'dead' | 'downed' = 'dead') {
     const b = createBattle({ seed: 1, versions, ruleset: { ...rules, hpZeroOutcome: () => outcome },
-      skills: [skill, revive, hide, { id: 'reveal', name: 'reveal', tags: ['passive'], targeting: { side: 'self' },
+      skills: [skill, revive, hide, { id: 'immune', name: 'immune', tags: ['passive'], targeting: { side: 'self' },
+        effects: [], innate: { immuneStatusKinds: ['hidden'] } }, { id: 'reveal', name: 'reveal', tags: ['passive'], targeting: { side: 'self' },
         effects: [], innate: { revealStealth: true } }],
       statusDefs: [{ id: 'hidden', name: 'hidden', kind: 'hidden', untargetable: true },
         { id: 'splash', name: 'splash', kind: 'splash', modifiers: [{ splash: { factor: 0.5, count: 2 } }] }],
@@ -59,6 +60,37 @@ describe('command targets at the start of an action', () => {
     b.submit('slow', { type: 'skill', skillId: skill.id, targets: [skill.targeting.side === 'ally' ? 'fast' : 'a'] });
     return b;
   }
+
+  it('群体受术冷却只记录成功目标，独立于施法冷却，免疫者仍可选', () => {
+    const group: SkillDef = { ...hide, id: 'group', cooldownRounds: 2, targetCooldownRounds: 4,
+      targeting: { side: 'enemy', mode: 'all' } };
+    const b = battle(group);
+    b.unit('c').passives.push('immune');
+    b.lockAndResolve();
+    expect(b.unit('slow').cooldowns?.group).toBe(3);
+    expect(b.unit('c').targetCooldowns).toBeUndefined();
+    const option = () => b.queryCommands('slow', 'preselect').skills[0];
+    expect(option()).toMatchObject({ cooldownRemaining: 1, selectableTargetIds: ['c'], targetCooldownRemaining: { a: 3, b: 3 } });
+    b.lockAndResolve();
+    expect(option().canPreselect).toBe(true);
+    expect(option().selectableTargetIds).toEqual(['c']);
+    b.lockAndResolve();
+    b.lockAndResolve();
+    expect(option().targetCooldownRemaining).toBeUndefined();
+    expect(option().selectableTargetIds).toHaveLength(3);
+  });
+
+  it('受术间隔随绝对回合推进，倒地复活不重置', () => {
+    const mark: SkillDef = { ...single, targetCooldownRounds: 4 };
+    const b = battle(mark, 'downed');
+    b.lockAndResolve();
+    expect(b.unit('a').flags.downed).toBe(true);
+    expect(b.unit('a').targetCooldowns?.strike).toBe(5);
+    b.submit('c', { type: 'skill', skillId: revive.id, targets: ['a'] });
+    b.lockAndResolve();
+    expect(b.unit('a').flags.downed).toBeFalsy();
+    expect(b.queryCommands('slow').skills[0].targetCooldownRemaining).toEqual({ a: 2 });
+  });
 
   it.each(['attack', 'skill'] as const)('uses the same visible slot order for %s after a kill', type => {
     const b = battle(single);

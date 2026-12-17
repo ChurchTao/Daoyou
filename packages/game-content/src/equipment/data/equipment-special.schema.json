@@ -825,6 +825,9 @@
             "cooldownRounds": {
               "$ref": "#/$defs/__schema19"
             },
+            "targetCooldownRounds": {
+              "$ref": "#/$defs/__schema19"
+            },
             "initialCooldownRounds": {
               "type": "integer",
               "minimum": 0,

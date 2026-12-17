@@ -426,6 +426,35 @@ describe('幽都手游神通', () => {
     `);
   });
 
+  it('幽影遁预检失败不占受术间隔，成功后战局恢复保留间隔', () => {
+    const { battle, input } = fixture();
+    battle.unit('s').attrs.mp = 69;
+    round(battle, { s: cast(Skill.Stealth, 'a') });
+    expect(battle.unit('a').targetCooldowns).toBeUndefined();
+    battle.unit('s').attrs.mp = 70;
+    round(battle, { s: cast(Skill.Stealth, 'a') });
+    const restored = restoreBattle(input, battle.snapshot(), battle.log());
+    expect(restored.queryCommands('s', 'preselect').skills.find(s => s.skillId === Skill.Stealth))
+      .toMatchObject({ targetCooldownRemaining: { a: 3 } });
+    expect(restored.unit('a').targetCooldowns?.[Skill.Stealth]).toBe(6);
+  });
+
+  it('两名幽都同回合对同一可见队友施法，后手不扣费，仍能给其他队友施法', () => {
+    const { battle } = fixture(90, [{ id: 'other', name: '幽都乙', kind: 'player', side: 0,
+      skills: [Skill.Stealth], attrs: { hp: 1000, mp: 200, maxMp: 200, speed: 700 } }]);
+    battle.applyStatus('other', Status.Insight, 4, 's');
+    round(battle, { s: cast(Skill.Stealth, 'a'), other: cast(Skill.Stealth, 'a') });
+    expect(battle.unit('other').attrs.mp).toBe(200);
+    for (const id of ['s', 'other']) {
+      const option = battle.queryCommands(id, 'preselect').skills.find(s => s.skillId === Skill.Stealth)!;
+      expect(option.targetCooldownRemaining).toEqual({ a: 3 });
+      expect(option.selectableTargetIds).not.toContain('a');
+      expect(option.selectableTargetIds).toContain('pet');
+    }
+    round(battle, { other: cast(Skill.Stealth, 'pet') });
+    expect(battle.unit('pet').targetCooldowns?.[Skill.Stealth]).toBe(6);
+  });
+
   it('幽影遁可给队友，器诀结算前显形，四回合间隔照常持续', () => {
     const { battle, input } = fixture(90);
     battle.unit('s').passives.push('youdu.passive.soul_judge.deep_veil', 'youdu.passive.soul_judge.veil_heal');
@@ -437,6 +466,8 @@ describe('幽都手游神通', () => {
       trace.finish(battle.snapshot(), battle.log().length - 1);
     };
     play({ s: cast(Skill.Stealth, 'a') });
+    expect(battle.unit('a').targetCooldowns).toEqual({ [Skill.Stealth]: 5 });
+    expect(statusesOf(battle.unit('a')).map(status => status.id)).toEqual([Status.Stealth]);
     expect(effectiveAttrs(battle.unit('a')).physicalDef).toBe(684);
     expect(effectiveAttrs(battle.unit('a')).physicalAtk).toBe(1072);
     expect(battle.queryCommands('t', 'preselect').attackTargetIds).toContain('a');
@@ -450,8 +481,8 @@ describe('幽都手游神通', () => {
     const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
     expect([hash(battle.log()), hash(timeline), battle.snapshot().rngState]).toMatchInlineSnapshot(`
       [
-        "9d475f1994b8ba994a96dfb3e27056e9234e3213f11290c2ef279f06f425831f",
-        "1a38ce54b62d24454a085a788064d9f5ef1f7a70720bf4484282c4acce3daa12",
+        "ac09baca8904a42374cd281787671a96e062ca7dcdfdd92ae9ffa791fa48a555",
+        "ea00adaa47f240b39fe7ae426f6a646e852efe0ae00e97a68df7874f9a96ef9e",
         1831565832,
       ]
     `);

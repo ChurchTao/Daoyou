@@ -1,3 +1,4 @@
+import { skillCooldownRemaining } from './cooldown.js';
 import { barriersOf } from './effect-instances.js';
 import type { BattleContext } from './context.js';
 import { FailReason, SkillTag, failDetail } from './enums.js';
@@ -79,7 +80,7 @@ export function skillCostsAndConditions(
   if (!waivedHp && !hpRequirement && skill.requireHpBelowRatio !== undefined && unit.attrs.hp / unit.attrs.maxHp >= skill.requireHpBelowRatio)
     reasons.push(FailReason.HpRequirement);
   if (!waivedHp && hpRequirement && unit.attrs.hp / unit.attrs.maxHp < hpRequirement.min) reasons.push(FailReason.HpRequirement);
-  if ((unit.cooldowns?.[skill.id] ?? 0) > ctx.state.round) reasons.push('cooldown');
+  if (skillCooldownRemaining(unit, skill.id, ctx.state.round) > 0) reasons.push('cooldown');
   if (skill.forbidRevivedRound && unit.flags.revivedRound === ctx.state.round)
     reasons.push(FailReason.RevivedThisRound);
 

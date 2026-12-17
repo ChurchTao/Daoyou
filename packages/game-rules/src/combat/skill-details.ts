@@ -136,7 +136,7 @@ export function combatV6SkillDetails(
       {
         category: skillDomain(skill) === 'art' ? ('art' as const) : ('spell' as const),
         description:
-          authoredDescription(skill) ??
+          (authoredDescription(skill) ??
           arts.get(skill.id)?.description ??
           (skill.capture
             ? '尝试收服野生灵兽，气血越低越容易成功；执行时消耗法力，失败仍消耗。'
@@ -156,7 +156,8 @@ export function combatV6SkillDetails(
                     '被动能力，满足条件时触发。'),
               ]
                 .filter(Boolean)
-                .join('\n')),
+                .join('\n'))) +
+          (skill.targetCooldownRounds ? `同一目标${skill.targetCooldownRounds}回合内只能接受一次。` : ''),
       },
     ]),
   );

@@ -353,6 +353,8 @@ export type Unit = {
   /** Paid active-skill uses by this unit; all allied pets contribute to novelty. */
   skillsUsedThisRound?: { round: number; skillIds: SkillId[] };
   cooldowns?: Record<string, number>;
+  /** 技能 ID → 同一目标下次可受术的回合，所有施法者共享。 */
+  targetCooldowns?: Record<string, number>;
   resources: UnitResource[];
   /** 本场/本回合「只触发一次」的键。 */
   marks: string[];
@@ -387,6 +389,8 @@ export type SkillDomain = 'skill' | 'art' | 'other';
 export type CombatV6SkillCommandOption = {
   domain: SkillDomain;
   cooldownRemaining?: number;
+  /** 仅列出因受术间隔受限的目标及剩余回合。 */
+  targetCooldownRemaining?: Record<UnitId, number>;
   skillId: SkillId;
   resolvedSkillId?: SkillId;
   name: string;
@@ -1137,6 +1141,7 @@ export type SkillDef = {
   requirementReason?: string;
   modifiers?: CombatModifier[];
   cooldownRounds?: number;
+  targetCooldownRounds?: number;
   initialCooldownRounds?: number;
   /** Use another learned action when the required form is absent. */
   fallbackWithoutStatus?: { skillId: SkillId; kind: StatusId };
