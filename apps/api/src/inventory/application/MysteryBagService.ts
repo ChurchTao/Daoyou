@@ -9,10 +9,12 @@ import {
   type ItemGrant,
 } from '@daoyou/game-domain/inventory';
 import {
+  formatMysteryBagSpiritStones,
   mysteryBagFallbackMaterial,
   mysteryBagMaxSpiritStones,
   rollMysteryBagItemGrant,
   rollMysteryBagReward,
+  shouldAnnounceMysteryBagReward,
 } from '@daoyou/game-rules/items/mystery-bags';
 import {
   libraryMaterialGrant,
@@ -34,13 +36,24 @@ import {
 import type { ActiveCultivatorRef } from '@server/lib/auth/types.js';
 import type { DbTransaction } from '@server/lib/drizzle/db.js';
 import { cultivators, inventoryItems } from '@server/lib/drizzle/schema.js';
+import { publishTransactionalMessageBestEffort } from '@server/lib/mq/transactionalMessagePublisher.js';
 import type { PlayerCommandExecutor } from '@server/player/application/state/CommandExecutors.js';
+import { queueAchievementRumor } from '@server/social/application/achievementRumor.js';
 import { and, eq } from 'drizzle-orm';
 import { randomInt, randomUUID } from 'node:crypto';
 
 type OpenBag = Extract<InventoryAction, { action: 'open_mystery_bag' }>;
 type Draw = ReturnType<typeof rollMysteryBagReward>;
 const materialTypes = ['herb', ...FORGING_MATERIAL_TYPES] as const;
+
+function rumorPrize(reward: Draw, result: OpenMysteryBagResult): string {
+  if (reward.type === 'spirit_stones')
+    return `${formatMysteryBagSpiritStones(result.quantity)}枚灵石`;
+  const rank = reward.type === 'material' ? reward.rank : '';
+  const suffix = reward.type === 'blueprint' ? '图纸' : '';
+  const count = result.quantity > 1 ? ` × ${result.quantity}` : '';
+  return `${rank}「${result.name}」${suffix}${count}`;
+}
 
 async function resolveItemReward(
   reward: Exclude<Draw, { type: 'spirit_stones' }>,
@@ -79,13 +92,14 @@ async function resolveItemReward(
   }
 }
 
-export function openMysteryBag(
+export async function openMysteryBag(
   actor: ActiveCultivatorRef,
   input: OpenBag,
   commands: PlayerCommandExecutor,
 ) {
   const { cultivatorId, userId } = actor;
-  return commands.executeWithLock<OpenMysteryBagResult>({
+  let rumorOutboxId: string | undefined;
+  const committed = await commands.executeWithLock<OpenMysteryBagResult>({
     cultivatorId,
     userId,
     source: 'inventory-open-mystery-bag',
@@ -113,22 +127,18 @@ export function openMysteryBag(
         throw new InventoryError('请在随身物品中打开神秘储物袋');
 
       const maxStones = mysteryBagMaxSpiritStones(bag.id);
-      if (maxStones > 0) {
-        const [wallet] = await tx
-          .select({ balance: cultivators.spirit_stones })
-          .from(cultivators)
-          .where(
-            and(
-              eq(cultivators.id, cultivatorId),
-              eq(cultivators.userId, userId),
-            ),
-          )
-          .for('no key update');
-        if (!wallet || wallet.balance + maxStones > SPIRIT_STONE_CEILING)
-          throw new InventoryError(
-            '灵石余额接近上限，请先留出足够空间领取奖池中的灵石',
-          );
-      }
+
+      const [wallet] = await tx
+        .select({ balance: cultivators.spirit_stones, name: cultivators.name })
+        .from(cultivators)
+        .where(
+          and(eq(cultivators.id, cultivatorId), eq(cultivators.userId, userId)),
+        )
+        .for('no key update');
+      if (!wallet || wallet.balance + maxStones > SPIRIT_STONE_CEILING)
+        throw new InventoryError(
+          '灵石余额接近上限，请先留出足够空间领取奖池中的灵石',
+        );
 
       const item = inventoryItemOf(row);
       await saveInventoryPlan(
@@ -154,6 +164,7 @@ export function openMysteryBag(
           operation: 'invalidate',
         },
       ];
+      let result: OpenMysteryBagResult;
       if (reward.type === 'spirit_stones') {
         const { quantity } = reward;
         const spiritStones = await updateSpiritStones(
@@ -168,22 +179,38 @@ export function openMysteryBag(
           operation: 'merge',
           payload: { spiritStones },
         });
-        return {
-          result: { name: '灵石', quantity, destination: 'currency' },
-          resourceChanges,
+        result = { name: '灵石', quantity, destination: 'currency' };
+      } else {
+        const grant = await resolveItemReward(reward, tx);
+        const items = await grantInventory(cultivatorId, [grant], tx);
+        const storage = items.some((item) => item.location === 'storage');
+        const inBag = items.some((item) => item.location === 'bag');
+        result = {
+          name: rewardDisplayItem(grant).name,
+          quantity: grant.quantity,
+          destination: storage
+            ? inBag
+              ? 'bag_and_storage'
+              : 'storage'
+            : 'bag',
         };
       }
 
-      const grant = await resolveItemReward(reward, tx);
-      const items = await grantInventory(cultivatorId, [grant], tx);
-      const storage = items.some((item) => item.location === 'storage');
-      const inBag = items.some((item) => item.location === 'bag');
-      const result: OpenMysteryBagResult = {
-        name: rewardDisplayItem(grant).name,
-        quantity: grant.quantity,
-        destination: storage ? (inBag ? 'bag_and_storage' : 'storage') : 'bag',
-      };
+      if (shouldAnnounceMysteryBagReward(reward)) {
+        rumorOutboxId = await queueAchievementRumor(tx, {
+          text: `道友「${wallet.name}」打开神秘储物袋（${bag.bagType}），竟开出了${rumorPrize(reward, result)}！`,
+        });
+      } else {
+        rumorOutboxId = undefined;
+      }
       return { result, resourceChanges };
     },
   });
+  if (!committed.state.replayed) {
+    publishTransactionalMessageBestEffort(rumorOutboxId, {
+      source: 'inventory-open-mystery-bag',
+      cultivatorId,
+    });
+  }
+  return committed;
 }

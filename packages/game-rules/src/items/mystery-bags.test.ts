@@ -17,9 +17,27 @@ import {
   mysteryBagMaxSpiritStones,
   rollMysteryBagItemGrant,
   rollMysteryBagReward,
+  shouldAnnounceMysteryBagReward,
 } from './mystery-bags.js';
 
 describe('神秘储物袋奖池', () => {
+  it('传闻按整档道具概率和单袋灵石数量判定', () => {
+    const book = { type: 'special_book', quantity: 1 } as const;
+    expect(shouldAnnounceMysteryBagReward({ ...book, chanceBps: 800 })).toBe(
+      true,
+    );
+    expect(shouldAnnounceMysteryBagReward({ ...book, chanceBps: 801 })).toBe(
+      false,
+    );
+    const stones = { type: 'spirit_stones', chanceBps: 100 } as const;
+    expect(
+      shouldAnnounceMysteryBagReward({ ...stones, quantity: 4_999_999 }),
+    ).toBe(false);
+    expect(
+      shouldAnnounceMysteryBagReward({ ...stones, quantity: 5_000_000 }),
+    ).toBe(true);
+  });
+
   it('各档储物袋按互斥的概率区间产出一份奖励', () => {
     for (const id of MYSTERY_BAG_IDS) {
       const pool = loadMysteryBagRewards(MYSTERY_BAG_REWARD_DATA).pools[id];
