@@ -248,21 +248,22 @@ export async function assembleCombatV6TrainingPlayer(
       'combat-v6构筑数据不完整',
       422,
     );
+  const pathId = build.sect.activePathId;
   const [equipment, manuals, beasts, autoStrategy] = await runDbTasks(q, [
     () => readCharacterEquipment(cultivatorId, q),
     () => readCharacterManuals(cultivatorId, q),
     () => readBeastRoster(cultivatorId, q),
-    () => readBattleAutoStrategy(cultivatorId, build.sect.activePathId!, q),
+    async () => pathId ? readBattleAutoStrategy(cultivatorId, pathId, q) : undefined,
   ]);
   // Only freeze overrides for this lineup. The settings book retains inactive pets.
-  if (autoStrategy.plan) {
+  if (autoStrategy?.plan) {
     const carried = new Set(beasts.lineup.carriedBeastIds);
     autoStrategy.plan.beasts.byInstance = Object.fromEntries(
       Object.entries(autoStrategy.plan.beasts.byInstance).filter(([id]) => carried.has(id)),
     );
   }
   const player: CombatV6TrainingPlayerInput = {
-    autoStrategy,
+    ...(autoStrategy && { autoStrategy }),
     portrait: cultivator.gender === '女' ? 'icon:cultivator-female-avatar' : 'icon:cultivator-male-avatar',
     avatarId: cultivator.avatarId ?? undefined,
     cultivator: {
