@@ -71,9 +71,7 @@ export function autoSkillV2(skill: SkillDef) {
         e.type === 'restoreHp' ||
         (e.type === 'revive' && e.standingHeal !== undefined),
     ),
-    revive: effects.some(
-      (e) => e.type === 'revive' || (e.type === 'restoreHp' && e.revive),
-    ),
+    revive: effects.some((e) => e.type === 'revive'),
     changeStatuses: effects.some(
       (e) => e.type === 'changeStatuses' && e.change?.operation !== 'copy',
     ),

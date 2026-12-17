@@ -97,7 +97,7 @@ export function parseCombatPack(data: unknown, school: string, learning = SECT_S
     pack.statuses.forEach((status, index) => {
       if ((status.kind === 'rest' || status.selfRestriction === 'rest') &&
           (status.kind !== 'rest' || status.selfRestriction !== 'rest' || status.dispellable !== false ||
-            !status.immuneToSeal || !status.persistWhenDowned || status.consumeOnSkippedAction || status.expireSameRound || status.untilBattleEnd))
+            !status.immuneToSeal || status.defeatPolicy === 'removeOnDowned' || status.consumeOnSkippedAction || status.expireSameRound || status.untilBattleEnd))
         issue(['statuses', index], '休息须按完整回合计时、免疫封印、不可驱散且倒地保留');
       if (Boolean(status.onTick) !== Boolean(status.ticks))
         issue(['statuses', index, 'onTick'], '周期与周期效果必须同时定义');

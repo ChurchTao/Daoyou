@@ -575,6 +575,7 @@
   "statuses": [
     {
       "id": "youdu.status.poison",
+      "defeatPolicy": "removeOnDowned",
       "kind": "youdu.poison",
       "name": "魂毒",
       "category": "dot",
@@ -594,6 +595,7 @@
     },
     {
       "id": "youdu.status.poison_mana",
+      "defeatPolicy": "removeOnDowned",
       "kind": "youdu.poison",
       "name": "魂毒·蚀灵",
       "category": "dot",
@@ -671,7 +673,7 @@
       "description": "间隔结束前无法再次获得幽影遁。",
       "expireSameRound": true,
       "dispellable": false,
-      "persistWhenDowned": true
+      "defeatPolicy": "persistWhenDead"
     },
     {
       "id": "youdu.status.soul_seal",
@@ -685,7 +687,7 @@
       ],
       "expireSameRound": true,
       "dispellable": false,
-      "persistWhenDowned": true,
+      "defeatPolicy": "persistWhenDead",
       "blocksRevive": true
     },
     {
@@ -696,7 +698,7 @@
       "description": "舍命渡魂的施法者倒地后无法复活。",
       "expireSameRound": true,
       "dispellable": false,
-      "persistWhenDowned": true,
+      "defeatPolicy": "persistWhenDead",
       "blocksRevive": true
     },
     {
@@ -708,11 +710,11 @@
       "selfRestriction": "rest",
       "immuneToSeal": true,
       "dispellable": false,
-      "extendable": false,
-      "persistWhenDowned": true
+      "extendable": false
     },
     {
       "id": "youdu.status.emptiness",
+      "defeatPolicy": "removeOnDowned",
       "kind": "youdu.emptiness",
       "name": "皆空",
       "category": "buff",

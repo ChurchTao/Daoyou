@@ -479,9 +479,7 @@ function handleRestoreHp(
       : atLeast(0, Math.floor(evalExpr(effect.maxGainPerRound, { ...env, target })))
     const targetPower = roundCap === undefined ? power
       : Math.min(power, Math.max(0, roundCap - (readMemory(source, roundKey, target.id) ?? 0)))
-    const { restored } = recoverHp(ctx, source, target, targetPower, {
-      mode: 'restore', revive: effect.revive, clearStatuses: effect.clearStatuses,
-    })
+    const { restored } = recoverHp(ctx, source, target, targetPower, { mode: 'restore' })
     totalRestored += restored;
     if (roundCap !== undefined && restored > 0)
       storeMemory(source, roundKey, (readMemory(source, roundKey, target.id) ?? 0) + restored, ctx.state.round, 1, target.id);

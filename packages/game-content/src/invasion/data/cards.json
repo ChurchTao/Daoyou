@@ -329,7 +329,6 @@
       "category": "buff",
       "dispellable": false,
       "untilBattleEnd": true,
-      "persistWhenDowned": true,
       "consumeToBlockSeal": true
     },
     {

@@ -232,7 +232,7 @@ function statusDescription(status: StatusDef, fields: SectAtlasNumericField[]): 
   if (status.description) return status.description;
   const flags: Array<[boolean | undefined, string]> = [
     [status.blocksRevive, '无法复活'], [status.immuneToSeal, '免疫封印'], [status.untilBattleEnd, '持续至战斗结束'], [status.dispellable === false, '不可被普通驱散移除'],
-    [status.persistWhenDowned, '倒地后保留'], [status.breakOnDamage, '受到符合门槛的气血伤害后解除'],
+    [status.defeatPolicy === 'removeOnDowned', '倒地时清除'], [status.breakOnDamage, '受到符合门槛的气血伤害后解除'],
   ];
   const rules = fields.map(field => `${field.label}：${field.display}`);
   return [...(status.sealScope ? [describeSeal(status.sealScope)] : []), ...flags.filter(([enabled]) => enabled).map(([, text]) => text), ...rules].join('；') || '用于记录神通的触发、消耗或后续变化；具体条件见关联神通。';

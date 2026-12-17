@@ -509,6 +509,10 @@ describe('幽都手游神通', () => {
         expect(statusesOf(battle.unit('e2')).some(status => status.id === Status.SoulSeal)).toBe(true);
         expect(statusesOf(battle.unit('e3')).some(status => status.id === Status.SoulSeal)).toBe(false);
       }
+      if (mode === 'refund') {
+        expect(battle.unit('t').flags.downed).toBe(true);
+        expect(statusesOf(battle.unit('t')).find(status => status.id === Status.Siphon)).toMatchObject({ sourceId: 's' });
+      }
       if (mode === 'longerLock') expect(statusesOf(battle.unit('t')).find(status => status.id === Status.SoulSeal)?.sourceId).toBe('a');
       if (mode === 'intercepted') expect(statusesOf(battle.unit('t')).some(status => status.id === Status.SoulSeal)).toBe(false);
       expect(replaySeeker(timeline)(timeline.frames.length).units).toEqual(combatV6Units(snapshot, input.statusDefs));
@@ -524,9 +528,9 @@ describe('幽都手游神通', () => {
         ],
         [
           "refund",
-          "dc301aec247dacb694ed68186a590ea5b29473721ca77fd167f6b67c3f2f96fa",
-          "d4327866add567d91f9e8a3cfca862846dffb517f7cb826e95167c62dd600de4",
-          "b94551b8ccd9f33dca5ed85fd3e783ef04472828f48b7171d86766c111adb249",
+          "95bf14fce54de2ca8ea272748109c2701321803bc07c89b7f727fe443a02bec8",
+          "181b5055aa4b5b84604c52c5daa149827f41a8108af2dc91894bd35363504d8d",
+          "e50d3c14df3cfe0d23349f0cb79bf08761a368ed23b754b25255f3dd45d5e01d",
         ],
         [
           "longerLock",

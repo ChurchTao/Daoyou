@@ -6,7 +6,6 @@ import { removeStatus, removeStatusInstance } from './status-removal.js';
 import { statusCandidates, statusSelectionEnv } from './status-selection.js';
 import { reportStatusResult, type StatusResolutionOptions } from './status-result.js';
 import { healFromStatus, rememberPeriodicHealGroup, snapshotPeriodicHeal } from './periodic-healing.js';
-export { removeStatus, breakStatusesOnDamage, clearCombatStatuses } from './status-removal.js';
 /**
  * 状态机。kind 相同则后覆盖先（端游同类法术规则）；持续回合在 roundEnd 扣，
  * 施加当回合默认不扣，避免「休息 1 回合」当场被清掉。
@@ -87,8 +86,7 @@ export function hasStatusFlag(
     | typeof StatusFlag.BlocksRevive
     | typeof StatusFlag.ActFirst
     | typeof StatusFlag.Untargetable
-    | typeof StatusFlag.RevealStealth
-    | typeof StatusFlag.PersistWhenDowned,
+    | typeof StatusFlag.RevealStealth,
 ): boolean {
   return statusesOf(unit).some((s) => statusDef(ctx, s.id)?.[key])
 }

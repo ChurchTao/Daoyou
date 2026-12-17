@@ -119,6 +119,50 @@ describe('source-bound status lifecycle', () => {
     onTick: { type: TickKind.Dot, ratioOfMaxHp: 1, hpCap: '10*ownedTargetStatusStacks.owned_dot' },
   };
 
+  it('倒地保留普通状态并继续计时，持续伤害只在复活后结算', () => {
+    const hit = skill('hit', [{ type: 'strike', kind: 'fixed', power: 2000 }]);
+    const revive: SkillDef = { ...skill('revive', [{ type: 'revive', hp: 500 }]), targeting: { side: 'ally', includeDowned: true } };
+    const battle = createBattle(config([hit, revive], [dot,
+      { id: 'buff', name: '增益', kind: 'buff', category: 'buff', expireSameRound: true },
+      { id: 'seal', name: '封印', kind: 'seal', category: 'control', isSeal: true },
+      { id: 'lost', name: '倒地清除', kind: 'lost', defeatPolicy: 'removeOnDowned' },
+    ]));
+    const target = battle.unit('target');
+    battle.applyStatus('target', 'buff', 2);
+    battle.applyStatus('target', 'seal', 4, 'a');
+    battle.applyStatus('target', 'lost', 4);
+    battle.applyStatus('target', dot.id, 4, 'b');
+    let ticks = 0;
+    battle.hooks.on(HookName.OnDotCalc, () => { ticks++; });
+    cast(battle, 'hit');
+    expect(target.flags.downed).toBe(true);
+    expect(statusesOf(target).map(s => s.id)).toEqual(['buff', 'seal', 'dot']);
+    battle.lockAndResolve();
+    expect(ticks).toBe(0);
+    expect(statusesOf(target).map(s => [s.id, s.remainingRounds])).toEqual([['seal', 3], ['dot', 2]]);
+    cast(battle, 'revive', 'ally');
+    expect(target.attrs.hp).toBe(490);
+    expect(ticks).toBe(1);
+    expect(statusesOf(target).find(s => s.id === dot.id)).toMatchObject({ sourceId: 'b', remainingRounds: 1 });
+  });
+
+  it('持续伤害击倒时清除独立护盾，附属护盾随增益一起到期', () => {
+    const battle = createBattle(config([], [dot, { id: 'ward', name: '守护', kind: 'ward', category: 'buff' }]));
+    const target = battle.unit('target');
+    target.attrs.hp = 1;
+    battle.applyStatus('target', 'ward', 1, 'a');
+    const shield = { id: 'shield', name: '护盾', kind: 'shield', sourceId: 'a', current: 30, remainingRounds: 3, appliedRound: 1 };
+    placeBarrierInstance(target, shield);
+    placeBarrierInstance(target, { ...shield, id: 'linked', linkedStatusId: 'ward' });
+    battle.applyStatus('target', dot.id, 1, 'a');
+    battle.lockAndResolve();
+    expect(target.flags.downed).toBe(true);
+    expect(barriersOf(target).map(b => b.id)).toEqual(['linked']);
+    battle.lockAndResolve();
+    expect(statusesOf(target)).toEqual([]);
+    expect(barriersOf(target)).toEqual([]);
+  });
+
   it('stacks and refreshes only the same caster while keeping independent levels and ages', () => {
     const apply = skill('apply', [{ type: EffectType.ApplyStatus, statusId: dot.id, duration: 4 }]);
     const battle = createBattle(config([apply], [dot]));

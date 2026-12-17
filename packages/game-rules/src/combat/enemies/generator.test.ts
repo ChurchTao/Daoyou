@@ -145,7 +145,7 @@ describe('通用战斗单位生成', () => {
     );
     const statuses = ['after-hit', 'after-cast'].map(id => ({
       id, name: '调息', kind: 'rest', category: 'control' as const, selfRestriction: 'rest' as const,
-      immuneToSeal: true, dispellable: false, persistWhenDowned: true,
+      immuneToSeal: true, dispellable: false,
     }));
     const nested = loadEnemyCatalog(pack, { skills, statuses: [...STANDARD_ENEMY_DEFINITIONS.statuses, ...statuses] });
     expect(nested.kitStatusIds.get('restoration')).toEqual(expect.arrayContaining(['after-hit', 'after-cast']));

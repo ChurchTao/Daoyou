@@ -133,7 +133,7 @@ describe('owned pet combat primitives', () => {
     expect(b.unit('own-pet').attrs.hp).toBe(1);
     expect(b.log().filter(event => event.type === 'hpCost').map(event => event.amount)).toEqual([30]);
 
-    const blocked = battle([rescue], ['rescue'], { statusDefs: [{ id: 'no-revive', name: 'no-revive', kind: 'no-revive', blocksRevive: true, persistWhenDowned: true }] });
+    const blocked = battle([rescue], ['rescue'], { statusDefs: [{ id: 'no-revive', name: 'no-revive', kind: 'no-revive', blocksRevive: true }] });
     blocked.applyStatus('owner', 'no-revive', 3);
     blocked.unit('owner').attrs.hp = 0;
     blocked.unit('owner').flags.downed = true;

@@ -544,6 +544,7 @@
     },
     {
       "id": "wanqiao.status.gathered",
+      "defeatPolicy": "removeOnDowned",
       "kind": "wanqiao.status.gathered",
       "name": "聚声",
       "description": "窍息已满，宗门神通仅限鲲翻沧海和鹏啸九霄。施放任一招消耗全部窍息，普攻或防御可保留窍息。",
@@ -561,11 +562,11 @@
       "dispellable": false,
       "extendable": false,
       "untilBattleEnd": true,
-      "maxStacks": 3,
-      "persistWhenDowned": true
+      "maxStacks": 3
     },
     {
       "id": "wanqiao.status.hundred_echoes",
+      "defeatPolicy": "removeOnDowned",
       "kind": "wanqiao.status.hundred_echoes",
       "name": "百响",
       "description": "每层提高法攻，最多5层，倒地清空。",
@@ -578,6 +579,7 @@
     },
     {
       "id": "wanqiao.status.many_voices",
+      "defeatPolicy": "removeOnDowned",
       "kind": "wanqiao.status.many_voices",
       "name": "众声",
       "description": "每层提高法术伤害结果，最多5层，倒地清空。",
@@ -589,6 +591,7 @@
     },
     {
       "id": "wanqiao.status.stacking_echo",
+      "defeatPolicy": "removeOnDowned",
       "kind": "wanqiao.status.stacking_echo",
       "name": "积响",
       "description": "每层提高主动宗门法术的暴击概率，最多5层，倒地清空。",
@@ -607,8 +610,7 @@
       "selfRestriction": "rest",
       "immuneToSeal": true,
       "dispellable": false,
-      "extendable": false,
-      "persistWhenDowned": true
+      "extendable": false
     },
     {
       "id": "wanqiao.status.clear_tone",

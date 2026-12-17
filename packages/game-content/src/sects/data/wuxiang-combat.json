@@ -758,6 +758,7 @@
     },
     {
       "id": "wuxiang.status.open_vessel",
+      "defeatPolicy": "removeOnDowned",
       "name": "无相开藏",
       "kind": "wuxiang.open_vessel",
       "category": "buff",
@@ -800,6 +801,7 @@
     },
     {
       "id": "wuxiang.status.fire_mark",
+      "defeatPolicy": "removeOnDowned",
       "name": "火纹",
       "kind": "wuxiang.fire_mark",
       "category": "dot",
@@ -815,6 +817,7 @@
     },
     {
       "id": "wuxiang.status.brand",
+      "defeatPolicy": "removeOnDowned",
       "name": "戒印",
       "kind": "wuxiang.brand",
       "category": "buff",
@@ -825,6 +828,7 @@
     },
     {
       "id": "wuxiang.status.focus",
+      "defeatPolicy": "removeOnDowned",
       "name": "强能",
       "kind": "wuxiang.focus",
       "category": "buff",

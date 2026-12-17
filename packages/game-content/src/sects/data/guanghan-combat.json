@@ -472,7 +472,6 @@
       "name": "新月",
       "description": "随后转为上弦月。冰冻命中最高。",
       "category": "buff",
-      "persistWhenDowned": true,
       "damageTakenPhysical": 1,
       "damageTakenSpell": 1,
       "untilBattleEnd": true,
@@ -484,7 +483,6 @@
       "name": "上弦月",
       "description": "随后转为满月。受到的物理伤害和法术伤害提高3%。",
       "category": "buff",
-      "persistWhenDowned": true,
       "damageTakenPhysical": 1.03,
       "damageTakenSpell": 1.03,
       "untilBattleEnd": true,
@@ -496,7 +494,6 @@
       "name": "满月",
       "description": "随后转为下弦月。攻击最强，受到的物理伤害和法术伤害提高6%。",
       "category": "buff",
-      "persistWhenDowned": true,
       "damageTakenPhysical": 1.06,
       "damageTakenSpell": 1.06,
       "untilBattleEnd": true,
@@ -508,7 +505,6 @@
       "name": "下弦月",
       "description": "随后转为新月。受到的物理伤害和法术伤害提高3%。",
       "category": "buff",
-      "persistWhenDowned": true,
       "damageTakenPhysical": 1.03,
       "damageTakenSpell": 1.03,
       "untilBattleEnd": true,
@@ -583,6 +579,7 @@
     },
     {
       "id": "guanghan.status.focus",
+      "defeatPolicy": "removeOnDowned",
       "kind": "guanghan.status.focus",
       "name": "玄晖",
       "description": "每层提高月凝封印命中率1%。",
@@ -593,6 +590,7 @@
     },
     {
       "id": "guanghan.status.power",
+      "defeatPolicy": "removeOnDowned",
       "kind": "guanghan.status.power",
       "name": "天枢",
       "description": "每层提高境界等级30%的物攻。",
@@ -614,6 +612,7 @@
     },
     {
       "id": "guanghan.status.next",
+      "defeatPolicy": "removeOnDowned",
       "kind": "guanghan.status.next",
       "name": "敛月清辉",
       "description": "下次月凝命中率额外提高6%。",
@@ -630,8 +629,7 @@
       "selfRestriction": "rest",
       "immuneToSeal": true,
       "dispellable": false,
-      "extendable": false,
-      "persistWhenDowned": true
+      "extendable": false
     },
     {
       "id": "guanghan.status.lone",

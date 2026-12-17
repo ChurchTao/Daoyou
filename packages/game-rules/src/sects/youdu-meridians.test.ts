@@ -36,9 +36,9 @@ function fixture(pathId: string, slots: number[] = [], enemies: LineupUnit[] = [
     seed: 31, versions: { ...COMBAT_V6_CHARACTER_BUILD_VERSIONS, autoPolicyVersion: AUTO_POLICY_VERSION },
     ruleset: daoyouRulesetV6, skills: [...p.skills, lethal],
     statusDefs: [...p.statusDefs, ...buffs,
-      { ...buff('test.keptBuff'), persistWhenDowned: true },
-      { ...buff('test.keptDebuff'), category: 'debuff' as const, persistWhenDowned: true },
-      { ...buff('test.permanent'), dispellable: false, persistWhenDowned: true }],
+      buff('test.keptBuff'),
+      { ...buff('test.keptDebuff'), category: 'debuff' as const },
+      { ...buff('test.permanent'), dispellable: false }],
     units: [
       { id: 's', name: '幽都', kind: 'player', side: 0, level: 180, tags: p.unitTags,
         skills: p.activeSkillIds, passives: p.passiveSkillIds, skillLevels: p.skillLevels, skillOverrides: p.skillOverrides,

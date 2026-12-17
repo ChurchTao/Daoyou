@@ -16,7 +16,7 @@ import { DamageKind, DamageOrigin, EventType, FailReason, HookName, SkillTag, St
 import { interceptHostileAction } from './action-guard.js';
 import { atLeast, floorAtLeast } from "./math.js"
 import { alliesOf, tryUnit } from "./unit-query.js"
-import { breakStatusesOnDamage, clearCombatStatuses } from "./status-removal.js"
+import { breakStatusesOnDamage } from "./status-removal.js"
 import { recordChance, resolveChance, spendRoundFact } from './chance.js';
 import { commandRestrictions, envFor } from './status.js';
 import { resolveSelectedStatuses } from './status-selection.js';
@@ -677,7 +677,7 @@ function redirectOverflow(
   return kept
 }
 
-type RecoveryPolicy = ({ mode: 'heal' } & HealingPolicy) | { mode: 'restore'; revive?: boolean; clearStatuses?: boolean } |
+type RecoveryPolicy = ({ mode: 'heal' } & HealingPolicy) | { mode: 'restore' } |
   { mode: 'revive'; natural?: boolean } | { mode: 'prevent-fatal' };
 type RecoveryResult = Readonly<{ accepted: boolean; restored: number; netHpGain: number; revived: boolean }>;
 const noRecovery: RecoveryResult = Object.freeze({ accepted: false, restored: 0, netHpGain: 0, revived: false });
@@ -718,20 +718,17 @@ export function recoverHp(ctx: BattleContext, source: Unit, target: Unit, power:
   if ((mode === 'heal' && (target.flags.dead || target.flags.downed)) ||
     !allowsRecovery(ctx, target, mode === 'revive' && policy.natural)) return noRecovery;
   const hpBefore = target.attrs.hp;
-  const revived = mode === 'revive' ? needsRevive(target) : mode === 'restore' && !!policy.revive && hpBefore <= 0;
-  if (mode === 'revive' && !revived) return noRecovery;
+  const revived = mode === 'revive';
+  if (mode === 'restore' && !isStanding(target)) return noRecovery;
+  if (revived && !needsRevive(target)) return noRecovery;
+  if (revived && isReviveBlocked(ctx, target)) {
+    failAction(ctx, source.id, FailReason.ReviveBlocked);
+    return noRecovery;
+  }
 
   const isPrimary = mode === 'heal' ? ctx.currentAction?.primaryTargetId === target.id : undefined;
   const healOrigin = mode === 'heal' && policy.origin !== undefined ? policy.origin : effectOrigin(ctx);
   let amount = mode === 'heal' ? healingPower(ctx, source, target, power, { ...policy, origin: healOrigin }, isPrimary === true) : power;
-  if (revived) {
-    if (isReviveBlocked(ctx, target)) {
-      failAction(ctx, source.id, FailReason.ReviveBlocked);
-      return noRecovery;
-    }
-    if (mode === 'restore' && policy.clearStatuses) clearCombatStatuses(ctx, target);
-  }
-  if (mode === 'restore' && !revived && !isStanding(target)) return noRecovery;
   amount *= ctx.rules.hpRecoveryMultiplier?.(ctx.state) ?? 1;
   const finalHeal = mode === 'heal' ? floorAtLeast(0, amount) : Math.floor(amount);
   const available = mode === 'heal' ? absorbControlBarrier(ctx, target, finalHeal, StatusRemoveReason.BarrierMelted) : finalHeal;

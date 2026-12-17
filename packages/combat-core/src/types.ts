@@ -8,6 +8,7 @@ import type {
   CommandPolicy,
   DamageKind,
   DamageOrigin,
+  DefeatPolicy,
   FormulaFamily,
   HookAim,
   HookName,
@@ -42,6 +43,7 @@ export type {
   CostHpFrom,
   DamageKind,
   DamageOrigin,
+  DefeatPolicy,
   EffectType,
   EventType,
   FormulaFamily,
@@ -772,8 +774,6 @@ type EffectCore =
       maxGainPerRound?: Expr;
       /** Increment this owner's combat fact once only if the effect restores HP. */
       gainCounter?: string;
-      revive?: boolean;
-      clearStatuses?: boolean;
     }
   | { type: typeof EffectType.RestoreMp; power: Expr; self?: boolean }
   | {
@@ -1329,8 +1329,8 @@ export type StatusDef = {
   /** Distinguishes ordinary seals from other control statuses. */
   isSeal?: boolean;
   blocksRevive?: boolean;
-  /** 倒地不清（锢魂：死亡期间仍禁止复活） */
-  persistWhenDowned?: boolean;
+  /** 默认倒地保留、死亡清除。仅声明需要改变该行为的例外。 */
+  defeatPolicy?: DefeatPolicy;
   /** 收回时保留，板凳期间暂停持续时间。 */
   persistWhenBenched?: boolean;
   untargetable?: boolean;

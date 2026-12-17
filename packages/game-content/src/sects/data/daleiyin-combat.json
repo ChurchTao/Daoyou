@@ -589,8 +589,7 @@
       "selfRestriction": "rest",
       "immuneToSeal": true,
       "dispellable": false,
-      "extendable": false,
-      "persistWhenDowned": true
+      "extendable": false
     }
   ]
 }

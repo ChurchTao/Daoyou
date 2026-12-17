@@ -978,8 +978,7 @@
       "selfRestriction": "rest",
       "immuneToSeal": true,
       "dispellable": false,
-      "extendable": false,
-      "persistWhenDowned": true
+      "extendable": false
     },
     {
       "id": "xiaoyue.status.transform",
@@ -1037,6 +1036,7 @@
     },
     {
       "id": "xiaoyue.status.breath",
+      "defeatPolicy": "removeOnDowned",
       "kind": "xiaoyue.status.breath",
       "name": "养息",
       "school": "xiaoyue",
@@ -1065,6 +1065,7 @@
     },
     {
       "id": "xiaoyue.status.unbound",
+      "defeatPolicy": "removeOnDowned",
       "kind": "xiaoyue.status.unbound",
       "name": "裂甲狂身",
       "school": "xiaoyue",
@@ -1092,7 +1093,6 @@
       "category": "buff",
       "description": "借用己方出战灵兽的部分物攻和最多5个被动。",
       "extendable": false,
-      "persistWhenDowned": true,
       "expireSameRound": true,
       "attrMods": {
         "physicalAtk": "fact.xiaoyue_union_attack"
@@ -1100,6 +1100,7 @@
     },
     {
       "id": "xiaoyue.status.gather",
+      "defeatPolicy": "removeOnDowned",
       "kind": "xiaoyue.status.gather",
       "name": "蓄羽",
       "school": "xiaoyue",
@@ -1129,6 +1130,7 @@
     },
     {
       "id": "xiaoyue.status.hunt",
+      "defeatPolicy": "removeOnDowned",
       "kind": "xiaoyue.status.hunt",
       "name": "猎禽",
       "school": "xiaoyue",
@@ -1155,7 +1157,6 @@
       "description": "每回合首次主动以物理攻击直接击倒敌人时获得1层狂袭。每层额外忽视1%物防，最多5层。倒地时保留50%的层数，向下取整。",
       "extendable": false,
       "maxStacks": 5,
-      "persistWhenDowned": true,
       "untilBattleEnd": true,
       "modifiers": [
         {
@@ -1168,6 +1169,7 @@
     },
     {
       "id": "xiaoyue.status.wild",
+      "defeatPolicy": "removeOnDowned",
       "kind": "xiaoyue.status.wild",
       "name": "莽兽",
       "school": "xiaoyue",

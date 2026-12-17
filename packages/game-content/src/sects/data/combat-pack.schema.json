@@ -1627,8 +1627,7 @@
         "blocksRevive",
         "actFirst",
         "untargetable",
-        "revealStealth",
-        "persistWhenDowned"
+        "revealStealth"
       ]
     },
     "__schema33": {
@@ -2287,8 +2286,7 @@
         "blocksRevive",
         "actFirst",
         "untargetable",
-        "revealStealth",
-        "persistWhenDowned"
+        "revealStealth"
       ]
     },
     "__schema81": {
@@ -2307,8 +2305,7 @@
         "blocksRevive",
         "actFirst",
         "untargetable",
-        "revealStealth",
-        "persistWhenDowned"
+        "revealStealth"
       ]
     },
     "__schema83": {
@@ -6042,8 +6039,12 @@
         "untilBattleEnd": {
           "type": "boolean"
         },
-        "persistWhenDowned": {
-          "type": "boolean"
+        "defeatPolicy": {
+          "type": "string",
+          "enum": [
+            "removeOnDowned",
+            "persistWhenDead"
+          ]
         },
         "priority": {
           "$ref": "#/$defs/combatExpression"

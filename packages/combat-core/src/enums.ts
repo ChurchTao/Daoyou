@@ -328,6 +328,12 @@ export const SealScope = {
 } as const;
 export type SealScope = (typeof SealScope)[keyof typeof SealScope];
 
+export const DefeatPolicy = {
+  RemoveOnDowned: 'removeOnDowned',
+  PersistWhenDead: 'persistWhenDead',
+} as const;
+export type DefeatPolicy = (typeof DefeatPolicy)[keyof typeof DefeatPolicy];
+
 export const StatusFlag = {
   IsSeal: 'isSeal',
   SealScope: 'sealScope',
@@ -336,7 +342,6 @@ export const StatusFlag = {
   ActFirst: 'actFirst',
   Untargetable: 'untargetable',
   RevealStealth: 'revealStealth',
-  PersistWhenDowned: 'persistWhenDowned',
 } as const;
 export type StatusFlag = (typeof StatusFlag)[keyof typeof StatusFlag];
 

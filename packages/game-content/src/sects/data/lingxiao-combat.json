@@ -264,11 +264,11 @@
       "selfRestriction": "rest",
       "immuneToSeal": true,
       "dispellable": false,
-      "extendable": false,
-      "persistWhenDowned": true
+      "extendable": false
     },
     {
       "id": "lingxiao.status.waiting",
+      "defeatPolicy": "removeOnDowned",
       "name": "惊雷护盾",
       "description": "护盾存在时，每回合格挡首次命中的直接物理攻击1段并反击，造成物理伤害。",
       "kind": "lingxiao.waiting",
@@ -334,7 +334,7 @@
         "hpPower": "3 * skillLevel"
       },
       "healTaken": 0.7,
-      "persistWhenDowned": true,
+      "defeatPolicy": "persistWhenDead",
       "keepLongestDuration": true
     },
     {
@@ -352,7 +352,7 @@
         "hpPower": "3 * skillLevel + floor(skillLevel * 0.5)"
       },
       "healTaken": 0.7,
-      "persistWhenDowned": true,
+      "defeatPolicy": "persistWhenDead",
       "keepLongestDuration": true
     },
     {
@@ -364,7 +364,7 @@
       "expireSameRound": true,
       "priority": 0,
       "healTaken": 0.7,
-      "persistWhenDowned": true,
+      "defeatPolicy": "persistWhenDead",
       "keepLongestDuration": true
     }
   ]

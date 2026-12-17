@@ -10,6 +10,32 @@ import { automaticCommands } from '../combat/auto.js';
 import { replayRound, replaySeeker, startReplayTimeline } from '../combat/replay-timeline.js';
 import { cast, playRound, xiaoyueBattle } from './xiaoyue-fixtures.js';
 
+it('倒地保留兽形剩余回合，猎禽和莽兽清空，狂袭减半，复活后可直接狮搏', () => {
+  const { input } = xiaoyueBattle({ extraUnits: [
+    { id: 'ally', name: '队友', kind: 'player', side: 0, skills: ['revive'], attrs: { hp: 1000, maxHp: 1000 } },
+  ] });
+  input.skills.push({ id: 'revive', name: '复活', tags: ['support'], targeting: { side: 'ally', includeDowned: true },
+    effects: [{ type: 'revive', hp: 1000 }] });
+  const battle = createBattle(input);
+  const owner = battle.unit('s');
+  const status = (id: string) => statusesOf(owner).find(s => s.id === id);
+  owner.attrs.hp = 1;
+  battle.unit('t0').attrs.physicalAtk = 1000;
+  for (const id of [STATUS.Hunt, STATUS.Wild, STATUS.Raid, STATUS.Raid, STATUS.Raid]) battle.applyStatus('s', id, 1);
+  playRound(battle, undefined, { t0: { type: 'attack', target: 's' } });
+  expect(owner.flags.downed).toBe(true);
+  expect(status(STATUS.Transform)?.remainingRounds).toBe(5);
+  expect(status(STATUS.Hunt)).toBeUndefined();
+  expect(status(STATUS.Wild)).toBeUndefined();
+  expect(status(STATUS.Raid)?.stacks).toBe(1);
+  playRound(battle, undefined, { ally: cast('revive', 's') });
+  expect(owner.flags.downed).toBe(false);
+  expect(status(STATUS.Transform)?.remainingRounds).toBe(4);
+  const hp = battle.unit('t0').attrs.hp;
+  playRound(battle, cast(SKILL.LionStrike));
+  expect(battle.unit('t0').attrs.hp).toBeLessThan(hp);
+});
+
 it('固定种子保留啸月轮首、倒地、命中后和行动结束的结算', () => {
   const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
   const scenarios = [
@@ -132,10 +158,10 @@ it('固定种子保留啸月轮首、倒地、命中后和行动结束的结算'
         "state": "0927e018f356c0e23b9370cd09c9bf9e62390918910797a16d608fde120a97b8",
       },
       {
-        "events": "caa141809ff9b4506c28521af20e2314a33d988459528b25c5d07f0c74349b9c",
+        "events": "71e2d70c3ae9241c91c717682ecf6410b534fabd512c2c6e5534e2099f4bf754",
         "mode": "down",
-        "replay": "3fb0bada4eec49a188707b7d8d041d5560589b4bcf28b2fbef3f221beb8e8a22",
-        "state": "89e57c011b15b3eeed29a8edef5dc927904c1b209ca7bb9bda99599c95df8237",
+        "replay": "6e495a1621dec3ac3c6955e51f104ce1485cb101951eef6a9960eef37b12632b",
+        "state": "3ae563f41945bedbd6466e4f00f849dbbfe5feabed21aedea4361743d9aa9c7d",
       },
       {
         "events": "7569c633f1343810be22236738bef593926c28bf4799e628feba69942e9c849d",

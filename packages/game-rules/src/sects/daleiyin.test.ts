@@ -55,7 +55,6 @@ const lock: StatusDef = {
   category: 'debuff',
   blocksRevive: true,
   dispellable: false,
-  persistWhenDowned: true,
 };
 const strike: SkillDef = {
   id: 'test.strike',

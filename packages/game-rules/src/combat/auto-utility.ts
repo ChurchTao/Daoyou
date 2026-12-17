@@ -542,19 +542,15 @@ export function rankAutoActions(
             const hpDamage = Math.max(0, amount - barrier);
             offense = (friendly ? -1 : 1) * damageValue(target, hpDamage);
             intent.damage = hpDamage * probability;
-          } else if (
-            (effect.type === 'revive' && (!alive(target) || effect.standingHeal === undefined)) ||
-            (effect.type === 'restoreHp' && effect.revive && !alive(target))
-          ) {
+          } else if (effect.type === 'revive' && (!alive(target) || effect.standingHeal === undefined)) {
             if (
               (target.flags.downed || target.flags.dead) &&
               !target.flags.escaped &&
               !statusesOf(target).some((s) => definitions.get(s.id)?.blocksRevive)
             ) {
               const maxHp = Math.max(1, target.attrs.maxHp);
-              const hp = (effect.type === 'restoreHp' ? value(effect.power)
-                : revivalPower(target, effect.hpRatio === undefined ? value(effect.hp) : maxHp * value(effect.hpRatio),
-                  effect.respectHealTaken)) / maxHp;
+              const hp = revivalPower(target, effect.hpRatio === undefined ? value(effect.hp) : maxHp * value(effect.hpRatio),
+                effect.respectHealTaken) / maxHp;
               survival =
                 (friendly ? 1 : -1) *
                 (25 + Math.min(1, Math.max(0, hp * recoveryFactor)) * 60) *

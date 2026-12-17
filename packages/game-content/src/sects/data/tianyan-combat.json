@@ -1183,7 +1183,6 @@
       "school": "tianyan",
       "category": "buff",
       "untilBattleEnd": true,
-      "persistWhenDowned": true,
       "dispellable": false,
       "extendable": false,
       "description": "由普通五行神通留下，决定下次施放的五行神通的生克。"
@@ -1195,7 +1194,6 @@
       "school": "tianyan",
       "category": "buff",
       "untilBattleEnd": true,
-      "persistWhenDowned": true,
       "dispellable": false,
       "extendable": false,
       "description": "由普通五行神通留下，决定下次施放的五行神通的生克。"
@@ -1207,7 +1205,6 @@
       "school": "tianyan",
       "category": "buff",
       "untilBattleEnd": true,
-      "persistWhenDowned": true,
       "dispellable": false,
       "extendable": false,
       "description": "由普通五行神通留下，决定下次施放的五行神通的生克。"
@@ -1219,7 +1216,6 @@
       "school": "tianyan",
       "category": "buff",
       "untilBattleEnd": true,
-      "persistWhenDowned": true,
       "dispellable": false,
       "extendable": false,
       "description": "由普通五行神通留下，决定下次施放的五行神通的生克。"
@@ -1231,7 +1227,6 @@
       "school": "tianyan",
       "category": "buff",
       "untilBattleEnd": true,
-      "persistWhenDowned": true,
       "dispellable": false,
       "extendable": false,
       "description": "由普通五行神通留下，决定下次施放的五行神通的生克。"
@@ -1294,6 +1289,7 @@
     },
     {
       "id": "tianyan.status.regrowth",
+      "defeatPolicy": "removeOnDowned",
       "kind": "tianyan.status.regrowth",
       "name": "滋荣",
       "school": "tianyan",
@@ -1338,7 +1334,6 @@
       "immuneToSeal": true,
       "dispellable": false,
       "extendable": false,
-      "persistWhenDowned": true,
       "school": "tianyan"
     }
   ],

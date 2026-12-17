@@ -588,8 +588,7 @@
       "selfRestriction": "rest",
       "immuneToSeal": true,
       "dispellable": false,
-      "extendable": false,
-      "persistWhenDowned": true
+      "extendable": false
     },
     {
       "id": "bailu.status.soul",
@@ -662,6 +661,7 @@
     },
     {
       "id": "bailu.status.moon",
+      "defeatPolicy": "removeOnDowned",
       "name": "幻月",
       "description": "每层提高2%封印命中，最多5层。",
       "school": "bailu",
@@ -673,6 +673,7 @@
     },
     {
       "id": "bailu.status.shade",
+      "defeatPolicy": "removeOnDowned",
       "name": "轻影",
       "description": "每层降低3%被封概率，最多5层。",
       "school": "bailu",
@@ -684,6 +685,7 @@
     },
     {
       "id": "bailu.status.trail",
+      "defeatPolicy": "removeOnDowned",
       "name": "雷行",
       "description": "每层提高境界等级20%的法术攻击，最多5层。",
       "school": "bailu",

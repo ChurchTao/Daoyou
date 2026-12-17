@@ -27,6 +27,15 @@ function pack(effect: unknown, effectBlocks: Record<string, unknown> = {}) {
   };
 }
 
+it('休息默认倒地保留，拒绝倒地清除和旧白名单配置', () => {
+  const data = pack({ type: 'applyStatus', statusId, duration: 1 });
+  const rest = { ...data.statuses[0], kind: 'rest', category: 'control', selfRestriction: 'rest', immuneToSeal: true, dispellable: false };
+  const parse = (fields: Record<string, unknown>) => parseCombatPack({ ...data, statuses: [{ ...rest, ...fields }] }, 'practice', learning);
+  expect(() => parse({})).not.toThrow();
+  expect(() => parse({ defeatPolicy: 'removeOnDowned' })).toThrow('倒地保留');
+  expect(() => parse({ persistWhenDowned: true })).toThrow();
+});
+
 it('拒绝已退役的原选主目标表达式和无触发点的目标丢失钩子', () => {
   const strike = { type: 'strike', kind: 'spell', power: 10 };
   const data = pack(strike);
