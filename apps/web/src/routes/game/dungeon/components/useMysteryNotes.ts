@@ -5,13 +5,14 @@ import { useCallback, useState } from 'react';
 export const MYSTERY_EVIDENCE_LIMIT = 5;
 
 /**
- * 玩家自己的推理笔记，存在本机：每题的证据与答案草稿、笔记本，哪些线索已读，
+ * 玩家自己的推理笔记，存在本机：每题的证据与答案草稿、笔记本，哪些线索已读或已屏蔽，
  * 开局一幕是否看过。答案与证据在提交推理时才发给服务器。
  */
 export interface MysteryNotes {
   /** questionId → clueId[]：同一条线索可以作为多道题的证据。 */
   evidence: Record<string, string[]>;
   seen: string[];
+  hiddenClues: string[];
   answers: MysteryAnswers;
   notebook: string;
   introDone: boolean;
@@ -20,6 +21,7 @@ export interface MysteryNotes {
 const EMPTY: MysteryNotes = {
   evidence: {},
   seen: [],
+  hiddenClues: [],
   answers: {},
   notebook: '',
   introDone: false,
@@ -54,6 +56,11 @@ function readNotes(runId: string | undefined): MysteryNotes {
           ? evidenceFromPins(parsed.pins)
           : {},
       seen: Array.isArray(parsed.seen) ? (parsed.seen as string[]) : [],
+      hiddenClues: Array.isArray(parsed.hiddenClues)
+        ? parsed.hiddenClues.filter(
+            (id): id is string => typeof id === 'string',
+          )
+        : [],
       answers: isRecord(parsed.answers)
         ? (parsed.answers as MysteryAnswers)
         : {},
@@ -114,6 +121,17 @@ export function useMysteryNotes(runId: string | undefined) {
     [update],
   );
 
+  const toggleClueHidden = useCallback(
+    (clueId: string) =>
+      update((prev) => ({
+        ...prev,
+        hiddenClues: prev.hiddenClues.includes(clueId)
+          ? prev.hiddenClues.filter((id) => id !== clueId)
+          : [...prev.hiddenClues, clueId],
+      })),
+    [update],
+  );
+
   const setAnswer = useCallback(
     (questionId: string, choiceId: string) =>
       update((prev) => ({
@@ -146,6 +164,7 @@ export function useMysteryNotes(runId: string | undefined) {
   return {
     notes,
     toggleEvidence,
+    toggleClueHidden,
     setAnswer,
     setNotebook,
     finishIntro,

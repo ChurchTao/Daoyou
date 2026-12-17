@@ -36,6 +36,7 @@ interface DungeonMysteryDeductionProps {
   processing: boolean;
   onAnswer: (questionId: string, choiceId: string) => void;
   onToggleEvidence: (clueId: string, questionId: string) => void;
+  onToggleClueHidden: (clueId: string) => void;
   notebook: ReactNode;
   onOpenNotebook: () => void;
   onClose: () => void;
@@ -60,6 +61,7 @@ function DeductionScene({
   processing,
   onAnswer,
   onToggleEvidence,
+  onToggleClueHidden,
   notebook,
   onOpenNotebook,
   onClose,
@@ -128,6 +130,7 @@ function DeductionScene({
       onTabChange={setBoardTab}
       processing={processing}
       onToggleEvidence={onToggleEvidence}
+      onToggleClueHidden={onToggleClueHidden}
       readOnly
       activeQuestion={question}
     />
@@ -395,14 +398,8 @@ function DeductionScene({
             </div>
 
             {wide ? (
-              <aside className="border-ink/15 sticky top-0 border-l border-dashed">
-                <VerticalScroll
-                  label="推理依据"
-                  viewportClassName="max-h-dvh"
-                  contentClassName="py-6 pr-2 pl-6"
-                >
-                  {board}
-                </VerticalScroll>
+              <aside className="border-ink/15 sticky top-0 flex h-dvh min-w-0 flex-col border-l border-dashed py-6 pr-2 pl-6">
+                {board}
               </aside>
             ) : null}
           </VerticalScroll>
@@ -414,6 +411,7 @@ function DeductionScene({
             }}
           >
             <Drawer.Surface
+              bodyLayout="contained"
               layout="workspace"
               size="md"
               title="案情板"

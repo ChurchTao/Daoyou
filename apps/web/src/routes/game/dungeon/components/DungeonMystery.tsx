@@ -108,6 +108,7 @@ export function DungeonMystery({
   const {
     notes,
     toggleEvidence,
+    toggleClueHidden,
     setAnswer,
     setNotebook,
     finishIntro,
@@ -159,7 +160,10 @@ export function DungeonMystery({
   ]);
   const visitedRoom = (roomId: string) =>
     view.map.rooms.some((room) => room.id === roomId && room.visited);
-  const unread = view.clues.filter((x) => !notes.seen.includes(x.id));
+  const visibleClues = view.clues.filter(
+    (c) => !notes.hiddenClues.includes(c.id),
+  );
+  const unread = visibleClues.filter((x) => !notes.seen.includes(x.id));
   // 打开案情板的线索页，或宽屏右栏常驻时，新线索数秒后视为已读。
   const cluesVisible = (boardOpen && boardTab === 'clues') || wide;
   const clueIds = [...view.clues, ...view.items].map((x) => x.id).join();
@@ -350,6 +354,7 @@ export function DungeonMystery({
       onTabChange={setBoardTab}
       processing={processing}
       onToggleEvidence={toggleEvidence}
+      onToggleClueHidden={toggleClueHidden}
       onAnswer={(questionId) => openDeduction(questionId || null)}
       onTalk={startTalk}
       onPresent={startPresent}
@@ -621,6 +626,7 @@ export function DungeonMystery({
             <div className="border-ink/15 border-t border-dashed pt-4">
               <MysteryClueRail
                 view={view}
+                visibleClues={visibleClues}
                 seen={notes.seen}
                 onOpen={openBoard}
               />
@@ -636,6 +642,7 @@ export function DungeonMystery({
         }}
       >
         <Drawer.Surface
+          bodyLayout="contained"
           layout="workspace"
           size="md"
           title="案情板"
@@ -651,6 +658,7 @@ export function DungeonMystery({
         initialQuestion={deduceFrom}
         onAnswer={setAnswer}
         onToggleEvidence={toggleEvidence}
+        onToggleClueHidden={toggleClueHidden}
         notebook={notebook}
         onOpenNotebook={() => setNotebookOpen(true)}
         isOpen={deducing}
