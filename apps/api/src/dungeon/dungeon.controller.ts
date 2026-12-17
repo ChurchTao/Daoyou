@@ -1,5 +1,11 @@
 import { DungeonFlowRequestSchema } from '@daoyou/contracts/combat/dungeon';
 import {
+  QuickDungeonQuerySchema,
+  QuickDungeonRequestSchema,
+  type QuickDungeonQuery,
+  type QuickDungeonRequest,
+} from '@daoyou/contracts/dungeon';
+import {
   DungeonMysteryActRequestSchema,
   DungeonMysteryDeduceRequestSchema,
   DungeonMysteryGuardRequestSchema,
@@ -21,6 +27,8 @@ import { Access, CurrentCultivator } from '../auth/access.js';
 import { FirstQuery } from '../http/first-query.js';
 import { JsonBody } from '../http/json-body.js';
 import { ZodPipe } from '../http/zod.pipe.js';
+import { StoryGate } from '../story/story-gate.guard.js';
+import { QuickDungeonService } from './application/QuickDungeonService.js';
 import {
   DungeonActionErrors,
   DungeonHistoryErrors,
@@ -29,7 +37,6 @@ import {
   DungeonStartErrors,
 } from './dungeon-errors.js';
 import { DungeonService } from './dungeon.service.js';
-import { StoryGate } from '../story/story-gate.guard.js';
 
 const StartSchema = z.object({
   mapNodeId: z.string().min(1),
@@ -54,8 +61,30 @@ const RecoverSchema = DungeonFlowRequestSchema.extend({
 @Access('active')
 export class DungeonController {
   constructor(
+    @Inject(QuickDungeonService) private readonly quick: QuickDungeonService,
     @Inject(DungeonService) private readonly dungeon: DungeonService,
   ) {}
+
+  @Get('quick')
+  @Header('Cache-Control', 'private, no-store')
+  @UseFilters(DungeonStartErrors)
+  async quickStatus(
+    @CurrentCultivator() actor: ActiveCultivatorRef,
+    @FirstQuery(new ZodPipe(QuickDungeonQuerySchema)) query: QuickDungeonQuery,
+  ) {
+    return { success: true, data: await this.quick.status(actor, query) };
+  }
+
+  @Post('quick')
+  @HttpCode(200)
+  @UseFilters(DungeonStartErrors)
+  quickComplete(
+    @CurrentCultivator() actor: ActiveCultivatorRef,
+    @JsonBody(new ZodPipe(QuickDungeonRequestSchema))
+    input: QuickDungeonRequest,
+  ) {
+    return this.quick.complete(actor, input);
+  }
 
   @Post('start')
   @HttpCode(200)

@@ -39,7 +39,7 @@ export class RewardFactory {
     mapRealm: RealmType,
     tier: string,
     dangerScore: number,
-    playerInfo: PlayerInfo,
+    playerInfo: Pick<PlayerInfo, 'realm'>,
     difficultyTier?: DungeonDifficultyTier,
   ): ResourceOperation[] {
     const config = REALM_REWARD_CONFIG[mapRealm] || REALM_REWARD_CONFIG['筑基'];

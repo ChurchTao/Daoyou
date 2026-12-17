@@ -2043,6 +2043,23 @@ export const reputationShopPurchases = pgTable(
 );
 
 // 单人副本历史记录表
+// 永久保留首次 S 级的奖励节点数，不依赖七天后清理的案卷。
+export const dungeonQuickUnlocks = pgTable(
+  'wanjiedaoyou_dungeon_quick_unlocks',
+  {
+    cultivatorId: uuid('cultivator_id')
+      .references(() => cultivators.id, { onDelete: 'cascade' })
+      .notNull(),
+    mapNodeId: varchar('map_node_id', { length: 100 }).notNull(),
+    mode: text('mode').$type<'mystery' | 'exorcism'>().notNull(),
+    clues: integer('clues').notNull(),
+    battles: integer('battles').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.cultivatorId, table.mapNodeId, table.mode] }),
+  ],
+);
+
 export const dungeonHistories = pgTable(
   'wanjiedaoyou_dungeon_histories',
   {

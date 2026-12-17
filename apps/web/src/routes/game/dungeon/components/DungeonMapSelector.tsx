@@ -1,5 +1,5 @@
-import { Notice } from '@app/components/design-system/notice';
 import { Button, ButtonLink } from '@app/components/design-system/button';
+import { Notice } from '@app/components/design-system/notice';
 
 import { cn } from '@app/lib/cn';
 import type { RealmType } from '@daoyou/constants/realms';
@@ -8,6 +8,7 @@ import { MapNodeInfo } from '@daoyou/game-domain/world/map';
 import { dungeonReadiness } from '@daoyou/game-rules/dungeon';
 import { MapNodeCard } from '../MapNodeCard';
 import { MysteryWaiting } from './MysteryWaiting';
+import { QuickDungeonDialog } from './QuickDungeonDialog';
 type NoviceDungeonReadiness = ReturnType<typeof dungeonReadiness>;
 
 interface DungeonMapSelectorProps {
@@ -76,7 +77,14 @@ export function DungeonMapSelector({
               : QI_ACTION_COSTS.dungeon_start}
           </span>
         </span>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <QuickDungeonDialog
+            key={`${selectedNode.id}:${mode}`}
+            mapNodeId={selectedNode.id}
+            name={selectedNode.name}
+            mode={mode}
+            disabled={isStarting || Boolean(realmBlockReason)}
+          />
           <ButtonLink
             href="/game/map-v2"
             variant="secondary"

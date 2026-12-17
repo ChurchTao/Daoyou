@@ -245,7 +245,7 @@ function mergeDungeonPersistenceSettlements(
   return merged;
 }
 
-function toDungeonPersistenceSettlement(
+export function toDungeonPersistenceSettlement(
   result: ResourceOperationResult,
 ): DungeonPersistenceSettlement {
   const settlement: ResourceOperationSettlement | undefined = result.settlement;

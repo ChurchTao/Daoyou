@@ -1,3 +1,4 @@
+import { QuickDungeonService } from './application/QuickDungeonService.js';
 import { AiService } from '@nestjs/ai';
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from '@server/database/database.module.js';
@@ -73,6 +74,7 @@ import { DungeonService } from './dungeon.service.js';
       ],
     },
     DungeonService,
+    QuickDungeonService,
   ],
 })
 export class DungeonModule {}

@@ -16,6 +16,7 @@ export {
 export {
   exorcismExpRealm,
   exorcismRewardExpectation,
+  planExorcismGradeReward,
   planExorcismNemesisBonus,
   planExorcismSearchReward,
   planExorcismSettlement,

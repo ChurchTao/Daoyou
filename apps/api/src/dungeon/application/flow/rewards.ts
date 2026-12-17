@@ -19,7 +19,10 @@ import type { DbExecutor } from '@server/lib/drizzle/db.js';
 
 /** Resolve library facts before recording rewards; retries reuse recorded facts. */
 export async function resolveDungeonReward(
-  state: DungeonState,
+  state: Pick<
+    DungeonState,
+    'mapNodeId' | 'rewardSeed' | 'dangerScore' | 'v6Rewards'
+  > & { playerInfo: Pick<DungeonState['playerInfo'], 'realm'> },
   key: string,
   source: DungeonRewardSource,
   executor?: DbExecutor,
