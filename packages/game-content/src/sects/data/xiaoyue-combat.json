@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 12,
+  "contentRevision": 13,
   "effectImports": ["common"],
   "effectBlocks": {
     "expireSelfStatus": {
@@ -597,9 +597,7 @@
           "power": "skillLevel + 20",
           "resultAddBeforeMitigation": "known.xiaoyue.passive.mobile.blood * targetIsPlayer * min(floor(maxHp * 0.03), 3 * level)"
         },
-        {
-          "type": "skipNextAction"
-        }
+        {"type": "applyStatus", "statusId": "xiaoyue.status.rest", "duration": 1, "self": true, "delivery": "attached", "applicationLevel": 0}
       ],
       "failWithoutFallback": true,
       "costMp": "40 * targets",
@@ -644,9 +642,7 @@
           ],
           "power": "skillLevel"
         },
-        {
-          "type": "skipNextAction"
-        }
+        {"type": "applyStatus", "statusId": "xiaoyue.status.rest", "duration": 1, "self": true, "delivery": "attached", "applicationLevel": 0}
       ],
       "failWithoutFallback": true,
       "costMp": 80,
@@ -687,9 +683,7 @@
             "sourceStanding": true
           }
         },
-        {
-          "type": "skipNextAction"
-        }
+        {"type": "applyStatus", "statusId": "xiaoyue.status.rest", "duration": 1, "self": true, "delivery": "attached", "applicationLevel": 0}
       ],
       "failWithoutFallback": true,
       "costMp": 80,
@@ -875,9 +869,7 @@
           "coeff": 1,
           "power": "skillLevel + 20"
         },
-        {
-          "type": "skipNextAction"
-        }
+        {"type": "applyStatus", "statusId": "xiaoyue.status.rest", "duration": 1, "self": true, "delivery": "attached", "applicationLevel": 0}
       ],
       "failWithoutFallback": true,
       "resourceCosts": [
@@ -978,6 +970,17 @@
   ],
   "statuses": [
     {
+      "id": "xiaoyue.status.rest",
+      "kind": "rest",
+      "name": "休息",
+      "description": "仅可防御、召唤或召还灵兽。不可驱散，免疫封印。",
+      "category": "control",
+      "selfRestriction": "rest",
+      "immuneToSeal": true,
+      "dispellable": false,
+      "extendable": false
+    },
+    {
       "id": "xiaoyue.status.transform",
       "kind": "xiaoyue.status.transform",
       "name": "兽形",
@@ -1033,6 +1036,7 @@
     },
     {
       "id": "xiaoyue.status.breath",
+      "defeatPolicy": "removeOnDowned",
       "kind": "xiaoyue.status.breath",
       "name": "养息",
       "school": "xiaoyue",
@@ -1061,6 +1065,7 @@
     },
     {
       "id": "xiaoyue.status.unbound",
+      "defeatPolicy": "removeOnDowned",
       "kind": "xiaoyue.status.unbound",
       "name": "裂甲狂身",
       "school": "xiaoyue",
@@ -1088,7 +1093,6 @@
       "category": "buff",
       "description": "借用己方出战灵兽的部分物攻和最多5个被动。",
       "extendable": false,
-      "persistWhenDowned": true,
       "expireSameRound": true,
       "attrMods": {
         "physicalAtk": "fact.xiaoyue_union_attack"
@@ -1096,6 +1100,7 @@
     },
     {
       "id": "xiaoyue.status.gather",
+      "defeatPolicy": "removeOnDowned",
       "kind": "xiaoyue.status.gather",
       "name": "蓄羽",
       "school": "xiaoyue",
@@ -1125,6 +1130,7 @@
     },
     {
       "id": "xiaoyue.status.hunt",
+      "defeatPolicy": "removeOnDowned",
       "kind": "xiaoyue.status.hunt",
       "name": "猎禽",
       "school": "xiaoyue",
@@ -1151,7 +1157,6 @@
       "description": "每回合首次主动以物理攻击直接击倒敌人时获得1层狂袭。每层额外忽视1%物防，最多5层。倒地时保留50%的层数，向下取整。",
       "extendable": false,
       "maxStacks": 5,
-      "persistWhenDowned": true,
       "untilBattleEnd": true,
       "modifiers": [
         {
@@ -1164,6 +1169,7 @@
     },
     {
       "id": "xiaoyue.status.wild",
+      "defeatPolicy": "removeOnDowned",
       "kind": "xiaoyue.status.wild",
       "name": "莽兽",
       "school": "xiaoyue",

@@ -4,7 +4,7 @@ import { skillReadModel } from '@daoyou/combat-core/read-model';
 import { skillLevelOf } from '@daoyou/combat-core/expr';
 import { estimateVisibleResources, visibleOutgoingDamage } from './auto-scoring.js';
 import type { BattleState, CombatV6CommandOptions, Command, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
-import { statusesOf } from '@daoyou/combat-core/units';
+import { isResting, statusesOf } from '@daoyou/combat-core/units';
 import { JIUJIE_PATH_ID as Path, JIUJIE_SKILL_ID as Skill, JIUJIE_STATUS_ID as Status } from '@daoyou/game-content/sects/jiujie';
 import { observeAutoBattle } from './auto-observation.js';
 
@@ -69,7 +69,7 @@ export function chooseJiujieDefault(
     });
     if (lowManaPlayers.length >= 2) return cast(Skill.SkyRumble, lowManaPlayers[0]);
   }
-  if (path === Path.Thunder && teammates.filter(u => !u.flags.skipNextAction &&
+  if (path === Path.Thunder && teammates.filter(u => !isResting(u) &&
       (!pending || pending.has(u.id))).length >= 2) {
     const focus = pool(Skill.ThunderEdict).find(u => u.kind === UnitKind.Player &&
       healthRatio(u) > 0.3 && healthRatio(u) <= 0.7 &&

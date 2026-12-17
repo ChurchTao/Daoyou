@@ -1,6 +1,11 @@
 import { Badge, StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
-import { DisclosureButton } from '@app/components/design-system/disclosure';
+import {
+  Disclosure,
+  DisclosureButton,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import {
   OptionStrip,
   Tabs,
@@ -55,6 +60,7 @@ function ClueCard({
   evidence,
   activeQuestion,
   onToggle,
+  onHide,
 }: {
   clue: MysteryPlayerView['clues'][number];
   isNew: boolean;
@@ -62,6 +68,7 @@ function ClueCard({
   evidence: MysteryNotes['evidence'];
   /** 正在作答的题：此时只问是否作为这道题的证据。 */
   activeQuestion?: MysteryQuestion;
+  onHide: () => void;
   onToggle: (questionId: string) => void;
 }) {
   const [choosing, setChoosing] = useState(false);
@@ -72,8 +79,17 @@ function ClueCard({
   return (
     <div className="border-ink/15 space-y-1 border px-3 py-2">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-semibold">{clue.name}</span>
-        {isNew ? <StatusLabel tone="accent">新</StatusLabel> : null}
+        <div className="flex min-w-0 flex-wrap items-center gap-1">
+          <span className="font-semibold wrap-anywhere">{clue.name}</span>
+          {isNew ? <StatusLabel tone="accent">新</StatusLabel> : null}
+        </div>
+        <Button
+          variant="secondary"
+          aria-label={`屏蔽线索${clue.name}`}
+          onClick={onHide}
+        >
+          屏蔽
+        </Button>
       </div>
       <p className="text-ink-secondary text-sm leading-7">{clue.text}</p>
       {pinned.length > 0 ? (
@@ -127,7 +143,7 @@ const LOG_FILTERS: Record<string, MysteryLogKind[] | null> = {
 
 /**
  * 案情板：此行、线索、人物、地点与经过各一页；线索可作为推理题的证据。
- * 窄屏放在抽屉里，宽屏常驻在调查页右侧；推理时以只读方式放在答题旁边，只能选证据。
+ * 调查时放在抽屉里；推理时以只读方式放在答题旁边，只能选证据。
  */
 export function MysteryCaseBoard({
   view,
@@ -136,6 +152,7 @@ export function MysteryCaseBoard({
   onTabChange,
   processing,
   onToggleEvidence,
+  onToggleClueHidden,
   onAnswer,
   onTalk,
   onPresent,
@@ -151,6 +168,7 @@ export function MysteryCaseBoard({
   tab: MysteryBoardTab;
   onTabChange: (tab: MysteryBoardTab) => void;
   processing: boolean;
+  onToggleClueHidden: (clueId: string) => void;
   onToggleEvidence: (clueId: string, questionId: string) => void;
   /** 去作答某道题；空字符串表示从第一道没答的开始。 */
   onAnswer?: (questionId: string) => void;
@@ -166,36 +184,49 @@ export function MysteryCaseBoard({
 }) {
   const [logFilter, setLogFilter] = useState('全部');
   const [openNpc, setOpenNpc] = useState<string | null>(null);
-  const unread = view.clues.filter((x) => !notes.seen.includes(x.id)).length;
+  const hidden = view.clues.filter((clue) =>
+    notes.hiddenClues.includes(clue.id),
+  );
+  const visibleCount = view.clues.length - hidden.length;
+  let unread = 0;
   const here = new Set(view.npcsHere.map((n) => n.id));
   const groups = new Map<string, MysteryPlayerView['clues']>();
   for (const clue of view.clues) {
+    if (notes.hiddenClues.includes(clue.id)) continue;
+    if (!notes.seen.includes(clue.id)) unread++;
     const label = clue.source ? `来自${clue.source.name}` : '其他';
     groups.set(label, [...(groups.get(label) ?? []), clue]);
   }
 
   return (
-    <div className="space-y-4">
-      <Tabs.Root
-        value={tab}
-        onValueChange={(value) => onTabChange(value as MysteryBoardTab)}
+    <Tabs.Root
+      className="flex min-h-0 flex-1 flex-col"
+      value={tab}
+      onValueChange={(value) => onTabChange(value as MysteryBoardTab)}
+    >
+      <TabStrip
+        label="案情板"
+        className="shrink-0"
+        options={[
+          ...(readOnly ? [] : [{ value: 'brief', label: '此行' }]),
+          {
+            value: 'clues',
+            label:
+              unread > 0
+                ? `线索 ${visibleCount}·新${unread}`
+                : `线索 ${visibleCount}`,
+          },
+          { value: 'people', label: '人物' },
+          { value: 'places', label: '地点' },
+          { value: 'log', label: '经过' },
+        ]}
+      />
+      <VerticalScroll
+        key={tab}
+        label="案情板内容"
+        className="flex-1"
+        contentClassName="pt-3 pr-2 pb-2"
       >
-        <TabStrip
-          label="案情板"
-          options={[
-            ...(readOnly ? [] : [{ value: 'brief', label: '此行' }]),
-            {
-              value: 'clues',
-              label:
-                unread > 0
-                  ? `线索 ${view.clues.length}·新${unread}`
-                  : `线索 ${view.clues.length}`,
-            },
-            { value: 'people', label: '人物' },
-            { value: 'places', label: '地点' },
-            { value: 'log', label: '经过' },
-          ]}
-        />
         <Tabs.Panel value={tab}>
           {tab === 'brief' && onAnswer ? (
             <MysteryBrief view={view} notes={notes} onAnswer={onAnswer} />
@@ -208,6 +239,28 @@ export function MysteryCaseBoard({
                   还没有掌握线索。搜查物件、与人交谈都可能有所收获。
                 </Empty>
               ) : null}
+              {hidden.length > 0 ? (
+                <Disclosure>
+                  <DisclosureSummary>
+                    已屏蔽 <span className="font-mono">{hidden.length}</span>
+                  </DisclosureSummary>
+                  {hidden.map((clue) => (
+                    <div
+                      key={clue.id}
+                      className="flex items-center justify-between gap-2 text-sm"
+                    >
+                      <span className="min-w-0 wrap-anywhere">{clue.name}</span>
+                      <Button
+                        variant="secondary"
+                        aria-label={`恢复线索${clue.name}`}
+                        onClick={() => onToggleClueHidden(clue.id)}
+                      >
+                        恢复
+                      </Button>
+                    </div>
+                  ))}
+                </Disclosure>
+              ) : null}
               {[...groups].map(([label, clues]) => (
                 <div key={label} className="space-y-2">
                   <div className="text-ink-secondary text-sm">{label}</div>
@@ -215,6 +268,7 @@ export function MysteryCaseBoard({
                     <ClueCard
                       key={clue.id}
                       clue={clue}
+                      onHide={() => onToggleClueHidden(clue.id)}
                       isNew={!notes.seen.includes(clue.id)}
                       questions={view.questions}
                       evidence={notes.evidence}
@@ -405,7 +459,7 @@ export function MysteryCaseBoard({
             </div>
           ) : null}
         </Tabs.Panel>
-      </Tabs.Root>
-    </div>
+      </VerticalScroll>
+    </Tabs.Root>
   );
 }

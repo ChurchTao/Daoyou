@@ -36,9 +36,9 @@ function fixture(pathId: string, slots: number[] = [], enemies: LineupUnit[] = [
     seed: 31, versions: { ...COMBAT_V6_CHARACTER_BUILD_VERSIONS, autoPolicyVersion: AUTO_POLICY_VERSION },
     ruleset: daoyouRulesetV6, skills: [...p.skills, lethal],
     statusDefs: [...p.statusDefs, ...buffs,
-      { ...buff('test.keptBuff'), persistWhenDowned: true },
-      { ...buff('test.keptDebuff'), category: 'debuff' as const, persistWhenDowned: true },
-      { ...buff('test.permanent'), dispellable: false, persistWhenDowned: true }],
+      buff('test.keptBuff'),
+      { ...buff('test.keptDebuff'), category: 'debuff' as const },
+      { ...buff('test.permanent'), dispellable: false }],
     units: [
       { id: 's', name: '幽都', kind: 'player', side: 0, level: 180, tags: p.unitTags,
         skills: p.activeSkillIds, passives: p.passiveSkillIds, skillLevels: p.skillLevels, skillOverrides: p.skillOverrides,
@@ -115,12 +115,12 @@ describe('幽都手游经脉和托管', () => {
     expect(traces).toMatchInlineSnapshot(`
       [
         [
-          "2a59d3c30d899ab1186712e569e78a736db6049e4f9ccf42942a53cbcb106fd7",
+          "694ccde3ceec6f872d8165b0ef64dde1762d3ac7f83bf563b524daaca95d6c45",
           "f46bce13ce7e7504f62e4ba74e5a1d37660a3896a5d9926fe863a2826df248dc",
           3663131657,
         ],
         [
-          "2e0bd74cd67404ec739dd3922a10bbae7d39984250f46dc75a6bf8c2c14cf9d7",
+          "2081af01cb271f2b7283e3d2a44999ef061c4fa6c78e4818074d8d54e3f2a6db",
           "35e1c2136fd8a440ac832d3f67b2e81019ebe9af6d790a38e419732a04d92c3f",
           31,
         ],
@@ -230,32 +230,32 @@ describe('幽都手游经脉和托管', () => {
       [
         [
           "zero",
-          "365f45e97e38ed5239cd1bec25db4323ca0b08627c97877a98db447830f59231",
-          "44b50bef35fa7ec891cc678ac0262feca480164a880e7f7c8ba54d8c2f0844cc",
+          "71854bac76bc10c337558aa84796b624c9fe7aa6789778067c05ebaafb07a066",
+          "6bd22d0116605382f1d4b3475ba3a7cf46f678fcf459892a8781aed9b90c8e5d",
           "f6a80cfcb5fac0dfc0841c348f92f8f652ad2759e1c9c7bffe539cc1932c685f",
         ],
         [
           "saturated",
-          "a016187514caf4eb4c87b6152180d006f2ae6db1c192d1949c3ec158698d5974",
-          "25e8c6f88b007ac880b613f5bacc4f5362fd92fd85227165060cb02369028e2b",
+          "b2fd9cc4fc65094e10847dcd42479479d83b45b295a02ee742d53ca66d6214b2",
+          "338ccc982923ba4e3eb54c014650ae318ea6f4d08d046b6301f019cf561b60f6",
           "a239ffcde3eacc0a883b417405ad90ad3d911154d7ad390e8da6750e9f944d07",
         ],
         [
           "intercepted",
-          "aa3983629aee9e700943906284fcbed34b341e6876d192e4cf28c2a70df667f1",
-          "9438b2a339fee7506a52a1cfb104a7ac92070f48be650e41450ffd531eeb39db",
+          "62f784806839aa1fac744894dfdf3eb3c01ecb22a9b4e4982ab27317e60119ef",
+          "a25145c2f0b23c39ff3e8c3639bc79cc5d47eb67a787dc265f5de9771aa6692b",
           "9bd88653bf1a08f113fc454e3cc1a7ef918a66f7a33d2769662d3daf509c3c96",
         ],
         [
           "void",
-          "cd81780641d4d0989a53e6ef1b326d1eb75b499ac7e884075fc71b730dad1630",
-          "a9b6603de1787472bf2adc740667752afccf7acb3ae6b3b352e6953540ff814b",
+          "f4c23b4bb44140d2e6f95f5bd4a2005d14a4be91a010acbc27e13e74cc7e1c00",
+          "df09246afee132516260fa5824189e64ec69c5b856d35861dce37abb28271abf",
           "0e2ea102aef1feb13b85f11a470e4d30c870808d86cfe0a122e5ebe5f7bb6f79",
         ],
         [
           "longerLock",
-          "0e331b3e50d3fe98195e73c1560a305180685369710757e672770da8f779a34f",
-          "79665733622a2206dfc6aa3955d907dd8d1fdbcda95c054c552e9e968de438b0",
+          "9e5140019e050b586e760ecbfe4d34a37bccdbd43ad5c90861085467bff174bf",
+          "f0872f7fc9a2bc28ef374cb667528dd1e1919e7c4391fd871937909b481291ed",
           "7975ca97e2f9172f39a7d289efb03e8f4b4a8c39a0ccdf0479b86b21e9021d04",
         ],
       ]

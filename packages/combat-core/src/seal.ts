@@ -1,3 +1,4 @@
+import { allowedDuringRest } from './units.js';
 import type { Command, SkillDef, SkillDomain, StatusDef } from './types.js';
 import type { SealScope } from './enums.js';
 
@@ -32,7 +33,7 @@ export function sealRestriction(def: StatusDef, type: Command['type'], skill?: S
 export function selfRestriction(def: StatusDef, type: Command['type'], skill?: SkillDef): string | undefined {
   const domain = type === 'skill' ? skillDomain(skill) : domains[type];
   switch (def.selfRestriction) {
-    case 'rest': return 'blocks-action';
+    case 'rest': return allowedDuringRest(type) ? undefined : 'rest';
     case 'defendOnly': return type === 'defend' ? undefined : 'command-restricted';
     case 'skills': return type === 'skill' && domain !== 'art' ? 'command-restricted' : undefined;
     case 'schoolSkills': return skill?.school && skill.school === def.school ? 'command-restricted' : undefined;

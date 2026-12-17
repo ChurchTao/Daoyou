@@ -373,7 +373,6 @@ class Parser {
 }
 
 function lookup(name: string, env: ExprEnv): number {
-  if (name === ExprVar.SkippingAction) return Number(Boolean(env.source.flags.skipNextAction));
   if (name.startsWith('borrowedPassiveCount.')) {
     const id = name.slice('borrowedPassiveCount.'.length);
     const skill = env.skills && skillOf(env.skills, env.source, id);

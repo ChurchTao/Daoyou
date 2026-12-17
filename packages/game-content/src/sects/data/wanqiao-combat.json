@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 16,
+  "contentRevision": 18,
   "baseSkillIds": [
     "wanqiao.skill.chorus",
     "wanqiao.skill.pierce",
@@ -416,14 +416,39 @@
           "effects": [{"type": "modifyResource", "resourceId": "wanqiao.resource.chime", "amount": 3}]
         },
         {
+          "on": "onHpDamage",
+          "aim": "self",
+          "targetIsSelf": true,
+          "sourceIsEnemy": true,
+          "when": {"expression": "(resource.wanqiao.resource.chime == 7) * (known.wanqiao.passive.resonance.overflow + known.wanqiao.passive.subtlety.overflow)"},
+          "effects": [{
+            "type": "modifyFact", "key": "wanqiao_gathered_loss", "valueType": "integer", "lifetime": 1,
+            "value": "fact.wanqiao_gathered_loss + hpDamage"
+          }]
+        },
+        {
           "on": "onBeforeDown",
           "aim": "self",
           "targetIsSelf": true,
           "effects": [
             {"type": "modifyResource", "resourceId": "wanqiao.resource.chime", "amount": 0,"mode": "set"},
+            {"use": "clearGatheredLoss"},
             {"type": "modifyFact", "key": "wanqiao_held_chime", "valueType": "number", "lifetime": "battle", "mode": "clear"},
             {"type": "modifyFact", "key": "wanqiao_blood_attack", "valueType": "integer", "lifetime": "battle", "mode": "clear"},
             {"type": "modifyFact", "key": "wanqiao_answer", "valueType": "flag", "lifetime": "battle", "mode": "clear"}
+          ]
+        },
+        {
+          "on": "onRoundEnd",
+          "order": 100,
+          "aim": "self",
+          "when": {"sourceStanding": true, "expression": "fact.wanqiao_gathered_loss > 0"},
+          "effects": [
+            {"type": "restoreHp", "power": "min(floor(fact.wanqiao_gathered_loss / 10), 3 * source.level)", "gainCounter": "wanqiao_recovered"},
+            {"use": "clearGatheredLoss"},
+            {"use": "reportResonance"},
+            {"use": "reportSubtlety"},
+            {"use": "clearRecovery"}
           ]
         },
         {
@@ -438,6 +463,14 @@
               "mode": "set",
               "when": {"expression": "fact.wanqiao_held_chime"}
             },
+            {
+              "type": "restoreHp",
+              "when": {"expression": "fact.wanqiao_held_chime > 1"},
+              "power": "min(2, fact.wanqiao_held_chime - 1) * floor(2.5 * source.level)",
+              "gainCounter": "wanqiao_recovered"
+            },
+            {"type": "emitMechanic", "mechanicId": "wanqiao.hold", "name": "潮止六声", "omitTarget": true, "when": {"expression": "fact.wanqiao_recovered"}},
+            {"use": "clearRecovery"},
             {
               "type": "modifyFact",
               "key": "wanqiao_held_chime", "valueType": "number", "lifetime": "battle",
@@ -511,6 +544,7 @@
     },
     {
       "id": "wanqiao.status.gathered",
+      "defeatPolicy": "removeOnDowned",
       "kind": "wanqiao.status.gathered",
       "name": "聚声",
       "description": "窍息已满，宗门神通仅限鲲翻沧海和鹏啸九霄。施放任一招消耗全部窍息，普攻或防御可保留窍息。",
@@ -528,11 +562,11 @@
       "dispellable": false,
       "extendable": false,
       "untilBattleEnd": true,
-      "maxStacks": 3,
-      "persistWhenDowned": true
+      "maxStacks": 3
     },
     {
       "id": "wanqiao.status.hundred_echoes",
+      "defeatPolicy": "removeOnDowned",
       "kind": "wanqiao.status.hundred_echoes",
       "name": "百响",
       "description": "每层提高法攻，最多5层，倒地清空。",
@@ -545,6 +579,7 @@
     },
     {
       "id": "wanqiao.status.many_voices",
+      "defeatPolicy": "removeOnDowned",
       "kind": "wanqiao.status.many_voices",
       "name": "众声",
       "description": "每层提高法术伤害结果，最多5层，倒地清空。",
@@ -556,6 +591,7 @@
     },
     {
       "id": "wanqiao.status.stacking_echo",
+      "defeatPolicy": "removeOnDowned",
       "kind": "wanqiao.status.stacking_echo",
       "name": "积响",
       "description": "每层提高主动宗门法术的暴击概率，最多5层，倒地清空。",
@@ -567,14 +603,14 @@
     },
     {
       "id": "wanqiao.status.recovery",
-      "kind": "wanqiao.status.recovery",
+      "kind": "rest",
       "name": "调息",
-      "description": "下次轮到你出手时，跳过这次行动。",
+      "description": "仅可防御、召唤或召还灵兽。不可驱散，免疫封印。",
       "category": "control",
-      "dispellable": false,
-      "extendable": false,
       "selfRestriction": "rest",
-      "consumeOnSkippedAction": true
+      "immuneToSeal": true,
+      "dispellable": false,
+      "extendable": false
     },
     {
       "id": "wanqiao.status.clear_tone",
@@ -589,6 +625,16 @@
     }
   ],
   "effectBlocks": {
+    "clearGatheredLoss": {"type": "modifyFact", "key": "wanqiao_gathered_loss", "valueType": "integer", "lifetime": 1, "mode": "clear"},
+    "clearRecovery": {"type": "modifyFact", "key": "wanqiao_recovered", "valueType": "integer", "lifetime": "battle", "mode": "clear"},
+    "reportResonance": {
+      "type": "emitMechanic", "mechanicId": "wanqiao.resonance.overflow", "name": "余音护身", "omitTarget": true,
+      "when": {"expression": "fact.wanqiao_recovered * known.wanqiao.passive.resonance.overflow"}
+    },
+    "reportSubtlety": {
+      "type": "emitMechanic", "mechanicId": "wanqiao.subtlety.overflow", "name": "息波", "omitTarget": true,
+      "when": {"expression": "fact.wanqiao_recovered * known.wanqiao.passive.subtlety.overflow"}
+    },
     "clearChorusAnswer": {"type": "modifyFact", "key": "wanqiao_answer", "valueType": "flag", "lifetime": "battle", "when": {"expression": "targetGroupValue.chorus"},"mode": "clear"},
     "clearBloodRefill": {
       "type": "modifyFact",
@@ -905,11 +951,10 @@
                       "omitTarget": true,
                       "successEffects": [{"type": "emitMechanic", "mechanicId": "wanqiao.no_recovery", "name": "无需调息", "omitTarget": true}],
                       "failureEffects": [
-                        {"type": "skipNextAction"},
                         {
                           "type": "applyStatus",
                           "statusId": "wanqiao.status.recovery",
-                          "duration": 2,
+                          "duration": 1,
                           "applicationLevel": 0,
                           "self": true,
                           "delivery": "attached"
@@ -920,11 +965,10 @@
                 },
                 {
                   "effects": [
-                    {"type": "skipNextAction"},
                     {
                       "type": "applyStatus",
                       "statusId": "wanqiao.status.recovery",
-                      "duration": 2,
+                      "duration": 1,
                       "applicationLevel": 0,
                       "self": true,
                       "delivery": "attached"

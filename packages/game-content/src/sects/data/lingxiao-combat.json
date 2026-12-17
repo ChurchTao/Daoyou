@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 18,
+  "contentRevision": 20,
   "baseSkillIds": [
     "lingxiao.skill.triple",
     "lingxiao.skill.waiting",
@@ -34,12 +34,9 @@
           "power": "skillLevel"
         },
         {
-          "type": "skipNextAction"
-        },
-        {
           "type": "applyStatus",
           "statusId": "lingxiao.status.recovery",
-          "duration": 2,
+          "duration": 1,
           "self": true
         }
       ],
@@ -49,7 +46,6 @@
         "maxPercent": 13,
         "basis": "max"
       },
-      "recoveryStatusId": "lingxiao.status.recovery",
       "failWithoutFallback": true
     },
     {
@@ -241,12 +237,9 @@
           }
         },
         {
-          "type": "skipNextAction"
-        },
-        {
           "type": "applyStatus",
           "statusId": "lingxiao.status.recovery",
-          "duration": 2,
+          "duration": 1,
           "self": true
         }
       ],
@@ -258,24 +251,24 @@
       ],
       "ignoreProtection": true,
       "excludeKillFollowUp": true,
-      "failWithoutFallback": true,
-      "recoveryStatusId": "lingxiao.status.recovery"
+      "failWithoutFallback": true
     }
   ],
   "statuses": [
     {
       "id": "lingxiao.status.recovery",
+      "kind": "rest",
       "name": "剑息",
-      "description": "下次行动时休息，剑息期间免疫封印。",
-      "kind": "lingxiao.rest",
-      "category": "buff",
-      "expireSameRound": true,
+      "description": "仅可防御、召唤或召还灵兽。不可驱散，免疫封印。",
+      "category": "control",
       "selfRestriction": "rest",
       "immuneToSeal": true,
-      "dispellable": false
+      "dispellable": false,
+      "extendable": false
     },
     {
       "id": "lingxiao.status.waiting",
+      "defeatPolicy": "removeOnDowned",
       "name": "惊雷护盾",
       "description": "护盾存在时，每回合格挡首次命中的直接物理攻击1段并反击，造成物理伤害。",
       "kind": "lingxiao.waiting",
@@ -341,7 +334,7 @@
         "hpPower": "3 * skillLevel"
       },
       "healTaken": 0.7,
-      "persistWhenDowned": true,
+      "defeatPolicy": "persistWhenDead",
       "keepLongestDuration": true
     },
     {
@@ -359,7 +352,7 @@
         "hpPower": "3 * skillLevel + floor(skillLevel * 0.5)"
       },
       "healTaken": 0.7,
-      "persistWhenDowned": true,
+      "defeatPolicy": "persistWhenDead",
       "keepLongestDuration": true
     },
     {
@@ -371,7 +364,7 @@
       "expireSameRound": true,
       "priority": 0,
       "healTaken": 0.7,
-      "persistWhenDowned": true,
+      "defeatPolicy": "persistWhenDead",
       "keepLongestDuration": true
     }
   ]

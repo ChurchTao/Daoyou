@@ -19,7 +19,7 @@ import { restoreBarrierClocks } from './effect-instances.js'
 import { bindResultModifiers } from './modifiers.js';
 import { clearBarriers, tickBarriers } from "./barriers.js"
 import { advanceStatusClock, applyStatus } from './status.js';
-import { clearCombatStatuses } from './status-removal.js';
+import { settleDefeatStatuses } from './status-removal.js';
 import type {
   ActionDefeat,
   BattleEvent,
@@ -282,7 +282,7 @@ export class BattleSession {
     }
     defeat.outcome = 'defeated';
     this.ctx.hooks.emit(HookName.OnDeath, { ...event });
-    clearCombatStatuses(this.ctx, unit)
+    settleDefeatStatuses(this.ctx, unit, outcome)
     clearBarriers(this.ctx, unit)
     if (unit.flags.downed) {
       this.ctx.hooks.emit(HookName.AfterDown, { ...event });

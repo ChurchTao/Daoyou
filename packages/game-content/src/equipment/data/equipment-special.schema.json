@@ -839,9 +839,6 @@
             "requireCurrentCosts": {
               "type": "boolean"
             },
-            "recoveryStatusId": {
-              "$ref": "#/$defs/__schema7"
-            },
             "barrierAlternativeCost": {
               "$ref": "#/$defs/__schema7"
             },

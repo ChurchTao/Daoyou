@@ -1,5 +1,5 @@
 import { createBattle, effectiveAttrs, restoreBattle } from '@daoyou/combat-core';
-import { barriersOf, placeBarrierInstance, statusesOf } from '@daoyou/combat-core/units';
+import { isResting, barriersOf, placeBarrierInstance, statusesOf } from '@daoyou/combat-core/units';
 import type { Command, CreateBattleInput, LineupUnit, SkillDef } from '@daoyou/combat-core/types';
 import { freezeAutoV2 } from '@daoyou/game-domain/combat/auto';
 import { GUANGHAN_V6_DEFINITION as definition } from '@daoyou/game-content/sects/guanghan';
@@ -241,18 +241,47 @@ describe('广寒宫', () => {
     expect(unit().attrs.mp).toBe(0);
   });
 
-  it('满月广寒清辉命中七人，整招推进一相，下一回合调息', () => {
-    const { battle, round, unit, find } = fixture();
-    round(cast('blade'));
-    round(cast('osmanthus', ''));
-    const before = battle.log().length;
-    round(cast('glory'));
-    expect(battle.log().slice(before).filter(e => e.type === 'hit' && e.sourceId === 's')).toHaveLength(7);
-    expect(unit().flags.skipNextAction).toBeTruthy();
-    expect(find('waning')).toBeDefined();
-    round(cast('blade'));
-    expect(find('waning')).toBeDefined();
-    expect(unit().attrs.mp).toBe(1860);
+  it.each([
+    ['new', 0, 5, 'waxing'], ['waxing', 1, 6, 'full'],
+    ['full', 2, 7, 'waning'], ['waning', 3, 6, 'new'],
+  ] as const)('广寒清辉在 %s 命中多名敌人后只调息一轮，恢复战局后可继续出手', (phase, turns, count, next) => {
+    const counts = new Set<number>();
+    for (const path of [attack, control]) {
+      // 霜华是施法者的三回合增伤，和敌方月凝、己方调息分别计时。
+      const picks = path === control ? [2, 2, 3, 3, 3] : [];
+      for (let seed = 1; seed <= 12; seed++) {
+        const { battle, round, unit, find, auto, restore, preview } = fixture(path, picks, 500, seed);
+        for (let i = 0; i < turns; i++) round(cast('blade', 'e' + (6 - i)));
+        expect(find(phase)).toBeDefined();
+        const before = battle.log().length;
+        round(cast('glory'));
+        const events = battle.log().slice(before);
+        expect(events.filter(e => e.type === 'hit' && e.sourceId === 's')).toHaveLength(count);
+        expect(events.filter(e => e.type === 'statusApplied' && e.statusId === status('recovery')))
+          .toMatchObject([{ unitId: 's', duration: 1 }]);
+        const frozen = events.filter(e => e.type === 'statusApplied' && e.statusId === status('ice'));
+        counts.add(frozen.length);
+        if (path === control && frozen.length) expect(find('frost')?.remainingRounds).toBe(2);
+        for (const event of frozen) expect(event).toMatchObject({ unitId: expect.stringMatching(/^e/), duration: 3 });
+        expect(find(next)).toBeDefined();
+        restore();
+        expect(preview()).toMatchObject({ restRounds: 1, canDefend: true, attackTargetIds: [] });
+        expect(auto()).toEqual(defend);
+        const mp = unit().attrs.mp;
+        round(path === attack ? auto() : cast('blade'));
+        if (path === control && frozen.length) expect(find('frost')?.remainingRounds).toBe(1);
+        expect(unit().attrs.mp).toBe(mp);
+        expect(find(next)).toBeDefined();
+        restore();
+        expect(isResting(unit())).toBe(false);
+        expect(preview().skills.find(s => s.skillId === skill('blade'))?.canExecuteNow).toBe(true);
+        expect(auto().type).not.toBe('defend');
+        round(cast('blade'));
+        expect(unit().attrs.mp).toBeLessThan(mp);
+      }
+    }
+    expect(counts).toContain(0);
+    expect(Math.max(...counts)).toBeGreaterThan(1);
   });
 
   it('自动缺蓝仍按战术选择可用招式，最终回退普攻', () => {

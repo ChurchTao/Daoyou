@@ -19,7 +19,7 @@ import { isUntargetableBy, poolFor, resolveSkillTargets, selectAutomaticTargets 
 import type { HookAim as HookAimType } from './enums.js';
 import type { SkillDef, SkillHook, StatusReaction, Unit } from './types.js';
 import { claimWhen, consumeWhen, matchesWhen, targetStatusStacks, type WhenScope } from "./when.js"
-import { isStanding } from "./units.js"
+import { isResting, isStanding } from "./units.js"
 import { skillReadModel } from "./read-model.js"
 
 const ordinaryAttack: SkillDef = {
@@ -85,7 +85,7 @@ export function bindDataHooks(ctx: BattleContext): void {
           if (!effectSource || !effectSkill) return;
           if (hook.useCurrentAction === true && ctx.currentAction?.sourceId !== effectSource.id) return;
           if (hook.timing === 'afterCommand' && followUp &&
-              (ctx.state.result || !isStanding(effectSource) || effectSource.flags.skipNextAction)) return;
+              (ctx.state.result || !isStanding(effectSource) || isResting(effectSource))) return;
           if (hook.requireSelectableTarget && (!hctx.target || !poolFor(ctx, effectSource, effectSkill).includes(hctx.target))) return;
           if (followUp === 'attack' && commandRestrictions(ctx, effectSource, 'attack').current) return;
           if (followUp === 'skill' && commandRestrictions(ctx, effectSource, 'skill', effectSkill).current) return;

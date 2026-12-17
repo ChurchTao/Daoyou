@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { statusesOf } from '@daoyou/combat-core/units';
 import { CommandType, StatusCategory } from '@daoyou/combat-core/enums';
 import { createBattle, restoreBattle } from '@daoyou/combat-core/session';
 import { type StatusDef } from '@daoyou/combat-core/types';
@@ -13,7 +14,7 @@ const extra: StatusDef[] = [
     kind: 'ban',
     category: StatusCategory.Debuff,
     blocksRevive: true,
-    persistWhenDowned: true,
+    defeatPolicy: 'persistWhenDead',
   },
   { id: 'buff', name: '增益', kind: 'buff', category: StatusCategory.Buff },
   {
@@ -133,6 +134,21 @@ it('魂生延迟复活、屏蔽涅槃并可恢复倒计时', () => {
     expect(beastDeathIds(b.log())).toEqual(['pet']);
   }
 });
+it('魂生死亡清除普通增益，禁复活持续到期后才允许复起', () => {
+  const b = createBattle(input());
+  const pet = b.unit('beast:pet');
+  pet.attrs.hp = 1;
+  b.applyStatus(pet.id, 'buff', 8);
+  b.applyStatus(pet.id, 'ban', 5, 'enemy');
+  turn(b, true);
+  expect(statusesOf(pet).map(status => status.id)).toEqual(['ban']);
+  for (let i = 0; i < 4; i++) turn(b);
+  expect(pet.flags.dead).toBe(true);
+  turn(b);
+  expect(pet.flags.dead).toBe(false);
+  expect(statusesOf(pet)).toEqual([]);
+});
+
 it('换宠取消等待复活，不在后备复活或出现两只出战宠', () => {
   const b = createBattle(input());
   b.unit('beast:pet').attrs.hp = 1;

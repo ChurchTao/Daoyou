@@ -74,6 +74,9 @@ export function CombatV6Commands({
   const options = session.commandOptions;
   const actor = session.units.find((unit) => unit.id === options?.unitId);
   const actorKind = actor?.kind;
+  const restHint = options?.restRounds
+    ? `休息 ${options.restRounds} 回合 · 仅可防御、召唤或召还灵兽 · 免疫封印`
+    : null;
   const chime = actor?.resources.find(resource => resource.id === WANQIAO_RESOURCE_ID.Chime);
   const gathered = chime !== undefined && chime.current === chime.max;
   const capture = options?.skills.find(
@@ -172,6 +175,7 @@ export function CombatV6Commands({
                   disabled={
                     disabled ||
                     !options?.canSubmit ||
+                    !!options.restRounds ||
                     !options.skills.some((skill) => skill.domain === group)
                   }
                   aria-haspopup="dialog"
@@ -244,6 +248,7 @@ export function CombatV6Commands({
                   disabled={
                     disabled ||
                     !options?.canSubmit ||
+                    !!options.restRounds ||
                     (!capture.canPreselect && !bagFull)
                   }
                   aria-pressed={choice?.skillId === CAPTURE_SKILL_ID}
@@ -324,7 +329,7 @@ export function CombatV6Commands({
                   '已提交，等待其他人物下令'
                 ) : online.stage !== 'collecting' || !options?.canSubmit ? (
                   '等待战斗推进'
-                ) : null
+                ) : restHint
               ) : session.pendingCommand ? (
                 <button disabled={disabled} onClick={() => void onResolve()}>
                   继续执行已提交指令
@@ -336,7 +341,7 @@ export function CombatV6Commands({
                     继续战斗
                   </button>
                 </>
-              ) : null}
+              ) : restHint}
             </div>
           </>
         )}

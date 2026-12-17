@@ -2,7 +2,7 @@ import { appendStatusInstance, removeStatusInstances, statusesOf } from './effec
 import { consumeBarrier, detachStatusBarrier } from './barriers.js';
 import { MIN_MAX_HP } from './constants.js';
 import type { BattleContext } from './context.js';
-import { EventType, HookName, StatusFlag, StatusRemoveReason } from './enums.js';
+import { DefeatPolicy, EventType, HookName, HpZeroOutcome, StatusFlag, StatusRemoveReason } from './enums.js';
 import { recordHpLoss } from './hp-loss.js';
 import type { StatusId, StatusInstance, Unit } from './types.js';
 import { passiveIds } from './skills.js';
@@ -78,11 +78,14 @@ export function breakStatusesOnDamage(ctx: BattleContext, unit: Unit, hpDamage =
     removeStatus(ctx, unit, s.id, StatusRemoveReason.Damage, s.sourceId);
 }
 
-/** 倒地清异常；persistWhenDowned（锢魂）留下。 */
-export function clearCombatStatuses(ctx: BattleContext, unit: Unit): void {
+export function settleDefeatStatuses(ctx: BattleContext, unit: Unit, outcome: HpZeroOutcome): void {
   for (const inst of [...statusesOf(unit)]) {
-    if (ctx.statusDefs.get(inst.id)?.persistWhenDowned) continue;
-    const required = ctx.statusDefs.get(inst.id)?.transferToOwnerOnDefeat;
+    const def = ctx.statusDefs.get(inst.id);
+    const remove = outcome === HpZeroOutcome.Downed
+      ? def?.defeatPolicy === DefeatPolicy.RemoveOnDowned
+      : def?.defeatPolicy !== DefeatPolicy.PersistWhenDead;
+    if (!remove) continue;
+    const required = def?.transferToOwnerOnDefeat;
     const owner = required && unit.kind === 'pet' && (unit.flags.dead || unit.flags.downed)
       ? ctx.state.units.find(candidate => candidate.id === unit.ownerId && isStanding(candidate)) : undefined;
     const caster = owner && ctx.state.units.find(candidate => candidate.id === inst.sourceId);

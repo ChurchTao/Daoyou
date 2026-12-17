@@ -97,7 +97,7 @@ describe('无相禅宗手游规则', () => {
       `);
     expect([hash(battle.log()), hash(timeline), battle.snapshot().rngState]).toMatchInlineSnapshot(`
       [
-        "93ee915be2e62aa655967a329f390b9172245ffd386b817bcb27489648e9ce06",
+        "5c69e4c6ad76f57929651b0532e8fd82154b7756d211538c07d6d9c0e996e4b2",
         "5926c390641e40b41ca86765fd40750b3ec1eada8b0604dbf9a0175275d1aad3",
         1199730214,
       ]
@@ -122,12 +122,12 @@ describe('无相禅宗手游规则', () => {
     expect(summaries).toMatchInlineSnapshot(`
       [
         [
-          "830139544f12385d51d1fbb18d1842563630fd829c1d5bd749a58155542af201",
+          "be5378c35e96187d8de2075007e834207a693d4ed842e54a1c77d8812ea7cdc6",
           "1bf4463f3b9866e4ccb3cf1f12cf5b01b44965e727c25508427d7827d4377605",
           4167085743,
         ],
         [
-          "3207bfbda30053c63eb89a9e107000ffe02d58951cf76a96824c6e348737fbc3",
+          "ae2db8c4a9bc0a5ef6c20b04ba64a925200bce40bf0b46fa31ee1eb7d994715a",
           "a6f6bff211ee27dce2d80cc4c44e2fd7d72f56b53ca99a6a85898d1de5f2e792",
           1703684260,
         ],
@@ -177,17 +177,17 @@ describe('无相禅宗手游规则', () => {
     expect(snapshots).toMatchInlineSnapshot(`
       [
         [
-          "2086f6719cccda8798f305806187430d6ea866d730f8e7359ec51fc7d522aa85",
+          "bc28432aab683ea77726352d2d03e9cd417c7d936f37a3b0e5b0fbad26ef860a",
           "d4cdd7ae3aeef0f568f0934abf76bfc8eb1e4806f6a00868e78ccff79d143717",
           71,
         ],
         [
-          "073d2725c019c31e8ebf049f38f9f492d257b6e5fe4f8b679c1169d8df0b1c44",
+          "b9a97cf4deba98bab50088087ca2e21fd19aaf9c8176b2866a4ec98ed3c982f7",
           "ae69996a502e5c697a7050490282545ad637a41c02bcea8100c15c22d7f2087e",
           2335519160,
         ],
         [
-          "fa355ba9f68d8c11f8925354cf95b07713eda69697f674b6159bb54163318e28",
+          "5d1a06620d7df5cb9d8436ea809c7a46589257a7fbd417cb29e4f1f968165308",
           "ca0ce60c6782d5fb43a10387fb0bfe841bbac1a700d6c15e03aced642305c732",
           71,
         ],
@@ -234,17 +234,17 @@ describe('无相禅宗手游规则', () => {
     expect(results).toMatchInlineSnapshot(`
       [
         [
-          "2a912769a479f1c5afa58d1940596370b42059cb21fcfb45ab99270d364e65f5",
+          "b20755e5b03cfce22d69598db7cf652ddf05979300811ec80bfc677c0d046ab8",
           "e701b3e887bc120cd91ffe11e17939e10288971594963a11c23b70c59ed7a8b1",
           1767624645,
         ],
         [
-          "78b01604a958c7492c440a4f7a49b67066d67920d2dd33f629c3ea4dfd912118",
+          "e30b279dfab6c4267efa9a263ff338b92186197965b771fa249d3c8d611acbbb",
           "5897df144951fc038c8519c5151099dbe566cf1b1a83b05fe1cf34da7c300a18",
           3599190500,
         ],
         [
-          "267e49cd42396a1585e7675eda337b06d1bb8ea98ea1e94635c42baa6bcf0dda",
+          "821de9ad84c53d4ea81332f63e71712ba59dc17aaf3eb9131ca5869f072bea21",
           "72237176b173582652011886688ccc36004f7970154be4a179abcc0865d0d8fc",
           1135790992,
         ],
@@ -292,15 +292,18 @@ describe('无相禅宗手游规则', () => {
   });
 
   it('已有冰封与休息重合时，同一次主行动消耗冰封', () => {
-    const battle = createBattle(setup());
+    const input = setup();
+    const battle = createBattle({ ...input, statusDefs: [...input.statusDefs,
+      { id: 'rest', kind: 'rest', name: '休息', selfRestriction: 'rest' }] });
     round(battle, cast(SKILL.Strike, 'e'));
     expect(statusesOf(battle.unit('e')).some(effect => effect.id === STATUS.Ice)).toBe(true);
-    battle.unit('e').flags.skipNextAction = true;
+    battle.applyStatus('e', 'rest', 1);
 
     const events = round(battle, { type: 'defend' });
     expect(events).toContainEqual({ type: 'statusRemoved', unitId: 'e', statusId: STATUS.Ice, reason: 'consumed' });
-    expect(events).toContainEqual({ type: 'actionSkip', unitId: 'e', reason: 'rest' });
-    expect(round(battle, { type: 'defend' })).toContainEqual(expect.objectContaining({ type: 'actionStart', unitId: 'e' }));
+    expect(events).toContainEqual({ type: 'actionSkip', unitId: 'e', reason: 'seal-all' });
+    expect(round(battle, { type: 'defend' }, { e: { type: 'defend' } })).toContainEqual(
+      expect.objectContaining({ type: 'actionStart', unitId: 'e', command: { type: 'defend' } }));
   });
 
   it.each([
@@ -545,13 +548,13 @@ describe('无相禅宗手游规则', () => {
     expect(results).toMatchInlineSnapshot(`
       [
         [
-          "27abfd907de59a46e2ad5e57a2f37f2eb0bc286506bc0bfcb77fc7214f070315",
+          "adeccebf46415f64e2cf92c1267f0fdc1ca1463739a1986f0b145a9a91854dbe",
           "4ed1ba940fa8d9015f5ac8feece3f3d20ffd5d37a2ef35df0cb6e6471c2ca09b",
           3663131633,
           2,
         ],
         [
-          "3cdd7bf1b9b654834124fd20efec6c0d60b0c1660449506f3adf7d1af494c91d",
+          "4c4ed179bcf43e92d62e0ddec125e1068fe2e9fb7fa9e19b50b5942e6ec06553",
           "c806c10f5d477ac88d23eb6cb11866d0e0b6f2f7c60c54fdc955937681813a2d",
           3663131633,
           0,

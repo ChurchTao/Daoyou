@@ -221,9 +221,6 @@
         "requireCurrentCosts": {
           "type": "boolean"
         },
-        "recoveryStatusId": {
-          "$ref": "#/$defs/__schema1"
-        },
         "barrierAlternativeCost": {
           "$ref": "#/$defs/__schema1"
         },
@@ -978,7 +975,7 @@
         "physicalAttackAdd": {
           "$ref": "#/$defs/combatExpression"
         },
-        "recoverySkipChance": {
+        "restExemptionChance": {
           "$ref": "#/$defs/combatExpression"
         },
         "spellRepeatChanceAdd": {
@@ -1630,8 +1627,7 @@
         "blocksRevive",
         "actFirst",
         "untargetable",
-        "revealStealth",
-        "persistWhenDowned"
+        "revealStealth"
       ]
     },
     "__schema33": {
@@ -2290,8 +2286,7 @@
         "blocksRevive",
         "actFirst",
         "untargetable",
-        "revealStealth",
-        "persistWhenDowned"
+        "revealStealth"
       ]
     },
     "__schema81": {
@@ -2310,8 +2305,7 @@
         "blocksRevive",
         "actFirst",
         "untargetable",
-        "revealStealth",
-        "persistWhenDowned"
+        "revealStealth"
       ]
     },
     "__schema83": {
@@ -3464,22 +3458,6 @@
             "type",
             "mechanicId",
             "name"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "type": {
-              "type": "string",
-              "const": "skipNextAction"
-            },
-            "when": {
-              "$ref": "#/$defs/combatCondition"
-            }
-          },
-          "required": [
-            "type"
           ],
           "additionalProperties": false
         },
@@ -6061,8 +6039,12 @@
         "untilBattleEnd": {
           "type": "boolean"
         },
-        "persistWhenDowned": {
-          "type": "boolean"
+        "defeatPolicy": {
+          "type": "string",
+          "enum": [
+            "removeOnDowned",
+            "persistWhenDead"
+          ]
         },
         "priority": {
           "$ref": "#/$defs/combatExpression"

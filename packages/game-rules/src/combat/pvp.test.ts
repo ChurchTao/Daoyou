@@ -30,7 +30,7 @@ describe('PvP 久战衰减', () => {
       'fixedHeal',
       'restore',
       'revive',
-      'restoreRevive',
+      'restoreDowned',
     ] as const) {
       const action = skill(
         'recover',
@@ -38,16 +38,10 @@ describe('PvP 久战衰减', () => {
           ? [{ type: 'heal', power: 500, fixedBase: kind === 'fixedHeal' }]
           : kind === 'revive'
             ? [{ type: 'revive', hp: 500 }]
-            : [
-                {
-                  type: 'restoreHp',
-                  power: 500,
-                  revive: kind === 'restoreRevive',
-                },
-              ],
+            : [{ type: 'restoreHp', power: 500 }],
       );
-      const revive = kind === 'revive' || kind === 'restoreRevive';
-      if (revive)
+      const downed = kind === 'revive' || kind === 'restoreDowned';
+      if (downed)
         action.targeting = {
           side: 'ally',
           includeDowned: true,
@@ -56,7 +50,7 @@ describe('PvP 久战衰减', () => {
       const config = input([action]);
       const b = createBattle(config);
       b.state.round = 60;
-      if (revive) {
+      if (downed) {
         b.unit('b').side = 0;
         b.unit('b').attrs.hp = 0;
         b.unit('b').flags.downed = true;
@@ -69,8 +63,8 @@ describe('PvP 久战衰减', () => {
         b.submit('a', { type: 'skill', skillId: 'recover', targets: ['b'] });
         b.submit('enemy', { type: 'defend' });
         b.lockAndResolve();
-        expect(b.unit('b').attrs.hp).toBe(200);
-        expect(b.unit('b').flags.downed).toBe(false);
+        expect(b.unit('b').attrs.hp).toBe(kind === 'revive' ? 200 : 0);
+        expect(b.unit('b').flags.downed).toBe(kind !== 'revive');
       } else {
         round(b, 'recover');
         expect(b.unit('a').attrs.hp).toBe(300);

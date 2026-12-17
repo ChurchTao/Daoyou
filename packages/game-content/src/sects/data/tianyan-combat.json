@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 6,
+  "contentRevision": 7,
   "baseSkillIds": [
     "tianyan.skill.wood",
     "tianyan.skill.fire",
@@ -1163,7 +1163,6 @@
           },
           "beforeAttack": [{"type": "emitMechanic", "mechanicId": "tianyan.ultimate.overcome", "name": "五气归元·克"}]
         },
-        {"type": "skipNextAction", "when": {"sourceStanding": true}},
         {
           "type": "applyStatus",
           "statusId": "tianyan.status.rest",
@@ -1184,7 +1183,6 @@
       "school": "tianyan",
       "category": "buff",
       "untilBattleEnd": true,
-      "persistWhenDowned": true,
       "dispellable": false,
       "extendable": false,
       "description": "由普通五行神通留下，决定下次施放的五行神通的生克。"
@@ -1196,7 +1194,6 @@
       "school": "tianyan",
       "category": "buff",
       "untilBattleEnd": true,
-      "persistWhenDowned": true,
       "dispellable": false,
       "extendable": false,
       "description": "由普通五行神通留下，决定下次施放的五行神通的生克。"
@@ -1208,7 +1205,6 @@
       "school": "tianyan",
       "category": "buff",
       "untilBattleEnd": true,
-      "persistWhenDowned": true,
       "dispellable": false,
       "extendable": false,
       "description": "由普通五行神通留下，决定下次施放的五行神通的生克。"
@@ -1220,7 +1216,6 @@
       "school": "tianyan",
       "category": "buff",
       "untilBattleEnd": true,
-      "persistWhenDowned": true,
       "dispellable": false,
       "extendable": false,
       "description": "由普通五行神通留下，决定下次施放的五行神通的生克。"
@@ -1232,7 +1227,6 @@
       "school": "tianyan",
       "category": "buff",
       "untilBattleEnd": true,
-      "persistWhenDowned": true,
       "dispellable": false,
       "extendable": false,
       "description": "由普通五行神通留下，决定下次施放的五行神通的生克。"
@@ -1295,6 +1289,7 @@
     },
     {
       "id": "tianyan.status.regrowth",
+      "defeatPolicy": "removeOnDowned",
       "kind": "tianyan.status.regrowth",
       "name": "滋荣",
       "school": "tianyan",
@@ -1331,13 +1326,15 @@
     },
     {
       "id": "tianyan.status.rest",
-      "kind": "tianyan.status.rest",
+      "kind": "rest",
       "name": "归元调息",
-      "description": "下次行动时休息，无法驱散。",
-      "school": "tianyan",
+      "description": "仅可防御、召唤或召还灵兽。不可驱散，免疫封印。",
       "category": "control",
+      "selfRestriction": "rest",
+      "immuneToSeal": true,
       "dispellable": false,
-      "selfRestriction": "rest"
+      "extendable": false,
+      "school": "tianyan"
     }
   ],
   "effectBlocks": {

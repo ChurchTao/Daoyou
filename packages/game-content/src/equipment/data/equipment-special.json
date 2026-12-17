@@ -687,6 +687,7 @@
           "dispelClass": "art",
           "priority": 0.15,
           "untilBattleEnd": true,
+          "defeatPolicy": "removeOnDowned",
           "expireSameRound": true,
           "extendable": false,
           "damageDealtPhysical": 1.15
@@ -725,6 +726,7 @@
           "dispelClass": "art",
           "priority": 0.1,
           "untilBattleEnd": true,
+          "defeatPolicy": "removeOnDowned",
           "expireSameRound": true,
           "extendable": false,
           "damageDealtPhysical": 1.1
@@ -763,6 +765,7 @@
           "dispelClass": "art",
           "priority": 0.12,
           "untilBattleEnd": true,
+          "defeatPolicy": "removeOnDowned",
           "expireSameRound": true,
           "extendable": false,
           "damageTakenPhysical": 0.88
@@ -801,6 +804,7 @@
           "dispelClass": "art",
           "priority": 0.08,
           "untilBattleEnd": true,
+          "defeatPolicy": "removeOnDowned",
           "expireSameRound": true,
           "extendable": false,
           "damageTakenPhysical": 0.92
@@ -839,6 +843,7 @@
           "dispelClass": "art",
           "priority": 0.15,
           "untilBattleEnd": true,
+          "defeatPolicy": "removeOnDowned",
           "expireSameRound": true,
           "extendable": false,
           "damageDealtPhysical": 0.85
@@ -877,6 +882,7 @@
           "dispelClass": "art",
           "priority": 0.1,
           "untilBattleEnd": true,
+          "defeatPolicy": "removeOnDowned",
           "expireSameRound": true,
           "extendable": false,
           "damageDealtPhysical": 0.9
@@ -915,6 +921,7 @@
           "dispelClass": "art",
           "priority": 0.12,
           "untilBattleEnd": true,
+          "defeatPolicy": "removeOnDowned",
           "expireSameRound": true,
           "extendable": false,
           "damageTakenPhysical": 1.12
@@ -953,6 +960,7 @@
           "dispelClass": "art",
           "priority": 0.08,
           "untilBattleEnd": true,
+          "defeatPolicy": "removeOnDowned",
           "expireSameRound": true,
           "extendable": false,
           "damageTakenPhysical": 1.08
@@ -1067,6 +1075,7 @@
           "dispelClass": "art",
           "priority": 0.1,
           "untilBattleEnd": true,
+          "defeatPolicy": "removeOnDowned",
           "expireSameRound": true,
           "extendable": false,
           "speedMod": "floor(target.speed * -0.1)"
@@ -1105,6 +1114,7 @@
           "dispelClass": "art",
           "priority": 0.05,
           "untilBattleEnd": true,
+          "defeatPolicy": "removeOnDowned",
           "expireSameRound": true,
           "extendable": false,
           "speedMod": "floor(target.speed * -0.05)"
@@ -1143,6 +1153,7 @@
           "dispelClass": "art",
           "priority": 0.1,
           "untilBattleEnd": true,
+          "defeatPolicy": "removeOnDowned",
           "expireSameRound": true,
           "extendable": false,
           "speedMod": "floor(target.speed * 0.1)"
@@ -1181,6 +1192,7 @@
           "dispelClass": "art",
           "priority": 0.05,
           "untilBattleEnd": true,
+          "defeatPolicy": "removeOnDowned",
           "expireSameRound": true,
           "extendable": false,
           "speedMod": "floor(target.speed * 0.05)"
@@ -1219,6 +1231,7 @@
           "dispelClass": "art",
           "priority": 0.1,
           "untilBattleEnd": true,
+          "defeatPolicy": "removeOnDowned",
           "expireSameRound": true,
           "extendable": false,
           "damageDealtSpell": 1.1
@@ -1257,6 +1270,7 @@
           "dispelClass": "art",
           "priority": 0.1,
           "untilBattleEnd": true,
+          "defeatPolicy": "removeOnDowned",
           "expireSameRound": true,
           "extendable": false,
           "damageDealtSpell": 0.9

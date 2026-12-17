@@ -222,7 +222,7 @@ export const combatModifier = z.strictObject({
   damageTakenBonus: expression.optional(),
   barrierPowerAdd: expression.optional(),
   physicalAttackAdd: expression.optional(),
-  recoverySkipChance: expression.optional(),
+  restExemptionChance: expression.optional(),
   spellRepeatChanceAdd: expression.optional(),
   sealResistanceAdd: expression.optional(),
   magicAttackAdd: expression.optional(),
@@ -619,7 +619,6 @@ const stagedSpell = spellDamage.extend({
   strikeOverrides: z.array(spellStrikeOverrides).min(1).max(16).optional(),
 });
 
-const skipNextAction = z.strictObject({ type: z.literal(EffectType.SkipNextAction), when: condition.optional() });
 
 const sampleCount = expressionChildScopes(z.strictObject({
   type: z.literal(EffectType.SampleCount), trials: expressionField(z.union([z.number().int().min(0).max(20), z.string().min(1).max(2000)])),
@@ -654,7 +653,7 @@ const modifyCooldown = z.strictObject({
 
 export const configuredEffect: z.ZodType<SkillEffect> = z.union([fixedDamage, physicalDamage, stagedSpell, statusApplicationWithFollowUp,
   randomBranch, revive, changeStatuses, resourceChange, resourceQueueChange, configuredHealing, sampleCount,
-  barrierWithFollowUp, withTargets, emitMechanic, skipNextAction, effectChoices, damageBarrier, extendBarrier,
+  barrierWithFollowUp, withTargets, emitMechanic, effectChoices, damageBarrier, extendBarrier,
   advanceStatusTick, factChange, clearFact, damageMp, restoreMp, splashDamage, modifyStatusDuration,
   borrowPassives, releaseBorrowedPassives, sampleEffects, modifyCooldown,
   z.strictObject({ type: z.literal(EffectType.SpendHp), power: expression, when: condition.optional() }),

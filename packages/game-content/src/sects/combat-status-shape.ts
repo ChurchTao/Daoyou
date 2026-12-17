@@ -1,5 +1,5 @@
 import { ATTR_NAMES } from '@daoyou/combat-core/constants';
-import { CommandPolicy, DamageKind, DamageOrigin, EffectType, SealScope, SkillTag, StatusCategory, StatusTick, TickKind } from '@daoyou/combat-core/enums';
+import { CommandPolicy, DamageKind, DamageOrigin, DefeatPolicy, EffectType, SealScope, SkillTag, StatusCategory, StatusTick, TickKind } from '@daoyou/combat-core/enums';
 import { z } from 'zod';
 import { combatExpression, combatModifier, configuredEffect, resultModifier, revive } from './combat-effect-shapes.js';
 import { expressionScope, resultScope } from './combat-expression-schema.js';
@@ -51,7 +51,7 @@ export const combatStatusShape = z.strictObject({
   extendable: z.boolean().optional(),
   dispellable: z.boolean().optional(),
   untilBattleEnd: z.boolean().optional(),
-  persistWhenDowned: z.boolean().optional(),
+  defeatPolicy: z.enum(DefeatPolicy).optional(),
   priority: combatExpression.optional(),
   priorityTie: z.literal('replace').optional(),
   physicalGuard: z.strictObject({

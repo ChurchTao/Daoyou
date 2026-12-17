@@ -27,7 +27,7 @@ describe('红尘剑宗经脉', () => {
         if (!result.ok) continue;
         const modifiers = result.projection.skills.find(skill => skill.id === final.passives?.[0].definition.id)?.modifiers;
         expect(modifiers).toEqual(index === 0 ? [expect.objectContaining({ physicalAttackFactors: [.85, .95, 1.05, 1.15] })]
-          : [expect.objectContaining({ recoverySkipChance: .15 })]);
+          : [expect.objectContaining({ restExemptionChance: .15 })]);
         expect(canSelectMeridianNode(path, loadout.nodeIds, rewards[0])).toBe(false);
         loadout.nodeIds[6] = rewards[0].id;
         expect(connectedMeridianSelection(path, loadout.nodeIds)).toHaveLength(6);

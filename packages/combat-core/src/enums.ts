@@ -166,7 +166,6 @@ export const HpZeroOutcome = {
 export type HpZeroOutcome = (typeof HpZeroOutcome)[keyof typeof HpZeroOutcome];
 
 export const SkipReason = {
-  Rest: 'rest',
   Hook: 'hook',
   NoCommand: 'no-command',
 } as const;
@@ -245,7 +244,6 @@ export const EffectType = {
   Revive: 'revive',
   ApplyStatus: 'applyStatus',
   EmitMechanic: 'emitMechanic',
-  SkipNextAction: 'skipNextAction',
   DamageMp: 'damageMp',
   SplashDamage: 'splashDamage',
   Wound: 'wound',
@@ -267,7 +265,6 @@ export const EffectType = {
   ModifyCooldown: 'modifyCooldown',
   DepleteHp: 'depleteHp',
   LoseHp: 'loseHp',
-  ClearSkipNextAction: 'clearSkipNextAction',
   SurviveFatal: 'surviveFatal',
 } as const;
 export type EffectType = (typeof EffectType)[keyof typeof EffectType];
@@ -331,6 +328,12 @@ export const SealScope = {
 } as const;
 export type SealScope = (typeof SealScope)[keyof typeof SealScope];
 
+export const DefeatPolicy = {
+  RemoveOnDowned: 'removeOnDowned',
+  PersistWhenDead: 'persistWhenDead',
+} as const;
+export type DefeatPolicy = (typeof DefeatPolicy)[keyof typeof DefeatPolicy];
+
 export const StatusFlag = {
   IsSeal: 'isSeal',
   SealScope: 'sealScope',
@@ -339,7 +342,6 @@ export const StatusFlag = {
   ActFirst: 'actFirst',
   Untargetable: 'untargetable',
   RevealStealth: 'revealStealth',
-  PersistWhenDowned: 'persistWhenDowned',
 } as const;
 export type StatusFlag = (typeof StatusFlag)[keyof typeof StatusFlag];
 
@@ -360,7 +362,6 @@ export const ExprVar = {
   PhysicalStrikeAttempts: 'physicalStrikeAttempts',
   DirectPhysicalDefeatCount: 'directPhysicalDefeatCount',
   DirectPhysicalDefeatedTarget: 'directPhysicalDefeatedTarget',
-  SkippingAction: 'skippingAction',
   SkillLevel: 'skillLevel',
   Targets: 'targets',
   Damage: 'damage',

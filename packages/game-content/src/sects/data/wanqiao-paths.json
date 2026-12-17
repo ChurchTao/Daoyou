@@ -1,7 +1,7 @@
 {
   "$schema": "./path-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 8,
+  "contentRevision": 9,
   "effectBlocks": {
     "consumeClearTone": {
       "type": "changeStatuses",
@@ -99,7 +99,7 @@
       "id": "wanqiao.passive.resonance.hold",
       "school": "wanqiao",
       "name": "潮止六声",
-      "description": "以6点窍息施放万壑生潮或裂云并直接击倒敌人时，本回合末窍息保留为6点。窍息未满时，宗门主动法术伤害提高4%。"
+      "description": "窍息未满时，宗门主动法术伤害提高4%。以6点窍息施放万壑生潮或裂云并直接击倒敌人时，保留6点窍息，不进入聚声。本次获得的窍息中，超过7点上限的部分每点回复境界等级250%的气血，每回合最多计2点。"
     },
     {
       "id": "wanqiao.passive.resonance.encore",
@@ -111,7 +111,7 @@
       "id": "wanqiao.passive.resonance.overflow",
       "school": "wanqiao",
       "name": "余音护身",
-      "description": "每溢出1点窍息，回复境界等级250%的气血，向下取整。每回合最多计算2点溢出。"
+      "description": "每溢出1点窍息，回复境界等级250%的气血。聚声期间受到伤害，回合末回复实际损失气血的10%，最多回复境界等级300%的气血。"
     },
     {
       "id": "wanqiao.passive.resonance.far_chime",
@@ -326,7 +326,7 @@
       "id": "wanqiao.passive.subtlety.overflow",
       "school": "wanqiao",
       "name": "息波",
-      "description": "每溢出1点窍息，回复境界等级250%的气血，向下取整。每回合最多计算2点溢出。"
+      "description": "每溢出1点窍息，回复境界等级250%的气血，每回合最多计2点。聚声期间受到伤害，回合末回复实际损失气血的10%，最多回复境界等级300%的气血。"
     },
     {
       "id": "wanqiao.passive.subtlety.returning_tide",
@@ -534,7 +534,7 @@
         {
           "id": "wanqiao.meridian.resonance.hold",
           "name": "潮止六声",
-          "description": "以6点窍息施放万壑生潮或裂云并直接击倒敌人时，本回合末窍息保留为6点。窍息未满时，宗门主动法术伤害提高4%。",
+          "description": "窍息未满时，宗门主动法术伤害提高4%。以6点窍息施放万壑生潮或裂云并直接击倒敌人时，保留6点窍息，不进入聚声。本次获得的窍息中，超过7点上限的部分每点回复境界等级250%的气血，每回合最多计2点。",
           "layer": 6,
           "slot": 1,
           "passives": [
@@ -554,7 +554,7 @@
         {
           "id": "wanqiao.meridian.resonance.overflow",
           "name": "余音护身",
-          "description": "每溢出1点窍息，回复境界等级250%的气血，向下取整。每回合最多计算2点溢出。",
+          "description": "每溢出1点窍息，回复境界等级250%的气血。聚声期间受到伤害，回合末回复实际损失气血的10%，最多回复境界等级300%的气血。",
           "layer": 6,
           "slot": 3,
           "passives": [
@@ -768,7 +768,7 @@
         {
           "id": "wanqiao.meridian.subtlety.overflow",
           "name": "息波",
-          "description": "每溢出1点窍息，回复境界等级250%的气血，向下取整。每回合最多计算2点溢出。",
+          "description": "每溢出1点窍息，回复境界等级250%的气血，每回合最多计2点。聚声期间受到伤害，回合末回复实际损失气血的10%，最多回复境界等级300%的气血。",
           "layer": 5,
           "slot": 3,
           "passives": [

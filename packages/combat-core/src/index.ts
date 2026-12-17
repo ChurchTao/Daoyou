@@ -21,6 +21,7 @@ export {
   CommandType,
   DamageKind,
   DamageOrigin,
+  DefeatPolicy,
   EffectType,
   EventType,
   ExprFn,

@@ -36,7 +36,8 @@ function input(skills: SkillDef[] = []): CreateBattleInput {
     versions: { engineVersion: 'combat-v6', rulesetVersion: 'test', contentVersion: 'test', projectionVersion: 'test' },
     ruleset,
     skills,
-    statusDefs: [{ id: 'stun', name: 'stun', kind: 'stun', category: StatusCategory.Control, sealScope: 'all' }],
+    statusDefs: [{ id: 'stun', name: 'stun', kind: 'stun', category: StatusCategory.Control, sealScope: 'all', isSeal: true },
+      { id: 'rest', name: '休息', kind: 'rest', selfRestriction: 'rest', dispellable: false, immuneToSeal: true }],
     units: [
       { id: 'a', name: 'a', side: 0, kind: 'player', skills: skills.filter(s => !s.tags.includes(SkillTag.Passive)).map(s => s.id),
         passives: skills.filter(s => s.tags.includes(SkillTag.Passive)).map(s => s.id),
@@ -210,7 +211,7 @@ describe('generic action lifecycle and damage facts', () => {
       battle.hooks.on(HookName.AfterDefend, (h) => {
         if (h.source?.id === 'a') defenses += 1;
       });
-      if (mode === 'rest') battle.unit('a').flags.skipNextAction = true;
+      if (mode === 'rest') battle.applyStatus('a', 'rest', 1);
       if (mode === 'control') battle.applyStatus('a', 'stun', 2, 'b');
       if (mode === 'no-command' || mode === 'cancelled')
         battle.hooks.on(HookName.BeforeAction, (h) => {
@@ -221,29 +222,74 @@ describe('generic action lifecycle and damage facts', () => {
       battle.submit('a', { type: CommandType.Defend });
       battle.lockAndResolve();
       expect(windows).toEqual(['before', 'after']);
-      expect(defenses).toBe(mode === 'defend' ? 1 : 0);
+      expect(defenses).toBe(mode === 'defend' || mode === 'rest' ? 1 : 0);
     }
   });
 
-  it.each([
-    [false, false, 'rest'], [false, true, 'seal-all'], [true, true, 'rest'],
-  ])('consumes eligible statuses at a skipped turn after restore (%s forced, %s sealed)', (forced, sealed, reason) => {
-    const setup = input();
-    setup.statusDefs!.push({ id: 'rest', name: 'rest', kind: 'rest', selfRestriction: 'rest', consumeOnSkippedAction: true });
-    setup.statusDefs![0].consumeOnSkippedAction = true;
+  it('counts full rounds across restore, summon and recall, blocking new seals through round end', () => {
+    const setup = input([active('strike', [{ type: 'strike', kind: 'fixed', power: 10 }])]);
+    setup.ruleset = { ...ruleset, deferredPlayerCommands: true };
+    setup.units.push({ id: 'pet', name: 'pet', kind: 'pet', side: 0, ownerId: 'a', benched: true, attrs: { hp: 100 } });
     const battle = createBattle(setup);
-    battle.unit('a').flags.skipNextAction = forced;
-    battle.applyStatus('a', 'rest', 1);
-    if (sealed) battle.applyStatus('a', 'stun', 2, 'b');
-    battle.submit('a', { type: CommandType.Defend });
+    battle.applyStatus('a', 'rest', 2);
+    battle.lockAndResolve();
+    expect(statusesOf(battle.unit('a'))[0].remainingRounds).toBe(2);
     const resumed = restoreBattle(setup, JSON.parse(JSON.stringify(battle.snapshot())), battle.log());
-    for (const session of [battle, resumed]) session.lockAndResolve();
-    expect(battle.log().filter(event => event.type === 'actionSkip')).toEqual([{ type: 'actionSkip', unitId: 'a', reason }]);
-    expect(battle.unit('a').flags.skipNextAction).toBe(false);
-    expect(statusesOf(battle.unit('a'))).toEqual([]);
-    expect(readMemory(battle.unit('a'), 'lastRestRound')).toBe(forced ? 1 : undefined);
+    for (const session of [battle, resumed]) {
+      for (const mode of ['preselect', 'current'] as const) {
+        expect(session.queryCommands('a', mode)).toMatchObject({
+          canDefend: true, canFlee: false, attackTargetIds: [], protectTargetIds: [],
+          summonablePets: [{ id: 'pet' }], skills: [{ preselectionReasons: ['rest'] }],
+        });
+      }
+      session.submit('a', { type: 'summon', petId: 'pet' });
+      session.lockAndResolve();
+      expect(session.queryCommands('a').canRecall).toBe(true);
+      expect(statusesOf(session.unit('a'))[0].remainingRounds).toBe(1);
+      session.submit('a', { type: 'recall' });
+      session.hooks.on(HookName.OnRoundEnd, () => session.applyStatus('a', 'stun', 2, 'b'));
+      session.lockAndResolve();
+      expect(session.unit('pet').flags.benched).toBe(true);
+      expect(statusesOf(session.unit('a'))).toEqual([]);
+      expect(readMemory(session.unit('a'), 'lastRestRound')).toBe(3);
+      expect(session.queryCommands('a').attackTargetIds).toEqual(['b']);
+      session.applyStatus('a', 'stun', 2, 'b');
+      expect(session.queryCommands('a').canDefend).toBe(false);
+    }
     expect(resumed.log()).toEqual(battle.log());
     expect(resumed.snapshot()).toEqual(battle.snapshot());
+  });
+
+  it('resists dispels and guaranteed seals without blocking unrelated debuffs', () => {
+    const setup = input([active('control', [
+      { type: 'changeStatuses', selection: { match: { kinds: ['rest'] }, order: 'category' } },
+      { type: 'applyStatus', statusId: 'stun', duration: 1, hit: 'seal', forceSeal: 1 },
+      { type: 'applyStatus', statusId: 'stun', duration: 1, delivery: 'attached' },
+      { type: 'applyStatus', statusId: 'slow', duration: 2 },
+    ])]);
+    setup.statusDefs!.push({ id: 'slow', kind: 'slow', name: 'slow', category: 'debuff', speedMod: -2 });
+    const battle = createBattle(setup);
+    battle.applyStatus('b', 'rest', 1);
+    battle.submit('a', { type: 'skill', skillId: 'control', targets: ['b'] });
+    battle.lockAndResolve();
+    expect(statusesOf(battle.unit('b')).map(s => s.id)).toEqual(['rest', 'slow']);
+    expect(battle.log()).toContainEqual(expect.objectContaining({ type: 'miss', targetId: 'b', kind: 'seal' }));
+  });
+
+  it('keeps counting down through an existing full seal and a failed summon', () => {
+    const setup = input();
+    setup.statusDefs![0].consumeOnSkippedAction = true;
+    const battle = createBattle(setup);
+    battle.lockAndResolve();
+    battle.applyStatus('a', 'stun', 2, 'b');
+    battle.applyStatus('a', 'rest', 1);
+    battle.submit('a', { type: 'defend' });
+    battle.lockAndResolve();
+    expect(battle.log()).toContainEqual({ type: 'actionSkip', unitId: 'a', reason: 'seal-all' });
+    expect(statusesOf(battle.unit('a')).map(s => s.id)).toEqual(['rest']);
+    battle.submit('a', { type: 'summon', petId: 'missing' });
+    battle.lockAndResolve();
+    expect(statusesOf(battle.unit('a'))).toEqual([]);
   });
 
   it('sums native main-target actual HP loss without shield, percentage, derived or secondary damage', () => {
@@ -284,6 +330,7 @@ describe('generic action lifecycle and damage facts', () => {
     const recognize: SkillDef = { ...focus, id: 'recognize', hooks: [
       { on: HookName.OnHitCalc, targetIsSelf: true, when: { repeatedIncomingSkill: true }, effects: [{ type: EffectType.ModifyStrike, factor: 0.25 }] },
     ] };
+    triple.resolutionEffects = [{ type: 'applyStatus', statusId: 'rest', duration: 1, self: true }];
     const setup = input([triple, focus, recognize]);
     setup.units[0]!.passives = ['focus'];
     setup.units[1]!.passives = ['recognize'];
@@ -291,8 +338,7 @@ describe('generic action lifecycle and damage facts', () => {
     battle.submit('a', { type: CommandType.Skill, skillId: 'triple', targets: ['b'] });
     battle.lockAndResolve();
     expect(battle.unit('b').attrs.hp).toBe(700);
-    battle.unit('a').flags.skipNextAction = true;
-    battle.submit('a', { type: CommandType.Defend });
+    battle.submit('a', { type: CommandType.Attack, target: 'b' });
     battle.lockAndResolve();
     battle.submit('a', { type: CommandType.Skill, skillId: 'triple', targets: ['b'] });
     battle.lockAndResolve();

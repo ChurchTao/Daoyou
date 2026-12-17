@@ -18,7 +18,7 @@ import {
   type Command,
 } from '@daoyou/combat-core/types';
 import { selfRestriction } from '@daoyou/combat-core/seal';
-import { statusesOf, canCollectCommand } from '@daoyou/combat-core/units';
+import { allowedDuringRest, statusesOf, canCollectCommand } from '@daoyou/combat-core/units';
 import { INVASION_ROUND_LIMIT } from '@daoyou/game-domain/invasion';
 import { DAO_RAGE_RESOURCE_ID } from '@daoyou/game-domain/equipment';
 import { daoyouRulesetV6 } from './daoyou/index.js';
@@ -106,6 +106,7 @@ export function validateArenaCommand(
 ) {
   const options = battle.queryCommands(unitId, 'preselect');
   if (!options.canSubmit) throw new Error('当前单位不能下令');
+  if (options.restRounds && !allowedDuringRest(command.type)) throw new Error('休息期间仅可防御、召唤或召还灵兽');
   validatePetCommand(options, command);
   if (
     command.type === 'attack' &&

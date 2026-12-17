@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 9,
+  "contentRevision": 10,
   "baseSkillIds": [
     "daleiyin.skill.rain_heal",
     "daleiyin.skill.bell_strike",
@@ -331,9 +331,6 @@
               "applicationLevel": 0,
               "delivery": "attached",
               "self": true
-            },
-            {
-              "type": "skipNextAction"
             }
           ]
         }
@@ -585,12 +582,14 @@
     },
     {
       "id": "daleiyin.status.rest",
+      "kind": "rest",
       "name": "调息",
-      "kind": "daleiyin.status.rest",
+      "description": "仅可防御、召唤或召还灵兽。不可驱散，免疫封印。",
+      "category": "control",
       "selfRestriction": "rest",
-      "category": "debuff",
-      "description": "下次轮到你出手时，跳过这次行动。",
-      "dispellable": false
+      "immuneToSeal": true,
+      "dispellable": false,
+      "extendable": false
     }
   ]
 }

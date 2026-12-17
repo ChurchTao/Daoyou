@@ -64,9 +64,7 @@ function SectAlchemyBody() {
               facilityLevel: level,
               discountPercent:
                 benefits.craftDiscounts['sect.craft.alchemy'] * 100,
-              facilityLabel:
-                presentation.facilityLabels.alchemy ??
-                presentation.facilityLabels.workshop,
+              facilityLabel: presentation.facilityLabels.alchemy ?? '宗门丹炉',
               scene,
             }}
           >

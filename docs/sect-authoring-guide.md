@@ -52,7 +52,7 @@
 - `requireSelectedPrimary` 在转火后校验主目标资格。若仍在场的主目标因技能限制失去资格，该检查会阻止直接用其他单位补位。普通单体点选无需重复声明。转火事件由引擎记录，技能无需自行监听目标消失。
 - `paidBarrier.<护盾 ID>` 检查本次行动实际消耗的护盾。`modifyFact.scope: "targetFromSource"` 在目标身上分来源保存记录，通过 `targetFactFromSource.<名称>` 读取。
 - `modifyFact.valueType` 可声明数值、整数或旗标，旗标用于公式时读作 0 或 1。`lifetime` 支持 `"action"`、`"battle"` 或包含写入当轮的存续回合数。行动记忆用 `scope: "action"`，轮内及跨轮记忆由回合时钟在期限后清除。只检查当前回合的计数写 `lifetime: 1`，需要读取上一回合结果写 `lifetime: 2`。同一作用域的同名槽使用一致的类型及期限。
-- `countsAsAttack: false` 适用于能直接造成伤害、同时需要独立施放的神通。它仍可按原指令条件施放，从普通攻击记录和调用已学攻击神通的候选池中排除。五气归元的两式各自配置伤害、战报和命中组附效，调息沿用 `skipNextAction` 和状态原语。
+- `countsAsAttack: false` 适用于能直接造成伤害、同时需要独立施放的神通。它仍可按原指令条件施放，从普通攻击记录和调用已学攻击神通的候选池中排除。五气归元的两式各自配置伤害、战报和命中组附效，调息使用自身 `applyStatus`，`duration` 填写完整休息回合数。
 - `applyStatus.applicationLevel` 把公式算出的量作为状态快照的 `skillLevel`，持续时间和命中仍按原神通求值。洞幽法眼据此按目标位置计算抗封。摄魂用 `targetBeforeRefresh.<属性>` 跳过将被替换的同类状态，避免旧降防压低本次计算基准。`sourceSkillLevel.<技能 ID>` 可引用另一项神通的等级，没有独立等级时取施术者等级。
 - 状态的 `reduceNewBarrier` 在新盾创建并有实际扣减时结算，配置可限制伤害种类、排除控制盾并消耗状态。天衍拒护使用这个入口。
 - `applyStatus.duration` 可以逐目标计算。九龙驭风用 `ownedTargetStatus` 校验护持来源，决定该目标的时长。`applyBarrier.fixedBase` 直接采用配置算出的基础量，随后走共用的护盾创建与减量流程。舍命渡魂用血线条件限制该盾。
@@ -84,6 +84,7 @@
 - `onStatusResolved` 可用 `resolvedStatusWasSeal` 匹配封印模板，包含直接施加成功的封印。`originalResourceCost.<资源 ID>` 读取该项技能的原价。追思用它读取战意原价，并在当前指令成功后按回合限额补充战意。
 - `passiveBorrowing` 声明可借被动、同族等价项及数量上限。`borrowPassives` 可逐项判定后随机裁减，或先判定一次再选一项。候选的监听在开战和续载时预留，获得后才生效。`releaseBorrowedPassives` 可整组归还，或从本场借得的被动中随机归还一项。合息通过状态移除响应归还被动。蓄羽沿用同一候选池和结算入口。
 - `ownedPetProtection` 在直接物理攻击的命中判定前给首只在场自有灵兽一次护主机会。指令保护优先，回合限额在掷骰前消费。入伤或增伤要在护盾和最终倍率前修正时，使用 `resultModifiers.phase: "strikeBase"`。并击在第一段符合条件的计算时掷骰，同一行动后续有效段沿用结果。
+- 人物倒地默认保留状态，剩余回合照常扣减，复活不刷新时长。死亡退场默认清除状态。仅在需要例外时填写 `defeatPolicy`，`removeOnDowned` 表示倒地也清除，`persistWhenDead` 表示死亡也保留。普通回血 `restoreHp` 只对站立单位生效。复活使用 `revive`，需要复活后净化时在 `afterRevived` 中使用 `changeStatuses`。驱散、受伤解除和技能指定的净化仍按各自规则结算。独立护盾倒地清除，绑定状态的屏障随状态保留或移除。
 - `onBeforeDown` 仍可读取将倒地单位的资源和状态。`modifyResource` 的 `set` 模式可保留部分资源，`modifyStatusStacks` 调整现有层数，归零时用声明的原因移除。使用 `roundFactKey` 的效果在满足条件后每个施术者每轮只结算一次。
 - 物理追击可在 `afterAction` 读取 `physicalStrikeAttempts` 和 `directPhysicalDefeatedTarget`。使用 `withTargets.select: "directPhysicalDefeats"` 取得实际击倒名单，`perTarget: true` 按击倒顺序逐个执行同组效果。派生追击用 `origin: "hook-derived"`，免计入本次主动击倒和物理段数。
 - 法术打击的 `beforeImpact` 在打击通过拦截后、读取攻防面板前结算，可消耗本人施加的指定状态或按筛选条件驱散增益。天衍断枝与九劫收印使用同一结算入口。
@@ -100,7 +101,7 @@
 
 给实际生效的状态填写 `sealScope`。用 `skills` 封所有主动技能，用 `attack` 封普通攻击，用 `attackAndSkills` 物法双封，用 `arts` 封器诀，用 `all` 禁止行动。新增主动技能默认属于技能域，装备器诀由编译器标记为 `art`，野外捕捉入口用 `capture.asCommand` 声明独立指令；普通技能附带捕捉效果时仍受技能封印。物理、法术、固定伤害和治疗沿用同一张行动表。
 
-状态仍分别定义命中、可驱散身份、持续时间、减防及强制普攻。经脉附封或重判直接引用状态 ID，延时封印在生效后的状态上填写范围。自身调息用 `selfRestriction`。整段触发属于追加施法时，钩子写 `followUpCommand: invokedSkill`，用一个顶层 `invokeSkill` 指定实际施放的技能。内核按该技能实际所属的技能或器诀领域，在消耗触发机会前判定。同一钩子的附效与该次施放共用触发机会；应独立生效的减防、反震等效果写在独立钩子中。经脉或装备钩子独立追加一次攻击时，用 `followUpCommand` 声明这次出手属于普攻（`attack`）或技能（`skill`），内核会在消耗触发机会前复核。持续伤害和受击反震沿用原触发规则。完整行动表与迁移清单见[封印定稿](combat-v6-seal-action-review.md)。
+状态仍分别定义命中、可驱散身份、持续时间、减防及强制普攻。经脉附封或重判直接引用状态 ID，延时封印在生效后的状态上填写范围。自身调息统一设置 `kind` 和 `selfRestriction` 为 `rest`、`immuneToSeal: true`、`dispellable: false`，沿用默认的倒地保留规则。从下一回合起在回合末钩子结束后倒计时，期间仅可防御、召唤或召还灵兽。整段触发属于追加施法时，钩子写 `followUpCommand: invokedSkill`，用一个顶层 `invokeSkill` 指定实际施放的技能。内核按该技能实际所属的技能或器诀领域，在消耗触发机会前判定。同一钩子的附效与该次施放共用触发机会；应独立生效的减防、反震等效果写在独立钩子中。经脉或装备钩子独立追加一次攻击时，用 `followUpCommand` 声明这次出手属于普攻（`attack`）或技能（`skill`），内核会在消耗触发机会前复核。持续伤害和受击反震沿用原触发规则。完整行动表与迁移清单见[封印定稿](combat-v6-seal-action-review.md)。
 
 ## 入门演出
 

@@ -59,7 +59,7 @@ function controlledStrike(effects: SkillDef['effects'] = [{ type: EffectType.Str
     ...skill, tags: [SkillTag.Physical], targeting: { side: TargetSide.Enemy, count: 1 },
     effects, successEffects: undefined, costHp: undefined, randomHpCost: undefined, costMp: undefined,
     successCostHp: undefined, successCostMp: undefined,
-    requireHpRatio: undefined, requireHpAboveRatio: undefined, recoveryStatusId: undefined,
+    requireHpRatio: undefined, requireHpAboveRatio: undefined,
   };
 }
 
@@ -166,7 +166,7 @@ describe('later realm manual battle contracts', () => {
     expect(restored.log().filter(event => event.type === EventType.BarrierChanged && event.sourceId === 'a')).toHaveLength(1);
   });
 
-  it('百脉 creates one refreshed shield only after an executed defend, never from a controlled or resting command', () => {
+  it('百脉 creates one refreshed shield only after an executed defend, including during rest', () => {
     const normal = setup({ names: ['百脉炼宝决'] }).battle;
     normal.submit('a', { type: CommandType.Defend });
     normal.lockAndResolve();
@@ -175,16 +175,11 @@ describe('later realm manual battle contracts', () => {
     normal.lockAndResolve();
     expect(barrierTotal(normal, 'a')).toBe(700);
     expect(barriersOf(normal.unit('a'))).toHaveLength(1);
-    const controlled = setup({ names: ['百脉炼宝决'] }).battle;
-    controlled.applyStatus('a', 'lingxiao.status.recovery', 2, 'a');
-    controlled.submit('a', { type: CommandType.Defend });
-    controlled.lockAndResolve();
-    expect(barrierTotal(controlled, 'a')).toBe(0);
     const resting = setup({ names: ['百脉炼宝决'] }).battle;
-    resting.unit('a').flags.skipNextAction = true;
+    resting.applyStatus('a', 'lingxiao.status.recovery', 1);
     resting.submit('a', { type: CommandType.Defend });
     resting.lockAndResolve();
-    expect(barrierTotal(resting, 'a')).toBe(0);
+    expect(barrierTotal(resting, 'a')).toBe(700);
   });
 
   it('杀戮 and 梵圣 include spell copies in one shared action budget, without treating each copy or segment as a new action', () => {

@@ -18,6 +18,16 @@ function appliedStatuses(effects: readonly SkillEffect[]): string[] {
         ...appliedStatuses(effect.failureEffects),
       ];
     }
+    if (effect.type === 'withTargets') {
+      return [...appliedStatuses(effect.beforeEffects ?? []), ...appliedStatuses(effect.effects)];
+    }
+    if (effect.type === 'chooseEffects') {
+      return effect.choices.flatMap(choice => appliedStatuses(choice.effects));
+    }
+    if (effect.type === 'strike') {
+      return [effect.beforeAttack, effect.afterStrike, effect.afterHits, effect.afterAttack, effect.afterAttempt]
+        .flatMap(branch => appliedStatuses(branch ?? []));
+    }
     return [];
   });
 }
@@ -28,7 +38,7 @@ function grantedStatuses(skill: SkillDef): string[] {
     ...appliedStatuses(skill.successEffects ?? []),
     ...appliedStatuses(skill.preparation?.effects ?? []),
     ...(skill.hooks ?? []).flatMap(({ effects }) => appliedStatuses(effects)),
-    ...(skill.recoveryStatusId ? [skill.recoveryStatusId] : []),
+    ...appliedStatuses(skill.resolutionEffects ?? []),
   ];
 }
 

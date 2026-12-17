@@ -237,7 +237,6 @@ describe('refined equipment arts', () => {
       id: 'test.ban',
       sealScope: undefined,
       blocksRevive: true,
-      persistWhenDowned: true,
     };
     for (const blocked of [false, true]) {
       const b = battle([ban, debuff]);
@@ -257,7 +256,6 @@ describe('refined equipment arts', () => {
       kind: 'ban',
       name: '禁复活',
       blocksRevive: true,
-      persistWhenDowned: true,
     };
     const b = battle([ban]);
     const source = b.unit('source');
@@ -305,7 +303,6 @@ describe('refined equipment arts', () => {
       kind: 'ban',
       name: '禁复活',
       blocksRevive: true,
-      persistWhenDowned: true,
     };
     const forbid: SkillDef = {
       id: 'test.forbid',

@@ -36,7 +36,7 @@ const preselectionMessages: Record<string, string> = {
   'unit-cannot-act': '当前无法行动',
   'command-restricted': '当前状态禁止此行动',
   'stealth-spell': '隐身期间无法使用法术',
-  'blocks-action': '当前无法行动',
+  rest: '休息期间仅可防御、召唤或召还灵兽',
   'no-target': '没有合法目标',
   'revived-this-round': '复活当回合无法施展',
   'skill-condition': '当前状态不满足施放条件',
@@ -161,9 +161,7 @@ export function appendBattleEntries(
     }
     if (e.type === 'actionSkip' || e.type === 'actionFailed') {
       const reason = preselectionMessages[e.reason.split(':')[0]];
-      const title = e.type === 'actionSkip' && e.reason === 'rest'
-        ? `${name(e.unitId)}调息，跳过行动`
-        : `${name(e.unitId)}行动失败${reason ? ` · ${reason}` : ''}`;
+      const title = `${name(e.unitId)}行动失败${reason ? ` · ${reason}` : ''}`;
       if (e.type === 'actionFailed' && entry?.actorId === e.unitId) {
         add(seq, { text: title });
         continue;

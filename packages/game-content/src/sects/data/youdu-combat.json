@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 21,
+  "contentRevision": 23,
   "baseSkillIds": [
     "youdu.skill.edict",
     "youdu.skill.wither",
@@ -409,7 +409,6 @@
           "amount": 130
         }
       ],
-      "recoveryStatusId": "youdu.status.rest",
       "effects": [
         {
           "type": "withTargets",
@@ -436,7 +435,6 @@
               "resultFactor": "if(targetIsNpc * (enemyPlayerCount == 0), 1.5, 1) * if(targetGroupValue.exposed * known.youdu.passive.soul_judge.marked_strike + targetGroupValue.poisoned * known.youdu.passive.poison_master.venom_strike, 1.15, 1)",
               "completeAfterSourceDown": true,
               "afterAttempt": [
-                { "type": "skipNextAction", "when": { "sourceStanding": true } },
                 { "type": "applyStatus", "self": true, "statusId": "youdu.status.rest", "duration": 1, "delivery": "attached", "applicationLevel": 0, "when": { "sourceStanding": true } },
                 {
                   "type": "modifyResource",
@@ -577,6 +575,7 @@
   "statuses": [
     {
       "id": "youdu.status.poison",
+      "defeatPolicy": "removeOnDowned",
       "kind": "youdu.poison",
       "name": "魂毒",
       "category": "dot",
@@ -596,6 +595,7 @@
     },
     {
       "id": "youdu.status.poison_mana",
+      "defeatPolicy": "removeOnDowned",
       "kind": "youdu.poison",
       "name": "魂毒·蚀灵",
       "category": "dot",
@@ -673,7 +673,7 @@
       "description": "间隔结束前无法再次获得幽影遁。",
       "expireSameRound": true,
       "dispellable": false,
-      "persistWhenDowned": true
+      "defeatPolicy": "persistWhenDead"
     },
     {
       "id": "youdu.status.soul_seal",
@@ -687,7 +687,7 @@
       ],
       "expireSameRound": true,
       "dispellable": false,
-      "persistWhenDowned": true,
+      "defeatPolicy": "persistWhenDead",
       "blocksRevive": true
     },
     {
@@ -698,21 +698,23 @@
       "description": "舍命渡魂的施法者倒地后无法复活。",
       "expireSameRound": true,
       "dispellable": false,
-      "persistWhenDowned": true,
+      "defeatPolicy": "persistWhenDead",
       "blocksRevive": true
     },
     {
       "id": "youdu.status.rest",
-      "kind": "youdu.rest",
+      "kind": "rest",
       "name": "拘灵调息",
-      "category": "buff",
-      "description": "下回合休息。",
-      "dispellable": false,
+      "description": "仅可防御、召唤或召还灵兽。不可驱散，免疫封印。",
+      "category": "control",
       "selfRestriction": "rest",
-      "consumeOnSkippedAction": true
+      "immuneToSeal": true,
+      "dispellable": false,
+      "extendable": false
     },
     {
       "id": "youdu.status.emptiness",
+      "defeatPolicy": "removeOnDowned",
       "kind": "youdu.emptiness",
       "name": "皆空",
       "category": "buff",

@@ -119,7 +119,7 @@ describe('九劫雷法', () => {
     expect(events.flatMap(event => event.type === 'mechanicTriggered' && event.mechanicId.startsWith(Skill.TwinThunder)
       ? [event.name] : [])).toEqual(['青霆', '紫霆']);
     expect(round(battle, cast(Skill.TwinThunder, 'target'))).toContainEqual(expect.objectContaining({
-      type: 'actionSkip', unitId: 'source', reason: 'rest',
+      type: 'actionFailed', unitId: 'source', reason: 'rest',
     }));
   });
 
@@ -137,9 +137,9 @@ describe('九劫雷法', () => {
     ]);
     expect(events.filter(event => event.type === 'mpCost' && event.unitId === 'source')).toHaveLength(1);
     expect(round(battle, cast(Skill.TwinThunder, 'target')))
-      .toContainEqual(expect.objectContaining({ type: 'actionSkip', unitId: 'source', reason: 'rest' }));
+      .toContainEqual(expect.objectContaining({ type: 'actionFailed', unitId: 'source', reason: 'rest' }));
     expect(round(battle, cast(Skill.TwinThunder, 'target')))
-      .not.toContainEqual(expect.objectContaining({ type: 'actionSkip', unitId: 'source', reason: 'rest' }));
+      .not.toContainEqual(expect.objectContaining({ type: 'actionFailed', unitId: 'source', reason: 'rest' }));
   });
 
   it('震霄雷音按实际气血损失扣蓝，法术盾可完全阻止扣蓝', () => {

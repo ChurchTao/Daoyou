@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 10,
+  "contentRevision": 11,
   "baseSkillIds": [
     "bailu.skill.shihun",
     "bailu.skill.dingshen",
@@ -533,7 +533,7 @@
             ]
           ]
         },
-        {"type": "skipNextAction"}
+        {"type": "applyStatus", "statusId": "bailu.status.rest", "duration": 1, "self": true, "delivery": "attached", "applicationLevel": 0}
       ],
       "resourceCosts": [{"resourceId": "combat.resource.rage", "amount": 130}],
       "equipmentRageDiscount": true,
@@ -579,6 +579,17 @@
     }
   ],
   "statuses": [
+    {
+      "id": "bailu.status.rest",
+      "kind": "rest",
+      "name": "休息",
+      "description": "仅可防御、召唤或召还灵兽。不可驱散，免疫封印。",
+      "category": "control",
+      "selfRestriction": "rest",
+      "immuneToSeal": true,
+      "dispellable": false,
+      "extendable": false
+    },
     {
       "id": "bailu.status.soul",
       "name": "失魂",
@@ -650,6 +661,7 @@
     },
     {
       "id": "bailu.status.moon",
+      "defeatPolicy": "removeOnDowned",
       "name": "幻月",
       "description": "每层提高2%封印命中，最多5层。",
       "school": "bailu",
@@ -661,6 +673,7 @@
     },
     {
       "id": "bailu.status.shade",
+      "defeatPolicy": "removeOnDowned",
       "name": "轻影",
       "description": "每层降低3%被封概率，最多5层。",
       "school": "bailu",
@@ -672,6 +685,7 @@
     },
     {
       "id": "bailu.status.trail",
+      "defeatPolicy": "removeOnDowned",
       "name": "雷行",
       "description": "每层提高境界等级20%的法术攻击，最多5层。",
       "school": "bailu",

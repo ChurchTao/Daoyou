@@ -1,4 +1,4 @@
-import { statusesOf } from '@daoyou/combat-core/units';
+import { isResting, statusesOf } from '@daoyou/combat-core/units';
 import {
   effectiveSpeed,
   isOrdinarySchoolSeal,
@@ -59,7 +59,7 @@ export function chooseDaleiyinDefault(
   const protectable = (target: Unit) =>
     !statusesOf(target).some((status) => status.kind === Status.Guard);
   const canAct = (target: Unit) =>
-    !target.flags.skipNextAction && (pending?.has(target.id) ?? true);
+    !isResting(target) && (pending?.has(target.id) ?? true);
   const sortHp = (a: Unit, b: Unit) => ratio(a) - ratio(b) || a.slot - b.slot;
   function selectable(id: string) {
     const option = options.skills.find(

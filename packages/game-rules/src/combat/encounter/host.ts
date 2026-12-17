@@ -36,7 +36,7 @@ import { BattlePhase, CommandType, MatchWinner, ResultReason, Team } from '@daoy
 
 import { createBattle, restoreBattle, type BattleSession } from '@daoyou/combat-core/session';
 
-import { isStanding, canCollectCommand } from '@daoyou/combat-core/units';
+import { allowedDuringRest, isResting, isStanding, canCollectCommand } from '@daoyou/combat-core/units';
 
 import { type BattleEvent, type Command, type SkillDef, type Unit } from '@daoyou/combat-core/types';
 
@@ -358,6 +358,8 @@ export class CombatV6PveHostSession {
         TrainingHostErrorCode.UnitCannotAct,
         `单位 ${unitId} 当前不能提交指令`,
       );
+    if (isResting(unit) && !allowedDuringRest(command.type))
+      throw new TrainingHostError(TrainingHostErrorCode.UnsupportedCommand, '休息期间仅可防御、召唤或召还灵兽');
     if (command.type === CommandType.Summon || command.type === CommandType.Recall) {
       try {
         validatePetCommand(this.battle.queryCommands(unitId, 'preselect'), command);

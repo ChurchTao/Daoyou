@@ -55,7 +55,6 @@ const lock: StatusDef = {
   category: 'debuff',
   blocksRevive: true,
   dispellable: false,
-  persistWhenDowned: true,
 };
 const strike: SkillDef = {
   id: 'test.strike',
@@ -433,7 +432,7 @@ describe('大雷音宗', () => {
     const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
     expect([hash(battle.log()), hash(timeline), battle.snapshot().rngState]).toMatchInlineSnapshot(`
       [
-        "3fca5a5d700859c8013052cbb08d7bf22f43dca8a270470311154bb5e1f4e8a0",
+        "536fdf4b30f5f112e55b827cda8178ff32cb9cfa2c5f08ebe6d3ca1accac4dba",
         "548ffbbcd33a84b9b805c75ca408ca82135f12c3a709917708d2de6407f109ad",
         1831565844,
       ]
@@ -441,7 +440,7 @@ describe('大雷音宗', () => {
     expect(replaySeeker(timeline)(timeline.frames.length).units).toEqual(combatV6Units(battle.snapshot(), statusDefs));
   });
 
-  it('第七层群疗覆盖人物与灵兽并按实际缺口结算，战意绝技返战意并跳过下一次行动', () => {
+  it('第七层群疗覆盖人物与灵兽并按实际缺口结算，战意绝技返战意并使下回合休息', () => {
     const rain = fixture(
       Path.Mercy,
       [2, 2, 2, 2, 2, 2, 2],
@@ -465,7 +464,7 @@ describe('大雷音宗', () => {
     round(ultimate, { s: cast(Skill.Bell, 'e') });
     expect(ultimate.log()).toContainEqual(
       expect.objectContaining({
-        type: 'actionSkip',
+        type: 'actionFailed',
         unitId: 's',
         reason: 'rest',
       }),
@@ -490,7 +489,7 @@ describe('大雷音宗', () => {
       [
         [
           [
-            "a3805043e13e6102e7b74db0668a1ac5664a30e463f2ee623ee4197c5d52c484",
+            "16719e59ee12d81a69f03b5983d031ebce65b4b426492aca1fa0d1550e5cecf0",
             "2b6c582cd99fb59bcb3db152c6df189fe661a82a776847f91940883b15b81c28",
             31,
           ],
@@ -501,7 +500,7 @@ describe('大雷音宗', () => {
         ],
         [
           [
-            "1cc989beafad4367cc3d1b0eb634185737389bcd417a4ff56f7f91aa61b5c3aa",
+            "74d8de118c726307194474c1bd27a5b1fe0cff54761892358315f9f4d4caa743",
             "7d39f11f3b140641e82324c44e2bbda090236fd61c0a168e97754732decda892",
             31,
           ],

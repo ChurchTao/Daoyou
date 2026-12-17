@@ -8,6 +8,7 @@ import type {
   CommandPolicy,
   DamageKind,
   DamageOrigin,
+  DefeatPolicy,
   FormulaFamily,
   HookAim,
   HookName,
@@ -42,6 +43,7 @@ export type {
   CostHpFrom,
   DamageKind,
   DamageOrigin,
+  DefeatPolicy,
   EffectType,
   EventType,
   FormulaFamily,
@@ -176,7 +178,7 @@ export type BattleResult = {
 export type CombatV6VersionStamp = {
   /** Optional on archived battles predating the shared AUTO policy. */
   autoPolicyVersion?: string;
-  engineVersion: 'combat-v6' | 'combat-v6.1' | 'combat-v6.2' | 'combat-v6.3' | 'combat-v6.4' | 'combat-v6.5';
+  engineVersion: 'combat-v6' | 'combat-v6.1' | 'combat-v6.2' | 'combat-v6.3' | 'combat-v6.4' | 'combat-v6.5' | 'combat-v6.6';
   rulesetVersion:
     | 'daoyou_rules_v1'
     | 'daoyou_rules_v2'
@@ -301,8 +303,6 @@ export type UnitFlags = {
   defending: boolean;
   protecting?: UnitId;
   auto: boolean;
-  /** 横扫打完后置位，下一回合跳过出手 */
-  skipNextAction: boolean;
   /** 人物 hp<=0：倒地，可被复活 */
   downed: boolean;
   /** 召唤兽/NPC hp<=0：本场死亡 */
@@ -416,6 +416,7 @@ export type CombatV6CommandOptions = {
   reasons: string[];
   attackTargetIds: UnitId[];
   protectTargetIds: UnitId[];
+  restRounds?: number;
   canDefend: boolean;
   canFlee: boolean;
   summonablePets?: Array<{
@@ -773,8 +774,6 @@ type EffectCore =
       maxGainPerRound?: Expr;
       /** Increment this owner's combat fact once only if the effect restores HP. */
       gainCounter?: string;
-      revive?: boolean;
-      clearStatuses?: boolean;
     }
   | { type: typeof EffectType.RestoreMp; power: Expr; self?: boolean }
   | {
@@ -827,7 +826,6 @@ type EffectCore =
       durationBonus?: { branchId: string; chance: Expr; amount: Expr };
     }
   | { type: typeof EffectType.EmitMechanic; mechanicId: string; name: string; nameValues?: Record<string, Expr>; omitTarget?: boolean }
-  | { type: typeof EffectType.SkipNextAction }
   | { type: typeof EffectType.DamageMp; power?: Expr; allowDowned?: boolean }
   | { type: typeof EffectType.SplashDamage; power: Expr; kind: DamageKind; beforeDamage?: SkillEffect[] }
   | { type: typeof EffectType.Wound; power?: Expr }
@@ -902,8 +900,7 @@ type EffectCore =
   | StatusChangeEffect
   | { type: typeof EffectType.DepleteHp }
   | { type: typeof EffectType.LoseHp; power: Expr }
-  | { type: typeof EffectType.SurviveFatal }
-  | { type: typeof EffectType.ClearSkipNextAction };
+  | { type: typeof EffectType.SurviveFatal };
 
 export type StatusFilter = {
   statusIds?: readonly StatusId[];
@@ -1112,7 +1109,7 @@ export type CombatModifier = {
   deferFatalRetaliation?: boolean;
   splash?: { factor: number; count: Expr };
   mirrorToTargetPet?: boolean;
-  recoverySkipChance?: Expr;
+  restExemptionChance?: Expr;
   waiveHpCostAndRequirement?: boolean;
   hpRequirement?: { min: number };
   targetCountAdd?: Expr;
@@ -1142,7 +1139,6 @@ export type SkillDef = {
   modifiers?: CombatModifier[];
   cooldownRounds?: number;
   initialCooldownRounds?: number;
-  recoveryStatusId?: string;
   /** Use another learned action when the required form is absent. */
   fallbackWithoutStatus?: { skillId: SkillId; kind: StatusId };
   /** 折扣前资源标价，供跨系统效果读取。 */
@@ -1333,8 +1329,8 @@ export type StatusDef = {
   /** Distinguishes ordinary seals from other control statuses. */
   isSeal?: boolean;
   blocksRevive?: boolean;
-  /** 倒地不清（锢魂：死亡期间仍禁止复活） */
-  persistWhenDowned?: boolean;
+  /** 默认倒地保留、死亡清除。仅声明需要改变该行为的例外。 */
+  defeatPolicy?: DefeatPolicy;
   /** 收回时保留，板凳期间暂停持续时间。 */
   persistWhenBenched?: boolean;
   untargetable?: boolean;

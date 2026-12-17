@@ -102,7 +102,7 @@ export type SectAtlasBuildPreview = {
 };
 
 const maxCharacterLevel = getRealmStageLevel(REALM_VALUES.at(-1)!, REALM_STAGE_VALUES.at(-1)!);
-const expressionFields = new Set(('add aimCount allDamageTakenBonus amount barrierDamageBonus barrierDrainBonus chance chanceFactor costHp costMp count critChanceAdd critMultiplierAdd damageAdd damageBonus damageResultFactor damageTakenAdd damageTakenBonus defenseIgnore defenseIgnoreAdd defenseSubtract duration durationAdd expression extraChance extraCount factor finalAdd immediateWhen redirectOnFullWhen hitAdd hits hp hpCap hpPower hpRatio magicDefenseAdd maxCount maxGainPerAction maxGainPerRound maxPower mpCap mpPower physicalAttackAdd physicalDefenseAdd physicalFuryChanceAdd power priority protectedDamageBonus recoverySkipChance requirement sealChanceAdd sealChanceCeilAdd sealChanceCeilTakenAdd sealChanceFactor sealHitAdd sealResistanceAdd speedMod spellCultivationCap successCostHp successCostMp targetCount targetCountAdd value').split(' '));
+const expressionFields = new Set(('add aimCount allDamageTakenBonus amount barrierDamageBonus barrierDrainBonus chance chanceFactor costHp costMp count critChanceAdd critMultiplierAdd damageAdd damageBonus damageResultFactor damageTakenAdd damageTakenBonus defenseIgnore defenseIgnoreAdd defenseSubtract duration durationAdd expression extraChance extraCount factor finalAdd immediateWhen redirectOnFullWhen hitAdd hits hp hpCap hpPower hpRatio magicDefenseAdd maxCount maxGainPerAction maxGainPerRound maxPower mpCap mpPower physicalAttackAdd physicalDefenseAdd physicalFuryChanceAdd power priority protectedDamageBonus restExemptionChance requirement sealChanceAdd sealChanceCeilAdd sealChanceCeilTakenAdd sealChanceFactor sealHitAdd sealResistanceAdd speedMod spellCultivationCap successCostHp successCostMp targetCount targetCountAdd value').split(' '));
 const labels: Record<string, string> = {
   costMp: '法力消耗', costHp: '气血消耗', successCostMp: '成功后法力消耗', successCostHp: '成功后气血消耗',
   cooldownRounds: '冷却回合', initialCooldownRounds: '开场冷却', requireHpRatio: '最低气血比例', requireHpAboveRatio: '气血须高于', requireHpBelowRatio: '气血须低于',
@@ -120,7 +120,7 @@ const labels: Record<string, string> = {
   healTaken: '受到治疗倍率', healDealt: '施放治疗倍率', mpShieldRatio: '法力抵伤比例', breakOnDamageAbove: '受伤解除门槛', priority: '同类状态强度',
   healTakenPerStack: '每层降低的受疗比例', stacks: '施加层数', stackLimit: '本次叠加上限',
   spellRepeatChanceAdd: '法术连击概率加值',
-  current: '初始层数', speedMod: '速度修正', maxCount: '最多处理数量', physicalAttackAdd: '物攻加值', physicalDefenseAdd: '物防加值', magicDefenseAdd: '法防加值', recoverySkipChance: '免休息概率',
+  current: '初始层数', speedMod: '速度修正', maxCount: '最多处理数量', physicalAttackAdd: '物攻加值', physicalDefenseAdd: '物防加值', magicDefenseAdd: '法防加值', restExemptionChance: '免休息概率',
 };
 const variables: Record<string, string> = {
   skillLevel: '所属心法等级', level: '境界等级', targets: '实际目标数', round: '当前回合', damage: '本次伤害', hpDamage: '实际气血损失',
@@ -177,7 +177,7 @@ function variableLabel(name: string): string {
   return '战斗现场条件';
 }
 const functionLabels: Record<string, string> = { floor: '向下取整', min: '较小值', max: '较大值', if: '条件选择' };
-const ratioFields = new Set(('chance extraChance recoverySkipChance sealChanceCeil damageBonus damageTakenBonus allDamageTakenBonus defenseIgnore defenseIgnoreAdd protectedDamageBonus barrierDamageBonus barrierDrainBonus ratioOfMaxHp ratioOfMaxMp hpRatio mpShieldRatio requireHpRatio requireHpAboveRatio requireHpBelowRatio perTarget sourceHpRatioBelow sourceHpRatioAbove targetHpRatioBelow targetHpRatioAbove sourceInitialHpRatioMin sourceInitialHpRatioBelow sourceMpRatioBelow sourceMpRatioAbove').split(' '));
+const ratioFields = new Set(('chance extraChance restExemptionChance sealChanceCeil damageBonus damageTakenBonus allDamageTakenBonus defenseIgnore defenseIgnoreAdd protectedDamageBonus barrierDamageBonus barrierDrainBonus ratioOfMaxHp ratioOfMaxMp hpRatio mpShieldRatio requireHpRatio requireHpAboveRatio requireHpBelowRatio perTarget sourceHpRatioBelow sourceHpRatioAbove targetHpRatioBelow targetHpRatioAbove sourceInitialHpRatioMin sourceInitialHpRatioBelow sourceMpRatioBelow sourceMpRatioAbove').split(' '));
 const ratioDeltaFields = new Set(['critChanceAdd', 'critMultiplierAdd', 'physicalFuryChanceAdd', 'sealChanceAdd', 'sealChanceCeilAdd', 'sealChanceCeilTakenAdd']);
 const multiplierFields = new Set(('factor chanceFactor coeff resultFactors damageResultFactor damageTakenPhysical damageTakenSpell damageDealtPhysical damageDealtSpell healTaken healDealt sealChanceFactor sealHitTakenFactor floor').split(' '));
 function displayValue(value: number | string, key: string): string {
@@ -232,7 +232,7 @@ function statusDescription(status: StatusDef, fields: SectAtlasNumericField[]): 
   if (status.description) return status.description;
   const flags: Array<[boolean | undefined, string]> = [
     [status.blocksRevive, '无法复活'], [status.immuneToSeal, '免疫封印'], [status.untilBattleEnd, '持续至战斗结束'], [status.dispellable === false, '不可被普通驱散移除'],
-    [status.persistWhenDowned, '倒地后保留'], [status.breakOnDamage, '受到符合门槛的气血伤害后解除'],
+    [status.defeatPolicy === 'removeOnDowned', '倒地时清除'], [status.breakOnDamage, '受到符合门槛的气血伤害后解除'],
   ];
   const rules = fields.map(field => `${field.label}：${field.display}`);
   return [...(status.sealScope ? [describeSeal(status.sealScope)] : []), ...flags.filter(([enabled]) => enabled).map(([, text]) => text), ...rules].join('；') || '用于记录神通的触发、消耗或后续变化；具体条件见关联神通。';

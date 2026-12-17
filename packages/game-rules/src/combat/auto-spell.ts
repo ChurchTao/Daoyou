@@ -5,7 +5,7 @@ import type {
   CommandPolicyView,
   Unit,
 } from '@daoyou/combat-core/types';
-import { barriersOf, statusesOf } from '@daoyou/combat-core/units';
+import { isResting, barriersOf, statusesOf } from '@daoyou/combat-core/units';
 import {
   WANQIAO_STATUS_ID as Echo,
   WANQIAO_PATH_ID as Mountain,
@@ -84,7 +84,7 @@ export function refineSpellCommand(
           (u) =>
             u.kind === 'player' &&
             u.id !== id &&
-            !u.flags.skipNextAction &&
+            !isResting(u) &&
             !has(u, buff) &&
             u.attrs.physicalAtk > u.attrs.magicAtk,
         )

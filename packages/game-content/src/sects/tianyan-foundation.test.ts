@@ -10,7 +10,7 @@ describe('天衍五行法印', () => {
       .toEqual([earth, metal, water, wood, fire]);
     for (const element of TIANYAN_ELEMENTS)
       expect(TIANYAN_STATUSES.find(status => status.id === tianyanMarkId(element))).toMatchObject({
-        kind: TIANYAN_MARK_KIND, dispellable: false, untilBattleEnd: true, persistWhenDowned: true,
+        kind: TIANYAN_MARK_KIND, dispellable: false, untilBattleEnd: true,
       });
   });
 });

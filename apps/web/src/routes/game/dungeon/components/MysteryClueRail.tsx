@@ -14,15 +14,17 @@ const LINK = 'underline decoration-dotted underline-offset-4 hover:text-ink';
 export function MysteryClueRail({
   view,
   seen,
+  visibleClues,
   onOpen,
 }: {
   view: MysteryPlayerView;
+  visibleClues: MysteryPlayerView['clues'];
   seen: readonly string[];
   onOpen: (tab: 'clues' | 'people') => void;
 }) {
-  const recent = [...view.clues, ...view.items].slice(-RECENT).reverse();
+  const recent = [...visibleClues, ...view.items].slice(-RECENT).reverse();
   const unread = new Set(
-    view.clues.filter((c) => !seen.includes(c.id)).map((c) => c.id),
+    visibleClues.filter((c) => !seen.includes(c.id)).map((c) => c.id),
   );
   const fresh = unread.size > 0;
 
@@ -35,7 +37,7 @@ export function MysteryClueRail({
     >
       <div className="text-ink-secondary flex gap-3">
         <button type="button" className={LINK} onClick={() => onOpen('clues')}>
-          线索 <span className="font-mono">{view.clues.length}</span>
+          线索 <span className="font-mono">{visibleClues.length}</span>
         </button>
         <span>·</span>
         <button type="button" className={LINK} onClick={() => onOpen('people')}>
@@ -45,7 +47,9 @@ export function MysteryClueRail({
 
       {recent.length === 0 ? (
         <p className="text-ink-secondary leading-7">
-          还没有线索。调查物件、与人交谈都可能有所收获。
+          {view.clues.length
+            ? '线索已全部屏蔽，可在案情板恢复。'
+            : '还没有线索。调查物件、与人交谈都可能有所收获。'}
         </p>
       ) : (
         <ul className="space-y-3">

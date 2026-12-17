@@ -230,7 +230,9 @@ export function tickBarriers(ctx: BattleContext): void {
 }
 
 export function clearBarriers(ctx: BattleContext, unit: Unit): void {
-  detachBarriers(ctx, unit, barriersOf(unit), 'downed');
+  // 倒地保留的状态仍拥有其附属屏障（如冰封的冰层）。独立护盾照常清除。
+  const barriers = barriersOf(unit);
+  detachBarriers(ctx, unit, unit.flags.downed ? barriers.filter(b => !barrierStatusOf(unit, b)) : barriers, 'downed');
 }
 
 export function consumeBarrier(ctx: BattleContext, unit: Unit, selected: string | BarrierState): boolean {

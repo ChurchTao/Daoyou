@@ -99,7 +99,7 @@ export function manualMechanismDescription(
     case 'selfCleanse':
       return `每回合开始，有${percent()}概率解除自身1项敌方造成的属性减益或持续气血伤害，不能解除封印。`;
     case 'preActionMitigation':
-      return `每回合开始至自身出手结束，受到的物理和法术伤害降低${percent()}。因封印或休息跳过出手时，防护也随之结束。`;
+      return `每回合开始至自身出手结束，受到的物理和法术伤害降低${percent()}。因封印跳过出手时，防护也随之结束。`;
   }
 }
 export function manualEffectLines(

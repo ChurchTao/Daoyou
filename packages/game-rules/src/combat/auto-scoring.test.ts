@@ -53,7 +53,6 @@ function unit(partial: Partial<Unit> & Pick<Unit, 'kind'>): Unit {
       benched: false,
       defending: false,
       auto: false,
-      skipNextAction: false,
     },
     ...partial,
   };
