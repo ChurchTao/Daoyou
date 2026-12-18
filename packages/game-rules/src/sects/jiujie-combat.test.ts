@@ -48,6 +48,22 @@ function round(battle: ReturnType<typeof setup>, command: Command) {
 }
 
 describe('九劫雷法', () => {
+  it.each([
+    [Skill.ThunderPrison, 1, 40], [Skill.ThunderPrison, 3, 120], [Skill.ThunderPrison, 9, 280],
+    [Skill.SkyRumble, 1, 80], [Skill.SkyRumble, 3, 120], [Skill.SkyRumble, 9, 240],
+  ] as const)('%s 面对 %i 名敌人时预检和实扣 %i 法力', (id, count, cost) => {
+    for (const mp of [cost - 1, cost]) {
+      const battle = setup(180, Array.from({ length: count }, (_, i) => enemy(`t${i}`, i)));
+      const actor = battle.unit('source');
+      actor.attrs.mp = mp;
+      const quote = battle.queryCommands('source').skills.find(skill => skill.skillId === id)!;
+      expect(quote.costs.mp).toBe(cost);
+      expect(quote.executionReasons.includes('insufficient-mp')).toBe(mp < cost);
+      round(battle, id === Skill.ThunderPrison ? cast(id, 't0') : cast(id));
+      expect(actor.attrs.mp).toBe(mp < cost ? mp : 0);
+    }
+  });
+
   it.each([{ level: 49, count: 5 }, { level: 50, count: 6 }, { level: 69, count: 6 },
     { level: 70, count: 7 }, { level: 89, count: 7 }, { level: 90, count: 7 }])(
     '万钧雷狱 $level 级的目标档位与首目标劫痕', ({ level, count }) => {

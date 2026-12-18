@@ -1050,7 +1050,7 @@
       "name": "澄灵诀",
       "description": "为1名存活友方解除1项持续伤害或普通减益，优先解除持续伤害。",
       "tags": ["spell"],
-      "costMp": 76,
+      "costMp": 60,
       "cooldownRounds": 2,
       "failWithoutFallback": true,
       "targeting": {"side": "ally", "mode": "explicit", "maxSelected": 1},

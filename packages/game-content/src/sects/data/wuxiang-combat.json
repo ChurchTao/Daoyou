@@ -365,7 +365,7 @@
           "hits": 2
         }
       ],
-      "costMp": 70,
+      "costMp": 80,
       "resolutionEffects": [
         {
           "type": "applyStatus",
