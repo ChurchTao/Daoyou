@@ -98,6 +98,7 @@ export const iconRegistry: ReadonlyMap<string, string> = new Map([
     '/assets/icons/breakthrough-heavenly_tribulation_final.webp',
   ],
   ['beast-fusion-cauldron', '/assets/icons/beast-fusion-cauldron.png'],
+  ['beast-fusion-question', '/assets/icons/beast-fusion-question.svg'],
   ['earthfire-furnace', '/assets/icons/earthfire-furnace-ink.png'],
   ['xuanfire-furnace', '/assets/icons/xuanfire-furnace-ink.png'],
   [
