@@ -1,3 +1,4 @@
+import { collectCommand } from '@server/growth/actions.js';
 import type { DbTransaction } from '@server/lib/drizzle/db.js';
 import {
   bumpResourceVersions,
@@ -76,6 +77,7 @@ export class ResourceEventCommitter {
         requestId: input.requestId ?? null,
       })),
     });
+    if (input.actor?.userId) await collectCommand(tx, input.actor.userId, input.source, true);
     return {
       changes,
       baselines: baselinesFromCommits(commits),

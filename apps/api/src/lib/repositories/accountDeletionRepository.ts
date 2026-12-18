@@ -1,10 +1,11 @@
-import { db, getExecutor } from '@server/lib/drizzle/db.js';
+import { eraseGrowth } from '@server/growth/collection.js';
+import { db } from '@server/lib/drizzle/db.js';
 import {
   accountDeletionRecords,
   playerAcquisitions,
   cultivators,
 } from '@server/lib/drizzle/schema.js';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 
 export async function recordPendingAccountDeletion(
   userId: string,
@@ -46,14 +47,13 @@ export async function recordPendingAccountDeletion(
 export async function markAccountDeletionCompleted(
   userId: string,
 ): Promise<void> {
-  await getExecutor()
-    .update(accountDeletionRecords)
-    .set({
-      status: 'completed',
-      completedAt: new Date(),
-    })
-    .where(eq(accountDeletionRecords.userId, userId));
-  await getExecutor()
-    .delete(playerAcquisitions)
-    .where(eq(playerAcquisitions.userId, userId));
+  await db.transaction(async (tx) => {
+    const completedAt = new Date();
+    const [completed] = await tx.update(accountDeletionRecords)
+      .set({ status: 'completed', completedAt })
+      .where(and(eq(accountDeletionRecords.userId, userId), eq(accountDeletionRecords.status, 'pending')))
+      .returning({ id: accountDeletionRecords.id });
+    await tx.delete(playerAcquisitions).where(eq(playerAcquisitions.userId, userId));
+    if (completed) await eraseGrowth(tx, userId, completedAt);
+  });
 }

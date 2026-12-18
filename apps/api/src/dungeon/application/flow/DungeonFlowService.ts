@@ -1,3 +1,4 @@
+import { collectGrowth } from '@server/growth/collection.js';
 import {
   REALM_STAGE_VALUES,
   REALM_VALUES,
@@ -1352,6 +1353,9 @@ export class DungeonFlowService {
     const persistSettlement = async (tx: DbTransaction) => {
       if (!state.runId) throw new Error('副本结算缺少运行编号');
       await this.archiveDungeon(state, settlement, realGains, { tx });
+      if (endDisposition === 'completed') {
+        await collectGrowth(tx, { cultivatorId: state.cultivatorId }, { milestone: 'first_dungeon_completed' });
+      }
       const event = await createDomainEvent(
         {
           type: 'dungeon.run.settled',

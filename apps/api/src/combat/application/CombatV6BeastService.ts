@@ -1,3 +1,4 @@
+import { collectGrowth } from '@server/growth/collection.js';
 import {
   BeastNameSchema,
   type BeastFusionRequest,
@@ -168,6 +169,7 @@ export async function fuseOwnedBeasts(
       parents: [a, b],
       result,
     });
+    await collectGrowth(tx, { cultivatorId }, { activity: 'beast_fusion' });
     const [fusionRows] = await tx.select({ count: count() })
       .from(cultivatorBeastFusions).where(eq(cultivatorBeastFusions.cultivatorId, cultivatorId));
     await recordGrowthObserved(tx, {
@@ -305,6 +307,7 @@ export async function allocateBeastPoints(
       .update(cultivatorBeasts)
       .set({ individual: beastIndividualData(next) })
       .where(eq(cultivatorBeasts.id, id));
+    await collectGrowth(tx, { cultivatorId }, { activity: 'beast_allocate' });
     return readBeastRoster(cultivatorId, tx);
   });
 }

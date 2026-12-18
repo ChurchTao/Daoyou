@@ -1,3 +1,4 @@
+import { collectGrowth } from '@server/growth/collection.js';
 import { persistBattleVitals } from './CombatV6PersistentCondition.js';
 import { runJournalSettlement, describeJournal } from '@server/player/application/JournalSettlement.js';
 import { db } from '@server/lib/drizzle/db.js';
@@ -93,6 +94,9 @@ export async function projectCombatV6Condition(
           : null;
         if (record.reason === 'battle-ended' || record.reason === 'fled') {
           await settleBeastProgress(s, tx);
+          await collectGrowth(tx, s, {
+            activity: 'wild_battle', milestone: s.capturedBeasts?.length ? 'first_beast' : undefined,
+          });
           const mutants = (s.capturedBeasts ?? []).filter(
             (beast) => beast.isMutant,
           );

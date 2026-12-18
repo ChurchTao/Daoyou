@@ -1,3 +1,4 @@
+import { collectGrowth } from '@server/growth/collection.js';
 import { ACQUISITION_HEADER, parseAcquisition } from '@daoyou/contracts/acquisition';
 import { getOAuthState } from 'better-auth/api';
 import { playerAcquisitions } from '../drizzle/schema.js';
@@ -264,6 +265,15 @@ export const auth = betterAuth({
             }).onConflictDoNothing();
           } catch {
             console.warn('[auth] acquisition recording failed');
+          } finally {
+            // Registration is independent of optional browser attribution.
+            try {
+              await db.transaction(tx => collectGrowth(tx, { userId: user.id }, {
+                milestone: 'registered', at: user.createdAt,
+              }));
+            } catch {
+              console.warn('[growth] registration transaction failed');
+            }
           }
         },
         async before(user) {

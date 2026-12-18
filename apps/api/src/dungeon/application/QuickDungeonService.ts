@@ -1,3 +1,4 @@
+import { collectGrowth } from '@server/growth/collection.js';
 import type { RealmType } from '@daoyou/constants/realms';
 import type {
   QuickDungeonQuery,
@@ -270,6 +271,7 @@ export class QuickDungeonService {
             409,
           );
         await QiService.commitReservation({ actionInstanceId, tx });
+        await collectGrowth(tx, actor, { milestone: 'first_dungeon_completed', activity: 'dungeon_quick' });
         for (let i = 0; i < count; i++) {
           const runId = randomUUID();
           const event = await createDomainEvent(

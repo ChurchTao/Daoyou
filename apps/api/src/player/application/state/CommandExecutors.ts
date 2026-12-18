@@ -1,3 +1,4 @@
+import { collectCommand } from '@server/growth/actions.js';
 import { db, type DbClient, type DbTransaction } from '@server/lib/drizzle/db.js';
 import { assertCombatV6MutationAllowed } from '@server/combat/mutation-policy.js';
 import {
@@ -231,6 +232,7 @@ export class PlayerCommandExecutor {
           if (command.resourceChanges.length === 0 && !input.allowEmpty) {
             throw new Error('玩家写操作缺少资源变更描述');
           }
+          if (!command.resourceChanges.length) await collectCommand(tx, input.userId, input.source, false);
           const state =
             command.resourceChanges.length === 0
               ? {

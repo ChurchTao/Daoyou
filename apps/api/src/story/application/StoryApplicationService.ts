@@ -1,3 +1,4 @@
+import { collectGrowth } from '@server/growth/collection.js';
 import type { CompleteStoryPassage } from '@daoyou/contracts/story';
 import type { StoryView } from '@daoyou/game-domain/story';
 import { playerCommandExecutor } from '@server/player/application/state/CommandExecutors.js';
@@ -43,6 +44,11 @@ export function completeStoryPerformanceCommand(args: {
         args.chosen,
         tx,
       );
+      if (args.scriptId === 'mine-shift-clock-out' || args.scriptId === 'mine-gate-home') {
+        await collectGrowth(tx, args, {
+          milestone: args.scriptId === 'mine-shift-clock-out' ? 'first_story_passage' : 'first_residence',
+        });
+      }
       return {
         result: settled.view,
         resourceChanges: settled.changes,

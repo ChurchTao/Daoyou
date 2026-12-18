@@ -1,3 +1,4 @@
+import { collectGrowth } from '@server/growth/collection.js';
 import type { ResourceChangeDescriptor } from '@daoyou/contracts/resources';
 import {
   TradeOfferSchema,
@@ -255,6 +256,12 @@ export async function settleTrade(tx: DbTransaction, sides: TradeSide[]) {
       { ...lineup, carriedBeastIds, revision: lineup.revision + 1 },
       tx,
     );
+  }
+  for (const [i, mine] of assets.entries()) {
+    await collectGrowth(tx, { cultivatorId: mine.owner }, {
+      activity: 'friend_trade',
+      milestone: assets[1 - i].beasts.length ? 'first_beast' : undefined,
+    });
   }
   return changes;
 }
