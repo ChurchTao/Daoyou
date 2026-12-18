@@ -16,7 +16,7 @@ import type {
 import { useState, type FormEvent } from 'react';
 import { AdminPageHeader } from '../_components/AdminPage';
 import { MINUTE_MS, OnlineTrendChart } from './OnlineTrendChart';
-import { useMonitoringQuery } from './useMonitoringQuery';
+import { useMonitoringQuery } from '../_components/useMonitoringQuery';
 
 const ENDPOINT = '/api/admin/online-users';
 const CURRENT_REFRESH_MS = 30_000;

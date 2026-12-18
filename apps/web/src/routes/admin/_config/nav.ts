@@ -11,6 +11,11 @@ export const adminNavItems: AdminNavItem[] = [
     href: '/admin',
   },
   {
+    title: '玩家增长',
+    description: '活跃、留存、新手成长与渠道质量',
+    href: '/admin/growth',
+  },
+  {
     title: '用户反馈',
     description: '查看和管理用户反馈',
     href: '/admin/feedback',

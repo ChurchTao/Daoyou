@@ -21,6 +21,7 @@
     "./admin/captcha": "./dist/adminCaptcha.js",
     "./admin/dungeon-scenarios": "./dist/adminDungeonScenarios.js",
     "./admin/enemy-simulator": "./dist/adminEnemySimulator.js",
+    "./admin/growth": "./dist/adminGrowth.js",
     "./admin/item-generation": "./dist/adminItemGeneration.js",
     "./admin/online-users": "./dist/adminOnlineUsers.js",
     "./admin/shop-analytics": "./dist/shopAnalytics.js",

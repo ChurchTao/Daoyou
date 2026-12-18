@@ -81,6 +81,11 @@ export const adminRoutes = (
       handle={title('功德簿管理')}
     />
     <Route
+      path="growth"
+      lazy={lazyRoute(() => import('@app/routes/admin/growth/route'))}
+      handle={title('玩家增长')}
+    />
+    <Route
       path="ai-usage"
       lazy={lazyRoute(() => import('@app/routes/admin/ai-usage/route'))}
       handle={title('AI 用量')}
