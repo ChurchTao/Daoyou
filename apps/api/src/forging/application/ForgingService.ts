@@ -1,3 +1,4 @@
+import { collectGrowth } from '@server/growth/collection.js';
 import type {
   DevGrant,
   ForgeRequest,
@@ -367,6 +368,7 @@ export async function forgeEquipment(
               tx,
             )
           ).id;
+          await collectGrowth(tx, { userId }, { activity: 'forging' });
           lease.assertHeld();
           return {
             result: {

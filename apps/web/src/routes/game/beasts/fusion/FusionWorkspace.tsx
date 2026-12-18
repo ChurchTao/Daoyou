@@ -1,5 +1,5 @@
-import { Drawer } from '@app/components/design-system/drawer';
 import { Button } from '@app/components/design-system/button';
+import { Drawer } from '@app/components/design-system/drawer';
 import {
   combatV6Request,
   CombatV6RequestError,
@@ -7,6 +7,7 @@ import {
 } from '@app/components/feature/combat-v6/request';
 import { GameIcon } from '@app/components/ui/GameIcon';
 
+import { useGameSettings } from '@app/lib/game-setting';
 import {
   BeastFusionRequestSchema,
   type BeastFusionRequest,
@@ -21,6 +22,7 @@ import { useCallback, useRef, useState } from 'react';
 import { BeastPickerDrawer } from './BeastPickerDrawer';
 import { FusionBeastPanel } from './FusionBeastPanel';
 import { FusionPreview } from './FusionPreview';
+import { FusionReveal } from './FusionReveal';
 
 const base = '/api/combat-v6/beasts';
 
@@ -53,7 +55,10 @@ export function FusionWorkspace({
   const [slot, setSlot] = useState<0 | 1>();
   const [preview, setPreview] = useState(false);
   const [help, setHelp] = useState(false);
+  const { directBeastFusionResult } = useGameSettings();
   const [result, setResult] = useState<SummonedBeast>();
+  const [revealParents, setRevealParents] =
+    useState<[SummonedBeast, SummonedBeast]>();
   const [resultInBag, setResultInBag] = useState(false);
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
@@ -136,6 +141,17 @@ export function FusionWorkspace({
       });
       onRoster?.(response.view);
       setResultInBag(inBag);
+      // 恢复或重试时直接展示原结果，演出只使用本次提交的双亲快照。
+      if (
+        !request &&
+        !previous &&
+        first &&
+        second &&
+        !directBeastFusionResult &&
+        response.result.skills.length >= 6
+      ) {
+        setRevealParents([first, second]);
+      }
       setResult(response.result);
     } catch (e) {
       setError(e instanceof Error ? e.message : '结果读取失败，请重试');
@@ -161,6 +177,7 @@ export function FusionWorkspace({
     else {
       setRequest(undefined);
       setResult(undefined);
+      setRevealParents(undefined);
       setSelected([]);
       setError('');
     }
@@ -186,11 +203,11 @@ export function FusionWorkspace({
         </p>
       ) : null}
       {result ? (
-        <div className="animate-fade-in mx-auto max-w-sm">
-          <p role="status" className="text-teal mb-5 text-center text-sm">
-            炉烟散去，新的灵兽与你结缘。
-          </p>
-          <FusionBeastPanel beast={result} />
+        <FusionReveal
+          beast={result}
+          parents={revealParents}
+          onContinue={() => acknowledge(false)}
+        >
           <p className="text-ink-secondary mt-5 text-center text-xs">
             {resultInBag
               ? '新灵兽已收入灵兽袋，可继续培养与分配属性。'
@@ -202,7 +219,7 @@ export function FusionWorkspace({
               查看新灵兽
             </Button>
           </div>
-        </div>
+        </FusionReveal>
       ) : request && !pending ? (
         <div className="flex flex-col items-center gap-5 py-8 text-center">
           <GameIcon

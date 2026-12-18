@@ -91,6 +91,33 @@ export const playerAcquisitions = pgTable('wanjiedaoyou_player_acquisitions', {
   registeredAt: timestamp('registered_at', { withTimezone: true }).notNull(),
 });
 
+export const playerActivityDaily = pgTable('wanjiedaoyou_player_activity_daily', {
+  userId: uuid('user_id').notNull(),
+  activityDate: date('activity_date').notNull(),
+  firstActiveAt: timestamp('first_active_at', { withTimezone: true }).notNull(),
+  firstActivityType: varchar('first_activity_type', { length: 64 }).notNull(),
+}, (t) => [
+  primaryKey({ columns: [t.userId, t.activityDate] }),
+  index('player_activity_date_idx').on(t.activityDate, t.userId),
+]);
+
+export const playerMilestones = pgTable('wanjiedaoyou_player_milestones', {
+  userId: uuid('user_id').notNull(),
+  milestone: varchar('milestone', { length: 64 }).notNull(),
+  achievedAt: timestamp('achieved_at', { withTimezone: true }).notNull(),
+}, (t) => [
+  primaryKey({ columns: [t.userId, t.milestone] }),
+  index('player_milestone_time_idx').on(t.milestone, t.achievedAt),
+]);
+
+// Retention counts belong to the cohort's start date, not the return date.
+export const growthDailyStats = pgTable('wanjiedaoyou_growth_daily_stats', {
+  day: date('day').notNull(),
+  metric: varchar('metric', { length: 64 }).notNull(),
+  channel: varchar('channel', { length: 64 }).notNull(),
+  total: integer('total').notNull(),
+}, (t) => [primaryKey({ columns: [t.day, t.metric, t.channel] })]);
+
 export const captchaEvents = pgTable('wanjiedaoyou_captcha_events', {
   id: uuid('id').primaryKey().defaultRandom(),
   occurredAt: timestamp('occurred_at', { withTimezone: true, precision: 3 }).notNull().defaultNow(),

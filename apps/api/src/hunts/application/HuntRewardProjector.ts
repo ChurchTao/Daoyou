@@ -1,3 +1,4 @@
+import { collectGrowth } from '@server/growth/collection.js';
 import { rewardDisplayItem } from '@daoyou/game-rules/rewards/materials';
 import { settlePersistentBattle } from '@server/combat/application/CombatV6PersistentCondition.js';
 import { db } from '@server/lib/drizzle/db.js';
@@ -92,6 +93,9 @@ export async function projectHuntReward(battleId: string) {
           return { changes: [], mailEvents: [] };
         const changes = [];
         const mailEvents: string[] = [];
+        if (runtime.terminalReason === 'battle-ended') {
+          for (const p of participants) await collectGrowth(tx, p, { activity: 'hunt_battle' });
+        }
         // Resources and rewards share the transport receipt and transaction, including defeat/assist.
         if (runtime.huntResourcePolicy === 'persistent') {
           for (const p of participants) {

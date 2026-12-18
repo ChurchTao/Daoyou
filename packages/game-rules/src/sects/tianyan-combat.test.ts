@@ -380,7 +380,7 @@ describe('天衍手游构筑', () => {
     expect(option(b, 'clarity')).toMatchObject({ canExecuteNow: true, selectableTargetIds: ['s'] });
     round(b, { s: cmd('clarity', ['s']) });
     expect(statusesOf(b.unit('s')).find(status => status.id === 'test.skill_seal')).toBeUndefined();
-    expect(b.unit('s').attrs.mp).toBe(9924);
+    expect(b.unit('s').attrs.mp).toBe(10000 - 60);
     round(b);
     b.applyStatus('s', 'test.skill_seal', 4, 't');
     expect(option(b, 'clarity')?.canExecuteNow).toBe(false);
@@ -1023,31 +1023,31 @@ describe('天衍手游构筑', () => {
       [
         [
           "self",
-          "62442a2766b2bd6288dc2b271e24f6d61028f292dcdfb277cef63295546a6ac2",
-          "7d289619e52f36395c008c1e485699c54ea439465e14078a14d41a3c5f86d6c7",
+          "2ec2351a3508a115203144deaf536d732e7eb62c5ad3029ab512bdaf1f982b5b",
+          "683ebc7f95f7b1f6147537d928f09f4cfb2767af6e6760f279c38bceffc551ae",
           12,
-          "76dadc0459ac9d0b9f1f009e0255c1dc389a12144cb7067f4bfa99714e3c6627",
+          "97a537e6cdc641fa0d7c78f6862387be66c8a2d978aeeb1fc053fb11c2585a16",
         ],
         [
           "pair",
-          "1d1f1e9af4a3dcfcafb4060be2d17664b0a3feaf92ce3b4be0014ea4246056cb",
-          "3a26ad10b1e30332b7d6dfc4557f0444ff41cfa1bd176afca29569368a97b0fb",
+          "cb338c56459bac9c6ef256dd201ae48776c3f50ea74a37e5552a3258199865a9",
+          "89a5e9f55b38e1ebcb0ea9d6d770054e1bc923c8f472d0b427717fd1107aa19a",
           12,
-          "1bd925af396239cf2fe4f70ddd8002b86e6ce09d39ec79b48dffd01997032d13",
+          "4937c42fae4c83350016811d63715d8135e1d1e95bf85f9c70c7c5a14736d99a",
         ],
         [
           "pending",
-          "0ccd018ba6bae7d8510307a7aa3ad9228260de13e41780a8c9ae1bbd82d15f83",
-          "b7f29f1500a8be97ec0bfc7e06f2ddbc9a8ea2f54144868e84520150a95f9276",
+          "95e55f942b2a37b3fe5d42414d09b0804fb4a0953a3ea3868ae65f1e9f5e17cc",
+          "195eb74c39d9da5b91cd1750f6fae413aecf566ffda767323fe12018dc4f6a26",
           12,
-          "37106f005ed74cdd1e4ce22a4bbb7a4cf3449d4125b1422b6471236535eb00dd",
+          "f05ef9102fc72c8f35cc0480175dae521307fc53ef5b08dae737a738c2bcbabe",
         ],
         [
           "acted",
-          "e2756234037a86c10c31652aa9f15060f00778df1f00ee56d66a36fcc555d3d5",
-          "1f33a98109463f47d87d8b495f1ca557f1b6db9c4fb7491f30946e3ac573e3e8",
+          "cceacd23b1e692cf9e2c4f6bd65f04ed040743d33b81b6a7b2a0856b067252de",
+          "c21c6301a2a6f0c36eca361c0a328e86ca4f0ed2d3681149c99c31025b8620c0",
           12,
-          "c2aedbb966750f741fd38a412a6d02b422e74a3367fef387ccf374d0e6f6a16c",
+          "7b6fe14798936a4c2c17cbcfcacab0596a313aa873ddeea7b71bf41c547a0e0b",
         ],
       ]
     `);

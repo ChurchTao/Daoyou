@@ -1,3 +1,4 @@
+import { collectGrowth } from '@server/growth/collection.js';
 import { autoDecision } from '@server/combat/application/auto-decision.js';
 import { settlePersistentBattle } from './CombatV6PersistentCondition.js';
 import { storyBattleKey } from './CombatV6StoryOccupancy.js';
@@ -172,6 +173,9 @@ export async function startStoryBattle(actor: Actor) {
         };
         await redis.set(storyBattleKey(actor.cultivatorId), JSON.stringify(created));
         lease.assertHeld();
+        if (created.battleId === 'mine-ambush') {
+          await collectGrowth(tx, actor, { milestone: 'first_battle_started' });
+        }
         return created;
       });
       return view(runtime);
@@ -195,6 +199,10 @@ async function settle(actor: Actor, runtime: StoryBattleRuntime) {
         storyBattleResourceLoss(runtime.snapshot).hp > 0) effects.push('baishui.battle-hurt');
     const story = runtime.result === 'lost' && battle.defeat === 'retry' ? null
       : await StoryService.completeBattle(actor.cultivatorId, runtime.battleId, runtime.result!, tx, effects);
+    await collectGrowth(tx, actor, {
+      activity: 'story-battle',
+      milestone: story && runtime.battleId === 'mine-ambush' ? 'activated' : undefined,
+    });
     return new ResourceEventCommitter().commit(tx, {
       actor, source: 'story-battle', scopeDefaults: { cultivatorId: actor.cultivatorId },
       changes: [...(story?.changes ?? []), {

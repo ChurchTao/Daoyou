@@ -1,3 +1,5 @@
+import { GrowthQuerySchema, type GrowthQuery } from '@daoyou/contracts/admin/growth';
+import { GrowthService } from './growth.service.js';
 import type {
   AdminAiUsageQuery,
   AdminAiUsageResponse,
@@ -51,6 +53,7 @@ import { SettingsService } from './settings.service.js';
 @UseFilters(AdminErrors)
 export class AdminController {
   constructor(
+    @Inject(GrowthService) private readonly growth: GrowthService,
     @Inject(SettingsService) private readonly settings: SettingsService,
     @Inject(MonitoringService) private readonly monitoring: MonitoringService,
     @Inject(AdminFeedbackService)
@@ -142,6 +145,12 @@ export class AdminController {
     @JsonBody({ fallback: null }) input: unknown,
   ) {
     return this.settings.updateAiPricing(user.id, input);
+  }
+
+  @Get('growth')
+  @Header('Cache-Control', 'private, no-store')
+  async readGrowth(@FirstQuery(new ZodPipe(GrowthQuerySchema)) query: GrowthQuery) {
+    return { success: true, data: await this.growth.read(query) };
   }
 
   @Get('online-users')

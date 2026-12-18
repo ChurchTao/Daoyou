@@ -43,7 +43,7 @@
         "maxSelected": 1,
         "count": "5 + (skillLevel >= 50) + (skillLevel >= 70)"
       },
-      "costMp": "40 + 6 * floor(skillLevel / 10)",
+      "costMp": "40 * targets",
       "innate": {
         "spellRepeat": {
           "chance": 0,
@@ -108,7 +108,7 @@
       "targeting": {
         "side": "enemy"
       },
-      "costMp": "40 + 6 * floor(skillLevel / 10)",
+      "costMp": 100,
       "innate": {
         "spellRepeat": {
           "chance": 0,
@@ -147,7 +147,7 @@
         "side": "enemy",
         "mode": "all"
       },
-      "costMp": "40 + 6 * floor(skillLevel / 10)",
+      "costMp": "60 + 20 * targets",
       "innate": {
         "spellRepeat": {
           "chance": 0,
@@ -183,7 +183,7 @@
       "targeting": {
         "side": "ally"
       },
-      "costMp": "60 + 6 * floor(skillLevel / 10)",
+      "costMp": 100,
       "effects": [
         {
           "type": "changeStatuses",
@@ -238,7 +238,7 @@
       "targeting": {
         "side": "self"
       },
-      "costMp": "40 + 6 * floor(skillLevel / 10)",
+      "costMp": 80,
       "effects": [
         {
           "type": "applyStatus",
@@ -276,7 +276,7 @@
       "targeting": {
         "side": "enemy"
       },
-      "costMp": "60 + 6 * floor(skillLevel / 10)",
+      "costMp": 120,
       "innate": {
         "spellRepeat": {
           "chance": 0,

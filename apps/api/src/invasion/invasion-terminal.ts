@@ -1,3 +1,4 @@
+import { collectGrowth } from '@server/growth/collection.js';
 import type { ArenaRuntime } from '@daoyou/contracts/combat/arena';
 import type { ResourceChange } from '@daoyou/contracts/resources';
 import {
@@ -49,6 +50,7 @@ export async function recordInvasionTerminal(runtime: ArenaRuntime) {
     const changes: ResourceChange[] = [];
     for (const participant of runtime.participants) {
       if (runtime.terminalReason === 'battle-ended') {
+        await collectGrowth(tx, participant, { activity: 'invasion.battle' });
         await settlePersistentBattle(
           tx,
           participant.cultivatorId,

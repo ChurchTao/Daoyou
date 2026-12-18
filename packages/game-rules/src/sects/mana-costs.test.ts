@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { evalExpr } from '@daoyou/combat-core/expr';
 import { createBattle } from '@daoyou/combat-core/session';
 import { createUnit } from '@daoyou/combat-core/units';
 import type { SkillDef } from '@daoyou/combat-core/types';
@@ -14,7 +15,24 @@ const skills = [...new Map(definitions.flatMap(def => [
 const get = (id: string) => skills.find(skill => skill.id === id)!;
 const source = createUnit({ id: 's', name: '修士', kind: 'player', side: 0, level: 180, attrs: { hp: 100, maxHp: 1000, mp: 10000 }, skills: ['xiaoyue.skill.transform'], skillLevels: { 'xiaoyue.skill.transform': 180 } }, 0);
 
-describe('八宗门法力定价', () => {
+describe('宗门法力定价', () => {
+  it('各宗主动技能在单目标、相同状态下不随心法等级涨价', () => {
+    for (const skill of skills.filter(skill => !skill.tags.includes('passive'))) {
+      const costs = [1, 90, 180].map(skillLevel => evalExpr(skill.costMp, {
+        source, skillLevel, targets: 1, state: { round: 1, units: [source] },
+      }));
+      expect(new Set(costs).size, skill.id).toBe(1);
+    }
+  });
+
+  it.each([
+    ['jiujie.skill.fivefold_judgment', 100], ['jiujie.skill.clarity_rite', 100],
+    ['jiujie.skill.draw_lightning', 80], ['jiujie.skill.twin_thunder', 120],
+    ['wuxiang.skill.strike', 80], ['tianyan.skill.clarity', 60],
+  ] as const)('%s 的固定法力费用为 %i', (id, cost) => {
+    expect(battle(get(id)).queryCommands('s').skills[0].costs.mp).toBe(cost);
+  });
+
   function battle(skill: SkillDef) {
     return createBattle({ seed: 17, ruleset: daoyouRulesetV6, versions: COMBAT_V6_CHARACTER_BUILD_VERSIONS,
       skills: [skill], statusDefs: definitions.flatMap(def => def.statuses),

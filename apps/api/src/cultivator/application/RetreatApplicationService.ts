@@ -1,3 +1,4 @@
+import { collectGrowth } from '@server/growth/collection.js';
 import { consumeLifespanAndHandleDepletion } from '@server/lib/lifespan/handleLifespan.js';
 import { createDomainEvent } from '@server/lib/mq/domainEventWriter.js';
 import { publishTransactionalMessageBestEffort } from '@server/lib/mq/transactionalMessagePublisher.js';
@@ -409,6 +410,11 @@ export async function commitBreakthroughRetreat(args: {
         const toStage = args.result.summary.toStage;
         if (!toRealm || !toStage) {
           throw new Error('突破成功但缺少目标境界');
+        }
+        if (fromRealm !== toRealm && (toRealm === '筑基' || toRealm === '金丹')) {
+          await collectGrowth(tx, args, {
+            milestone: toRealm === '筑基' ? 'foundation_reached' : 'golden_core_reached',
+          });
         }
         domainEventId = (
           await createDomainEvent(

@@ -1,3 +1,4 @@
+import { GrowthService } from './growth.service.js';
 import { LlmModule } from '@server/llm/llm.module.js';
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from '@server/database/database.module.js';
@@ -56,6 +57,7 @@ import { AdminWorldChatService } from './world-chat.service.js';
     AccountsService,
     SettingsService,
     MonitoringService,
+    GrowthService,
     AdminFeedbackService,
     AdminReputationShopService,
     AdminSectShopService,

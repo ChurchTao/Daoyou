@@ -1,3 +1,4 @@
+import { collectGrowth } from '@server/growth/collection.js';
 import { BEAST_STARTER_SPECIES } from '@daoyou/game-content/beasts';
 import { generateStarterBeast } from '@daoyou/game-rules/beasts/generation';
 import {
@@ -43,6 +44,7 @@ export async function giveStarterBeast(
     cultivatorId,
     individual: beastIndividualData(beast),
   });
+  await collectGrowth(tx, { cultivatorId }, { milestone: 'first_beast' });
   await recordGrowthObserved(
     tx,
     { cultivatorId, discipline: 'beasts', value: beast.level },

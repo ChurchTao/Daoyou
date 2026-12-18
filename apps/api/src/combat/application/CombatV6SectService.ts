@@ -1,3 +1,4 @@
+import { collectGrowth } from '@server/growth/collection.js';
 import { db } from '@server/lib/drizzle/db.js';
 import {
   sectCombatStates,
@@ -145,6 +146,9 @@ export async function mutateSectV6(owner: string, action: SectV6Action) {
               ),
             );
         if (action.action === 'train') {
+          if (COMBAT_V6_SECT_DEFINITIONS[build.sect.sectId].methods.some(
+            method => method.isPrimary && method.id === action.methodId,
+          )) await collectGrowth(tx, character, { milestone: 'first_sect_method' });
           await recordGrowthObserved(tx, {
             cultivatorId: owner,
             discipline: 'sect_methods',

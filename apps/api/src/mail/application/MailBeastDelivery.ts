@@ -1,3 +1,4 @@
+import { collectGrowth } from '@server/growth/collection.js';
 import type { MailAttachment } from '@daoyou/game-domain/mail';
 import {
   BEAST_BAG_CAPACITY,
@@ -60,6 +61,7 @@ export async function deliverMailBeasts(
     });
     carried.push(beast.id);
   }
+  await collectGrowth(tx, { cultivatorId: owner }, { milestone: 'first_beast' });
   await saveBeastLineup(
     owner,
     {
