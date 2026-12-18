@@ -1,4 +1,5 @@
 import { Button } from '@app/components/design-system/button';
+import { Checkbox } from '@app/components/design-system/choices';
 import {
   AlertDialog,
   DialogActions,
@@ -6,6 +7,7 @@ import {
 } from '@app/components/design-system/dialog';
 import { Drawer } from '@app/components/design-system/drawer';
 import { BeastIcon } from '@app/components/feature/beasts/BeastIcon';
+import { updateGameSettings, useGameSettings } from '@app/lib/game-setting';
 
 import { BEAST_SPECIES } from '@daoyou/game-content/beasts';
 import { type SummonedBeast } from '@daoyou/game-domain/beasts';
@@ -28,6 +30,7 @@ export function FusionPreview({
   onClose: () => void;
   onConfirm: () => void;
 }) {
+  const { directBeastFusionResult } = useGameSettings();
   const outcomes = fusionPreview(first, second);
   return (
     <Drawer.Root
@@ -80,6 +83,16 @@ export function FusionPreview({
                     {first.name}与{second.name}
                     将永久消耗，获得一只新灵兽。不额外收取灵石。
                   </p>
+                  <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+                    <Checkbox
+                      checked={directBeastFusionResult}
+                      disabled={pending}
+                      onCheckedChange={(checked) =>
+                        updateGameSettings({ directBeastFusionResult: checked })
+                      }
+                    />
+                    直接显示融合结果
+                  </label>
                 </AlertDialog.Surface>
               </AlertDialog.Root>
             </div>

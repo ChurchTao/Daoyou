@@ -12,6 +12,7 @@ export interface GameSettings {
   paperTexture: PaperTexture;
   /** Remember the in-battle auto toggle for later battles in this browser. */
   keepCombatAuto: boolean;
+  directBeastFusionResult: boolean;
   /** Last in-battle auto choice. Honored only while `keepCombatAuto` is on. */
   combatAutoHeld: boolean;
 }
@@ -23,6 +24,7 @@ const defaults: Readonly<GameSettings> = {
   imageOpacity: 1,
   paperTexture: 'fine',
   keepCombatAuto: false,
+  directBeastFusionResult: false,
   combatAutoHeld: false,
 };
 let snapshot = defaults;
@@ -61,6 +63,7 @@ function readSettings(): GameSettings {
         imageOpacity: normalizeImageOpacity(stored.imageOpacity),
         paperTexture: normalizePaperTexture(stored.paperTexture),
         keepCombatAuto,
+        directBeastFusionResult: stored.directBeastFusionResult === true,
         combatAutoHeld: keepCombatAuto && stored.combatAutoHeld === true,
       };
     }
@@ -76,6 +79,7 @@ function sameSettings(left: GameSettings, right: GameSettings) {
     left.mapMode === right.mapMode &&
     left.imageOpacity === right.imageOpacity &&
     left.paperTexture === right.paperTexture &&
+    left.directBeastFusionResult === right.directBeastFusionResult &&
     left.keepCombatAuto === right.keepCombatAuto &&
     left.combatAutoHeld === right.combatAutoHeld
   );

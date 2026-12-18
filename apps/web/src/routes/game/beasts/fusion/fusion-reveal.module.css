@@ -1,0 +1,212 @@
+@property --fusion-lap {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+.grid {
+  --violet: #7842a3;
+}
+:global([data-theme='dark']) .grid {
+  --violet: #d4aafa;
+}
+.slot {
+  position: relative;
+  aspect-ratio: 1;
+  perspective: 460px;
+  min-width: 0;
+  container-type: inline-size;
+}
+.slot[data-appear] {
+  animation: appear 0.38s ease-out var(--delay) backwards;
+}
+.slot .cover {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border-width: 1px;
+  border-radius: 2px;
+  position: absolute;
+  inset: 0;
+  justify-content: center;
+}
+.slot .cover:has(.light) {
+  border-color: color-mix(in srgb, var(--color-crimson) 36%, transparent);
+}
+.slot[data-innate] .cover {
+  border-color: color-mix(in srgb, var(--violet) 40%, transparent);
+}
+.badge {
+  position: absolute;
+  right: 3px;
+  top: 1px;
+  color: var(--violet);
+  pointer-events: none;
+  font-size: 11px;
+  line-height: 1.2;
+}
+.slot[data-innate] .face button {
+  padding-top: 12px;
+}
+.slot[data-innate] .face button > span:first-child {
+  font-size: min(32px, 46cqw);
+}
+.slot[data-flip] .face {
+  animation: unfold 0.38s cubic-bezier(0.4, 0, 0.18, 1) both;
+}
+.slot[data-flip]::before {
+  content: '？';
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--color-bgpaper);
+  color: var(--color-ink-secondary);
+  border: 1px solid color-mix(in srgb, var(--color-ink) 20%, transparent);
+  border-radius: 2px;
+  font-size: 1.5rem;
+  backface-visibility: hidden;
+  animation: fold 0.38s cubic-bezier(0.4, 0, 0.18, 1) both;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+@keyframes fold {
+  to {
+    transform: rotateY(-180deg);
+  }
+}
+@keyframes unfold {
+  0% {
+    transform: rotateY(180deg);
+    backface-visibility: hidden;
+  }
+  76% {
+    transform: rotateY(-5deg);
+    backface-visibility: hidden;
+  }
+  100% {
+    transform: rotateY(0);
+    backface-visibility: hidden;
+  }
+}
+
+.light {
+  --tint: #de3820;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation:
+    orbit 9s linear var(--phase) infinite,
+    breathe 3.2s ease-in-out var(--phase) infinite alternate;
+}
+[data-innate] .light {
+  --tint: #803bc8;
+  animation-duration: 10s, 3.2s;
+}
+@keyframes orbit {
+  to {
+    --fusion-lap: 4;
+  }
+}
+@keyframes breathe {
+  from {
+    opacity: 0.46;
+  }
+  to {
+    opacity: 0.94;
+  }
+}
+/* 一圈为四个边长。每团光在相邻边上同时绘制，中心越过角点后，余光仍留在上一边。 */
+.light i {
+  --position: calc(var(--fusion-lap) + var(--offset));
+  --top: calc(mod(var(--position) + 5.5, 4) - 1.5);
+  --right: calc(mod(var(--position) + 4.5, 4) - 1.5);
+  --bottom: calc(mod(var(--position) + 3.5, 4) - 1.5);
+  --left: calc(mod(var(--position) + 2.5, 4) - 1.5);
+  --offset: 2.54;
+  --length: 54%;
+  --depth: 14%;
+  opacity: 0.65;
+}
+.light i:nth-child(2) {
+  --offset: 1.64;
+  --length: 39%;
+  --depth: 13%;
+  opacity: 0.52;
+}
+.light i:nth-child(3) {
+  --offset: 0.36;
+  --length: 35%;
+  --depth: 10%;
+  opacity: 0.38;
+}
+.light i::before,
+.light i::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  filter: blur(3px);
+  border-radius: 6%;
+  background:
+    radial-gradient(
+      ellipse var(--length) var(--depth) at calc(var(--top) * 100%) 0%,
+      color-mix(
+        in srgb,
+        var(--tint)
+          clamp(58%, calc(58% + (0.5 - abs(var(--top) - 0.5)) * 215%), 100%),
+        transparent
+      ),
+      transparent 93%
+    ),
+    radial-gradient(
+      ellipse var(--depth) var(--length) at 100% calc(var(--right) * 100%),
+      color-mix(
+        in srgb,
+        var(--tint)
+          clamp(58%, calc(58% + (0.5 - abs(var(--right) - 0.5)) * 215%), 100%),
+        transparent
+      ),
+      transparent 93%
+    ),
+    radial-gradient(
+      ellipse var(--length) var(--depth) at calc(100% - var(--bottom) * 100%)
+        100%,
+      color-mix(
+        in srgb,
+        var(--tint)
+          clamp(58%, calc(58% + (0.5 - abs(var(--bottom) - 0.5)) * 215%), 100%),
+        transparent
+      ),
+      transparent 93%
+    ),
+    radial-gradient(
+      ellipse var(--depth) var(--length) at 0% calc(100% - var(--left) * 100%),
+      color-mix(
+        in srgb,
+        var(--tint)
+          clamp(58%, calc(58% + (0.5 - abs(var(--left) - 0.5)) * 215%), 100%),
+        transparent
+      ),
+      transparent 93%
+    );
+}
+.light i::after {
+  inset: 0;
+  filter: blur(1px);
+  opacity: 0.42;
+}
+@media (prefers-reduced-motion: reduce) {
+  .slot[data-appear],
+  .light,
+  .slot[data-flip] .face {
+    animation: none;
+  }
+  .slot[data-flip]::before {
+    display: none;
+  }
+}
