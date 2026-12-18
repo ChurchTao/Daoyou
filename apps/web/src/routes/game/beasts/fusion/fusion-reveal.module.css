@@ -54,18 +54,25 @@
 .slot[data-flip] .face {
   animation: unfold 0.38s cubic-bezier(0.4, 0, 0.18, 1) both;
 }
-.slot[data-flip]::before {
-  content: '？';
+.back {
   display: grid;
   place-items: center;
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: var(--color-bgpaper);
   color: var(--color-ink-secondary);
+}
+.back .question {
+  font-size: 44cqw;
+  opacity: 0.43;
+}
+.cover:is(:hover, :focus-visible) + .back .question {
+  opacity: 0.75;
+}
+.slot[data-flip] .back {
+  background: var(--color-bgpaper);
   border: 1px solid color-mix(in srgb, var(--color-ink) 20%, transparent);
   border-radius: 2px;
-  font-size: 1.5rem;
   backface-visibility: hidden;
   animation: fold 0.38s cubic-bezier(0.4, 0, 0.18, 1) both;
 }
@@ -206,7 +213,7 @@
   .slot[data-flip] .face {
     animation: none;
   }
-  .slot[data-flip]::before {
+  .slot[data-flip] .back {
     display: none;
   }
 }

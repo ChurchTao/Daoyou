@@ -3,6 +3,7 @@ import { Dialog } from '@app/components/design-system/dialog';
 import { BeastIcon } from '@app/components/feature/beasts/BeastIcon';
 import { BeastSkillTile } from '@app/components/feature/beasts/BeastSkillTile';
 import { ImmersiveGameFrame } from '@app/components/game-shell/ImmersiveGameFrame';
+import { GameIcon } from '@app/components/ui/GameIcon';
 import {
   BEAST_ADVANCED_SKILL_IDS,
   BEAST_SPECIES,
@@ -120,6 +121,7 @@ export function FusionReveal({
       >
         {order.map(({ id, innate, kept }, index) => {
           const shown = opened === 'all' || opened.has(id);
+          const flip = shown && opened !== 'all';
           const glow =
             !shown && (innate || (kept && BEAST_ADVANCED_SKILL_IDS.has(id)));
           const label = innate ? '先天' : kept ? '已继承' : '未继承';
@@ -129,7 +131,7 @@ export function FusionReveal({
               className={styles.slot}
               data-appear={!!parents || undefined}
               data-innate={innate || undefined}
-              data-flip={(shown && opened !== 'all') || undefined}
+              data-flip={flip || undefined}
               style={
                 {
                   '--phase': `${-index * 0.79}s`,
@@ -151,9 +153,6 @@ export function FusionReveal({
                   }
                   data-covered="true"
                 >
-                  <span aria-hidden className="text-2xl opacity-50">
-                    ？
-                  </span>
                   {glow && (
                     <span aria-hidden className={styles.light}>
                       <i />
@@ -168,6 +167,15 @@ export function FusionReveal({
                     <BeastSkillTile skillId={id} />
                   </div>
                 </div>
+              )}
+              {(!shown || flip) && (
+                <span aria-hidden className={styles.back}>
+                  <GameIcon
+                    value="icon:beast-fusion-question"
+                    monochrome
+                    className={styles.question}
+                  />
+                </span>
               )}
               {innate && (
                 <span aria-hidden className={styles.badge}>
