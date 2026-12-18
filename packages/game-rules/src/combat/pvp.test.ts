@@ -6,7 +6,7 @@ import { arenaBattle } from './arena.js';
 import { daoyouRulesetV6 } from './daoyou/index.js';
 import { observeAutoBattle } from './auto-observation.js';
 import { rankAutoActions } from './auto-utility.js';
-import { PVP_FATIGUE_RULESET_VERSION } from './pvp.js';
+import { PVP_FATIGUE_RULESET_VERSION, pvpRecoveryMultiplier } from './pvp.js';
 
 const versions = { ...COMBAT_V6_SEAL_CURVE_ARENA_VERSIONS, rulesetVersion: PVP_FATIGUE_RULESET_VERSION };
 const skill = (id: string, effects: SkillDef['effects']): SkillDef => ({ id, name: id, tags: ['spell'], targeting: { side: 'self' }, effects });
@@ -24,6 +24,11 @@ function round(b: ReturnType<typeof createBattle>, id?: string) {
 }
 
 describe('PvP 久战衰减', () => {
+  it('旧版 PvP 快照保留久战衰减，普通战局不受影响', () => {
+    expect(pvpRecoveryMultiplier({ round: 31, versions: { rulesetVersion: 'daoyou_rules_v14_pvp' } })).toBe(0.98);
+    expect(pvpRecoveryMultiplier({ round: 31, versions: COMBAT_V6_SEAL_CURVE_ARENA_VERSIONS })).toBe(1);
+  });
+
   it('各恢复渠道仅在最终结算衰减一次', () => {
     for (const kind of [
       'heal',

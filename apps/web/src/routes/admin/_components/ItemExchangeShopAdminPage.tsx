@@ -7,9 +7,11 @@ import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
+import { Tabs, TabStrip } from '@app/components/design-system/tabs';
 import { Toast } from '@app/components/design-system/toast';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
 import { apiFetch } from '@app/lib/api/fetch';
+import type { ShopWeekly } from '@daoyou/contracts/admin/shop-analytics';
 import type { ItemGrant } from '@daoyou/game-domain/inventory';
 import {
   ITEM_EXCHANGE_SHOP_MAX_PRICE,
@@ -17,14 +19,15 @@ import {
   type ItemExchangeShopItemView,
 } from '@daoyou/game-domain/shops/exchange';
 import {
-  RewardItemSchema,
   rewardDisplayItem,
+  RewardItemSchema,
 } from '@daoyou/game-rules/rewards/materials';
 import { ItemExchangeShopItemMutationSchema } from '@daoyou/game-rules/shops/exchange';
 import { useCallback, useEffect, useState } from 'react';
 import { AdminDialog } from './AdminDialog';
 import { AdminPageHeader } from './AdminPage';
 import { RewardItemPicker } from './RewardItemPicker';
+import { ShopAnalytics } from './ShopAnalytics';
 
 interface DraftState {
   id: string | null;
@@ -87,6 +90,9 @@ export function ItemExchangeShopAdminPage({
 }: ItemExchangeShopAdminPageProps) {
   const { add: addToast } = Toast.useToastManager();
   const [items, setItems] = useState<ItemExchangeShopItemView[]>([]);
+  const [weekly, setWeekly] = useState<ShopWeekly>({});
+  const [tab, setTab] = useState('manage');
+  const [initialItem, setInitialItem] = useState<string>();
   const [draft, setDraft] = useState<DraftState>(emptyDraft);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -100,11 +106,13 @@ export function ItemExchangeShopAdminPage({
       const response = await apiFetch(endpoint, { cache: 'no-store' });
       const data = (await response.json()) as {
         items?: ItemExchangeShopItemView[];
+        weekly?: ShopWeekly;
         error?: string;
       };
       if (!response.ok) throw new Error(data.error ?? '加载商店失败');
       const nextItems = data.items ?? [];
       setItems(nextItems);
+      setWeekly(data.weekly ?? {});
     } catch (error) {
       addToast({
         title: error instanceof Error ? error.message : '加载失败',
@@ -198,85 +206,149 @@ export function ItemExchangeShopAdminPage({
         title={title}
         description="管理商品、兑换价格与每周限购。"
         actions={
-          <Button
-            variant="primary"
-            onClick={() => {
-              reset();
-              setEditorError('');
-              setEditorOpen(true);
-            }}
-          >
-            新增商品
-          </Button>
+          tab === 'manage' && (
+            <Button
+              variant="primary"
+              onClick={() => {
+                reset();
+                setEditorError('');
+                setEditorOpen(true);
+              }}
+            >
+              新增商品
+            </Button>
+          )
         }
       />
-      <div className="flex flex-wrap items-end gap-4">
-        <InputField label="搜索商品" value={query} onValueChange={setQuery} />
-        <SelectField label="商品状态" value={filter} onValueChange={setFilter}>
-          <SelectOption value="all">全部</SelectOption>
-          <SelectOption value="active">上架中</SelectOption>
-          <SelectOption value="archived">已下架</SelectOption>
-        </SelectField>
-        <span className="text-ink-secondary pb-2 text-sm">
-          共 <span className="font-mono">{visibleItems.length}</span> 件商品
-        </span>
-      </div>
-      {loading ? (
-        <Notice>商品加载中…</Notice>
-      ) : !visibleItems.length ? (
-        <ContentState kind={query || filter !== 'all' ? 'no-results' : 'empty'}>
-          {query || filter !== 'all' ? '没有匹配的商品' : emptyText}
-        </ContentState>
-      ) : (
-        <div className="grid gap-x-8 md:grid-cols-2">
-          {visibleItems.map((item) => (
-            <article
-              key={item.id}
-              className="border-ink/10 flex min-w-0 gap-4 border-b py-5"
+      <Tabs.Root
+        value={tab}
+        onValueChange={(v) => {
+          setInitialItem(undefined);
+          setTab(String(v));
+        }}
+      >
+        <TabStrip
+          label="商店管理"
+          options={[
+            { value: 'manage', label: '商品管理' },
+            { value: 'analytics', label: '销量分析' },
+          ]}
+        />
+        <Tabs.Panel value="analytics" className="pt-4">
+          <ShopAnalytics
+            endpoint={endpoint}
+            currency={currencyLabel}
+            initialItem={initialItem}
+          />
+        </Tabs.Panel>
+        <Tabs.Panel value="manage" className="pt-4">
+          <div className="flex flex-wrap items-end gap-4">
+            <InputField
+              label="搜索商品"
+              value={query}
+              onValueChange={setQuery}
+            />
+            <SelectField
+              label="商品状态"
+              value={filter}
+              onValueChange={setFilter}
             >
-              {item.item && (
-                <div className="grid w-20 shrink-0 self-start">
-                  <ItemSlot item={item.item} quantityLabel="奖励" />
-                </div>
-              )}
-              <div className="min-w-0 flex-1 space-y-2">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <p className="font-semibold break-words">
-                    {item.item?.name ?? '待重新配置的旧商品'}
-                  </p>
-                  <StatusLabel
-                    tone={item.status === 'active' ? 'good' : 'neutral'}
-                  >
-                    {item.status === 'active' ? '上架中' : '已下架'}
-                  </StatusLabel>
-                </div>
-                <p className="text-sm">
-                  <span className="font-mono">{item.price}</span>{' '}
-                  {currencyLabel} · 每次{' '}
-                  <span className="font-mono">{item.quantity}</span> 件
-                </p>
-                <p className="text-ink-secondary text-xs">
-                  每周限购 {item.perUserLimit ?? '不限'} · 排序 {item.sortOrder}
-                </p>
-                <div className="flex gap-2">
-                  <Button disabled={saving} onClick={() => edit(item)}>
-                    {item.item ? '编辑' : '重新配置'}
-                  </Button>
-                  {item.status === 'active' && (
-                    <Button
-                      disabled={saving}
-                      variant="secondary"
-                      onClick={() => void archive(item)}
-                    >
-                      下架
-                    </Button>
+              <SelectOption value="all">全部</SelectOption>
+              <SelectOption value="active">上架中</SelectOption>
+              <SelectOption value="archived">已下架</SelectOption>
+            </SelectField>
+            <span className="text-ink-secondary pb-2 text-sm">
+              共 <span className="font-mono">{visibleItems.length}</span> 件商品
+            </span>
+          </div>
+          {loading ? (
+            <Notice>商品加载中…</Notice>
+          ) : !visibleItems.length ? (
+            <ContentState
+              kind={query || filter !== 'all' ? 'no-results' : 'empty'}
+            >
+              {query || filter !== 'all' ? '没有匹配的商品' : emptyText}
+            </ContentState>
+          ) : (
+            <div className="grid gap-x-8 md:grid-cols-2">
+              {visibleItems.map((item) => (
+                <article
+                  key={item.id}
+                  className="border-ink/10 flex min-w-0 gap-4 border-b py-5"
+                >
+                  {item.item && (
+                    <div className="grid w-20 shrink-0 self-start">
+                      <ItemSlot item={item.item} quantityLabel="奖励" />
+                    </div>
                   )}
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>
-      )}
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <p className="font-semibold break-words">
+                        {item.item?.name ?? '待重新配置的旧商品'}
+                      </p>
+                      <StatusLabel
+                        tone={item.status === 'active' ? 'good' : 'neutral'}
+                      >
+                        {item.status === 'active' ? '上架中' : '已下架'}
+                      </StatusLabel>
+                    </div>
+                    <p className="text-sm">
+                      <span className="font-mono">{item.price}</span>{' '}
+                      {currencyLabel} · 每次{' '}
+                      <span className="font-mono">{item.quantity}</span> 件
+                    </p>
+                    <p className="text-ink-secondary text-xs">
+                      每周限购 {item.perUserLimit ?? '不限'} · 排序{' '}
+                      {item.sortOrder}
+                    </p>
+                    {weekly[item.id] && (
+                      <p className="text-ink-secondary text-xs">
+                        本周兑换{' '}
+                        <span className="font-mono">
+                          {weekly[item.id].purchases}
+                        </span>{' '}
+                        份 ·{' '}
+                        <span className="font-mono">
+                          {weekly[item.id].buyers}
+                        </span>{' '}
+                        人 · 消耗{' '}
+                        <span className="font-mono">
+                          {weekly[item.id].spent}
+                        </span>{' '}
+                        {currencyLabel}
+                      </p>
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      {weekly[item.id] && (
+                        <Button
+                          onClick={() => {
+                            setInitialItem(item.id);
+                            setTab('analytics');
+                          }}
+                        >
+                          查看分析
+                        </Button>
+                      )}
+                      <Button disabled={saving} onClick={() => edit(item)}>
+                        {item.item ? '编辑' : '重新配置'}
+                      </Button>
+                      {item.status === 'active' && (
+                        <Button
+                          disabled={saving}
+                          variant="secondary"
+                          onClick={() => void archive(item)}
+                        >
+                          下架
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </Tabs.Panel>
+      </Tabs.Root>
       <AdminDialog
         closeLabel="取消"
         size="wide"

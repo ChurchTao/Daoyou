@@ -108,6 +108,7 @@ type Policy = AutoPlanV2['character'] | AutoPlanV2['beasts']['common'];
 export function validateAutoPolicyV2(
   policy: Policy,
   catalog: AutoCatalogV2,
+  skillNames?: ReadonlyMap<string, string>,
 ): AutoIssueV2[] {
   const issues: AutoIssueV2[] = [];
   const player = catalog.actor === 'character';
@@ -121,7 +122,7 @@ export function validateAutoPolicyV2(
     fail('mode', '主体与战术模式不匹配');
   function checkSkill(id: string, path: string) {
     const skill = skills.get(id);
-    if (!skill) fail(path, '该主体没有此可配置技能');
+    if (!skill) fail(path, `不可用技能「${skillNames?.get(id) ?? id}」`);
     return skill;
   }
   for (const id of Object.keys(policy.permissions))
@@ -137,7 +138,7 @@ export function validateAutoPolicyV2(
         ref.by === 'id' ? s.id === ref.statusId : s.kind === ref.kind,
       )
     )
-      fail(path, '状态不在能力目录内');
+      fail(path, `不可用状态「${ref.by === 'id' ? ref.statusId : ref.kind}」`);
   }
   function checkGroup(
     scope: AutoScopeV2,
@@ -176,7 +177,7 @@ export function validateAutoPolicyV2(
       )
         fail(at, '无法用此技能筛选状态');
       if (p.type === 'resource' && !catalog.resources.includes(p.resourceId))
-        fail(at, '未知资源');
+        fail(at, `未知资源「${p.resourceId}」`);
       if (
         p.type === 'eligibleStatuses' &&
         !checkSkill(p.skillId, at)?.changeStatuses

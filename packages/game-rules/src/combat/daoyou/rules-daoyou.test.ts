@@ -131,8 +131,9 @@ describe('Daoyou formulas', () => {
       (20 + 10 * Math.exp(-2.5)) / 100,
     );
     source.attrs.sealHit = 1000;
-    expect(daoyouFormulas.sealHitChance(source, target, 50)).toBeGreaterThan(
-      0.94,
+    // 55% 底率 - 50 个百分点修炼差 + 100 个百分点封命，再进入软上限。
+    expect(daoyouFormulas.sealHitChance(source, target, 50)).toBeCloseTo(
+      (75 + 20 * (1 - Math.exp(-1.5))) / 100, 8,
     );
     expect(daoyouFormulas.sealHitChance(source, target, 50)).toBeLessThan(0.95);
   });

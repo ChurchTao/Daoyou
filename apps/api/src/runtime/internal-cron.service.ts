@@ -9,6 +9,7 @@ import { runScenarioGeneration } from '@server/dungeon/application/mystery/Scena
 import { pruneChatHistory } from '@server/lib/repositories/chatRepository.js';
 import {
   runAuctionExpireJob,
+  runShopAnalyticsJob,
   runExpiredDataCleanupJob,
   runMarketRefreshCronJob,
   runMaterialLibraryDailyGenerationJob,
@@ -59,6 +60,9 @@ export class InternalCronService {
   }
   resourceReplayCleanup() {
     return runResourceReplayCleanupJob();
+  }
+  shopAnalytics() {
+    return runShopAnalyticsJob();
   }
   async expiredDataCleanup() {
     const result = await runExpiredDataCleanupJob();

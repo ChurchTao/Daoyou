@@ -22,7 +22,10 @@ import { assembleCombatV6TrainingPlayer } from './CombatV6BuildService.js';
 
 export class AutoStrategyError extends Error {}
 type View = AutoSettings<AutoCatalogV2>;
-async function settings(owner: string, q: DbExecutor): Promise<View> {
+export async function autoStrategySettings(
+  owner: string,
+  q: DbExecutor,
+): Promise<View> {
   const { player, membershipId } = await assembleCombatV6TrainingPlayer(
     owner,
     q,
@@ -65,6 +68,8 @@ async function settings(owner: string, q: DbExecutor): Promise<View> {
   const order = player.beasts?.lineup.carriedBeastIds ?? [];
   const common = autoCatalogV2('common', [], ids, statuses);
   return {
+    sectId: sect.sectId,
+    sectName: COMBAT_V6_SECT_DEFINITIONS[sect.sectId].name,
     pathId: path.id,
     pathName: path.name,
     book: await readAutoStrategyBook(owner, path.id, q),
@@ -98,7 +103,7 @@ async function settings(owner: string, q: DbExecutor): Promise<View> {
   };
 }
 export function readCombatAutoStrategy(owner: string) {
-  return settings(owner, db);
+  return autoStrategySettings(owner, db);
 }
 function validate(view: View, plan: AutoPlanV2, previous: AutoPlanV2 | null) {
   type Policy = AutoPlanV2['character'] | AutoPlanV2['beasts']['common'];
@@ -136,15 +141,22 @@ function validate(view: View, plan: AutoPlanV2, previous: AutoPlanV2 | null) {
     check(beast.name, policy, beast.catalog, previous?.beasts.byInstance[id]);
   }
 }
+export function checkStrategyRevision(
+  view: View,
+  input: { pathId: string; expectedRevision: number },
+) {
+  if (view.pathId !== input.pathId)
+    throw new AutoStrategyError(`当前流派已变为${view.pathName}，请重新读取`);
+  const { book } = view;
+  if (book.revision !== input.expectedRevision)
+    throw new AutoStrategyError('战术已在其他页面修改，请重新读取后比较');
+  return book;
+}
 export function updateCombatAutoStrategy(owner: string, input: AutoMutation) {
   return db.transaction(async (tx) => {
     await lockCultivatorForStateMutation(tx, owner);
-    const view = await settings(owner, tx);
-    if (view.pathId !== input.pathId)
-      throw new AutoStrategyError(`当前流派已变为${view.pathName}，请重新读取`);
-    const { book } = view;
-    if (book.revision !== input.expectedRevision)
-      throw new AutoStrategyError('战术已在其他页面修改，请重新读取后比较');
+    const view = await autoStrategySettings(owner, tx);
+    const book = checkStrategyRevision(view, input);
     if (input.op === 'useDefault') book.activeSlot = null;
     else if (input.op === 'removeSlot') {
       if (!book.slots[input.slot])

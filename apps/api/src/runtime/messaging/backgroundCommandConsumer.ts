@@ -44,6 +44,7 @@ export function createBackgroundCommandHandlers(
       jobs.rankRewards(new Date(command.requestedAt)),
     'market.refresh': () => jobs.marketRefresh(),
     'resource-replay.cleanup': () => jobs.resourceReplayCleanup(),
+    'shop.analytics': () => jobs.shopAnalytics(),
     'expired-data.cleanup': () => jobs.expiredDataCleanup(),
     'material-library.generate': (command) =>
       jobs.materialLibraryGeneration(new Date(command.requestedAt)),

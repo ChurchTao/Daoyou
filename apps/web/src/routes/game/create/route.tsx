@@ -1,3 +1,4 @@
+import { trackGame } from '@app/lib/analytics';
 import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import { Notice } from '@app/components/design-system/notice';
 import { Textarea } from '@app/components/design-system/input';
@@ -318,6 +319,7 @@ export default function CreatePage() {
       });
 
       await consumeResourceMutation(saveResponse);
+      trackGame('character_created');
 
       // 纸页先淡下去，再接上主线的第一幕。
       setLeaving(true);

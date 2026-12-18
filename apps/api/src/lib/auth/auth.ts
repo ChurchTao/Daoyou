@@ -1,3 +1,6 @@
+import { ACQUISITION_HEADER, parseAcquisition } from '@daoyou/contracts/acquisition';
+import { getOAuthState } from 'better-auth/api';
+import { playerAcquisitions } from '../drizzle/schema.js';
 import { getRuntimeEnvironment } from '@server/lib/config/environment.js';
 import { drizzleAdapter } from '@better-auth/drizzle-adapter';
 import { i18n, type TranslationDictionary } from '@better-auth/i18n';
@@ -246,6 +249,23 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
+        // Only actual new accounts reach this hook, including OTP and OAuth signups.
+        async after(user, context) {
+          try {
+            const raw = context?.headers?.get(ACQUISITION_HEADER) ??
+              (await getOAuthState())?.acquisition;
+            const touch = parseAcquisition(raw, Date.now());
+            if (!touch) return;
+            await db.insert(playerAcquisitions).values({
+              ...touch,
+              userId: user.id,
+              touchedAt: new Date(touch.touchedAt),
+              registeredAt: user.createdAt,
+            }).onConflictDoNothing();
+          } catch {
+            console.warn('[auth] acquisition recording failed');
+          }
+        },
         async before(user) {
           return {
             data: {

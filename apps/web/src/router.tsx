@@ -1,5 +1,6 @@
 import App, { RootRouteErrorBoundary } from '@app/App';
 import { AppBootScreen } from '@app/components/feature/app-boot/AppBootScreen';
+import { startAnalytics, trackPage } from '@app/lib/analytics';
 import { lazyRoute } from '@app/lib/router/lazyRoute';
 import {
   createBrowserRouter,
@@ -10,6 +11,8 @@ import { adminRoutes } from './route-definitions/admin';
 import { authRoutes } from './route-definitions/auth';
 import { gameRoutes } from './route-definitions/game';
 import { title } from './route-definitions/handles';
+
+startAnalytics();
 
 export const router = createBrowserRouter(
   createRoutesFromElements(
@@ -42,3 +45,13 @@ export const router = createBrowserRouter(
     </Route>,
   ),
 );
+
+// Only static route definitions, never parameter values, search strings or hashes.
+router.subscribe(({ initialized, matches, navigation, errors }) => {
+  if (!initialized || navigation.state !== 'idle' || errors) return;
+  const pattern = matches
+    .map(({ route }) => route.path)
+    .filter(Boolean)
+    .join('/');
+  trackPage(('/' + pattern).replace(/\/+/g, '/'));
+});

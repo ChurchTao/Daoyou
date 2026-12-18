@@ -9,6 +9,7 @@ import {
   reputationShopPurchases,
 } from '@server/lib/drizzle/schema.js';
 import { resourceEngine } from '@server/player/application/state/ResourceEngine.js';
+import { enqueueShopAnalytics } from '@server/lib/repositories/shopAnalyticsQueue.js';
 import {
   RewardItemSchema,
   materializeRewardItem,
@@ -57,7 +58,9 @@ async function countPurchases(
   q: DbExecutor | DbTransaction,
 ): Promise<number> {
   const [row] = await q
-    .select({ count: sql<number>`count(*)::int` })
+    .select({
+      count: sql<number>`coalesce(sum(${reputationShopPurchases.purchaseCount}), 0)::int`,
+    })
     .from(reputationShopPurchases)
     .where(
       and(
@@ -364,18 +367,17 @@ export async function buyReputationShopCart(params: {
     );
   });
   const delivered = await grantInventory(params.cultivatorId, grants, params.tx);
-  await params.tx.insert(reputationShopPurchases).values(
-    prepared.flatMap((line) =>
-      Array.from({ length: line.count }, () => ({
-        shopItemId: line.row.id,
-        cultivatorId: params.cultivatorId,
-        itemLibraryItemId: null, // Legacy-only audit field; current rewards use the shop snapshot.
-        quantity: line.row.quantity,
-        reputationCost: line.row.price,
-        purchaseWeek,
-      })),
-    ),
-  );
+  const receipts = prepared.map((line) => ({
+    purchaseCount: line.count,
+    shopItemId: line.row.id,
+    cultivatorId: params.cultivatorId,
+    itemLibraryItemId: null, // Legacy-only audit field; current rewards use the shop snapshot.
+    quantity: line.row.quantity,
+    reputationCost: line.row.price,
+    purchaseWeek,
+  }));
+  await params.tx.insert(reputationShopPurchases).values(receipts);
+  await enqueueShopAnalytics(params.tx, 'reputation', params.cultivatorId, receipts);
 
   return {
     items: await runDbTasks(

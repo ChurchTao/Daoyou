@@ -15,6 +15,8 @@ function getOptionalEnv(...names: string[]): string | undefined {
 }
 
 export const clientEnv = {
+  umamiScript: getOptionalEnv('VITE_UMAMI_SCRIPT_URL')?.trim(),
+  umamiWebsiteId: getOptionalEnv('VITE_UMAMI_WEBSITE_ID')?.trim(),
   apiBaseUrl: getOptionalEnv('VITE_API_BASE_URL')?.replace(/\/+$/, ''),
   avatarImageOrigin: getOptionalEnv('VITE_AVATAR_IMAGE_ORIGIN')
     ?.trim()

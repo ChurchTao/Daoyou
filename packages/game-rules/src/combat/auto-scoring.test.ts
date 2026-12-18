@@ -158,6 +158,16 @@ it('法术估分等于零防零抗目标的基础伤害', () => {
   expect(daoyouFormulas.baseDamage({ ...input, kind: 'spell', target, fury: false })).toBe(72);
 });
 
+it.each([40, 100, 180])('%i 级封印每 10 点差修正 1 个百分点，自动估算不读目标封抗', level => {
+  const source = unit({ kind: 'player', level });
+  const target = unit({ kind: 'player', level });
+  source.attrs.sealHit = 130;
+  target.attrs.sealResist = 97;
+  target.attrs.resistSpellCultivate = 0;
+  expect(daoyouFormulas.sealHitChance(source, target, level, 55)).toBeCloseTo(0.583, 8);
+  expect(visibleSealHitChance(source, level, level, 55)).toBeCloseTo(0.68, 8);
+});
+
 it('局部封印上限与统一公式一致，且不改变普通技能的上限', () => {
   const source = unit({ kind: 'player' });
   source.attrs.sealHit = 100000;

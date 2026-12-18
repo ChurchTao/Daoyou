@@ -1,3 +1,4 @@
+import { trackGame } from '@app/lib/analytics';
 import { PaperSurface } from '@app/components/design-system/paper-surface';
 import { ButtonLink } from '@app/components/design-system/button';
 import { realtimeClient } from '@app/lib/realtime/realtimeClient';
@@ -81,6 +82,10 @@ function PlayerShell() {
   const actorId = session.data?.activeCultivator?.id;
   const hasActiveCultivator = Boolean(actorId);
   const isLoading = session.status === 'idle' || session.status === 'loading';
+
+  useEffect(() => {
+    if (hasActiveCultivator) trackGame('game_entered');
+  }, [hasActiveCultivator]);
 
   if (isLoading && !hasActiveCultivator) {
     return <LoadingScreen message="正在推演命盘……" />;

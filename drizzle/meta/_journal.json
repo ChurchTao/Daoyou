@@ -750,6 +750,27 @@
       "when": 1797490593924,
       "tag": "0107_dungeon_quick_unlocks",
       "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1797500628130,
+      "tag": "0108_shop_analytics",
+      "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1797512540069,
+      "tag": "0109_auto_strategy_shares",
+      "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1797562551720,
+      "tag": "0110_player_acquisitions",
+      "breakpoints": true
     }
   ]
 }

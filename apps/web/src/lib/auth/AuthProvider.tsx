@@ -1,3 +1,8 @@
+import {
+  acquisitionHeaders,
+  acquisitionLabel,
+  trackGame,
+} from '@app/lib/analytics';
 import { clearDirectChatStorage } from '@app/lib/social/drafts';
 import type { ReactNode } from 'react';
 import {
@@ -30,16 +35,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     password,
     captchaPayload,
   ) => {
+    trackGame('signup_started');
     const normalizedEmail = normalizeEmail(email);
     const { error } = await authClient.signUp.email({
       name: accountNameFromEmail(normalizedEmail),
       email: normalizedEmail,
       password,
       callbackURL: getDefaultGameRedirectUrl(),
-      fetchOptions: getCaptchaFetchOptions(captchaPayload),
+      fetchOptions: {
+        headers: {
+          ...getCaptchaFetchOptions(captchaPayload)?.headers,
+          ...acquisitionHeaders(),
+        },
+      },
     });
 
     if (!error) {
+      trackGame('signup_accepted');
       clearDirectChatStorage();
       await syncSessionState();
     }
@@ -62,6 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     if (!error) {
+      trackGame('login_completed');
       clearDirectChatStorage();
       await syncSessionState();
     }
@@ -93,9 +106,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { error } = await authClient.signIn.emailOtp({
       email: normalizeEmail(email),
       otp: otp.trim(),
+      fetchOptions: { headers: acquisitionHeaders() },
     });
 
     if (!error) {
+      trackGame('login_completed');
       clearDirectChatStorage();
       await syncSessionState();
     }
@@ -110,6 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   ) => {
     const { error } = await authClient.signIn.social({
       provider: 'github',
+      additionalData: { acquisition: acquisitionLabel() },
       callbackURL,
       errorCallbackURL: '/login',
     });

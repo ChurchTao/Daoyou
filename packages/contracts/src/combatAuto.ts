@@ -2,6 +2,7 @@ import {
   AutoPlanV2Schema,
   AutoStrategySlotIndexSchema as slot,
   type AutoBookV2,
+  type AutoShare,
 } from '@daoyou/game-domain/combat/auto';
 import { z } from 'zod';
 
@@ -44,7 +45,40 @@ export type AutoDecision = {
     skipped: { rule: string; reason: string }[];
   }[];
 };
+const code = z
+  .string()
+  .trim()
+  .max(20)
+  .toUpperCase()
+  .regex(/^DY-?[A-Z2-9]{4}-?[A-Z2-9]{4}$/)
+  .transform((value) =>
+    value.replaceAll('-', '').replace(/^DY(.{4})(.{4})$/, 'DY-$1-$2'),
+  );
+export const AutoShareRequestSchema = z.discriminatedUnion('op', [
+  z.strictObject({ op: z.literal('create'), ...base, slot }),
+  z.strictObject({ op: z.literal('preview'), ...base, code }),
+  z.strictObject({ op: z.literal('list') }),
+  z.strictObject({ op: z.literal('revoke'), code }),
+]);
+export type AutoShareRequest = z.infer<typeof AutoShareRequestSchema>;
+export type AutoSharePreview = {
+  name: string;
+  sectName: string;
+  pathName: string;
+  characterRules: number;
+  commonRules: number;
+  issues: string[];
+  snapshot?: AutoShare;
+};
+export type AutoShareResults = {
+  create: { code: string };
+  preview: AutoSharePreview;
+  list: { code: string; name: string; createdAt: string }[];
+  revoke: { code: string };
+};
 export type AutoSettings<Catalog> = {
+  sectId: string;
+  sectName: string;
   pathId: string;
   pathName: string;
   book: AutoBookV2;

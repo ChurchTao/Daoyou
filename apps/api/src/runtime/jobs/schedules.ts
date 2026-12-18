@@ -1,3 +1,7 @@
+import {
+  shopDailyMinutes,
+  shopHourlyMinute,
+} from '@daoyou/contracts/admin/shop-analytics';
 import type { BackgroundCommandType } from '@daoyou/contracts/background-commands';
 
 const AUCTION_EXPIRE_SCHEDULE = '*/2 * * * *';
@@ -16,7 +20,11 @@ const SPONSORSHIP_DEEP_RECONCILE_SCHEDULE = '15 19 * * *';
 const SPONSORSHIP_CLEANUP_SCHEDULE = '30 19 * * *';
 const SPONSORSHIP_ADMIN_DIGEST_SCHEDULE = '0 1 * * *';
 
-export const BACKGROUND_SCHEDULES = [
+export const BACKGROUND_SCHEDULES: ReadonlyArray<{
+  type: BackgroundCommandType;
+  expression: string;
+  name?: string;
+}> = [
   { type: 'alchemy-contest.prepare', expression: '0 2 * * *' },
   { type: 'alchemy-contest.settle', expression: '*/5 * * * *' },
   { type: 'baixiao-meet.period', expression: '*/5 * * * *' },
@@ -27,6 +35,13 @@ export const BACKGROUND_SCHEDULES = [
   {
     type: 'resource-replay.cleanup',
     expression: RESOURCE_REPLAY_CLEANUP_SCHEDULE,
+  },
+  { type: 'shop.analytics', expression: `${shopHourlyMinute} * * * *` },
+  // Stagger the five daily windows after the 17:00 UTC material job.
+  {
+    type: 'shop.analytics',
+    name: 'shop.analytics.daily',
+    expression: `${Object.values(shopDailyMinutes).join(',')} 17 * * *`,
   },
   { type: 'expired-data.cleanup', expression: EXPIRED_DATA_CLEANUP_SCHEDULE },
   {
@@ -47,4 +62,4 @@ export const BACKGROUND_SCHEDULES = [
     type: 'sponsorship.admin-digest',
     expression: SPONSORSHIP_ADMIN_DIGEST_SCHEDULE,
   },
-] satisfies ReadonlyArray<{ type: BackgroundCommandType; expression: string }>;
+];

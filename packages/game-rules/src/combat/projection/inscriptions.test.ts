@@ -57,12 +57,22 @@ describe('双孔阵纹完整人物投影', () => {
     expect(sealed.attrs.hit).toBe(source.attrs.hit);
     expect(resisted.attrs.dodge).toBe(target.attrs.dodge);
     const base = daoyouFormulas.sealHitChance(source, target);
-    const pointScale = Math.max(200, 4 * Math.max(source.level, target.level));
-    expect(daoyouFormulas.sealHitChance(sealed, target) - base).toBeCloseTo(
-      (sealed.attrs.sealHit - source.attrs.sealHit) / pointScale,
-    );
-    expect(base - daoyouFormulas.sealHitChance(source, resisted)).toBeCloseTo(
-      (resisted.attrs.sealResist - target.attrs.sealResist) / pointScale,
-    );
+    expect(sealed.attrs.sealHit - source.attrs.sealHit).toBe(132);
+    expect(resisted.attrs.sealResist - target.attrs.sealResist).toBe(176);
+    expect(daoyouFormulas.sealHitChance(sealed, target) - base).toBeCloseTo(0.132, 8);
+    expect(base - daoyouFormulas.sealHitChance(source, resisted)).toBeCloseTo(0.176, 8);
+    expect(daoyouFormulas.sealHitChance(sealed, resisted) - base).toBeCloseTo(-0.044, 8);
+  });
+
+  it('回春每级增加 8 点治疗强度，武器和衣甲四孔叠加', () => {
+    const weapon = equipment('weapon', [null, null]);
+    const armor = equipment('armor', [null, null]);
+    const base = project({ weapon, armor }).attrs.healPower;
+    const pattern = { patternId: 'dao_inscription.huichun', level: 11 } as const;
+    weapon.formationInscriptions = [pattern, null];
+    expect(project({ weapon, armor }).attrs.healPower - base).toBe(88);
+    weapon.formationInscriptions = [pattern, pattern];
+    armor.formationInscriptions = [pattern, pattern];
+    expect(project({ weapon, armor }).attrs.healPower - base).toBe(352);
   });
 });

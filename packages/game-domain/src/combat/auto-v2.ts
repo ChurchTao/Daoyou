@@ -259,6 +259,43 @@ export const AutoPlanV2Schema = z.strictObject({
   character,
   beasts: z.strictObject({ common: beast, byInstance: z.record(id, beast) }),
 });
+// Only portable policies belong in a share. Instance overrides stay on the recipient.
+export const AutoShareSchema = z.strictObject({
+  version: z.literal(1),
+  sectId: id,
+  pathId: id,
+  name: label,
+  character,
+  common: beast,
+});
+export type AutoShare = z.infer<typeof AutoShareSchema>;
+export function snapshotAutoPlan(
+  sectId: string,
+  pathId: string,
+  plan: AutoPlanV2,
+): AutoShare {
+  return AutoShareSchema.parse({
+    version: 1,
+    sectId,
+    pathId,
+    name: plan.name,
+    character: plan.character,
+    common: plan.beasts.common,
+  });
+}
+export function importAutoPlan(
+  share: AutoShare,
+  target: AutoPlanV2 | null,
+): AutoPlanV2 {
+  return AutoPlanV2Schema.parse({
+    name: share.name,
+    character: share.character,
+    beasts: {
+      common: share.common,
+      byInstance: target?.beasts.byInstance ?? {},
+    },
+  });
+}
 const slot = AutoPlanV2Schema.nullable();
 export const AutoBookV2Schema = z
   .strictObject({
@@ -289,6 +326,13 @@ export const FrozenAutoV2Schema = z.strictObject({
   plan: AutoPlanV2Schema.optional(),
 });
 export type FrozenAutoV2 = z.infer<typeof FrozenAutoV2Schema>;
-export function freezeAutoV2(pathId: string, plan?: AutoPlanV2 | null): FrozenAutoV2 {
-  return FrozenAutoV2Schema.parse({version:2,pathId,...(plan && {plan})});
+export function freezeAutoV2(
+  pathId: string,
+  plan?: AutoPlanV2 | null,
+): FrozenAutoV2 {
+  return FrozenAutoV2Schema.parse({
+    version: 2,
+    pathId,
+    ...(plan && { plan }),
+  });
 }

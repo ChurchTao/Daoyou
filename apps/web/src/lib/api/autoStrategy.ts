@@ -1,4 +1,9 @@
-import type { AutoMutation, AutoSettings } from '@daoyou/contracts/combat/auto';
+import type {
+  AutoMutation,
+  AutoSettings,
+  AutoShareRequest,
+  AutoShareResults,
+} from '@daoyou/contracts/combat/auto';
 import type { AutoCatalogV2 } from '@daoyou/game-rules/combat/auto';
 import { useEffect, useState } from 'react';
 import { apiFetch } from './fetch';
@@ -52,4 +57,18 @@ export function useAutoStrategy() {
       reload((n) => n + 1);
     },
   };
+}
+
+export async function requestAutoShare<T extends AutoShareRequest>(
+  input: T,
+): Promise<AutoShareResults[T['op']]> {
+  const res = await apiFetch('/api/combat-v6/auto-strategy/share', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  const payload = await res.json();
+  if (!res.ok || !payload.success)
+    throw new Error(payload.error ?? '分享请求失败，请稍后重试');
+  return payload.data;
 }

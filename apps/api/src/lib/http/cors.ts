@@ -1,3 +1,4 @@
+import { ACQUISITION_HEADER } from '@daoyou/contracts/acquisition';
 import {
   CAP_TOKEN_HEADER,
   DEVICE_TYPE_HINT_HEADER,
@@ -10,6 +11,7 @@ export const apiCorsOptions = {
     'Content-Type',
     'Authorization',
     'Idempotency-Key',
+    ACQUISITION_HEADER,
     CAP_TOKEN_HEADER,
     DEVICE_TYPE_HINT_HEADER,
   ],

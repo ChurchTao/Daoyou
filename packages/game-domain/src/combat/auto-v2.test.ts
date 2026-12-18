@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { AutoBookV2Schema, AutoRuleV2Schema } from './auto-v2.js';
+import {
+  AutoBookV2Schema,
+  AutoRuleV2Schema,
+  AutoShareSchema,
+  importAutoPlan,
+  snapshotAutoPlan,
+} from './auto-v2.js';
 
 const scope = { relation: 'enemy', kind: 'pet', life: 'standing' };
 const target = {
@@ -37,6 +43,28 @@ const parse = (when: unknown) =>
   AutoRuleV2Schema.safeParse({ ...attack, when }).success;
 
 describe('自动战术 V2 严格协议', () => {
+  it('分享快照只带通用策略，导入保留目标槽的独立灵兽配置', () => {
+    const source = AutoBookV2Schema.parse(book).slots[0]!;
+    const snapshot = snapshotAutoPlan('sect', 'path', source);
+    source.character.rules.pop();
+    expect(snapshot.character.rules).toHaveLength(1);
+    expect(JSON.stringify(snapshot)).not.toContain('wolf');
+    expect(
+      AutoShareSchema.safeParse({ ...snapshot, byInstance: {} }).success,
+    ).toBe(false);
+    expect(AutoShareSchema.safeParse({ ...snapshot, version: 2 }).success).toBe(
+      false,
+    );
+    expect(importAutoPlan(snapshot, null).beasts.byInstance).toEqual({});
+    const target = {
+      ...source,
+      beasts: { ...source.beasts, byInstance: { fox: source.beasts.common } },
+    };
+    const draft = importAutoPlan(snapshot, target);
+    expect(draft.beasts.byInstance).toEqual(target.beasts.byInstance);
+    draft.beasts.byInstance.fox.rules.pop();
+    expect(target.beasts.byInstance.fox.rules).toHaveLength(1);
+  });
   it('三槽整套读写，拒绝空生效槽和未知字段', () => {
     expect(AutoBookV2Schema.parse(book)).toEqual(book);
     for (const patch of [

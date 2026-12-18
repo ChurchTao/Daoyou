@@ -54,6 +54,7 @@ const WildRuntimeSchema = z
                   'daoyou_rules_v11',
                   'daoyou_rules_v12',
                   'daoyou_rules_v13',
+                  'daoyou_rules_v15',
                 ]),
                 contentVersion: z.literal('daoyou_wild_seeking_content_v2'),
                 projectionVersion: z.literal('wild_individual_v3'),

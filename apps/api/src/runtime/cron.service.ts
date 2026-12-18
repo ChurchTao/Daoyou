@@ -33,7 +33,7 @@ export class CronService {
     presenceSampling.start();
 
     if (this.config.get('NODE_ENV') !== 'production') return;
-    for (const { type, expression } of BACKGROUND_SCHEDULES) {
+    for (const { type, expression, name } of BACKGROUND_SCHEDULES) {
       const job = CronJob.from({
         cronTime: expression,
         onTick: async () => {
@@ -47,7 +47,8 @@ export class CronService {
         timeZone: 'UTC',
         waitForCompletion: true,
       });
-      this.scheduler.addCronJob(type, job);
+      // One command can have several distinct schedules.
+      this.scheduler.addCronJob(name ?? type, job);
       job.start();
     }
   }

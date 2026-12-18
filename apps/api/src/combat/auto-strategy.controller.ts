@@ -1,13 +1,20 @@
-import { AutoResetSchema, AutoSaveSchema } from '@daoyou/contracts/combat/auto';
+import {
+  AutoResetSchema,
+  AutoSaveSchema,
+  AutoShareRequestSchema,
+} from '@daoyou/contracts/combat/auto';
 import {
   Controller,
   Delete,
   Get,
   Header,
   Inject,
+  Post,
   Put,
   UseFilters,
+  UseGuards,
 } from '@nestjs/common';
+import { minutes, Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { AutoStrategyError } from '@server/combat/application/CombatV6AutoStrategyService.js';
 import { CombatV6BuildError } from '@server/combat/application/CombatV6BuildService.js';
 import type { ActiveCultivatorRef } from '@server/lib/auth/types.js';
@@ -55,6 +62,18 @@ export class AutoStrategyController {
   @Header('Cache-Control', 'no-store')
   decision(@CurrentCultivator() actor: ActiveCultivatorRef) {
     return this.strategies.decision(actor.cultivatorId);
+  }
+
+  @Post('share')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 30, ttl: minutes(1) } })
+  @Header('Cache-Control', 'no-store')
+  share(
+    @CurrentCultivator() actor: ActiveCultivatorRef,
+    @JsonBody({ fallback: undefined }, new ZodPipe(AutoShareRequestSchema))
+    input: z.infer<typeof AutoShareRequestSchema>,
+  ) {
+    return this.strategies.share(actor.cultivatorId, input);
   }
 
   @Put()

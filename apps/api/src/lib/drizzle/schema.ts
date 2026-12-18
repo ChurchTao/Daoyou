@@ -1,3 +1,4 @@
+import type { ShopOverview, ShopSalesRow, ShopSalesDetail } from '@daoyou/contracts/admin/shop-analytics';
 import type { DirectMessageExt } from '@daoyou/contracts/direct-messages';
 import type { TradeSide, TradeStatus } from '@daoyou/contracts/trades';
 import type { FormationId, FormationSelection, FormationSnapshot } from '@daoyou/game-domain/formations';
@@ -78,6 +79,17 @@ import {
 
 // ===== 新一代修仙游戏数据库 Schema =====
 // 基于 basic.md 中的新 Cultivator 模型设计
+
+export const playerAcquisitions = pgTable('wanjiedaoyou_player_acquisitions', {
+  userId: uuid('user_id').primaryKey(),
+  source: varchar('source', { length: 64 }).notNull(),
+  medium: varchar('medium', { length: 64 }),
+  campaign: varchar('campaign', { length: 64 }),
+  content: varchar('content', { length: 64 }),
+  landing: varchar('landing', { length: 64 }).notNull(),
+  touchedAt: timestamp('touched_at', { withTimezone: true }).notNull(),
+  registeredAt: timestamp('registered_at', { withTimezone: true }).notNull(),
+});
 
 export const captchaEvents = pgTable('wanjiedaoyou_captcha_events', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -357,6 +369,18 @@ export const cultivatorAutoStrategies = pgTable(
     updatedAt: timestamp('updated_at').notNull().defaultNow(),
   },
   (table) => [primaryKey({ columns: [table.cultivatorId, table.pathId] })],
+);
+
+export const autoStrategyShares = pgTable(
+  'wanjiedaoyou_auto_strategy_shares',
+  {
+    code: varchar('code', { length: 12 }).primaryKey(),
+    cultivatorId: uuid('cultivator_id').notNull().references(() => cultivators.id, { onDelete: 'cascade' }),
+    digest: varchar('digest', { length: 64 }).notNull(),
+    snapshot: jsonb('snapshot').notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex('auto_strategy_share_owner_digest').on(table.cultivatorId, table.digest)],
 );
 
 // 个人灵田领域聚合：不再寄生 cultivators.game_settings。
@@ -1917,6 +1941,94 @@ export const itemLibrary = pgTable(
   ],
 );
 
+// Analytics survive catalog changes. Never cascade historical totals from a live item.
+const shopDay = () => ({
+  shop: text('shop').notNull(),
+  day: date('day').notNull(),
+});
+const shopTotals = () => ({
+  purchases: bigint('purchases', { mode: 'number' }).notNull(),
+  quantity: bigint('quantity', { mode: 'number' }).notNull(),
+  spent: bigint('spent', { mode: 'number' }).notNull(),
+});
+
+// Checkout enqueues one key per cart line in its purchase transaction. Null keys rebuild a day.
+export const shopAnalyticsQueue = pgTable('wanjiedaoyou_shop_analytics_queue', {
+  id: bigserial('id', { mode: 'bigint' }).primaryKey(),
+  ...shopDay(),
+  item: uuid('item'),
+  buyer: uuid('buyer'),
+});
+export const shopAnalyticsState = pgTable('wanjiedaoyou_shop_analytics_state', {
+  shop: text('shop').primaryKey(),
+  coveredFrom: date('covered_from').notNull(),
+  calibrated: date('calibrated'),
+  changedAt: timestamp('changed_at', { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+export const shopBuyerDaily = pgTable(
+  'wanjiedaoyou_shop_buyer_daily_stats',
+  {
+    ...shopDay(),
+    item: uuid('item').notNull(),
+    buyer: uuid('buyer').notNull(),
+    ...shopTotals(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.shop, t.day, t.item, t.buyer] }),
+    index('shop_buyer_expiry').on(t.day),
+  ],
+);
+export const shopItemDaily = pgTable(
+  'wanjiedaoyou_shop_item_daily_stats',
+  {
+    ...shopDay(),
+    item: uuid('item').notNull(),
+    name: text('name').notNull(),
+    buyers: integer('buyers').notNull(),
+    ...shopTotals(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.shop, t.day, t.item] }),
+    index('shop_item_history').on(t.shop, t.item, t.day),
+  ],
+);
+
+const shopPeriod = () => ({
+  shop: text('shop').notNull(),
+  period: text('period').notNull(),
+  version: uuid('version').notNull(),
+});
+export const shopSnapshots = pgTable(
+  'wanjiedaoyou_shop_analytics_snapshots',
+  {
+    ...shopPeriod(),
+    through: timestamp('through', { withTimezone: true }).notNull(),
+    overview: jsonb('overview').$type<ShopOverview>().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.shop, t.period] })],
+);
+export const shopItemSnapshots = pgTable(
+  'wanjiedaoyou_shop_item_snapshots',
+  {
+    ...shopPeriod(),
+    item: uuid('item').notNull(),
+    name: text('name').notNull(),
+    status: text('status').notNull(),
+    buyers: integer('buyers').notNull(),
+    ...shopTotals(),
+    summary: jsonb('summary').$type<ShopSalesRow>().notNull(),
+    detail: jsonb('detail').$type<ShopSalesDetail>().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.shop, t.period, t.item] }),
+    index('shop_rank_purchases').on(t.shop, t.period, t.purchases, t.item),
+    index('shop_rank_buyers').on(t.shop, t.period, t.buyers, t.item),
+    index('shop_rank_spent').on(t.shop, t.period, t.spent, t.item),
+  ],
+);
+
 export const reputationShopItems = pgTable(
   'wanjiedaoyou_reputation_shop_items',
   {
@@ -1979,6 +2091,8 @@ export const sectShopPurchases = pgTable(
   'wanjiedaoyou_sect_shop_purchases',
   {
     id: uuid('id').primaryKey().defaultRandom(),
+    // Legacy receipts represent one portion.
+    purchaseCount: integer('purchase_count').notNull().default(1),
     shopItemId: uuid('shop_item_id')
       .notNull()
       .references(() => sectShopItems.id, { onDelete: 'cascade' }),
@@ -1997,6 +2111,7 @@ export const sectShopPurchases = pgTable(
     createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [
+    check('sect_shop_positive_count', sql`${table.purchaseCount} > 0`),
     index('sect_shop_purchases_cultivator_item_idx').on(
       table.cultivatorId,
       table.shopItemId,
@@ -2014,6 +2129,8 @@ export const reputationShopPurchases = pgTable(
   'wanjiedaoyou_reputation_shop_purchases',
   {
     id: uuid('id').primaryKey().defaultRandom(),
+    // Legacy receipts represent one portion.
+    purchaseCount: integer('purchase_count').notNull().default(1),
     shopItemId: uuid('shop_item_id')
       .notNull()
       .references(() => reputationShopItems.id, { onDelete: 'cascade' }),
@@ -2029,6 +2146,7 @@ export const reputationShopPurchases = pgTable(
     createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [
+    check('reputation_shop_positive_count', sql`${table.purchaseCount} > 0`),
     index('reputation_shop_purchases_cultivator_item_idx').on(
       table.cultivatorId,
       table.shopItemId,
