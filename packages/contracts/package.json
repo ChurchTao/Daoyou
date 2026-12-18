@@ -13,6 +13,7 @@
       "default": "./dist/invasion.js"
     },
     "./achievements": "./dist/public/achievements.js",
+    "./acquisition": "./dist/acquisition.js",
     "./account": "./dist/account.js",
     "./admin/accounts": "./dist/adminAccounts.js",
     "./admin/ai-pricing": "./dist/adminAiPricing.js",

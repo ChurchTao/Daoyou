@@ -6,7 +6,7 @@
 
 **浏览器即玩的开源文字修仙游戏。**
 
-[大陆线路](https://play.idaoyou.cn) · [海外线路](https://client.daoyou.org) · [技术架构](#技术架构) · [本地运行](#本地开发与部署) · [万界名录](#万界)
+[国内官网](https://www.idaoyou.cn/?utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=hero_cn) · [国际官网](https://www.daoyou.org/?utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=hero_intl) · [技术架构](#技术架构) · [本地运行](#本地开发与部署) · [万界名录](#万界)
 
 ![乱星海水墨插图](apps/web/public/assets/maps/luanxinghai-region-v1.webp)
 
@@ -66,7 +66,7 @@ pnpm run dev
 
 | 界名 | 说明 | 网站入口 | 源代码 | 维护者 |
 | --- | --- | --- | --- | --- |
-| 万界道友 | 官方服 | [大陆线路](https://play.idaoyou.cn) · [海外线路](https://client.daoyou.org) | [ChurchTao/Daoyou](https://github.com/ChurchTao/Daoyou) | [ChurchTao](https://github.com/ChurchTao) |
+| 万界道友 | 官方服 | [大陆线路](https://play.idaoyou.cn/?utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=direct_cn) · [海外线路](https://client.daoyou.org/?utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=direct_intl) | [ChurchTao/Daoyou](https://github.com/ChurchTao/Daoyou) | [ChurchTao](https://github.com/ChurchTao) |
 | 云梦界 | 网页与微信小游戏共用服务器 | [进入此界](https://yzdoc.cn/game) | [sclzboywow/daoyou](https://github.com/sclzboywow/daoyou) | [sclzboywow](https://github.com/sclzboywow) |
 | 衍极界 | [部署版本待同步](https://github.com/ChurchTao/Daoyou/issues/82) | [进入此界](https://daoyou.yanji.sbs) | [Daoyou-Yanji](https://github.com/1249534823-debug/Daoyou-Yanji) | [1249534823-debug](https://github.com/1249534823-debug) |
 

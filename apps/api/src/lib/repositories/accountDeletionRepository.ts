@@ -1,6 +1,7 @@
 import { db, getExecutor } from '@server/lib/drizzle/db.js';
 import {
   accountDeletionRecords,
+  playerAcquisitions,
   cultivators,
 } from '@server/lib/drizzle/schema.js';
 import { eq } from 'drizzle-orm';
@@ -52,4 +53,7 @@ export async function markAccountDeletionCompleted(
       completedAt: new Date(),
     })
     .where(eq(accountDeletionRecords.userId, userId));
+  await getExecutor()
+    .delete(playerAcquisitions)
+    .where(eq(playerAcquisitions.userId, userId));
 }

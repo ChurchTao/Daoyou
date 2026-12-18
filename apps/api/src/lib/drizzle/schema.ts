@@ -80,6 +80,17 @@ import {
 // ===== 新一代修仙游戏数据库 Schema =====
 // 基于 basic.md 中的新 Cultivator 模型设计
 
+export const playerAcquisitions = pgTable('wanjiedaoyou_player_acquisitions', {
+  userId: uuid('user_id').primaryKey(),
+  source: varchar('source', { length: 64 }).notNull(),
+  medium: varchar('medium', { length: 64 }),
+  campaign: varchar('campaign', { length: 64 }),
+  content: varchar('content', { length: 64 }),
+  landing: varchar('landing', { length: 64 }).notNull(),
+  touchedAt: timestamp('touched_at', { withTimezone: true }).notNull(),
+  registeredAt: timestamp('registered_at', { withTimezone: true }).notNull(),
+});
+
 export const captchaEvents = pgTable('wanjiedaoyou_captcha_events', {
   id: uuid('id').primaryKey().defaultRandom(),
   occurredAt: timestamp('occurred_at', { withTimezone: true, precision: 3 }).notNull().defaultNow(),
