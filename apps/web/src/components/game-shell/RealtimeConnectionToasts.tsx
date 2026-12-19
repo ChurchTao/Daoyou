@@ -1,3 +1,4 @@
+import { Button } from '@app/components/design-system/button';
 import { Toast } from '@app/components/design-system/toast';
 import {
   REALTIME_BLOCK_MESSAGES,
@@ -6,6 +7,7 @@ import {
 } from '@app/lib/realtime/realtimeClient';
 import type { RealtimeChannel } from '@daoyou/contracts/realtime';
 import { useEffect, useRef, useState } from 'react';
+import { GameConnectionNotice } from './GameConnectionNotice';
 import { REALTIME_CHANNEL_META } from './realtimeStatusView';
 
 export function RealtimeConnectionToasts() {
@@ -103,21 +105,16 @@ export function RealtimeConnectionToasts() {
 
   if (!notice) return null;
   return (
-    <aside
-      aria-label="实时连接提示"
-      className="bg-paper text-ink border-ink-border fixed inset-x-4 top-[max(1rem,env(safe-area-inset-top))] z-50 mx-auto flex max-w-md items-center gap-3 rounded-lg border px-4 py-3 text-sm shadow-lg"
+    <GameConnectionNotice
+      label="实时连接提示"
+      action={
+        <Button variant="primary" onClick={() => realtimeClient.resumeHere()}>
+          {notice.canReplace ? '在此页继续' : '重试连接'}
+        </Button>
+      }
     >
-      <p role="status" className="flex-1">
-        {REALTIME_BLOCK_MESSAGES[notice.reason]}
-        {notice.canReplace && '继续将断开此账号的一个旧页面。'}
-      </p>
-      <button
-        type="button"
-        className="text-crimson shrink-0 font-semibold"
-        onClick={() => realtimeClient.resumeHere()}
-      >
-        {notice.canReplace ? '在此页继续' : '重试连接'}
-      </button>
-    </aside>
+      {REALTIME_BLOCK_MESSAGES[notice.reason]}
+      {notice.canReplace && '继续将断开此账号的一个旧页面。'}
+    </GameConnectionNotice>
   );
 }

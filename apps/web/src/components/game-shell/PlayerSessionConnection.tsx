@@ -1,8 +1,10 @@
 import { Button, ButtonLink } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { PaperSurface } from '@app/components/design-system/paper-surface';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
 import { InkLoadingBar } from '@app/components/ui/InkLoadingBar';
 import type { ConnectionState } from '@app/lib/player/sessionShell';
+import { GameConnectionNotice } from './GameConnectionNotice';
 
 function connectionCopy(connection: ConnectionState) {
   switch (connection.phase) {
@@ -79,24 +81,37 @@ export function PlayerSessionConnectionScreen({
     <PaperSurface className="app-safe-area-page flex min-h-dvh items-center justify-center">
       <div
         className="w-full max-w-xl p-6"
-        role={reconnecting ? 'status' : 'alert'}
-        aria-live="polite"
+        role={reconnecting ? 'status' : undefined}
+        aria-live={reconnecting ? 'polite' : undefined}
       >
         <p className="text-ink-secondary text-xs tracking-[0.2em]">会话连接</p>
         <h1 className="mt-3 text-xl font-semibold tracking-wide">
           {copy.title}
         </h1>
-        <p className="text-ink-secondary mt-3 text-sm leading-7">
-          {copy.message}
-        </p>
         {reconnecting ? (
+          <>
+            <p className="text-ink-secondary mt-3 text-sm leading-7">
+              {copy.message}
+            </p>
+            <div className="mt-4">
+              <InkLoadingBar size="scene" immediate />
+            </div>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <ConnectionAction connection={connection} onRetry={onRetry} />
+            </div>
+          </>
+        ) : (
           <div className="mt-4">
-            <InkLoadingBar size="scene" immediate />
+            <ContentState
+              kind={connection.phase === 'offline' ? 'empty' : 'error'}
+              action={
+                <ConnectionAction connection={connection} onRetry={onRetry} />
+              }
+            >
+              {copy.message}
+            </ContentState>
           </div>
-        ) : null}
-        <div className="mt-6 flex flex-wrap gap-3">
-          <ConnectionAction connection={connection} onRetry={onRetry} />
-        </div>
+        )}
       </div>
     </PaperSurface>
   );
@@ -121,17 +136,21 @@ export function PlayerSessionConnectionBanner({
           ? '登录状态已失效，请重新登录。'
           : '角色状态暂时无法同步，请稍后重新读取。';
   return (
-    <PaperSurface
-      as="aside"
-      role="status"
-      aria-live="polite"
-      aria-label="会话连接状态"
-      className="border-ink-border fixed inset-x-4 top-[max(0.75rem,env(safe-area-inset-top))] z-[60] mx-auto flex max-w-md flex-wrap items-center gap-3 px-4 py-3 text-sm shadow-lg"
+    <GameConnectionNotice
+      label="会话连接状态"
+      role={
+        connection.phase === 'reconnecting' ||
+        connection.phase === 'offline'
+          ? 'status'
+          : 'alert'
+      }
+      action={
+        connection.phase === 'offline' ? undefined : (
+          <ConnectionAction connection={connection} onRetry={onRetry} />
+        )
+      }
     >
-      <p className="min-w-0 flex-1">{message}</p>
-      {connection.phase !== 'offline' ? (
-        <ConnectionAction connection={connection} onRetry={onRetry} />
-      ) : null}
-    </PaperSurface>
+      {message}
+    </GameConnectionNotice>
   );
 }

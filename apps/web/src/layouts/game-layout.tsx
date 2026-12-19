@@ -12,6 +12,7 @@ import { WorldChatPreviewBar } from '@app/components/feature/world-chat/WorldCha
 import { WorldChatFeedProvider } from '@app/components/feature/world-chat/useWorldChatFeedModel';
 import { GameBottomDock } from '@app/components/game-shell/GameBottomDock';
 import { FloatingDockProvider } from '@app/components/game-shell/FloatingDock';
+import { GameConnectionNoticeStack } from '@app/components/game-shell/GameConnectionNotice';
 import { PlayerSessionConnectionBanner, PlayerSessionConnectionScreen } from '@app/components/game-shell/PlayerSessionConnection';
 import { GameTaskIndicator } from '@app/components/game-shell/GameTaskIndicator';
 import { GameTopHud } from '@app/components/game-shell/GameTopHud';
@@ -98,10 +99,12 @@ function PlayerShell() {
 
     return (
       <>
-        <PlayerSessionConnectionBanner
-          connection={connection}
-          onRetry={retry}
-        />
+        <GameConnectionNoticeStack>
+          <PlayerSessionConnectionBanner
+            connection={connection}
+            onRetry={retry}
+          />
+        </GameConnectionNoticeStack>
         <PaperSurface className="app-safe-area-page flex min-h-dvh items-center justify-center">
           <div className="w-full max-w-xl p-6">
             <h1 className="text-xl font-semibold tracking-wide">
@@ -149,12 +152,14 @@ function PlayerShell() {
     <AuthProvider>
       <PartyProvider key={actorId} actorId={actorId!}>
         <FloatingDockProvider storageScope={actorId!}>
-          <PlayerSessionConnectionBanner
-            connection={connection}
-            onRetry={retry}
-          />
+          <GameConnectionNoticeStack>
+            <PlayerSessionConnectionBanner
+              connection={connection}
+              onRetry={retry}
+            />
+            <RealtimeConnectionToasts />
+          </GameConnectionNoticeStack>
           <Outlet />
-          <RealtimeConnectionToasts />
           <PartyChatDock />
           <GameShortcuts />
         </FloatingDockProvider>
