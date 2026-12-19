@@ -14,6 +14,7 @@ export interface ResourceSnapshot<T> {
   status: ResourceStatus;
   data?: T;
   error?: string;
+  errorStatus?: number;
   version: number;
   isRefreshing: boolean;
 }
@@ -252,6 +253,7 @@ export class ResourceStore {
       data,
       status: 'ready',
       error: undefined,
+      errorStatus: undefined,
       isRefreshing: false,
       controller: undefined,
       request: undefined,
@@ -381,6 +383,7 @@ export class ResourceStore {
             : 'ready',
         version: change.resourceVersion,
         error: undefined,
+        errorStatus: undefined,
         isRefreshing: stale && entry.subscribers > 0,
         controller: undefined,
         request: undefined,
@@ -402,6 +405,7 @@ export class ResourceStore {
       status: hasData ? 'stale' : 'loading',
       isRefreshing: hasData,
       error: undefined,
+      errorStatus: undefined,
       controller,
       requestSequence: sequence,
     });
@@ -434,6 +438,7 @@ export class ResourceStore {
           status: 'ready',
           version: Math.max(current.version, result.resourceVersion),
           error: undefined,
+          errorStatus: undefined,
           isRefreshing: false,
           controller: undefined,
           request: undefined,
@@ -447,6 +452,7 @@ export class ResourceStore {
           ...current,
           status: current.data === undefined ? 'error' : 'stale',
           error: error instanceof Error ? error.message : '资源读取失败',
+          errorStatus: getErrorStatus(error),
           isRefreshing: false,
           controller: undefined,
           request: undefined,
@@ -633,6 +639,14 @@ export class ResourceStore {
     for (const listener of entry.listeners) listener();
     return next;
   }
+}
+
+function getErrorStatus(value: unknown): number | undefined {
+  if (value && typeof value === 'object' && 'status' in value) {
+    const status = value.status;
+    if (typeof status === 'number') return status;
+  }
+  return undefined;
 }
 
 function getErrorMessage(value: unknown): string {
