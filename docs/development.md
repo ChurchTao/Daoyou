@@ -94,6 +94,8 @@ pnpm run dev
 | `BETTER_AUTH_CROSS_SITE_COOKIES` | 默认关闭；设为 `true` 启用 `SameSite=None; Secure; HttpOnly`，要求 `BETTER_AUTH_URL` 为 HTTPS |
 | `ADMIN_EMAILS` | 管理员邮箱白名单，逗号分隔 |
 | `ADMIN_USER_IDS` | Better Auth 管理员用户 ID 白名单，逗号分隔；账号管理工具必须配置 |
+| `HTTP_KEEP_ALIVE_TIMEOUT_MS` | 可选；Node HTTP 服务器空闲 keepalive 超时（毫秒），默认 `65000`，应大于反代 upstream 的 `keepalive_timeout`（当前 30s） |
+| `HTTP_HEADERS_TIMEOUT_MS` | 可选；Node 请求头接收超时（毫秒），默认 `66000` |
 
 ### HTTP 路由限流
 
