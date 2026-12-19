@@ -1,6 +1,11 @@
 export { CultivatorOverviewPanel } from './CultivatorOverviewPanel';
 export { GameBottomDock } from './GameBottomDock';
 export {
+  GameConnectionNotice,
+  GameConnectionNoticeStack,
+  type GameConnectionNoticeProps,
+} from './GameConnectionNotice';
+export {
   GameLoadingState,
   type GameLoadingStateProps,
 } from './GameLoadingState';

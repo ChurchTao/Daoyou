@@ -12,7 +12,8 @@ import { WorldChatPreviewBar } from '@app/components/feature/world-chat/WorldCha
 import { WorldChatFeedProvider } from '@app/components/feature/world-chat/useWorldChatFeedModel';
 import { GameBottomDock } from '@app/components/game-shell/GameBottomDock';
 import { FloatingDockProvider } from '@app/components/game-shell/FloatingDock';
-import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
+import { GameConnectionNoticeStack } from '@app/components/game-shell/GameConnectionNotice';
+import { PlayerSessionConnectionBanner, PlayerSessionConnectionScreen } from '@app/components/game-shell/PlayerSessionConnection';
 import { GameTaskIndicator } from '@app/components/game-shell/GameTaskIndicator';
 import { GameTopHud } from '@app/components/game-shell/GameTopHud';
 import { ImmersiveGameFrame } from '@app/components/game-shell/ImmersiveGameFrame';
@@ -22,7 +23,7 @@ import { useGameHudModel } from '@app/components/game-shell/useGameHudModel';
 import { TRANSFER_PENDING_NOTE, TRANSFERRED_NOTE } from '@daoyou/contracts/transfer';
 import { AuthProvider } from '@app/lib/auth/authContext';
 import { PlayerProvider } from '@app/lib/player/PlayerProvider';
-import { usePlayerSession } from '@app/lib/resources/player';
+import { usePlayerSessionShell } from '@app/lib/player/sessionShell';
 import type { UserLoaderData } from '@app/lib/router/routeData';
 import {
   resolveGameScene,
@@ -50,10 +51,6 @@ import {
   useNavigate,
 } from 'react-router';
 
-function LoadingScreen({ message }: { message: string }) {
-  return <GameLoadingState message={message} variant="fullscreen" />;
-}
-
 const quickDockScenes = new Set([
   'cave',
   'map',
@@ -77,18 +74,22 @@ function GameShortcuts() {
 }
 
 function PlayerShell() {
-  const session = usePlayerSession();
-  const note = session.data?.note;
-  const actorId = session.data?.activeCultivator?.id;
+  const { snapshot, connection, retry } = usePlayerSessionShell();
+  const note = snapshot?.note;
+  const actorId = snapshot?.activeCultivator?.id;
   const hasActiveCultivator = Boolean(actorId);
-  const isLoading = session.status === 'idle' || session.status === 'loading';
 
   useEffect(() => {
     if (hasActiveCultivator) trackGame('game_entered');
   }, [hasActiveCultivator]);
 
-  if (isLoading && !hasActiveCultivator) {
-    return <LoadingScreen message="正在推演命盘……" />;
+  if (!snapshot) {
+    return (
+      <PlayerSessionConnectionScreen
+        connection={connection}
+        onRetry={retry}
+      />
+    );
   }
 
   if (!hasActiveCultivator) {
@@ -97,45 +98,53 @@ function PlayerShell() {
     const wasTransferred = note === TRANSFERRED_NOTE;
 
     return (
-      <PaperSurface className="app-safe-area-page flex min-h-dvh items-center justify-center">
-        <div className="w-full max-w-xl p-6">
-          <h1 className="text-xl font-semibold tracking-wide">
-            {isDead ? '前世道途已尽' : isTransferPending ? '道身转服审核中' : wasTransferred ? '道身已转出' : '尚未凝聚真身'}
-          </h1>
-          <p className="text-ink-secondary mt-3 text-sm leading-7">
-            {note ||
-              '当前账号下还没有活跃角色。可以创建新角色，也可以从其他服务器转入已有角色。'}
-          </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <ButtonLink
-              variant="primary"
-              href={isTransferPending ? '/transfer' : isDead ? '/game/reincarnate' : '/game/create'}
-            >
-              {isTransferPending
-                ? '查看转服进度'
-                : isDead
-                  ? '前往转世重修'
-                  : '前往角色创建'}
-            </ButtonLink>
-            <ButtonLink href="/game">返回主界面</ButtonLink>
+      <>
+        <GameConnectionNoticeStack>
+          <PlayerSessionConnectionBanner
+            connection={connection}
+            onRetry={retry}
+          />
+        </GameConnectionNoticeStack>
+        <PaperSurface className="app-safe-area-page flex min-h-dvh items-center justify-center">
+          <div className="w-full max-w-xl p-6">
+            <h1 className="text-xl font-semibold tracking-wide">
+              {isDead ? '前世道途已尽' : isTransferPending ? '道身转服审核中' : wasTransferred ? '道身已转出' : '尚未凝聚真身'}
+            </h1>
+            <p className="text-ink-secondary mt-3 text-sm leading-7">
+              {note ||
+                '当前账号下还没有活跃角色。可以创建新角色，也可以从其他服务器转入已有角色。'}
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <ButtonLink
+                variant="primary"
+                href={isTransferPending ? '/transfer' : isDead ? '/game/reincarnate' : '/game/create'}
+              >
+                {isTransferPending
+                  ? '查看转服进度'
+                  : isDead
+                    ? '前往转世重修'
+                    : '前往角色创建'}
+              </ButtonLink>
+              <ButtonLink href="/game">返回主界面</ButtonLink>
+            </div>
+            {!isDead && !isTransferPending && !wasTransferred && (
+              <div className="mt-4 text-sm text-ink-secondary">
+                已有旧服道身？
+                <ButtonLink href="/transfer?mode=import" variant="secondary">
+                  从其他服务器转入
+                </ButtonLink>
+              </div>
+            )}
+            {(isTransferPending || wasTransferred) && (
+              <div className="mt-4">
+                <ButtonLink href="/transfer" variant="secondary">
+                  查看跨服记录
+                </ButtonLink>
+              </div>
+            )}
           </div>
-          {!isDead && !isTransferPending && !wasTransferred && (
-            <div className="mt-4 text-sm text-ink-secondary">
-              已有旧服道身？
-              <ButtonLink href="/transfer?mode=import" variant="secondary">
-                从其他服务器转入
-              </ButtonLink>
-            </div>
-          )}
-          {(isTransferPending || wasTransferred) && (
-            <div className="mt-4">
-              <ButtonLink href="/transfer" variant="secondary">
-                查看跨服记录
-              </ButtonLink>
-            </div>
-          )}
-        </div>
-      </PaperSurface>
+        </PaperSurface>
+      </>
     );
   }
 
@@ -143,8 +152,14 @@ function PlayerShell() {
     <AuthProvider>
       <PartyProvider key={actorId} actorId={actorId!}>
         <FloatingDockProvider storageScope={actorId!}>
+          <GameConnectionNoticeStack>
+            <PlayerSessionConnectionBanner
+              connection={connection}
+              onRetry={retry}
+            />
+            <RealtimeConnectionToasts />
+          </GameConnectionNoticeStack>
           <Outlet />
-          <RealtimeConnectionToasts />
           <PartyChatDock />
           <GameShortcuts />
         </FloatingDockProvider>

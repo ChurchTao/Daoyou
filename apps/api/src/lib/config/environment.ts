@@ -18,6 +18,8 @@ const environmentSchema = z
     APP_ENV: z.enum(['local', 'staging', 'production']).optional(),
     HOST: z.string().min(1).default('0.0.0.0'),
     PORT: positiveInteger('3000', 65535),
+    HTTP_KEEP_ALIVE_TIMEOUT_MS: positiveInteger('65000'),
+    HTTP_HEADERS_TIMEOUT_MS: positiveInteger('66000'),
     DATABASE_URL: z
       .url()
       .refine(

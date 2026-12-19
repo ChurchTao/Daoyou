@@ -58,8 +58,15 @@ try {
     ),
   );
   await app.init();
+  const config = app.get(AppConfigService);
+  // Keep Node idle keepalive sockets open longer than nginx's upstream pool
+  // (keepalive_timeout 30s), preventing reuse of closed sockets.
+  const httpServer = app.getHttpServer();
+  httpServer.keepAliveTimeout = Number(
+    config.get('HTTP_KEEP_ALIVE_TIMEOUT_MS'),
+  );
+  httpServer.headersTimeout = Number(config.get('HTTP_HEADERS_TIMEOUT_MS'));
   if (!startupSignal) {
-    const config = app.get(AppConfigService);
     await app.listen(Number(config.get('PORT')), config.get('HOST'));
   }
   if (startupSignal) {

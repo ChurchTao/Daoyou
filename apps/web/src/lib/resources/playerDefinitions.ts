@@ -31,6 +31,17 @@ type PendingPlayerResource = {
 
 let pendingPlayerResources: PendingPlayerResource[] = [];
 let playerBatchScheduled = false;
+const PLAYER_RESOURCE_TIMEOUT_MS = 15_000;
+
+class PlayerResourceRequestError extends Error {
+  constructor(
+    message: string,
+    readonly status?: number,
+  ) {
+    super(message);
+    this.name = 'PlayerResourceRequestError';
+  }
+}
 
 function loadPlayerResource<K extends PlayerResourceKey>(
   key: K,
@@ -80,12 +91,24 @@ async function flushPlayerResourceBatch(): Promise<void> {
   try {
     const response = await apiFetch(
       `/api/player/resources?keys=${encodeURIComponent(keys.join(','))}`,
-      { signal: controller.signal },
+      {
+        signal: AbortSignal.any([
+          controller.signal,
+          AbortSignal.timeout(PLAYER_RESOURCE_TIMEOUT_MS),
+        ]),
+      },
     );
-    const json = (await response.json()) as
-      PlayerResourcesResponse | { success: false; error: string };
-    if (!response.ok || !json.success) {
-      throw new Error('error' in json ? json.error : `HTTP ${response.status}`);
+    const json = (await response.json().catch(() => null)) as
+      | PlayerResourcesResponse
+      | { success: false; error?: string }
+      | null;
+    if (!response.ok || !json?.success) {
+      throw new PlayerResourceRequestError(
+        json && 'error' in json && json.error
+          ? json.error
+          : `HTTP ${response.status}`,
+        response.status,
+      );
     }
     observePlayerResourceServerTime(json.data.serverTime);
     for (const item of active) {

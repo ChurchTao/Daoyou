@@ -1,5 +1,10 @@
 import { usePlayerSession } from '@app/lib/resources/player';
 import { resourceStore } from '@app/lib/resources/store';
+import {
+  PlayerSessionShellContext,
+  type SessionSnapshot,
+} from '@app/lib/player/sessionShell';
+import { usePlayerSessionShellState } from '@app/lib/player/usePlayerSessionShellState';
 import type { ReactNode } from 'react';
 import { useEffect, useLayoutEffect } from 'react';
 
@@ -10,14 +15,14 @@ export function PlayerProvider({
   accountId: string;
   children: ReactNode;
 }) {
-  const session = usePlayerSession();
+  const query = usePlayerSession();
+  const shell = usePlayerSessionShellState(accountId, query);
   const accountBound = resourceStore.isBoundToAccount(accountId);
-  const cultivatorId = accountBound
-    ? session.data?.activeCultivator?.id ?? null
+  const snapshot: SessionSnapshot | null = accountBound
+    ? shell.snapshot
     : null;
-  const sectId = accountBound
-    ? session.data?.activeCultivator?.sectId ?? null
-    : null;
+  const cultivatorId = snapshot?.activeCultivator?.id ?? null;
+  const sectId = snapshot?.activeCultivator?.sectId ?? null;
 
   useLayoutEffect(() => {
     resourceStore.bindAccount(accountId);
@@ -32,5 +37,9 @@ export function PlayerProvider({
     resourceStore.setRealtimeScopes(accountId, cultivatorId, sectId);
   }, [accountId, cultivatorId, sectId]);
 
-  return children;
+  return (
+    <PlayerSessionShellContext.Provider value={shell}>
+      {children}
+    </PlayerSessionShellContext.Provider>
+  );
 }

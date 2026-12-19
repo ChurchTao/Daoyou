@@ -8,11 +8,11 @@ import { Button, ButtonLink } from '@app/components/design-system/button';
 import { FateDetailModal } from '@app/components/feature/fates/FateDetailModal';
 import { toFateDisplayModel } from '@app/components/feature/fates/FateDisplayAdapter';
 import { FateEffectInlineList } from '@app/components/feature/fates/FateEffectInlineList';
-import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
+import { PlayerSessionConnectionScreen } from '@app/components/game-shell/PlayerSessionConnection';
 import { apiFetch } from '@app/lib/api/fetch';
 import { cn } from '@app/lib/cn';
 import { consumeResourceMutation } from '@app/lib/resources/mutations';
-import { usePlayerSession } from '@app/lib/resources/player';
+import { usePlayerSessionShell } from '@app/lib/player/sessionShell';
 import {
   CHARACTER_GENERATION_DAILY_LIMIT,
   type CharacterGenerationQuota,
@@ -128,9 +128,10 @@ function AttributeValue({
 export default function CreatePage() {
   const navigate = useNavigate();
   const { add: addToast } = Toast.useToastManager();
-  const session = usePlayerSession();
-  const hasActiveCultivator = Boolean(session.data?.activeCultivator);
-  const isLoading = session.loading;
+  const { snapshot, connection, retry: retrySession } =
+    usePlayerSessionShell();
+  const hasActiveCultivator = Boolean(snapshot?.activeCultivator);
+  const isLoading = snapshot === null;
   const [userPrompt, setUserPrompt] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -356,7 +357,12 @@ export default function CreatePage() {
   }, [player]);
 
   if (isLoading) {
-    return <GameLoadingState message="检查道身状态……" variant="scene" />;
+    return (
+      <PlayerSessionConnectionScreen
+        connection={connection}
+        onRetry={retrySession}
+      />
+    );
   }
 
   if (hasActiveCultivator && !isSaving && !leaving) {
