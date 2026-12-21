@@ -11,6 +11,17 @@ export type GrowthRow = {
   channel: string;
   total: number;
 };
+export const shareCampaigns = [
+  {
+    template: 'cultivator_portrait_v1',
+    campaign: 'cultivator',
+    content: 'portrait_v1',
+  },
+  { template: 'beast_aptitude_v1', campaign: 'beast', content: 'aptitude_v1' },
+  { template: 'generic', campaign: 'generic', content: 'local_v1' },
+] as const;
+export type ShareTemplate =
+  (typeof shareCampaigns)[number]['template'] | 'other';
 export type GrowthTiming = {
   milestone: string;
   samples: number;
@@ -35,6 +46,7 @@ export function growthReport(
   today: string,
   days: number,
   firstDay: string | null,
+  shareRows: GrowthRow[] = [],
 ) {
   const from = shiftDate(today, 1 - days);
   const dates = Array.from({ length: days }, (_, i) => shiftDate(from, i));
@@ -149,6 +161,23 @@ export function growthReport(
         b.registered - a.registered ||
         a.channel.localeCompare(b.channel),
     );
+  // Keep reconstructed template counts separate from historical anonymous totals.
+  const shares = [
+    ...shareCampaigns.map((c) => c.template),
+    'other' as const,
+  ].map((template) => {
+    const list = shareRows.filter(
+      (r) => r.day >= from && r.day <= today && r.channel === template,
+    );
+    return {
+      template,
+      published: sum(list, 'published'),
+      registered: sum(list, 'registered'),
+      activated: sum(list, 'activated'),
+      activation: activation(list),
+      d7: ratio(list, 'activated', 'activated_d7', 7),
+    };
+  });
   const firstWeek = period.filter(
     (r) => r.metric.startsWith('week1_at_least_') && complete(r.day, 6),
   );
@@ -191,6 +220,7 @@ export function growthReport(
       .map((d) => cohort(d, d))
       .reverse(),
     channels,
+    shares,
     distribution,
     milestones,
     conversions,

@@ -99,6 +99,11 @@ function MutantChromaFilter({ id, hue }: { id: string; hue: number }) {
   );
 }
 
+export function BeastColorFilter({ id, value }: { id: string; value: string }) {
+  const hue = mutantHue(value);
+  return hue == null ? null : <MutantChromaFilter id={id} hue={hue} />;
+}
+
 /** Shared by owned beasts and frozen battle/replay appearances. */
 export function BeastPortrait({
   isMutant,

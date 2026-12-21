@@ -2,20 +2,13 @@ import { Avatar } from '@app/components/design-system/avatar';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { GameImage } from '@app/components/ui/GameImage';
 import { cn } from '@app/lib/cn';
-import { clientEnv } from '@app/lib/env';
 import type {
   AvatarSize,
   CultivatorPortraitRef,
 } from '@daoyou/contracts/player/avatar';
 import { useState, type ReactNode } from 'react';
+import { avatarSource } from './avatarSource';
 import './cultivator-avatar.css';
-
-function avatarSource(id: string | null | undefined, size: AvatarSize) {
-  const { avatarImageOrigin } = clientEnv;
-  return id && avatarImageOrigin
-    ? `${avatarImageOrigin}/avatars/${encodeURIComponent(id)}/${size}.webp`
-    : undefined;
-}
 
 export function AvatarArtwork({
   id,

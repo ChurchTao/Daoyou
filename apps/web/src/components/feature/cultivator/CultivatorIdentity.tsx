@@ -1,8 +1,8 @@
-import { Toast } from '@app/components/design-system/toast';
 import { Button } from '@app/components/design-system/button';
+import { Toast } from '@app/components/design-system/toast';
 import { getSectIdentityLabels } from '@app/components/feature/sect/sectIdentityDisplay';
 import { useActiveSectContextQuery } from '@app/components/feature/sect/sectResources';
-
+import { ShareButton } from '@app/components/feature/sharing/ShareButton';
 import { apiFetch } from '@app/lib/api/fetch';
 import { useResourceMutation } from '@app/lib/resources/mutations';
 import { useState } from 'react';
@@ -76,9 +76,12 @@ export function CultivatorIdentity({
           className="w-full"
         />
         <div className="min-w-0">
-          <h2 className="text-lg font-semibold break-words">
-            {cultivator.name}
-          </h2>
+          <div className="flex items-center gap-1">
+            <h2 className="min-w-0 text-lg font-semibold break-words">
+              {cultivator.name}
+            </h2>
+            {cultivatorId && <ShareButton key={cultivatorId} />}
+          </div>
           <div className="text-ink-secondary flex flex-wrap items-center gap-x-3">
             <span className="break-words">
               {cultivator.title || '暂无名号'}

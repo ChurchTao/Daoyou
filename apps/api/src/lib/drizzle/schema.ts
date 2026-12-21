@@ -80,6 +80,27 @@ import {
 // ===== 新一代修仙游戏数据库 Schema =====
 // 基于 basic.md 中的新 Cultivator 模型设计
 
+// Keep ownership for moderation even after an account or beast disappears.
+export const shareSnapshots = pgTable('wanjiedaoyou_share_snapshots', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  token: varchar('token', { length: 22 }).notNull().unique(),
+  userId: uuid('user_id').notNull(),
+  cultivatorId: uuid('cultivator_id').notNull(),
+  template: varchar('template', { length: 48 }).$type<'cultivator_portrait_v1' | 'beast_aptitude_v1'>().notNull(),
+  subjectId: uuid('subject_id').notNull(),
+  contentHash: varchar('content_hash', { length: 64 }).notNull(),
+  status: varchar('status', { length: 16 }).$type<'pending' | 'published' | 'failed' | 'removed'>().notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  publishedAt: timestamp('published_at', { withTimezone: true }),
+  leaseUntil: timestamp('lease_until', { withTimezone: true, precision: 3 }),
+}, (t) => [
+  uniqueIndex('share_snapshot_content_idx').on(t.cultivatorId, t.template, t.subjectId, t.contentHash),
+  index('share_snapshot_account_idx').on(t.userId, t.createdAt),
+  check('share_snapshot_status', sql`${t.status} in ('pending', 'published', 'failed', 'removed')`),
+  check('share_snapshot_template', sql`${t.template} in ('cultivator_portrait_v1', 'beast_aptitude_v1')`),
+  check('share_snapshot_token', sql`${t.token} ~ '^[A-Za-z0-9_-]{22}$'`),
+]);
+
 export const playerAcquisitions = pgTable('wanjiedaoyou_player_acquisitions', {
   userId: uuid('user_id').primaryKey(),
   source: varchar('source', { length: 64 }).notNull(),

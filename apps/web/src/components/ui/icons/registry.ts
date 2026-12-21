@@ -2,6 +2,7 @@
 export const iconRegistry: ReadonlyMap<string, string> = new Map([
   ['drag-handle', '/assets/icons/drag-handle.svg'],
   ['rename', '/assets/icons/rename.svg'],
+  ['share', '/assets/icons/share.svg'],
   ['copy', '/assets/icons/copy.svg'],
   ['trash', '/assets/icons/trash.svg'],
   ['baixiao-pass', '/assets/icons/baixiao-pass.webp'],

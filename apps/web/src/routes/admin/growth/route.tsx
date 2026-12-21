@@ -70,7 +70,7 @@ export default function GrowthPage() {
         <Tabs.Root value={tab} onValueChange={setTab}>
           <TabStrip label="增长分析" options={tabs} />
           <div className="mt-5 space-y-5">
-            {!available ? (
+            {!available && tab !== 'channels' ? (
               <ContentState kind="empty">
                 {data.firstDay
                   ? '所选时段没有采集记录，请扩大日期范围。'
