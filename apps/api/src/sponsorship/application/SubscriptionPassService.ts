@@ -1,14 +1,18 @@
-import type { AfdianSponsorshipConfig } from '@daoyou/game-domain/sponsorship';
+import type { SubscriptionCalendar } from '@daoyou/contracts/sponsorship';
+import {
+  SPONSORSHIP_TIER_IDS,
+  type AfdianSponsorshipConfig,
+} from '@daoyou/game-domain/sponsorship';
 import {
   materializeRewardAttachments,
   rewardAttachments,
 } from '@daoyou/game-rules/rewards/materials';
 import {
-  findSubscriptionPlan,
+  applySubscriptionMonths,
   readSubscriptionRewards,
-  resolveSubscriptionTermEnd,
   selectActiveSubscriptionPlan,
   sponsorshipCalendarDate,
+  subscriptionDays,
   type SubscriptionPlanFact,
   type SubscriptionTermFact,
 } from '@daoyou/game-rules/sponsorship';
@@ -18,28 +22,24 @@ import {
   sponsorshipAdminActions,
   sponsorshipDailyGrants,
   sponsorshipOrders,
+  sponsorshipSubscriptionGrants,
   sponsorshipSubscriptionTerms,
 } from '@server/lib/drizzle/schema.js';
 import { getAfdianSponsorshipConfig } from '@server/lib/repositories/appSettingsRepository.js';
-import { requireSponsorshipProvider } from '@server/lib/sponsorship/providerRegistry.js';
-import type { ProviderSponsorPlan } from '@server/lib/sponsorship/types.js';
 import { MailService } from '@server/mail/application/MailService.js';
 import {
   and,
   asc,
   desc,
   eq,
-  gt,
   gte,
-  isNotNull,
-  lt,
-  ne,
+  inArray,
+  isNull,
+  lte,
   or,
+  sql,
 } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
-
-const TERM_ERROR = 'SUBSCRIPTION_TERM_UNRESOLVED';
-const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
 
 export class SubscriptionPassError extends Error {
   constructor(
@@ -72,172 +72,83 @@ function termFacts(
   }));
 }
 
-async function markTermUnresolved(
-  orderId: string,
-  message: string,
-): Promise<void> {
-  await db
-    .update(sponsorshipOrders)
-    .set({
-      lastErrorCode: TERM_ERROR,
-      lastErrorMessage: message,
-      updatedAt: new Date(),
-    })
-    .where(eq(sponsorshipOrders.id, orderId));
-}
-
-async function resolveProductType(args: {
-  productType: number | null;
-  planId: string;
-}): Promise<number | null> {
-  if (args.productType !== null) return args.productType;
-  try {
-    return (
-      (await requireSponsorshipProvider().queryPlan(args.planId))
-        ?.productType ?? null
-    );
-  } catch {
-    return null;
-  }
-}
-
-export async function syncSubscriptionTermForOrder(
-  orderId: string,
-): Promise<boolean> {
-  const order = await db.query.sponsorshipOrders.findFirst({
-    where: eq(sponsorshipOrders.id, orderId),
-  });
-  if (
-    !order ||
-    order.fulfillmentStatus !== 'fulfilled' ||
-    order.revokedAt ||
-    !order.planId ||
-    !order.providerUserId ||
-    !order.recipientCultivatorId
-  )
-    return false;
-  const config = await getAfdianSponsorshipConfig();
-  const plan = findSubscriptionPlan(config, order.planId);
-  if (!plan) return false;
-  const productType = await resolveProductType({
-    productType: order.productType,
-    planId: order.planId,
-  });
-  if (productType === null) {
-    await markTermUnresolved(orderId, '无法确认爱发电方案类型，订阅期限未写入');
-    return false;
-  }
-  if (productType !== 0) return false;
-  let sponsorPlan: ProviderSponsorPlan | null = null;
-  try {
-    const sponsors = await requireSponsorshipProvider().querySponsors([
-      order.providerUserId,
-    ]);
-    sponsorPlan =
-      sponsors
-        .find((sponsor) => sponsor.userId === order.providerUserId)
-        ?.plans.find((item) => item.planId === order.planId) ?? null;
-  } catch {
-    // Provider downtime uses a provisional, idempotent extension below.
-  }
-  const anchor = order.providerCreatedAt ?? order.createdAt;
-  const resolved = await db.transaction(async (tx) => {
-    // Establish ownership once. Renewal and retries never change the recipient.
-    await tx
-      .insert(sponsorshipSubscriptionTerms)
-      .values({
-        cultivatorId: order.recipientCultivatorId,
-        provider: order.provider,
-        providerUserId: order.providerUserId!,
-        planKey: plan.id,
-        level: plan.level,
-        afdianPlanId: order.planId!,
-        startsAt: anchor,
-        endsAt: anchor,
-        provisional: true,
-      })
-      .onConflictDoNothing();
-    const [existing] = await tx
-      .select()
-      .from(sponsorshipSubscriptionTerms)
-      .where(
-        and(
-          eq(sponsorshipSubscriptionTerms.provider, order.provider),
-          eq(
-            sponsorshipSubscriptionTerms.providerUserId,
-            order.providerUserId!,
-          ),
-          eq(sponsorshipSubscriptionTerms.afdianPlanId, order.planId!),
-        ),
-      )
-      .for('update');
-    if (!existing) throw new Error('订阅权益不存在');
-    const sourceOrder = existing.sourceOrderId
-      ? await tx.query.sponsorshipOrders.findFirst({
-          where: eq(sponsorshipOrders.id, existing.sourceOrderId),
+// Called under the order and recipient row locks, in the merit transaction.
+export async function grantSubscriptionOrder(
+  tx: DbTransaction,
+  order: typeof sponsorshipOrders.$inferSelect,
+  cultivatorId: string,
+  plan: AfdianSponsorshipConfig['subscriptionPlans'][number],
+  config: AfdianSponsorshipConfig,
+  effectiveAt: Date,
+) {
+  const [current] = await tx
+    .select()
+    .from(sponsorshipSubscriptionTerms)
+    .where(
+      and(
+        eq(sponsorshipSubscriptionTerms.cultivatorId, cultivatorId),
+        eq(sponsorshipSubscriptionTerms.planKey, plan.id),
+      ),
+    )
+    .for('update');
+  const months = order.month!;
+  const period = applySubscriptionMonths(current ?? null, effectiveAt, months);
+  const values = {
+    startsAt: period.startsAt,
+    endsAt: period.endsAt,
+    sourceOrderId: order.id,
+    updatedAt: effectiveAt,
+    level: plan.level,
+    provisional: false,
+  };
+  const [term] = current
+    ? await tx
+        .update(sponsorshipSubscriptionTerms)
+        .set(values)
+        .where(eq(sponsorshipSubscriptionTerms.id, current.id))
+        .returning()
+    : await tx
+        .insert(sponsorshipSubscriptionTerms)
+        .values({
+          ...values,
+          cultivatorId,
+          planKey: plan.id,
+          provider: order.provider,
+          afdianPlanId: order.planId!,
         })
-      : null;
-    const latestOrderAt = sourceOrder
-      ? (sourceOrder.providerCreatedAt ?? sourceOrder.createdAt)
-      : null;
-    const decision = resolveSubscriptionTermEnd({
-      sponsorPlan,
-      month: order.month,
-      anchor,
-      existing: latestOrderAt
-        ? { endsAt: existing.endsAt, latestOrderAt }
-        : null,
-    });
-    if (!decision) return false;
-    await tx
-      .update(sponsorshipSubscriptionTerms)
-      .set({
-        planKey: plan.id,
-        level: plan.level,
-        startsAt: existing.startsAt < anchor ? existing.startsAt : anchor,
-        endsAt: decision.endsAt,
-        provisional: decision.provisional,
-        lastSyncedAt: new Date(),
-        sourceOrderId:
-          latestOrderAt && latestOrderAt > anchor
-            ? existing.sourceOrderId
-            : order.id,
-        updatedAt: new Date(),
-      })
-      .where(eq(sponsorshipSubscriptionTerms.id, existing.id));
-    return true;
+        .returning();
+  await tx.insert(sponsorshipSubscriptionGrants).values({
+    termId: term.id,
+    orderId: order.id,
+    cultivatorId,
+    planKey: plan.id,
+    months,
+    days: subscriptionDays(months)!,
+    effectiveAt,
+    previousEndsAt: current?.endsAt,
+    newEndsAt: period.endsAt,
   });
-  if (!resolved) {
-    await markTermUnresolved(
-      orderId,
-      '爱发电未返回到期时间，且订单没有可顺延的赞助月份',
-    );
-    return false;
-  }
-  if (order.lastErrorCode === TERM_ERROR) {
-    await db
-      .update(sponsorshipOrders)
-      .set({
-        lastErrorCode: null,
-        lastErrorMessage: null,
-        updatedAt: new Date(),
-      })
-      .where(
-        and(
-          eq(sponsorshipOrders.id, order.id),
-          eq(sponsorshipOrders.lastErrorCode, TERM_ERROR),
-        ),
-      );
-  }
-  return true;
+  await grantSubscriptionDailySupply({
+    tx,
+    cultivatorId,
+    checkedAt: effectiveAt,
+    config,
+  });
+  return period;
 }
 
 export async function grantSubscriptionDailySupply(args: {
   cultivatorId: string;
   checkedAt: Date;
   tx: DbTransaction;
+  config?: AfdianSponsorshipConfig;
 }): Promise<void> {
-  const config = await getAfdianSponsorshipConfig();
+  const config = args.config ?? (await getAfdianSponsorshipConfig(args.tx));
+  await args.tx
+    .select({ id: cultivators.id })
+    .from(cultivators)
+    .where(eq(cultivators.id, args.cultivatorId))
+    .for('update');
   // Transfer takes the same row lock, so ownership cannot change during delivery.
   const rows = await args.tx
     .select()
@@ -294,293 +205,98 @@ export async function grantSubscriptionDailySupply(args: {
     .where(eq(sponsorshipDailyGrants.id, reserved.id));
 }
 
-export async function readCultivatorSubscriptionPass(cultivatorId: string) {
-  const config = await getAfdianSponsorshipConfig();
-  const rows = await db.query.sponsorshipSubscriptionTerms.findMany({
-    where: eq(sponsorshipSubscriptionTerms.cultivatorId, cultivatorId),
-  });
+export async function readSubscriptionOverview(cultivatorId: string) {
   const now = new Date();
-  const active = selectActiveSubscriptionPlan(
-    termFacts(rows),
-    planFacts(config),
-    now,
-  );
-  if (!active) return null;
-  const grant = await db.query.sponsorshipDailyGrants.findFirst({
-    columns: { id: true },
-    where: and(
-      or(
-        eq(sponsorshipDailyGrants.cultivatorId, cultivatorId),
-        eq(sponsorshipDailyGrants.subscriptionTermId, active.termId),
-      ),
-      eq(sponsorshipDailyGrants.grantDate, sponsorshipCalendarDate(now)),
-    ),
+  const today = sponsorshipCalendarDate(now);
+  const grants = sponsorshipDailyGrants;
+  const [config, terms, dailyGrants] = await Promise.all([
+    getAfdianSponsorshipConfig(),
+    db.query.sponsorshipSubscriptionTerms.findMany({
+      where: eq(sponsorshipSubscriptionTerms.cultivatorId, cultivatorId),
+      orderBy: [desc(sponsorshipSubscriptionTerms.level)],
+    }),
+    db
+      .select({ date: grants.grantDate })
+      .from(grants)
+      .where(
+        and(
+          eq(grants.cultivatorId, cultivatorId),
+          gte(grants.grantDate, today.slice(0, 8) + '01'),
+          lte(grants.grantDate, today),
+        ),
+      )
+      .orderBy(asc(grants.grantDate)),
+  ]);
+  const facts = planFacts(config);
+  const rows = termFacts(terms);
+  const plans = rows.flatMap((term) => {
+    const active = selectActiveSubscriptionPlan([term], facts, now);
+    if (!active) return [];
+    const plan = config.subscriptionPlans.find(
+      (item) => item.id === term.planId,
+    )!;
+    return [
+      {
+        id: term.planId,
+        name: active.name,
+        tier:
+          SPONSORSHIP_TIER_IDS.find(
+            (id) => config.tiers[id].planId === plan.afdianPlanId,
+          ) ?? null,
+        endsAt: active.endsAt?.toISOString() ?? null,
+      },
+    ];
   });
+  const calendar: SubscriptionCalendar = {
+    today,
+    plans,
+    grantDates: dailyGrants.map(({ date }) => date),
+  };
+  // Older clients still render the single highest active plan.
+  const active = selectActiveSubscriptionPlan(rows, facts, now);
+  if (!active) return { calendar, pass: null };
   const plan = config.subscriptionPlans.find(
     (item) => item.id === active.planId,
   );
-  return {
+  const pass = {
     name: active.name,
     level: active.level,
-    endsAt: active.endsAt ? active.endsAt.toISOString() : null,
+    endsAt: active.endsAt?.toISOString() ?? null,
     permanent: active.endsAt === null,
-    deliveredToday: Boolean(grant),
+    deliveredToday: calendar.grantDates.includes(today),
     rewardsConfigured: active.hasRewards,
     dailyRewards: plan
       ? (readSubscriptionRewards(plan.dailyRewards) ?? [])
       : [],
   };
+  return { calendar, pass };
 }
 
-async function sponsorPlansByUser(userIds: string[]) {
-  const provider = requireSponsorshipProvider();
-  const result = new Map<string, ProviderSponsorPlan[]>();
-  for (let index = 0; index < userIds.length; index += 20) {
-    const chunk = userIds.slice(index, index + 20);
-    const sponsors = await provider.querySponsors(chunk);
-    for (const sponsor of sponsors) result.set(sponsor.userId, sponsor.plans);
-  }
-  return result;
-}
-
-export async function reconcileSubscriptionTerms(): Promise<{
-  scanned: number;
-  shortened: number;
-}> {
-  const now = new Date();
-  const soon = new Date(now.getTime() + THREE_DAYS_MS);
-  const terms = await db.query.sponsorshipSubscriptionTerms.findMany({
-    where: or(
-      eq(sponsorshipSubscriptionTerms.provisional, true),
-      and(
-        gt(sponsorshipSubscriptionTerms.endsAt, now),
-        lt(sponsorshipSubscriptionTerms.endsAt, soon),
-      ),
-    ),
-  });
-  const unresolved = await db.query.sponsorshipOrders.findMany({
-    columns: { id: true },
-    where: and(
-      eq(sponsorshipOrders.fulfillmentStatus, 'fulfilled'),
-      eq(sponsorshipOrders.lastErrorCode, TERM_ERROR),
-    ),
-    limit: 50,
-  });
-  for (const order of unresolved) {
-    try {
-      await syncSubscriptionTermForOrder(order.id);
-    } catch (error) {
-      console.error('[sponsorship-pass] unresolved term sync failed', {
-        orderId: order.id,
-        error,
-      });
-    }
-  }
-  const userIds = [...new Set(terms.map((term) => term.providerUserId))];
-  if (userIds.length === 0) return { scanned: unresolved.length, shortened: 0 };
-  let sponsors: Map<string, ProviderSponsorPlan[]>;
-  try {
-    sponsors = await sponsorPlansByUser(userIds);
-  } catch (error) {
-    console.error('[sponsorship-pass] sponsor reconcile failed', { error });
-    return { scanned: terms.length + unresolved.length, shortened: 0 };
-  }
-  let shortened = 0;
-  for (const term of terms) {
-    const plans = sponsors.get(term.providerUserId);
-    if (!plans) continue;
-    const sponsorPlan = plans.find((plan) => plan.planId === term.afdianPlanId);
-    if (!sponsorPlan) continue;
-    if (sponsorPlan.permanent) {
-      if (!term.provisional) continue;
-      await db
-        .update(sponsorshipSubscriptionTerms)
-        .set({
-          endsAt: null,
-          provisional: false,
-          lastSyncedAt: now,
-          updatedAt: now,
-        })
-        .where(eq(sponsorshipSubscriptionTerms.id, term.id));
-      continue;
-    }
-    if (!sponsorPlan.expireTime) continue;
-    const correction = term.provisional;
-    const earlier =
-      term.endsAt === null ||
-      term.endsAt.getTime() > sponsorPlan.expireTime.getTime();
-    if (!correction && !earlier) continue;
-    if (!correction && earlier) shortened += 1;
-    await db
-      .update(sponsorshipSubscriptionTerms)
-      .set({
-        endsAt: sponsorPlan.expireTime,
-        provisional: false,
-        lastSyncedAt: now,
-        updatedAt: now,
-      })
-      .where(eq(sponsorshipSubscriptionTerms.id, term.id));
-  }
-  return { scanned: terms.length + unresolved.length, shortened };
-}
-
-export async function syncHistoricalSubscriptionTerms(adminUserId: string) {
-  const config = await getAfdianSponsorshipConfig();
-  if (!config.ordersAcceptedAfter) {
-    return { users: 0, updated: 0, skipped: 0 };
-  }
-  const since = new Date(config.ordersAcceptedAfter);
-  const orders = await db.query.sponsorshipOrders.findMany({
-    where: and(
-      eq(sponsorshipOrders.fulfillmentStatus, 'fulfilled'),
-      eq(sponsorshipOrders.provider, 'afdian'),
-      isNotNull(sponsorshipOrders.planId),
-      isNotNull(sponsorshipOrders.providerUserId),
-      gte(sponsorshipOrders.providerCreatedAt, since),
-    ),
-  });
-  const grouped = new Map<string, typeof orders>();
-  for (const order of orders) {
-    if (!order.providerUserId || !order.planId) continue;
-    const list = grouped.get(order.providerUserId) ?? [];
-    list.push(order);
-    grouped.set(order.providerUserId, list);
-  }
-  const productTypes = new Map<string, number | null>();
-  let updated = 0;
-  let skipped = 0;
-  const ready: {
-    userId: string;
-    orders: typeof orders;
-  }[] = [];
-  for (const [userId, userOrders] of grouped) {
-    const subscriptionOrders = [];
-    for (const order of userOrders) {
-      const plan = findSubscriptionPlan(config, order.planId);
-      if (!plan || !order.planId) continue;
-      let productType = productTypes.get(order.planId);
-      if (productType === undefined) {
-        productType = await resolveProductType({
-          productType: order.productType,
-          planId: order.planId,
-        });
-        productTypes.set(order.planId, productType);
-      }
-      if (productType !== 0) continue;
-      subscriptionOrders.push(order);
-    }
-    if (subscriptionOrders.length === 0) {
-      skipped += 1;
-      continue;
-    }
-    ready.push({ userId, orders: subscriptionOrders });
-  }
-  let sponsors: Map<string, ProviderSponsorPlan[]>;
-  try {
-    sponsors = await sponsorPlansByUser(ready.map((item) => item.userId));
-  } catch (error) {
-    console.error('[sponsorship-pass] historical sponsor query failed', {
-      error,
-    });
-    return { users: grouped.size, updated: 0, skipped: grouped.size };
-  }
-  for (const item of ready) {
-    const plans = sponsors.get(item.userId);
-    if (!plans) {
-      skipped += 1;
-      continue;
-    }
-    await db.transaction(async (tx) => {
-      const byPlan = new Map<string, typeof item.orders>();
-      for (const order of item.orders) {
-        if (!order.planId) continue;
-        const list = byPlan.get(order.planId) ?? [];
-        list.push(order);
-        byPlan.set(order.planId, list);
-      }
-      for (const [afdianPlanId, planOrders] of byPlan) {
-        const catalog = findSubscriptionPlan(config, afdianPlanId);
-        const sponsorPlan = plans.find((plan) => plan.planId === afdianPlanId);
-        if (!catalog || !sponsorPlan) continue;
-        if (!sponsorPlan.permanent && !sponsorPlan.expireTime) continue;
-        const startsAt = planOrders.reduce((earliest, order) => {
-          const at = order.providerCreatedAt ?? order.createdAt;
-          return at < earliest ? at : earliest;
-        }, planOrders[0]!.providerCreatedAt ?? planOrders[0]!.createdAt);
-        const source =
-          planOrders.toSorted(
-            (left, right) =>
-              (right.providerCreatedAt ?? right.createdAt).getTime() -
-              (left.providerCreatedAt ?? left.createdAt).getTime(),
-          )[0] ?? planOrders[0]!;
-        const existing = await tx.query.sponsorshipSubscriptionTerms.findFirst({
-          where: and(
-            eq(sponsorshipSubscriptionTerms.provider, 'afdian'),
-            eq(sponsorshipSubscriptionTerms.providerUserId, item.userId),
-            eq(sponsorshipSubscriptionTerms.afdianPlanId, afdianPlanId),
-          ),
-        });
-        const firstRecipient = planOrders
-          .toSorted(
-            (left, right) =>
-              (left.providerCreatedAt ?? left.createdAt).getTime() -
-              (right.providerCreatedAt ?? right.createdAt).getTime(),
-          )
-          .find((order) => order.recipientCultivatorId)?.recipientCultivatorId;
-        const cultivatorId = existing ? existing.cultivatorId : firstRecipient;
-        if (!existing && !cultivatorId) {
-          skipped += 1;
-          continue;
-        }
-        await tx
-          .insert(sponsorshipSubscriptionTerms)
-          .values({
-            cultivatorId,
-            provider: 'afdian',
-            providerUserId: item.userId,
-            planKey: catalog.id,
-            level: catalog.level,
-            afdianPlanId,
-            startsAt:
-              existing && existing.startsAt < startsAt
-                ? existing.startsAt
-                : startsAt,
-            endsAt: sponsorPlan.permanent ? null : sponsorPlan.expireTime,
-            provisional: false,
-            lastSyncedAt: new Date(),
-            sourceOrderId: source.id,
-          })
-          .onConflictDoUpdate({
-            target: [
-              sponsorshipSubscriptionTerms.provider,
-              sponsorshipSubscriptionTerms.providerUserId,
-              sponsorshipSubscriptionTerms.afdianPlanId,
-            ],
-            set: {
-              planKey: catalog.id,
-              level: catalog.level,
-              providerUserId: item.userId,
-              startsAt:
-                existing && existing.startsAt < startsAt
-                  ? existing.startsAt
-                  : startsAt,
-              endsAt: sponsorPlan.permanent ? null : sponsorPlan.expireTime,
-              provisional: false,
-              lastSyncedAt: new Date(),
-              sourceOrderId: source.id,
-              updatedAt: new Date(),
-            },
-          });
-        updated += 1;
-      }
-    });
-  }
-  await db.insert(sponsorshipAdminActions).values({
-    adminUserId,
-    action: 'sync_subscription_terms',
-    metadata: { users: grouped.size, updated, skipped },
-  });
-  return { users: grouped.size, updated, skipped };
+// Never reconcile role balances against the payer's aggregate expiry.
+export async function inspectSubscriptionSettlement() {
+  const orders = sponsorshipOrders;
+  const grants = sponsorshipSubscriptionGrants;
+  const terms = sponsorshipSubscriptionTerms;
+  const [summary] = await db
+    .select({
+      pending: sql<number>`count(*) filter (where ${orders.fulfillmentStatus} not in ('fulfilled','revoked'))::int`,
+      missing: sql<number>`count(*) filter (where ${orders.settlementVersion}=2
+      and ${orders.fulfillmentStatus}='fulfilled' and ${orders.productType}=0
+      and ${grants.id} is null and exists (
+        select 1 from jsonb_array_elements(${orders.configSnapshot}->'subscriptionPlans') p
+        where p->>'afdianPlanId' = ${orders.planId}
+      ))::int`,
+      inconsistent: sql<number>`count(*) filter (where ${grants.id} is not null and (
+      ${grants.days} <> ${grants.months}::bigint * 31 or
+      ${grants.planKey} <> ${terms.planKey} or
+      (${orders.fulfillmentStatus}='revoked') <> (${grants.revokedAt} is not null) or
+      ${terms.endsAt} < ${terms.startsAt} or ${terms.endsAt} < ${terms.baselineEndsAt}
+    ))::int`,
+    })
+    .from(orders)
+    .leftJoin(grants, eq(grants.orderId, orders.id))
+    .leftJoin(terms, eq(terms.id, grants.termId));
+  return summary;
 }
 
 export async function listSponsorshipSubscriptionsForAdmin(
@@ -604,7 +320,23 @@ export async function listSponsorshipSubscriptionsForAdmin(
     )
     .where(
       providerUserId
-        ? eq(sponsorshipSubscriptionTerms.providerUserId, providerUserId)
+        ? or(
+            eq(sponsorshipSubscriptionTerms.providerUserId, providerUserId),
+            inArray(
+              sponsorshipSubscriptionTerms.id,
+              db
+                .select({ id: sponsorshipSubscriptionGrants.termId })
+                .from(sponsorshipSubscriptionGrants)
+                .innerJoin(
+                  sponsorshipOrders,
+                  eq(
+                    sponsorshipOrders.id,
+                    sponsorshipSubscriptionGrants.orderId,
+                  ),
+                )
+                .where(eq(sponsorshipOrders.providerUserId, providerUserId)),
+            ),
+          )
         : undefined,
     )
     .orderBy(desc(sponsorshipSubscriptionTerms.updatedAt))
@@ -624,6 +356,15 @@ export async function transferSponsorshipSubscription(args: {
   cultivatorId: string;
 }): Promise<void> {
   await db.transaction(async (tx) => {
+    const roles = args.expectedCultivatorId
+      ? [args.expectedCultivatorId, args.cultivatorId]
+      : [args.cultivatorId];
+    await tx
+      .select({ id: cultivators.id })
+      .from(cultivators)
+      .where(inArray(cultivators.id, roles))
+      .orderBy(asc(cultivators.id))
+      .for('update');
     const [term] = await tx
       .select()
       .from(sponsorshipSubscriptionTerms)
@@ -643,6 +384,14 @@ export async function transferSponsorshipSubscription(args: {
     if (!cultivator)
       throw new SubscriptionPassError('目标角色不存在或已非活跃角色', 404);
     if (term.cultivatorId === args.cultivatorId) return;
+    const conflict = await tx.query.sponsorshipSubscriptionTerms.findFirst({
+      where: and(
+        eq(sponsorshipSubscriptionTerms.cultivatorId, args.cultivatorId),
+        eq(sponsorshipSubscriptionTerms.planKey, term.planKey),
+      ),
+    });
+    if (conflict)
+      throw new SubscriptionPassError('目标角色已有同方案记录，不能覆盖', 409);
     await tx
       .update(sponsorshipSubscriptionTerms)
       .set({ cultivatorId: args.cultivatorId, updatedAt: new Date() })
@@ -662,31 +411,49 @@ export async function transferSponsorshipSubscription(args: {
 export async function releaseSubscriptionTermForRevokedOrder(
   tx: DbTransaction,
   orderId: string,
-): Promise<void> {
-  const order = await tx.query.sponsorshipOrders.findFirst({
-    columns: { planId: true, providerUserId: true, provider: true },
-    where: eq(sponsorshipOrders.id, orderId),
-  });
-  if (!order?.planId || !order.providerUserId) return;
-  const remaining = await tx.query.sponsorshipOrders.findFirst({
-    columns: { id: true },
-    where: and(
-      eq(sponsorshipOrders.provider, order.provider),
-      eq(sponsorshipOrders.providerUserId, order.providerUserId),
-      eq(sponsorshipOrders.planId, order.planId),
-      eq(sponsorshipOrders.fulfillmentStatus, 'fulfilled'),
-      ne(sponsorshipOrders.id, orderId),
-    ),
-  });
-  if (remaining) return;
+) {
+  const grants = sponsorshipSubscriptionGrants;
+  const [grant] = await tx
+    .select()
+    .from(grants)
+    .where(eq(grants.orderId, orderId));
+  // Legacy orders are already included in a frozen balance, never subtract them.
+  if (!grant || grant.revokedAt) return null;
+  const [term] = await tx
+    .select()
+    .from(sponsorshipSubscriptionTerms)
+    .where(eq(sponsorshipSubscriptionTerms.id, grant.termId))
+    .for('update');
+  const now = new Date();
+  await tx
+    .update(grants)
+    .set({ revokedAt: now })
+    .where(eq(grants.id, grant.id));
+  const remaining = await tx
+    .select()
+    .from(grants)
+    .where(and(eq(grants.termId, term.id), isNull(grants.revokedAt)))
+    .orderBy(asc(grants.id));
+  let period = term.baselineStartsAt
+    ? { startsAt: term.baselineStartsAt, endsAt: term.baselineEndsAt }
+    : null;
+  for (const row of remaining) {
+    period = applySubscriptionMonths(period, row.effectiveAt, row.months);
+  }
+  const endsAt = period ? period.endsAt : term.startsAt;
   await tx
     .update(sponsorshipSubscriptionTerms)
-    .set({ endsAt: new Date(), provisional: false, updatedAt: new Date() })
-    .where(
-      and(
-        eq(sponsorshipSubscriptionTerms.provider, order.provider),
-        eq(sponsorshipSubscriptionTerms.providerUserId, order.providerUserId),
-        eq(sponsorshipSubscriptionTerms.afdianPlanId, order.planId),
-      ),
-    );
+    .set({
+      startsAt: period?.startsAt ?? term.startsAt,
+      endsAt,
+      updatedAt: now,
+      sourceOrderId: remaining.at(-1)?.orderId ?? null,
+    })
+    .where(eq(sponsorshipSubscriptionTerms.id, term.id));
+  return {
+    termId: term.id,
+    cultivatorId: term.cultivatorId,
+    previousEndsAt: term.endsAt,
+    endsAt,
+  };
 }

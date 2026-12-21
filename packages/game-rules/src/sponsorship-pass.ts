@@ -57,17 +57,37 @@ export function sponsorshipCalendarDate(date: Date): string {
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
-/** Exclusive end at Shanghai midnight, clamped to the target month's last day. */
-export function extendSubscriptionEnd(anchor: Date, months: number): Date {
-  if (!Number.isInteger(months) || months < 1) {
+export type SubscriptionPeriod = { startsAt: Date; endsAt: Date | null };
+
+export function subscriptionDays(months: number | null): number | null {
+  // JavaScript dates are limited to 100 million days either side of the epoch.
+  if (
+    months === null ||
+    !Number.isSafeInteger(months) ||
+    months < 1 ||
+    months * 31 > 100_000_000
+  )
+    return null;
+  return months * 31;
+}
+
+/** Apply one verified order. The first Shanghai calendar day counts as day one. */
+export function applySubscriptionMonths(
+  current: SubscriptionPeriod | null,
+  effectiveAt: Date,
+  months: number,
+): SubscriptionPeriod {
+  const days = subscriptionDays(months);
+  if (days === null) {
     throw new Error('赞助月份无效');
   }
-  const { year, month, day } = shanghaiParts(anchor);
-  const monthIndex = month - 1 + months;
-  const targetYear = year + Math.floor(monthIndex / 12);
-  const targetMonth = (monthIndex % 12) + 1;
-  const lastDay = new Date(Date.UTC(targetYear, targetMonth, 0)).getUTCDate();
-  return shanghaiMidnight(targetYear, targetMonth, Math.min(day, lastDay));
+  if (current?.endsAt === null) return current;
+  const active = current && current.endsAt > effectiveAt ? current : null;
+  const { year, month, day } = shanghaiParts(effectiveAt);
+  const base = active?.endsAt ?? shanghaiMidnight(year, month, day);
+  const endsAt = new Date(base.getTime() + days * 86_400_000);
+  if (!Number.isFinite(endsAt.getTime())) throw new Error('订阅期限超出范围');
+  return { startsAt: active?.startsAt ?? effectiveAt, endsAt };
 }
 
 export function readSubscriptionRewards(value: unknown) {
@@ -164,32 +184,4 @@ export function selectActiveSubscriptionPlan(
     if (!selected || preferActive(candidate, selected)) selected = candidate;
   }
   return selected;
-}
-
-/** A retry or older order must not extend the same provisional term twice. */
-export function resolveSubscriptionTermEnd(args: {
-  sponsorPlan: { permanent: boolean; expireTime: Date | null } | null;
-  month: number | null;
-  anchor: Date;
-  existing: { endsAt: Date | null; latestOrderAt: Date } | null;
-}): { endsAt: Date | null; provisional: boolean } | null {
-  if (args.sponsorPlan?.permanent) {
-    return { endsAt: null, provisional: false };
-  }
-  if (args.sponsorPlan?.expireTime) {
-    return { endsAt: args.sponsorPlan.expireTime, provisional: false };
-  }
-  if (
-    args.existing &&
-    (args.existing.endsAt === null ||
-      args.existing.latestOrderAt >= args.anchor)
-  ) {
-    return { endsAt: args.existing.endsAt, provisional: true };
-  }
-  if (!args.month || args.month < 1) return null;
-  const base =
-    args.existing?.endsAt && args.existing.endsAt > args.anchor
-      ? args.existing.endsAt
-      : args.anchor;
-  return { endsAt: extendSubscriptionEnd(base, args.month), provisional: true };
 }

@@ -88,10 +88,10 @@ export function highestSponsorshipTier(
 
 
 export {
-  extendSubscriptionEnd,
+  applySubscriptionMonths,
+  subscriptionDays,
   findSubscriptionPlan,
   readSubscriptionRewards,
-  resolveSubscriptionTermEnd,
   sponsorshipTierSupply,
   selectActiveSubscriptionPlan,
   sponsorshipCalendarDate,

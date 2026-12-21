@@ -45,7 +45,6 @@ import {
   retryPendingSponsorshipWork,
   sendSponsorshipAdminDigest,
 } from '@server/sponsorship/application/SponsorshipApplicationService.js';
-import { reconcileSubscriptionTerms } from '@server/sponsorship/application/SubscriptionPassService.js';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { refreshShopAnalytics } from './shopAnalytics.js';
@@ -94,10 +93,9 @@ export async function runSponsorshipReconcileJob(
       }
       const result = await reconcileAfdianOrders({ pages: deep ? 50 : 2 });
       const retried = await retryPendingSponsorshipWork();
-      const terms = await reconcileSubscriptionTerms();
       return {
         success: true,
-        processed: result.scanned + retried + terms.scanned,
+        processed: result.scanned + retried,
         skipped: false,
       };
     },

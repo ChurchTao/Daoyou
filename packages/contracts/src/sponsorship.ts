@@ -1,4 +1,7 @@
-import { SPONSORSHIP_TIER_IDS } from '@daoyou/game-domain/sponsorship';
+import {
+  SPONSORSHIP_TIER_IDS,
+  type SponsorshipTierId,
+} from '@daoyou/game-domain/sponsorship';
 import { z } from 'zod';
 
 export const SponsorshipCheckoutRequestSchema = z
@@ -34,7 +37,7 @@ export const SponsorshipSubscriptionTransferSchema = z
 
 export type SponsorshipSubscriptionSummary = {
   id: string;
-  providerUserId: string;
+  providerUserId: string | null;
   name: string;
   afdianPlanId: string;
   cultivatorId: string | null;
@@ -48,3 +51,15 @@ export type SponsorshipCheckoutRequest = z.infer<
 export type SponsorshipClaimRequest = z.infer<
   typeof SponsorshipClaimRequestSchema
 >;
+
+/** Reward dates are Shanghai calendar dates, even when mail is claimed later. */
+export type SubscriptionCalendar = {
+  today: string;
+  plans: {
+    id: string;
+    name: string;
+    tier: SponsorshipTierId | null;
+    endsAt: string | null;
+  }[];
+  grantDates: string[];
+};

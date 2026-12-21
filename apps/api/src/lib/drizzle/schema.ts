@@ -1662,6 +1662,7 @@ export const sponsorshipOrders = pgTable(
       .$type<SponsorshipFulfillmentStatus>()
       .notNull()
       .default('pending'),
+    settlementVersion: integer('settlement_version'),
     resolvedTier: varchar('resolved_tier', {
       length: 32,
     }).$type<SponsorshipTierId>(),
@@ -1862,7 +1863,10 @@ export const sponsorshipSubscriptionTerms = pgTable(
       onDelete: 'set null',
     }),
     provider: varchar('provider', { length: 32 }).notNull(),
-    providerUserId: varchar('provider_user_id', { length: 80 }).notNull(),
+    providerUserId: varchar('provider_user_id', { length: 80 }),
+    baselineCultivatorId: uuid('baseline_cultivator_id'),
+    baselineStartsAt: timestamp('baseline_starts_at'),
+    baselineEndsAt: timestamp('baseline_ends_at'),
     planKey: varchar('plan_key', { length: 64 }).notNull(),
     level: integer('level').notNull(),
     afdianPlanId: varchar('afdian_plan_id', { length: 80 }).notNull(),
@@ -1880,10 +1884,9 @@ export const sponsorshipSubscriptionTerms = pgTable(
     updatedAt: timestamp('updated_at').notNull().defaultNow(),
   },
   (table) => [
-    uniqueIndex('sponsorship_terms_provider_user_plan_uidx').on(
-      table.provider,
-      table.providerUserId,
-      table.afdianPlanId,
+    uniqueIndex('sponsorship_terms_role_plan_uidx').on(
+      table.cultivatorId,
+      table.planKey,
     ),
     index('sponsorship_terms_cultivator_idx').on(table.cultivatorId),
     index('sponsorship_terms_provider_user_idx').on(
@@ -1894,6 +1897,26 @@ export const sponsorshipSubscriptionTerms = pgTable(
       table.provisional,
       table.endsAt,
     ),
+  ],
+);
+
+export const sponsorshipSubscriptionGrants = pgTable(
+  'wanjiedaoyou_sponsorship_subscription_grants',
+  {
+    id: bigserial('id', { mode: 'bigint' }).primaryKey(),
+    orderId: uuid('order_id').notNull().references(() => sponsorshipOrders.id).unique(),
+    termId: uuid('term_id').notNull().references(() => sponsorshipSubscriptionTerms.id),
+    cultivatorId: uuid('cultivator_id').notNull(),
+    planKey: varchar('plan_key', { length: 64 }).notNull(),
+    months: integer('months').notNull(),
+    days: integer('days').notNull(),
+    effectiveAt: timestamp('effective_at').notNull(),
+    previousEndsAt: timestamp('previous_ends_at'),
+    newEndsAt: timestamp('new_ends_at'),
+    revokedAt: timestamp('revoked_at'),
+  },
+  (table) => [
+    index('sponsorship_grants_term_idx').on(table.termId, table.id),
   ],
 );
 
