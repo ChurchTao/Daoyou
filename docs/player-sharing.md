@@ -165,7 +165,9 @@
 
 ### P3 匿名落地页
 
-二维码与复制链接按游戏页面的 hostname 选择官网。域名为 `idaoyou.cn` 或其子域名时使用 `https://www.idaoyou.cn`，其他域名（含本地开发）沿用 `https://www.daoyou.org`。无需分线路配置构建变量。两条链接使用相同的短码并读取同一份快照，旧链接继续有效。
+二维码、海报域名与复制链接共用 Web 构建变量 `VITE_SHARE_SITE_URL`。自建部署请在前端构建环境设置官网前缀，例如 `https://www.example.com` 或 `https://www.example.com/game`，不要包含 `/s/`、查询参数或片段。客户端去掉末尾斜杠，再拼接 `/s/#<token>`。修改后重新构建前端。官网需在对应路径提供分享页，单独配置该页读取的快照源，并在快照 CDN 允许官网来源跨域读取。
+
+未设置或留空时按游戏页面的 hostname 选择官网。域名为 `idaoyou.cn` 或其子域名时使用 `https://www.idaoyou.cn`，其他域名（含本地开发）沿用 `https://www.daoyou.org`。两条链接使用相同的短码并读取同一份快照，旧链接继续有效。
 
 ```text
 https://www.idaoyou.cn/s/#6QvP2mK8xL3nR7tW9aBcDg
