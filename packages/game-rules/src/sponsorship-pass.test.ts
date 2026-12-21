@@ -2,8 +2,7 @@ import { DEFAULT_AFDIAN_SPONSORSHIP_CONFIG } from '@daoyou/game-content/sponsors
 import { AfdianSponsorshipConfigSchema } from '@daoyou/game-domain/sponsorship';
 import { describe, expect, it } from 'vitest';
 import {
-  extendSubscriptionEnd,
-  resolveSubscriptionTermEnd,
+  applySubscriptionMonths,
   selectActiveSubscriptionPlan,
   type SubscriptionPlanFact,
   type SubscriptionTermFact,
@@ -38,59 +37,53 @@ function term(
 }
 
 describe('subscription pass rules', () => {
-  it('does not extend a provisional subscription again for retries or older orders', () => {
-    const anchor = new Date('2026-10-12T04:00:00Z');
-    const endsAt = extendSubscriptionEnd(anchor, 1);
-    const existing = { endsAt, latestOrderAt: anchor };
-    for (const at of [anchor, new Date('2026-10-01T04:00:00Z')]) {
-      expect(
-        resolveSubscriptionTermEnd({
-          sponsorPlan: null,
-          month: 1,
-          anchor: at,
-          existing,
-        }),
-      ).toEqual({ endsAt, provisional: true });
+  it.each([1, 4, 12])(
+    'grants 31 Shanghai days per month including upgrades (%i)',
+    (months) => {
+      const at = new Date('2028-01-31T15:59:59Z');
+      const period = applySubscriptionMonths(null, at, months);
+      expect(period.startsAt).toEqual(at);
+      expect(period.endsAt).toEqual(
+        new Date(Date.parse('2028-01-30T16:00:00Z') + months * 31 * 86400000),
+      );
+    },
+  );
+
+  it('preserves existing boundaries and restarts at expiry', () => {
+    const at = new Date('2026-12-20T13:00Z');
+    const original = { startsAt: at, endsAt: new Date('2027-01-20T01:30Z') };
+    expect(applySubscriptionMonths(original, at, 1).endsAt).toEqual(
+      new Date('2027-02-20T01:30Z'),
+    );
+    expect(applySubscriptionMonths(original, original.endsAt, 1)).toEqual({
+      startsAt: original.endsAt,
+      endsAt: new Date('2027-02-19T16:00Z'),
+    });
+    const permanent = { startsAt: at, endsAt: null };
+    expect(applySubscriptionMonths(permanent, at, 1)).toEqual(permanent);
+    for (const n of [0, -1, 1.5, NaN, Number.MAX_SAFE_INTEGER, 4000000]) {
+      expect(() => applySubscriptionMonths(null, at, n)).toThrow();
     }
-    expect(
-      resolveSubscriptionTermEnd({
-        sponsorPlan: null,
-        month: 1,
-        anchor: new Date('2026-10-15T04:00:00Z'),
-        existing,
-      })?.endsAt,
-    ).toEqual(extendSubscriptionEnd(endsAt, 1));
-    expect(
-      resolveSubscriptionTermEnd({
-        sponsorPlan: null,
-        month: null,
-        anchor,
-        existing: null,
-      }),
-    ).toBeNull();
   });
 
-  it('uses the provider expiry even when it shortens an existing term', () => {
-    const anchor = new Date('2026-10-12T04:00:00Z');
-    expect(
-      resolveSubscriptionTermEnd({
-        sponsorPlan: { permanent: false, expireTime: anchor },
-        month: 1,
-        anchor,
-        existing: {
-          endsAt: extendSubscriptionEnd(anchor, 1),
-          latestOrderAt: anchor,
-        },
-      }),
-    ).toEqual({ endsAt: anchor, provisional: false });
-    expect(
-      resolveSubscriptionTermEnd({
-        sponsorPlan: { permanent: true, expireTime: null },
-        month: 1,
-        anchor,
-        existing: null,
-      }),
-    ).toEqual({ endsAt: null, provisional: false });
+  it('stacks independent full periods, with a fresh start after a gap', () => {
+    const first = applySubscriptionMonths(
+      null,
+      new Date('2026-12-20T13:00Z'),
+      1,
+    );
+    const renewed = applySubscriptionMonths(
+      first,
+      new Date('2027-01-10T04:00Z'),
+      4,
+    );
+    expect(renewed.startsAt).toEqual(first.startsAt);
+    expect(renewed.endsAt).toEqual(new Date('2027-05-23T16:00Z'));
+    const atMidnight = new Date('2027-06-01T16:00Z');
+    expect(applySubscriptionMonths(renewed, atMidnight, 1)).toEqual({
+      startsAt: atMidnight,
+      endsAt: new Date('2027-07-02T16:00Z'),
+    });
   });
 
   it('rejects duplicate levels and afdian plan ids', () => {
@@ -114,27 +107,6 @@ describe('subscription pass rules', () => {
       },
     ];
     expect(AfdianSponsorshipConfigSchema.safeParse(config).success).toBe(false);
-  });
-
-  it('extends by Shanghai calendar months and clamps short months', () => {
-    expect(
-      extendSubscriptionEnd(
-        new Date('2026-01-31T02:00:00.000Z'),
-        1,
-      ).toISOString(),
-    ).toBe('2026-02-27T16:00:00.000Z');
-    expect(
-      extendSubscriptionEnd(
-        new Date('2024-01-31T02:00:00.000Z'),
-        1,
-      ).toISOString(),
-    ).toBe('2024-02-28T16:00:00.000Z');
-    expect(
-      extendSubscriptionEnd(
-        new Date('2026-02-28T16:00:00.000Z'),
-        1,
-      ).toISOString(),
-    ).toBe('2026-03-31T16:00:00.000Z');
   });
 
   it('pays the highest active level and returns to the lower one the next day', () => {

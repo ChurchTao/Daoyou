@@ -103,8 +103,8 @@ export async function upsertItemLibraryDailyMaterialGenerationSettings(params: {
   });
 }
 
-export async function getAfdianSponsorshipConfig(): Promise<AfdianSponsorshipConfig> {
-  const raw = await getAppSetting(APP_SETTING_KEYS.afdianSponsorship);
+export async function getAfdianSponsorshipConfig(tx?: DbTransaction): Promise<AfdianSponsorshipConfig> {
+  const raw = await getAppSetting(APP_SETTING_KEYS.afdianSponsorship, tx);
   if (!raw) return structuredClone(DEFAULT_AFDIAN_SPONSORSHIP_CONFIG);
   try {
     return withSeededSubscriptionPlans(

@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { rankingOrderAfterBattle } from './ranking.js';
+import { baixiaoReputationForRank, rankingOrderAfterBattle } from './ranking.js';
+
+describe('才子榜声望奖励', () => {
+  it('前两名分别获得 100 和 90，第三名至第一百名均获得 80', () => {
+    expect(baixiaoReputationForRank(1)).toBe(100);
+    expect(baixiaoReputationForRank(2)).toBe(90);
+    for (let rank = 3; rank <= 100; rank++) {
+      expect(baixiaoReputationForRank(rank)).toBe(80);
+    }
+  });
+
+  it.each([0, 1.5, 101])('名次 %s 不发放声望', (rank) => {
+    expect(baixiaoReputationForRank(rank)).toBe(0);
+  });
+});
 
 describe('天骄榜结算规则', () => {
   it('获胜插到目标位置，其余顺移而非交换', () => {

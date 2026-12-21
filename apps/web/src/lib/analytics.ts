@@ -14,6 +14,7 @@ let page = '';
 let entered = false;
 
 type EventName =
+  | `share_${'cultivator_portrait_v1' | 'beast_aptitude_v1'}_${'opened' | 'exported' | 'copied'}`
   | 'game_visit'
   | 'signup_started'
   | 'signup_accepted'

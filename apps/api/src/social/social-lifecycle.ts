@@ -1,3 +1,4 @@
+import { endAccountMentorships } from '@server/mentorship/application/endAccountMentorships.js';
 import { cancelCharacterTrades, expireFriendTrades } from '@server/trades/trade-lifecycle.js';
 import { authUsers } from '@server/lib/auth/schema.js';
 import { eraseAccountAvatarLikes } from '@server/cultivator/avatar/avatar-likes.js';
@@ -89,6 +90,7 @@ async function eraseSocialAccount(
   characterIds: string[],
 ) {
   const erasedId = randomUUID();
+  await endAccountMentorships(tx, userId);
   await eraseAccountAvatarLikes(tx, userId);
   for (const id of characterIds)
     await endSocialRelationsForCharacter(tx, id, 'account-deleted');

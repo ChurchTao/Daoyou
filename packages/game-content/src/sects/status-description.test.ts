@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  combatDescriptionText,
   combatStatusTerm,
   combatTerm,
   parseCombatDescription,
 } from '../combat/terms.js';
+import { SECT_METHODS } from './method-pack.js';
 import { COMBAT_V6_SECT_DEFINITIONS } from './registry.js';
 import { TIANYAN_REACTIONS } from './tianyan-foundation.js';
 
@@ -19,7 +21,9 @@ describe('战斗术语解析', () => {
       const nodes = sect.paths.flatMap((path) => path.nodes);
       const skills = [
         ...sect.skills,
-        ...[...sect.paths, ...nodes].flatMap((entry) => entry.grantSkills ?? []),
+        ...[...sect.paths, ...nodes].flatMap(
+          (entry) => entry.grantSkills ?? [],
+        ),
       ];
       for (const entry of [
         ...skills.map((skill) => skill.definition),
@@ -34,9 +38,9 @@ describe('战斗术语解析', () => {
     }
   });
 
-  it('按最长术语拆分并保留数值、标点和未知引用', () => {
+  it('仅拆分显式引用并保留数值、标点和未知引用', () => {
     expect(
-      parseCombatDescription('新月步5回合，12.5%[[unknown.status]]'),
+      parseCombatDescription('[[新月步]]5回合，12.5%[[unknown.status]]'),
     ).toEqual([
       { kind: 'term', term: combatTerm('新月步') },
       { kind: 'number', text: '5' },
@@ -46,12 +50,38 @@ describe('战斗术语解析', () => {
     ]);
   });
 
+  it('同名普通词、部分词和未知引用均不触发术语', () => {
+    const text = SECT_METHODS.wanqiao.find(
+      (m) => m.id === 'wanqiao.method.canon',
+    )!.description!;
+    expect(text).toContain('人的心念也须留出空处');
+    expect(parseCombatDescription(text)).toEqual([{ kind: 'text', text }]);
+    expect(
+      parseCombatDescription('抵抗封印和心念[[心念上限]]，[[心念]]'),
+    ).toEqual([
+      { kind: 'text', text: '抵抗封印和心念' },
+      { kind: 'text', text: '[[心念上限]]' },
+      { kind: 'text', text: '，' },
+      { kind: 'term', term: combatTerm('心念') },
+    ]);
+    expect(combatDescriptionText('[[寂念]][[烈念]]共用2枚[[心念]]')).toBe(
+      '寂念烈念共用2枚心念',
+    );
+    expect(
+      parseCombatDescription(combatTerm('心念')!.description),
+    ).toContainEqual({
+      kind: 'term',
+      term: combatTerm('寂念'),
+    });
+  });
+
   it('同名状态按显式 ID 区分，简称复用指定状态', () => {
     const variants = COMBAT_V6_SECT_DEFINITIONS.lingxiao.statuses.filter(
       (s) => s.name === '重创',
     );
     expect(variants.length).toBeGreaterThan(1);
     for (const { id, name, description } of variants) {
+      expect(combatDescriptionText(`[[${id}]]`)).toBe(name);
       expect(parseCombatDescription(`[[${id}]]`)).toEqual([
         { kind: 'term', term: { name, description } },
       ]);
@@ -62,22 +92,31 @@ describe('战斗术语解析', () => {
     });
   });
 
-  it('所有宗门技能的状态引用及天衍生克分支均可解析', () => {
-    const ids = Object.values(COMBAT_V6_SECT_DEFINITIONS)
-      .flatMap((sect) => [
-        ...sect.skills,
-        ...sect.paths.flatMap((path) => [
-          ...(path.grantSkills ?? []),
-          ...path.nodes.flatMap((node) => node.grantSkills ?? []),
-        ]),
+  it('宗门内容及其引用的释义不残留未解析标记', () => {
+    const checked = new Set<string>();
+    function check(text: string | undefined) {
+      if (!text || checked.has(text)) return;
+      checked.add(text);
+      for (const part of parseCombatDescription(text)) {
+        if (part.kind === 'term') check(part.term.description);
+        else expect(part.text, text).not.toMatch(/\[|\]/);
+      }
+    }
+    for (const sect of Object.values(COMBAT_V6_SECT_DEFINITIONS)) {
+      const nodes = sect.paths.flatMap((path) => path.nodes);
+      for (const entry of [
+        ...SECT_METHODS[sect.id],
+        ...sect.statuses,
+        ...sect.paths,
+        ...nodes,
       ])
-      .flatMap(({ definition }) =>
-        [
-          ...(definition.description ?? '').matchAll(/\[\[([a-z0-9_.]+)\]\]/g),
-        ].map((match) => match[1]),
-      );
-    expect(ids.length).toBeGreaterThan(0);
-    for (const id of ids) expect(combatStatusTerm(id), id).toBeDefined();
+        check(entry.description);
+      for (const skill of [
+        ...sect.skills,
+        ...[...sect.paths, ...nodes].flatMap((e) => e.grantSkills ?? []),
+      ])
+        check(skill.definition.description);
+    }
     for (const { name } of Object.values(TIANYAN_REACTIONS).flat())
       expect(combatTerm(name), name).toBeDefined();
   });

@@ -38,6 +38,8 @@ export type SponsorshipOrderDetail = {
   order: SponsorshipOrder;
   recipient: { id: string; name: string } | null;
   subscription: {
+    days: number | null;
+    endsAt: string | null;
     id: string;
     cultivatorId: string | null;
     cultivatorName: string | null;

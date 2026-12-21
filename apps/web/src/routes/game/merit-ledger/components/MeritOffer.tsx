@@ -1,9 +1,8 @@
-import { Checkbox } from '@app/components/design-system/choices';
 import { Button } from '@app/components/design-system/button';
+import { ChoiceButton, Switch } from '@app/components/design-system/choices';
 import { InputField } from '@app/components/design-system/input';
 import { GameIcon } from '@app/components/ui/GameIcon';
 
-import { cn } from '@app/lib/cn';
 import {
   SPONSORSHIP_TIER_IDS,
   SPONSORSHIP_TIER_META,
@@ -47,7 +46,7 @@ export function MeritOffer({
   const supply = offer?.supply ?? null;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {pendingCheckoutUrl && (
         <p className="border-crimson/35 bg-crimson/[0.025] border-l-2 px-4 py-3 text-sm">
           支付窗口未打开？
@@ -62,40 +61,21 @@ export function MeritOffer({
         </p>
       )}
       {!config?.enabled ? (
-        <p className="border-ink/15 text-ink-secondary border-y border-dashed py-3 text-sm">
-          续添功德暂未开放；已有功德与站外订单认领不受影响。
+        <p className="text-ink-secondary text-sm">
+          暂未开放结缘，仍可使用认领码。
         </p>
       ) : null}
-      <div className="grid items-start gap-6 md:grid-cols-[13rem_minmax(0,1fr)]">
-        <div className="border-ink/15 border-y">
-          {SPONSORSHIP_TIER_IDS.map((tier) => {
-            const item = config?.tiers[tier];
-            const active = tier === selected;
-            return (
-              <button
-                key={tier}
-                type="button"
-                className={cn(
-                  'border-ink/15 flex w-full items-baseline justify-between gap-3 border-b border-l-2 px-1 py-3 text-left last:border-b-0',
-                  active
-                    ? 'border-l-current pl-3'
-                    : 'text-ink-secondary border-l-transparent',
-                )}
-                onClick={() => setPicked(tier)}
-              >
-                <span className="text-sm">
-                  {SPONSORSHIP_TIER_META[tier].name}
-                </span>
-                <span className="shrink-0 text-xs">
-                  <GameIcon value="🏵️" /> 每月
-                  <span className="font-mono font-semibold tracking-tight">
-                    {' '}
-                    {(item?.reputationPerMonth ?? 0).toLocaleString('zh-CN')}
-                  </span>
-                </span>
-              </button>
-            );
-          })}
+      <div className="grid items-start gap-4 md:grid-cols-[13rem_minmax(0,1fr)]">
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-1">
+          {SPONSORSHIP_TIER_IDS.map((tier) => (
+            <ChoiceButton
+              key={tier}
+              pressed={tier === selected}
+              onPressedChange={() => setPicked(tier)}
+            >
+              {SPONSORSHIP_TIER_META[tier].name}
+            </ChoiceButton>
+          ))}
         </div>
         <MeritTierCard
           tier={selected}
@@ -110,18 +90,18 @@ export function MeritOffer({
                 落印结缘
               </Button>
               <label className="flex items-center gap-2 text-xs leading-5">
-                <Checkbox
+                <Switch
                   checked={publicListing}
-                  className="size-3.5 accent-[#a51f18]"
+                  disabled={busy}
                   onCheckedChange={(checked) => onPublicListing(checked)}
                 />
-                完成后公开留名
+                公开留名
               </label>
             </div>
           }
         >
-          <div className="space-y-4">
-            <p className="text-sm">本次功德与声望归入：{recipientName}</p>
+          <div className="space-y-2">
+            <p className="text-sm">为「{recipientName}」结缘</p>
             <div>
               <p className="text-xs tracking-[0.14em] opacity-60">结缘即得</p>
               <p className="mt-1">
@@ -130,19 +110,17 @@ export function MeritOffer({
                   {' '}
                   {reputation.toLocaleString('zh-CN')}
                 </span>
-                <span className="opacity-75"> / 月 × 订阅月数</span>
+                <span className="opacity-75"> / 月</span>
               </p>
             </div>
             {supply && supply.dailyRewards.length > 0 ? (
               <div>
-                <p className="text-xs tracking-[0.14em] opacity-60">
-                  每日寄到传音
-                </p>
+                <p className="text-xs tracking-[0.14em] opacity-60">每日回馈</p>
                 <div className="mt-2">
                   <MeritRewardList rewards={supply.dailyRewards} />
                 </div>
                 <p className="mt-2 text-xs opacity-75">
-                  首次订阅归入本次角色；已有同一爱发电方案的订阅，续费沿用原受益角色。需换人可联系管理员转移订阅。
+                  每月 31 天，同档续期。每日上线后，记得去传音领取最高档回馈。
                 </p>
               </div>
             ) : null}

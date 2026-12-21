@@ -66,23 +66,19 @@ export function ManualPanel({
     };
   }, [onNotice]);
 
-  const sync = async () => {
+  const inspect = async () => {
     setBusy(true);
     try {
       const result = await sponsorshipRequest<{
-        updated: number;
-        skipped: number;
-      }>('/api/admin/sponsorship/subscription-sync', { method: 'POST' });
-      setSubscriptions(
-        await sponsorshipRequest<SponsorshipSubscriptionSummary[]>(
-          '/api/admin/sponsorship/subscriptions',
-        ),
-      );
+        pending: number;
+        missing: number;
+        inconsistent: number;
+      }>('/api/admin/sponsorship/subscription-check');
       onNotice(
-        `订阅期限已同步：更新 ${result.updated}，跳过 ${result.skipped}`,
+        `未完成订单 ${result.pending}，缺少订阅流水 ${result.missing}，流水或期限异常 ${result.inconsistent}`,
       );
     } catch (error) {
-      onNotice(error instanceof Error ? error.message : '同步失败');
+      onNotice(error instanceof Error ? error.message : '核查失败');
     } finally {
       setBusy(false);
     }
@@ -159,23 +155,17 @@ export function ManualPanel({
   return (
     <div className="divide-ink/10 divide-y">
       <section className="pb-6">
-        <h3 className="text-lg">同步订阅期限</h3>
-        <p className="text-ink-secondary mt-1 max-w-xl text-sm">
-          按已履约、且不早于自动处理起点的订阅订单，向爱发电核对到期时间。
-        </p>
-        <Button
-          className="mt-3"
-          variant="primary"
-          disabled={busy}
-          onClick={() => void sync()}
-        >
-          开始同步
+        <Button disabled={busy} onClick={() => void inspect()}>
+          核查订阅订单与流水
         </Button>
+        <p className="text-ink-secondary mt-2 text-sm">
+          仅检查本地记录，不改动角色订阅期限。
+        </p>
       </section>
       <section className="py-6">
         <h3 className="text-lg">转移订阅受益角色</h3>
         <p className="text-ink-secondary mt-1 max-w-xl text-sm">
-          每笔订单按下单或认领角色发放功德。订阅续费保留原受益角色，需换人时在此单独转移。
+          转移整份订阅的剩余期限，保留历史功德和发放记录。目标角色已有同方案记录时无法转移。
         </p>
         <div className="mt-3 grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] md:items-end">
           <label className="text-sm">
@@ -190,7 +180,7 @@ export function ManualPanel({
               {subscriptions.map((term) => (
                 <SelectOption key={term.id} value={term.id}>
                   {term.name} · {term.cultivatorName ?? '未分配'} ·{' '}
-                  {term.providerUserId}
+                  {term.providerUserId ?? term.cultivatorId ?? term.id}
                 </SelectOption>
               ))}
             </SelectField>

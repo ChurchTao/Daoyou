@@ -1,5 +1,6 @@
 import type { ResourceChange } from '@daoyou/contracts/resources';
 import {
+  AfdianSponsorshipConfigSchema,
   SPONSORSHIP_TIER_META,
   type SponsorshipTierId,
 } from '@daoyou/game-domain/sponsorship';
@@ -11,6 +12,7 @@ import {
   resolveSponsorshipTier,
   sponsorshipReputationGain,
   sponsorshipTierSupply,
+  subscriptionDays,
 } from '@daoyou/game-rules/sponsorship';
 import { addReputation } from '@server/cultivator/application/readers/CultivatorStateRepository.js';
 import { sendViaSmtp } from '@server/lib/admin/smtp.js';
@@ -27,6 +29,7 @@ import {
   sponsorshipMeritRecords,
   sponsorshipOrders,
   sponsorshipOrderSnapshots,
+  sponsorshipSubscriptionGrants,
   sponsorshipSubscriptionTerms,
 } from '@server/lib/drizzle/schema.js';
 import { createDomainEvent } from '@server/lib/mq/domainEventWriter.js';
@@ -65,9 +68,9 @@ import {
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import {
-  readCultivatorSubscriptionPass,
+  grantSubscriptionOrder,
+  readSubscriptionOverview,
   releaseSubscriptionTermForRevokedOrder,
-  syncSubscriptionTermForOrder,
 } from './SubscriptionPassService.js';
 
 const SNAPSHOT_RETENTION_MS = 2 * 365 * 24 * 60 * 60 * 1_000;
@@ -509,6 +512,35 @@ export async function processSponsorshipOrder(orderId: string): Promise<void> {
           return;
         }
 
+        // Plan metadata is absent from the signed webhook. Verify it before
+        // consuming an intent or issuing a claim for a time-limited pass.
+        if (
+          mappedSubscription &&
+          queried.planId &&
+          (queried.productType === 0 || queried.productType === null)
+        ) {
+          const providerPlan = await provider.queryPlan(queried.planId);
+          if (
+            !providerPlan ||
+            providerPlan.planId !== queried.planId ||
+            providerPlan.productType !== 0 ||
+            providerPlan.permanent ||
+            subscriptionDays(queried.month) === null
+          ) {
+            await db
+              .update(sponsorshipOrders)
+              .set({
+                ...orderValues(queried),
+                verificationStatus: 'needs_attention',
+                fulfillmentStatus: 'needs_attention',
+                lastErrorCode: 'SUBSCRIPTION_INVALID',
+                lastErrorMessage: '请核查订阅类型、方案和订单月份',
+              })
+              .where(eq(sponsorshipOrders.id, orderId));
+            return;
+          }
+          queried.productType = providerPlan.productType;
+        }
         const match = await db.transaction(async (tx) => {
           await insertSnapshot(tx, orderId, 'query_order', queried.raw);
           const intentMatch = tier
@@ -571,6 +603,7 @@ export async function processSponsorshipOrder(orderId: string): Promise<void> {
     const requiresAttention =
       error instanceof SponsorshipApplicationError &&
       [
+        'SUBSCRIPTION_INVALID',
         'SPONSORSHIP_CULTIVATOR_NOT_FOUND',
         'SPONSORSHIP_RECIPIENT_MISMATCH',
       ].includes(error.code);
@@ -687,6 +720,14 @@ async function fulfillOrderToCultivator(
   source: 'order' | 'claim',
   publicListing = true,
 ): Promise<void> {
+  const pending = await db.query.sponsorshipOrders.findFirst({
+    columns: { planId: true, productType: true },
+    where: eq(sponsorshipOrders.id, orderId),
+  });
+  const fallbackPlan =
+    pending?.planId && pending.productType === null
+      ? await requireSponsorshipProvider().queryPlan(pending.planId)
+      : null;
   const outcome = await withRedisLock(
     {
       key: redisLockKeys.sponsorshipCultivator(cultivatorId),
@@ -697,9 +738,11 @@ async function fulfillOrderToCultivator(
     },
     async (lease) =>
       db.transaction(async (tx) => {
-        const order = await tx.query.sponsorshipOrders.findFirst({
-          where: eq(sponsorshipOrders.id, orderId),
-        });
+        const [order] = await tx
+          .select()
+          .from(sponsorshipOrders)
+          .where(eq(sponsorshipOrders.id, orderId))
+          .for('update');
         if (!order || order.fulfillmentStatus === 'fulfilled')
           return { status: 'skipped' as const, changes: [] };
         if (order.fulfillmentStatus === 'revoked') {
@@ -709,10 +752,39 @@ async function fulfillOrderToCultivator(
             409,
           );
         }
-        const config = await getAfdianSponsorshipConfig();
-        const subscriptionPlan = findSubscriptionPlan(config, order.planId);
-        if (!order.resolvedTier && !subscriptionPlan)
-          return { status: 'skipped' as const, changes: [] };
+        const config = await getAfdianSponsorshipConfig(tx);
+        const snapshot = AfdianSponsorshipConfigSchema.safeParse(
+          order.configSnapshot,
+        );
+        const mapped = findSubscriptionPlan(
+          snapshot.success ? snapshot.data : config,
+          order.planId,
+        );
+        const subscriptionPlan = config.subscriptionPlans.find(
+          (plan) => plan.id === mapped?.id,
+        );
+        const productType =
+          order.productType ??
+          (fallbackPlan?.planId === order.planId
+            ? fallbackPlan?.productType
+            : null);
+        if (
+          order.settlementVersion ||
+          (order.configSnapshot != null && !snapshot.success) ||
+          (mapped && !mapped.enabled) ||
+          (mapped &&
+            (!subscriptionPlan?.enabled ||
+              productType == null ||
+              fallbackPlan?.permanent ||
+              (productType === 0 && subscriptionDays(order.month) === null))) ||
+          (!order.resolvedTier && (!subscriptionPlan || productType !== 0))
+        ) {
+          throw new SponsorshipApplicationError(
+            '订阅方案、类型或月份异常，请核查',
+            'SUBSCRIPTION_INVALID',
+            409,
+          );
+        }
         if (order.verificationStatus !== 'verified') {
           throw new SponsorshipApplicationError(
             '订单尚未核验',
@@ -730,13 +802,20 @@ async function fulfillOrderToCultivator(
             409,
           );
         }
-        const cultivator = await tx.query.cultivators.findFirst({
-          columns: { id: true, userId: true, name: true },
-          where: and(
-            eq(cultivators.id, cultivatorId),
-            eq(cultivators.status, 'active'),
-          ),
-        });
+        const [cultivator] = await tx
+          .select({
+            id: cultivators.id,
+            userId: cultivators.userId,
+            name: cultivators.name,
+          })
+          .from(cultivators)
+          .where(
+            and(
+              eq(cultivators.id, cultivatorId),
+              eq(cultivators.status, 'active'),
+            ),
+          )
+          .for('update');
         if (!cultivator) {
           throw new SponsorshipApplicationError(
             '订单收件角色不存在或已非活跃角色',
@@ -744,51 +823,50 @@ async function fulfillOrderToCultivator(
             409,
           );
         }
+        const fulfilledAt = new Date();
+        const period =
+          subscriptionPlan && productType === 0
+            ? await grantSubscriptionOrder(
+                tx,
+                order,
+                cultivatorId,
+                subscriptionPlan,
+                config,
+                fulfilledAt,
+              )
+            : null;
         const existingRecord = await tx.query.sponsorshipMeritRecords.findFirst(
           {
             columns: { id: true, cultivatorId: true },
             where: eq(sponsorshipMeritRecords.orderId, orderId),
           },
         );
-        if (existingRecord) {
-          if (existingRecord.cultivatorId !== cultivatorId) {
-            throw new SponsorshipApplicationError(
-              '订单已有其他角色的功德记录，需管理员核查',
-              'SPONSORSHIP_RECIPIENT_MISMATCH',
-              409,
-            );
-          }
-          await tx
-            .update(sponsorshipOrders)
-            .set({
-              fulfillmentStatus: 'fulfilled',
-              recipientCultivatorId: cultivatorId,
-              fulfilledAt: new Date(),
-              lastErrorCode: null,
-              lastErrorMessage: null,
-            })
-            .where(eq(sponsorshipOrders.id, orderId));
-          lease.assertHeld();
-          return { status: 'fulfilled' as const, changes: [] };
+        if (existingRecord && existingRecord.cultivatorId !== cultivatorId) {
+          throw new SponsorshipApplicationError(
+            '订单已有其他角色的功德记录，需管理员核查',
+            'SPONSORSHIP_RECIPIENT_MISMATCH',
+            409,
+          );
         }
-        if (!order.resolvedTier) {
+        await tx
+          .update(sponsorshipOrders)
+          .set({
+            fulfillmentStatus: 'fulfilled',
+            recipientCultivatorId: cultivatorId,
+            fulfilledAt,
+            settlementVersion: 2,
+            lastErrorCode: null,
+            lastErrorMessage: null,
+            updatedAt: new Date(),
+          })
+          .where(eq(sponsorshipOrders.id, orderId));
+        if (order.checkoutIntentId) {
           await tx
-            .update(sponsorshipOrders)
-            .set({
-              fulfillmentStatus: 'fulfilled',
-              recipientCultivatorId: cultivatorId,
-              fulfilledAt: new Date(),
-              lastErrorCode: null,
-              lastErrorMessage: null,
-              updatedAt: new Date(),
-            })
-            .where(eq(sponsorshipOrders.id, orderId));
-          if (order.checkoutIntentId) {
-            await tx
-              .update(sponsorshipCheckoutIntents)
-              .set({ status: 'fulfilled', updatedAt: new Date() })
-              .where(eq(sponsorshipCheckoutIntents.id, order.checkoutIntentId));
-          }
+            .update(sponsorshipCheckoutIntents)
+            .set({ status: 'fulfilled', updatedAt: new Date() })
+            .where(eq(sponsorshipCheckoutIntents.id, order.checkoutIntentId));
+        }
+        if (existingRecord || !order.resolvedTier) {
           lease.assertHeld();
           return { status: 'fulfilled' as const, changes: [] };
         }
@@ -818,6 +896,13 @@ async function fulfillOrderToCultivator(
           reputation,
           months: order.month,
         });
+        if (period?.endsAt) {
+          const expiry = period.endsAt.toLocaleString('zh-CN', {
+            timeZone: 'Asia/Shanghai',
+            hour12: false,
+          });
+          mailCopy.content += `\n本次增加 ${subscriptionDays(order.month)} 天，游戏内订阅于北京时间 ${expiry} 到期。`;
+        }
         const mail = await MailService.sendSystemMail(
           cultivatorId,
           mailCopy.title,
@@ -864,23 +949,6 @@ async function fulfillOrderToCultivator(
               updatedAt: new Date(),
             },
           });
-        await tx
-          .update(sponsorshipOrders)
-          .set({
-            fulfillmentStatus: 'fulfilled',
-            recipientCultivatorId: cultivatorId,
-            fulfilledAt: new Date(),
-            lastErrorCode: null,
-            lastErrorMessage: null,
-            updatedAt: new Date(),
-          })
-          .where(eq(sponsorshipOrders.id, orderId));
-        if (order.checkoutIntentId) {
-          await tx
-            .update(sponsorshipCheckoutIntents)
-            .set({ status: 'fulfilled', updatedAt: new Date() })
-            .where(eq(sponsorshipCheckoutIntents.id, order.checkoutIntentId));
-        }
         lease.assertHeld();
         return { status: 'fulfilled' as const, changes };
       }),
@@ -895,11 +963,6 @@ async function fulfillOrderToCultivator(
           error,
         });
       }
-    }
-    try {
-      await syncSubscriptionTermForOrder(orderId);
-    } catch (error) {
-      console.error('[sponsorship-pass] term sync failed', { orderId, error });
     }
   }
 }
@@ -1106,13 +1169,15 @@ export async function claimSponsorshipOrder(args: {
             verificationStatus: true,
             fulfillmentStatus: true,
             resolvedTier: true,
+            productType: true,
+            month: true,
             checkoutIntentId: true,
             recipientCultivatorId: true,
           },
           where: eq(sponsorshipOrders.id, claim.orderId),
         });
         const mappedPlan = findSubscriptionPlan(
-          await getAfdianSponsorshipConfig(),
+          await getAfdianSponsorshipConfig(tx),
           currentOrder?.planId,
         );
         if (
@@ -1120,6 +1185,9 @@ export async function claimSponsorshipOrder(args: {
           currentOrder.verificationStatus !== 'verified' ||
           currentOrder.checkoutIntentId !== null ||
           currentOrder.recipientCultivatorId !== null ||
+          (mappedPlan &&
+            currentOrder.productType === 0 &&
+            subscriptionDays(currentOrder.month) === null) ||
           (!currentOrder.resolvedTier && !mappedPlan) ||
           !['awaiting_claim', 'retry_wait'].includes(
             currentOrder.fulfillmentStatus,
@@ -1331,11 +1399,14 @@ export async function getSponsorshipClientConfig() {
 }
 
 export async function getCultivatorMerit(cultivatorId: string) {
-  const [profile, records, pending] = await Promise.all([
+  const [profile, overview, records, pending] = await Promise.all([
     db.query.sponsorshipMeritProfiles.findFirst({
+      columns: { isPublic: true, highestTier: true, firstSupportedAt: true },
       where: eq(sponsorshipMeritProfiles.cultivatorId, cultivatorId),
     }),
+    readSubscriptionOverview(cultivatorId),
     db.query.sponsorshipMeritRecords.findMany({
+      columns: { id: true, tier: true, supportedAt: true, source: true },
       where: and(
         eq(sponsorshipMeritRecords.cultivatorId, cultivatorId),
         isNull(sponsorshipMeritRecords.revokedAt),
@@ -1353,23 +1424,14 @@ export async function getCultivatorMerit(cultivatorId: string) {
       },
       where: and(
         eq(sponsorshipCheckoutIntents.cultivatorId, cultivatorId),
-        eq(sponsorshipCheckoutIntents.status, 'pending'),
+        inArray(sponsorshipCheckoutIntents.status, ['pending', 'matched']),
+        gt(sponsorshipCheckoutIntents.expiresAt, new Date()),
       ),
       orderBy: [desc(sponsorshipCheckoutIntents.createdAt)],
       limit: 5,
     }),
   ]);
-  return {
-    profile,
-    records: records.map((record) => ({
-      id: record.id,
-      tier: record.tier,
-      supportedAt: record.supportedAt,
-      source: record.source,
-    })),
-    pending,
-    pass: await readCultivatorSubscriptionPass(cultivatorId),
-  };
+  return { profile, records, pending, ...overview };
 }
 
 export async function listPublicMeritProfiles(page: number, pageSize: number) {
@@ -1526,6 +1588,21 @@ export async function updateSponsorshipConfigAsAdmin(args: {
   config: Awaited<ReturnType<typeof getAfdianSponsorshipConfig>>;
 }): Promise<void> {
   await db.transaction(async (tx) => {
+    const used = await tx
+      .selectDistinct({ key: sponsorshipSubscriptionTerms.planKey })
+      .from(sponsorshipSubscriptionTerms);
+    if (
+      used.some(
+        (row) =>
+          !args.config.subscriptionPlans.some((plan) => plan.id === row.key),
+      )
+    ) {
+      throw new SponsorshipApplicationError(
+        '已有订阅引用的方案不能删除或修改标识',
+        'SUBSCRIPTION_INVALID',
+        409,
+      );
+    }
     await upsertAfdianSponsorshipConfig(
       {
         config: args.config,
@@ -1626,38 +1703,41 @@ export async function getSponsorshipOrderForAdmin(orderId: string) {
         where: eq(cultivators.id, order.recipientCultivatorId),
       })
     : null;
-  const subscription =
-    order.providerUserId && order.planId
-      ? await db
-          .select({
-            id: sponsorshipSubscriptionTerms.id,
-            cultivatorId: sponsorshipSubscriptionTerms.cultivatorId,
-            cultivatorName: cultivators.name,
-          })
-          .from(sponsorshipSubscriptionTerms)
-          .leftJoin(
-            cultivators,
-            eq(cultivators.id, sponsorshipSubscriptionTerms.cultivatorId),
-          )
-          .where(
-            and(
-              eq(sponsorshipSubscriptionTerms.provider, order.provider),
-              eq(
-                sponsorshipSubscriptionTerms.providerUserId,
-                order.providerUserId,
-              ),
-              eq(sponsorshipSubscriptionTerms.afdianPlanId, order.planId),
-            ),
-          )
-          .limit(1)
-      : [];
+  const grant = await db.query.sponsorshipSubscriptionGrants.findFirst({
+    where: eq(sponsorshipSubscriptionGrants.orderId, order.id),
+  });
+  const terms = sponsorshipSubscriptionTerms;
+  const match = grant
+    ? eq(terms.id, grant.termId)
+    : order.settlementVersion === 1 && order.providerUserId && order.planId
+      ? and(
+          eq(terms.provider, order.provider),
+          eq(terms.providerUserId, order.providerUserId),
+          eq(terms.afdianPlanId, order.planId),
+        )
+      : undefined;
+  const subscription = match
+    ? await db
+        .select({
+          id: terms.id,
+          cultivatorId: terms.cultivatorId,
+          cultivatorName: cultivators.name,
+          endsAt: terms.endsAt,
+        })
+        .from(terms)
+        .leftJoin(cultivators, eq(cultivators.id, terms.cultivatorId))
+        .where(match)
+        .limit(1)
+    : [];
   return {
     order,
     claims,
     records,
     snapshots,
     recipient: recipient ?? null,
-    subscription: subscription[0] ?? null,
+    subscription: subscription[0]
+      ? { ...subscription[0], days: grant?.days ?? null }
+      : null,
   };
 }
 
@@ -1883,6 +1963,12 @@ export async function revokeSponsorshipOrderAsAdmin(
       });
       const revoke = (cultivatorLease?: { assertHeld(): void }) =>
         db.transaction(async (tx) => {
+          const [locked] = await tx
+            .select({ status: sponsorshipOrders.fulfillmentStatus })
+            .from(sponsorshipOrders)
+            .where(eq(sponsorshipOrders.id, orderId))
+            .for('update');
+          if (locked?.status === 'revoked') return;
           const currentRecord =
             await tx.query.sponsorshipMeritRecords.findFirst({
               where: eq(sponsorshipMeritRecords.orderId, orderId),
@@ -1914,9 +2000,9 @@ export async function revokeSponsorshipOrderAsAdmin(
             adminUserId,
             action: 'revoke_order',
             orderId,
-            metadata: {},
+            metadata:
+              (await releaseSubscriptionTermForRevokedOrder(tx, orderId)) ?? {},
           });
-          await releaseSubscriptionTermForRevokedOrder(tx, orderId);
           cultivatorLease?.assertHeld();
           orderLease.assertHeld();
         });

@@ -98,7 +98,7 @@ describe('无相禅宗手游规则', () => {
     expect([hash(battle.log()), hash(timeline), battle.snapshot().rngState]).toMatchInlineSnapshot(`
       [
         "04b26448918376c965794108cc306458bc5fd0c719fa7e8a4b1f3f0cc937c404",
-        "1169dcc3725c85d7247f9e0085d858a088630fd87bde8a4687254a2d1b5b28a2",
+        "f254fc268a01858c1a27ccd46fc203605b29267389fb80940d89e4ae2054ad77",
         1199730214,
       ]
     `);
@@ -123,12 +123,12 @@ describe('无相禅宗手游规则', () => {
       [
         [
           "5e126a393cb178a2ef7332d09d70b1d1f12895dc2551947b3c22ce04120337b0",
-          "1bf4463f3b9866e4ccb3cf1f12cf5b01b44965e727c25508427d7827d4377605",
+          "86180de5eb1c8aa55721a5f4d5df0ca7b5dbdafbfd369bacf50f6fac0f950d44",
           4167085743,
         ],
         [
           "6dcce6be00278e084578a9b89fa2b769bf98837fe237e08cdf0bc451f74fdca1",
-          "a6f6bff211ee27dce2d80cc4c44e2fd7d72f56b53ca99a6a85898d1de5f2e792",
+          "f56c6e79c16320f98acc268163277a5f4f5f9c4a7bfb393220e3d4c37293deee",
           1703684260,
         ],
       ]
@@ -178,17 +178,17 @@ describe('无相禅宗手游规则', () => {
       [
         [
           "11dbf1fbb041925403a493b32108779ed87b650966875fe005cff7e837f0f4b4",
-          "8999d44219eabfd6ae0e20a30dee5d40eca3051e6d2e726df13a5306ae3fb510",
+          "2e113a4d4b55d2c7f06d2f297ebfb3d72312f6b739f7dbda7a9444aca162cd17",
           71,
         ],
         [
           "7fb8d18793465000915a1f7db159b1b180842c1fa8768eadb805b58eaac5e720",
-          "c3235d507afa3dc7bcd601c5f53f66be8688679e4779f2759cb9d7cfd42ece8e",
+          "180f359d46dacf0eee898f94e1274f76af497326924e1bf6a691829037a32a42",
           2335519160,
         ],
         [
           "bc267473379752cd84daccfba3c32efc6c746d2db7cc41278c499610e18f6363",
-          "ca0ce60c6782d5fb43a10387fb0bfe841bbac1a700d6c15e03aced642305c732",
+          "578a1204b3f08420602ea857dacfe86fe1a1c1326399bfeb5f570db5cf120e83",
           71,
         ],
       ]
@@ -549,13 +549,13 @@ describe('无相禅宗手游规则', () => {
       [
         [
           "1cb510de42b1017304d7fa1ebc11b6cf582e6a826c05cb1c4103ed264335ff75",
-          "4ed1ba940fa8d9015f5ac8feece3f3d20ffd5d37a2ef35df0cb6e6471c2ca09b",
+          "eb8b2663230665aba30fadf86435d6cb9b19573e6608ccd5b717f62595231068",
           3663131633,
           2,
         ],
         [
           "3640a6ba900c16636ac10772763468bd7b0f7bb26aa7fb43321c8b4ae1a1b51e",
-          "c806c10f5d477ac88d23eb6cb11866d0e0b6f2f7c60c54fdc955937681813a2d",
+          "829eb0d4d0dbc498c2d71006f0067da6187c90d409d20aa11e7707b5afd01923",
           3663131633,
           0,
         ],

@@ -87,3 +87,44 @@ describe('增长统计', () => {
     ).toEqual({ base: 4, values: [0, 0, 2, null, null] });
   });
 });
+
+it('分享分组按成熟窗口统计，独立于匿名渠道，保留通用与未分类', () => {
+  const c = 'cultivator_portrait_v1';
+  const shares = [
+    row(9, 'published', 3, c),
+    row(9, 'registered', 2, c),
+    row(9, 'registered_activated_24h', 1, c),
+    row(8, 'activated', 1, c),
+    row(8, 'activated_d7', 1, c),
+    row(7, 'activated', 4, c),
+    row(1, 'registered', 2, 'generic'),
+    row(0, 'registered', 1, 'other'),
+    row(30, 'published', 10, c),
+  ];
+  const result = growthReport(
+    [...history, row(9, 'registered', 6, 'share')],
+    today,
+    30,
+    '2025-12-31',
+    shares,
+  );
+  expect(result.channels[0].registered).toBe(6);
+  expect(result.shares[0]).toMatchObject({
+    published: 3,
+    registered: 2,
+    activated: 5,
+    activation: { base: 2, hits: 1 },
+    d7: { base: 1, hits: 1 },
+  });
+  expect(result.shares.map((s) => s.registered)).toEqual([2, 0, 2, 1]);
+  expect(result.shares[2].activation).toBeNull();
+  expect(
+    growthReport(
+      history.filter((r) => r.day !== shiftDate(today, -3)),
+      today,
+      30,
+      '2025-12-31',
+      shares,
+    ).shares[0].d7,
+  ).toBeNull();
+});

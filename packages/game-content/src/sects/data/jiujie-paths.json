@@ -22,7 +22,7 @@
     {
       "id": "jiujie.passive.thunder_rework.first_thunder",
       "name": "霆震",
-      "description": "法攻提高境界等级的30%。五雷天罚本场首次命中每个目标时，法术伤害结果提高10%。",
+      "description": "法攻提高[[境界等级]]的30%。[[五雷天罚]]本场首次命中每个目标时，[[法术伤害]]结果提高10%。",
       "kind": "internal",
       "resultModifiers": [
         {
@@ -63,7 +63,7 @@
     {
       "id": "jiujie.passive.thunder_rework.guard",
       "name": "护罡",
-      "description": "法防提高境界等级的30%。首目标有护盾时，对其造成的直接法术伤害结果提高20%。",
+      "description": "法防提高[[境界等级]]的30%。[[首目标]]有[[护盾]]时，对其造成的直接[[法术伤害]]结果提高20%。",
       "kind": "internal",
       "resultModifiers": [
         {
@@ -84,7 +84,7 @@
     {
       "id": "jiujie.passive.thunder_rework.alone",
       "name": "独御",
-      "description": "队伍仅有1名九劫弟子时，万钧雷狱伤害结果提高6%，抗封提高境界等级的50%。",
+      "description": "队伍仅有1名九劫弟子时，[[万钧雷狱]][[伤害结果]]提高6%，[[抗封]]提高[[境界等级]]的50%。",
       "kind": "internal",
       "resultModifiers": [
         {
@@ -111,7 +111,7 @@
     {
       "id": "jiujie.passive.thunder_rework.subdue",
       "name": "伏魔",
-      "description": "物防增加境界等级的30%。万钧雷狱命中灵兽或其他非修士目标时，额外造成境界等级60%的法术伤害。",
+      "description": "物防增加[[境界等级]]的30%。[[万钧雷狱]]命中灵兽或其他非修士目标时，额外造成[[境界等级]]60%的[[法术伤害]]。",
       "kind": "internal",
       "hooks": [
         {
@@ -136,7 +136,7 @@
     {
       "id": "jiujie.passive.thunder_rework.gather",
       "name": "聚雷",
-      "description": "万钧雷狱出手不足7个目标时，伤害结果提高12%，队中每多1名九劫弟子减4%。已能对首目标施加劫痕时，有10%概率多施加1层。",
+      "description": "[[万钧雷狱]]出手不足7个目标时，[[伤害结果]]提高12%，队中每多1名九劫弟子减4%。已能对[[首目标]]施加[[劫痕]]时，有10%概率多施加1层。",
       "kind": "internal",
       "resultModifiers": [
         {
@@ -188,7 +188,7 @@
     {
       "id": "jiujie.passive.thunder_rework.focus",
       "name": "雷枢",
-      "description": "法攻提高境界等级的30%。五雷天罚对出战灵兽的法术伤害结果提高20%。",
+      "description": "法攻提高[[境界等级]]的30%。[[五雷天罚]]对出战灵兽的[[法术伤害]]结果提高20%。",
       "kind": "internal",
       "resultModifiers": [
         {
@@ -207,7 +207,7 @@
     {
       "id": "jiujie.passive.thunder_rework.pursue",
       "name": "惊霆",
-      "description": "五雷天罚的法术连击概率提高6%。击败敌人时，有30%概率追击其他敌人。后续追击的法术伤害和触发概率每次降至上次的50%。",
+      "description": "[[五雷天罚]]的[[法术连击]]概率提高6%。击败敌人时，有30%概率[[追击]]其他敌人。后续[[追击]]的[[法术伤害]]和触发概率每次降至上次的50%。",
       "kind": "internal",
       "modifiers": [
         {
@@ -417,7 +417,7 @@
     {
       "id": "jiujie.passive.thunder_rework.stack_repeats",
       "name": "叠威",
-      "description": "万钧雷狱击倒敌人后获得1层叠威，每层使法术连击概率提高3%。每回合最多获得1层，最多5层，倒地清空。",
+      "description": "[[万钧雷狱]]击倒敌人后获得1层[[叠威]]，每层使[[法术连击]]概率提高3%。每回合最多获得1层，最多5层，倒地清空。",
       "kind": "internal",
       "modifiers": [
         {
@@ -468,7 +468,7 @@
     {
       "id": "jiujie.passive.thunder_rework.stack_attack",
       "name": "余韵",
-      "description": "五雷天罚击倒敌人后获得1层余韵，每层增加境界等级30%的法攻。每回合最多获得1层，最多5层，倒地清空。",
+      "description": "[[五雷天罚]]击倒敌人后获得1层[[余韵]]，每层增加[[境界等级]]30%的法攻。每回合最多获得1层，最多5层，倒地清空。",
       "kind": "internal",
       "modifiers": [
         {
@@ -519,7 +519,7 @@
     {
       "id": "jiujie.passive.thunder_rework.ride",
       "name": "乘霆",
-      "description": "引雷入体持续期间额外提高5%法术伤害结果。万钧雷狱击败首目标时，有15%概率获得引雷入体。",
+      "description": "[[引雷入体]]持续期间额外提高5%[[法术伤害]]结果。[[万钧雷狱]]击败[[首目标]]时，有15%概率获得[[引雷入体]]。",
       "kind": "internal",
       "resultModifiers": [
         {
@@ -571,7 +571,7 @@
     {
       "id": "jiujie.passive.thunder_rework.red",
       "name": "赤殛",
-      "description": "万钧雷狱对气血低于30%或具有法术减伤效果的目标，分别提高10%伤害结果。",
+      "description": "[[万钧雷狱]]对气血低于30%或具有法术减伤效果的目标，分别提高10%[[伤害结果]]。",
       "kind": "internal",
       "resultModifiers": [
         {
@@ -601,7 +601,7 @@
     {
       "id": "jiujie.passive.thunder_rework.purify",
       "name": "清明",
-      "description": "澄心期间法攻和抗封各提高境界等级的30%。五雷天罚击败敌人时，有30%概率对本回合被封印的友方施展宁心诀。",
+      "description": "[[澄心]]期间法攻和[[抗封]]各提高[[境界等级]]的30%。[[五雷天罚]]击败敌人时，有30%概率对本回合被[[封印]]的友方施展[[宁心诀]]。",
       "kind": "internal",
       "modifiers": [
         {
@@ -646,7 +646,7 @@
     {
       "id": "jiujie.passive.thunder_rework.double",
       "name": "双霆",
-      "description": "阴阳双霆每落下1道青霆，本次法术连击概率提高4%。攻击非人物单位，再提高8%。",
+      "description": "[[阴阳双霆]]每落下1道[[青霆]]，本次[[法术连击]]概率提高4%。攻击非人物单位，再提高8%。",
       "kind": "internal",
       "modifiers": [
         {
@@ -662,7 +662,7 @@
     {
       "id": "jiujie.passive.thunder_rework.intensify",
       "name": "激化",
-      "description": "目标每有1层劫痕，万钧雷狱对其造成的法术伤害就提高2%。若目标是修士，还会额外造成境界等级50%的法术伤害。",
+      "description": "目标每有1层[[劫痕]]，[[万钧雷狱]]对其造成的[[法术伤害]]就提高2%。若目标是修士，还会额外造成[[境界等级]]50%的[[法术伤害]]。",
       "kind": "internal",
       "resultModifiers": [
         {
@@ -702,7 +702,7 @@
     {
       "id": "jiujie.passive.thunder_rework.inhibit",
       "name": "雷禁",
-      "description": "门派神通施加的劫痕上限提高至4层。万钧雷狱每个副目标有10%概率额外受到1层劫痕。",
+      "description": "门派神通施加的[[劫痕]]上限提高至4层。[[万钧雷狱]]每个[[副目标]]有10%概率额外受到1层[[劫痕]]。",
       "kind": "internal",
       "hooks": [
         {
@@ -740,7 +740,7 @@
     {
       "id": "jiujie.passive.thunder_rework.brace",
       "name": "卸劲",
-      "description": "受到出战灵兽的物理伤害结果降低5%。",
+      "description": "受到出战灵兽的[[物理伤害]]结果降低5%。",
       "kind": "internal",
       "resultModifiers": [
         {
@@ -757,7 +757,7 @@
     {
       "id": "jiujie.passive.thunder_rework.clouds",
       "name": "雷云覆野",
-      "description": "万钧雷狱有20%概率多攻击1名敌人。每过10回合再增加1名，最多额外3名。",
+      "description": "[[万钧雷狱]]有20%概率多攻击1名敌人。每过10回合再增加1名，最多额外3名。",
       "kind": "internal",
       "hooks": [
         {
@@ -799,7 +799,7 @@
     {
       "id": "jiujie.passive.thunder_rework.clouds_repeat",
       "name": "雷云覆野·连霆",
-      "description": "雷云覆野触发时，万钧雷狱本次法术连击概率额外提高30%。",
+      "description": "[[雷云覆野]]触发时，[[万钧雷狱]]本次[[法术连击]]概率额外提高30%。",
       "kind": "internal",
       "modifiers": [
         {
@@ -816,7 +816,7 @@
     {
       "id": "jiujie.passive.thunder_rework.vigor",
       "name": "霆威不息",
-      "description": "依据当前气血比例提高法术连击概率，最低3%、最高10%。法术连击时，万钧雷狱和五雷天罚分别额外增加境界等级125%和250%的法术伤害结果。",
+      "description": "依据当前气血比例提高[[法术连击]]概率，最低3%、最高10%。[[法术连击]]时，[[万钧雷狱]]和[[五雷天罚]]分别额外增加[[境界等级]]125%和250%的[[法术伤害]]结果。",
       "kind": "internal",
       "modifiers": [
         {
@@ -863,13 +863,13 @@
     {
       "id": "jiujie.passive.thunder_rework.control",
       "name": "驭意",
-      "description": "速度提高境界等级的30%。震霄雷音的法力扣除量提高20%。",
+      "description": "速度提高[[境界等级]]的30%。[[震霄雷音]]的法力扣除量提高20%。",
       "kind": "internal"
     },
     {
       "id": "jiujie.passive.thunder_rework.speed",
       "name": "疾雷",
-      "description": "万钧雷狱对速度低于自己的敌人提高5%伤害结果，击败该神通命中的敌人时扣除目标最大法力的5%。",
+      "description": "[[万钧雷狱]]对速度低于自己的敌人提高5%[[伤害结果]]，击败该神通命中的敌人时扣除目标最大法力的5%。",
       "kind": "internal",
       "resultModifiers": [
         {
@@ -909,7 +909,7 @@
     {
       "id": "jiujie.passive.thunder_rework.resonance",
       "name": "共鸣",
-      "description": "震霄雷音法术连击概率提高6%。成功施展后，每层共鸣额外增加境界等级10%的法术伤害结果。每回合最多1层，总计最多5层，倒地清空。",
+      "description": "[[震霄雷音]][[法术连击]]概率提高6%。成功施展后，每层[[共鸣]]额外增加[[境界等级]]10%的[[法术伤害]]结果。每回合最多1层，总计最多5层，倒地清空。",
       "kind": "internal",
       "modifiers": [
         {
@@ -976,7 +976,7 @@
     {
       "id": "jiujie.passive.thunder_rework.eye",
       "name": "劫眼",
-      "description": "目标剩余法力比例越低，万钧雷狱造成的法术伤害越高，最高增加6%。",
+      "description": "目标剩余法力比例越低，[[万钧雷狱]]造成的[[法术伤害]]越高，最高增加6%。",
       "kind": "internal",
       "resultModifiers": [
         {
@@ -995,7 +995,7 @@
     {
       "id": "jiujie.passive.thunder_rework.dampen",
       "name": "敛雷",
-      "description": "受到出战灵兽的法术伤害结果降低5%。",
+      "description": "受到出战灵兽的[[法术伤害]]结果降低5%。",
       "kind": "internal",
       "resultModifiers": [
         {
@@ -1012,7 +1012,7 @@
     {
       "id": "jiujie.passive.thunder_rework.edict_follow",
       "name": "应敕",
-      "description": "断脉雷敕成功施加断脉后，有50%概率对该目标追加1次五雷天罚。",
+      "description": "[[断脉雷敕]]成功施加[[断脉]]后，有50%概率对该目标追加1次[[五雷天罚]]。",
       "kind": "internal",
       "hooks": [
         {
@@ -1051,7 +1051,7 @@
     {
       "id": "jiujie.passive.thunder_rework.edict_repeat",
       "name": "应敕·连霆",
-      "description": "应敕追加的五雷天罚法术连击概率额外提高50%。",
+      "description": "[[应敕]]追加的[[五雷天罚]][[法术连击]]概率额外提高50%。",
       "kind": "internal",
       "modifiers": [
         {
@@ -1068,7 +1068,7 @@
     {
       "id": "jiujie.passive.thunder_rework.edict",
       "name": "断脉雷敕",
-      "description": "解锁断脉雷敕。断脉目标在施加当回合倒地时，额外失去15%最大法力，断脉雷敕冷却减少4回合。",
+      "description": "解锁[[断脉雷敕]]。[[断脉]]目标在施加当回合倒地时，额外失去15%最大法力，[[断脉雷敕]]冷却减少4回合。",
       "kind": "internal",
       "hooks": [
         {
@@ -1131,7 +1131,7 @@
     {
       "id": "jiujie.path.law",
       "name": "霹雳真君",
-      "description": "驾劫雷群攻，借雷云与法术连击持续压低敌方气血。",
+      "description": "驾劫雷群攻，借雷云与[[法术连击]]持续压低敌方气血。",
       "requiresConnectedNodes": true,
       "terminalRewardsOnSelection": true,
       "unitTags": [
@@ -1144,7 +1144,7 @@
           "layer": 1,
           "slot": 1,
           "name": "霆震",
-          "description": "法攻提高境界等级的30%。五雷天罚本场首次命中每个目标时，法术伤害结果提高10%。",
+          "description": "法攻提高[[境界等级]]的30%。[[五雷天罚]]本场首次命中每个目标时，[[法术伤害]]结果提高10%。",
           "passives": [
             "jiujie.passive.thunder_rework.first_thunder"
           ],
@@ -1162,7 +1162,7 @@
           "layer": 1,
           "slot": 2,
           "name": "护罡",
-          "description": "法防提高境界等级的30%。首目标有护盾时，对其造成的直接法术伤害结果提高20%。",
+          "description": "法防提高[[境界等级]]的30%。[[首目标]]有[[护盾]]时，对其造成的直接[[法术伤害]]结果提高20%。",
           "passives": [
             "jiujie.passive.thunder_rework.guard"
           ],
@@ -1180,7 +1180,7 @@
           "layer": 1,
           "slot": 3,
           "name": "独御",
-          "description": "队伍仅有1名九劫弟子时，万钧雷狱伤害结果提高6%，抗封提高境界等级的50%。",
+          "description": "队伍仅有1名九劫弟子时，[[万钧雷狱]][[伤害结果]]提高6%，[[抗封]]提高[[境界等级]]的50%。",
           "passives": [
             "jiujie.passive.thunder_rework.alone"
           ]
@@ -1190,7 +1190,7 @@
           "layer": 2,
           "slot": 1,
           "name": "伏魔",
-          "description": "物防增加境界等级的30%。万钧雷狱命中灵兽或其他非修士目标时，额外造成境界等级60%的法术伤害。",
+          "description": "物防增加[[境界等级]]的30%。[[万钧雷狱]]命中灵兽或其他非修士目标时，额外造成[[境界等级]]60%的[[法术伤害]]。",
           "passives": [
             "jiujie.passive.thunder_rework.subdue"
           ],
@@ -1208,7 +1208,7 @@
           "layer": 2,
           "slot": 2,
           "name": "聚雷",
-          "description": "万钧雷狱出手不足7个目标时，伤害结果提高12%，队中每多1名九劫弟子减4%。已能对首目标施加劫痕时，有10%概率多施加1层。",
+          "description": "[[万钧雷狱]]出手不足7个目标时，[[伤害结果]]提高12%，队中每多1名九劫弟子减4%。已能对[[首目标]]施加[[劫痕]]时，有10%概率多施加1层。",
           "passives": [
             "jiujie.passive.thunder_rework.gather"
           ]
@@ -1218,7 +1218,7 @@
           "layer": 2,
           "slot": 3,
           "name": "雷枢",
-          "description": "法攻提高境界等级的30%。五雷天罚对出战灵兽的法术伤害结果提高20%。",
+          "description": "法攻提高[[境界等级]]的30%。[[五雷天罚]]对出战灵兽的[[法术伤害]]结果提高20%。",
           "passives": [
             "jiujie.passive.thunder_rework.focus"
           ],
@@ -1236,7 +1236,7 @@
           "layer": 3,
           "slot": 1,
           "name": "惊霆",
-          "description": "五雷天罚的法术连击概率提高6%。击败敌人时，有30%概率追击其他敌人。后续追击的法术伤害和触发概率每次降至上次的50%。",
+          "description": "[[五雷天罚]]的[[法术连击]]概率提高6%。击败敌人时，有30%概率[[追击]]其他敌人。后续[[追击]]的[[法术伤害]]和触发概率每次降至上次的50%。",
           "passives": [
             "jiujie.passive.thunder_rework.pursue"
           ]
@@ -1246,7 +1246,7 @@
           "layer": 3,
           "slot": 2,
           "name": "叠威",
-          "description": "万钧雷狱击倒敌人后获得1层叠威，每层使法术连击概率提高3%。每回合最多获得1层，最多5层，倒地清空。",
+          "description": "[[万钧雷狱]]击倒敌人后获得1层[[叠威]]，每层使[[法术连击]]概率提高3%。每回合最多获得1层，最多5层，倒地清空。",
           "passives": [
             "jiujie.passive.thunder_rework.stack_repeats"
           ]
@@ -1256,7 +1256,7 @@
           "layer": 3,
           "slot": 3,
           "name": "余韵",
-          "description": "五雷天罚击倒敌人后获得1层余韵，每层增加境界等级30%的法攻。每回合最多获得1层，最多5层，倒地清空。",
+          "description": "[[五雷天罚]]击倒敌人后获得1层[[余韵]]，每层增加[[境界等级]]30%的法攻。每回合最多获得1层，最多5层，倒地清空。",
           "passives": [
             "jiujie.passive.thunder_rework.stack_attack"
           ]
@@ -1266,7 +1266,7 @@
           "layer": 4,
           "slot": 1,
           "name": "乘霆",
-          "description": "引雷入体持续期间额外提高5%法术伤害结果。万钧雷狱击败首目标时，有15%概率获得引雷入体。",
+          "description": "[[引雷入体]]持续期间额外提高5%[[法术伤害]]结果。[[万钧雷狱]]击败[[首目标]]时，有15%概率获得[[引雷入体]]。",
           "passives": [
             "jiujie.passive.thunder_rework.ride"
           ]
@@ -1276,7 +1276,7 @@
           "layer": 4,
           "slot": 2,
           "name": "赤殛",
-          "description": "万钧雷狱对气血低于30%或具有法术减伤效果的目标，分别提高10%伤害结果。",
+          "description": "[[万钧雷狱]]对气血低于30%或具有法术减伤效果的目标，分别提高10%[[伤害结果]]。",
           "passives": [
             "jiujie.passive.thunder_rework.red"
           ]
@@ -1286,7 +1286,7 @@
           "layer": 4,
           "slot": 3,
           "name": "清明",
-          "description": "澄心期间法攻和抗封各提高境界等级的30%。五雷天罚击败敌人时，有30%概率对本回合被封印的友方施展宁心诀。",
+          "description": "[[澄心]]期间法攻和[[抗封]]各提高[[境界等级]]的30%。[[五雷天罚]]击败敌人时，有30%概率对本回合被[[封印]]的友方施展[[宁心诀]]。",
           "passives": [
             "jiujie.passive.thunder_rework.purify"
           ]
@@ -1296,7 +1296,7 @@
           "layer": 5,
           "slot": 1,
           "name": "双霆",
-          "description": "阴阳双霆每落下1道青霆，本次法术连击概率提高4%。攻击非人物单位，再提高8%。",
+          "description": "[[阴阳双霆]]每落下1道[[青霆]]，本次[[法术连击]]概率提高4%。攻击非人物单位，再提高8%。",
           "passives": [
             "jiujie.passive.thunder_rework.double"
           ]
@@ -1306,7 +1306,7 @@
           "layer": 5,
           "slot": 2,
           "name": "守真",
-          "description": "法防提高境界等级的50%。",
+          "description": "法防提高[[境界等级]]的50%。",
           "panel": [
             {
               "attr": "magicDef",
@@ -1321,7 +1321,7 @@
           "layer": 5,
           "slot": 3,
           "name": "激化",
-          "description": "目标每有1层劫痕，万钧雷狱对其造成的法术伤害就提高2%。若目标是修士，还会额外造成境界等级50%的法术伤害。",
+          "description": "目标每有1层[[劫痕]]，[[万钧雷狱]]对其造成的[[法术伤害]]就提高2%。若目标是修士，还会额外造成[[境界等级]]50%的[[法术伤害]]。",
           "passives": [
             "jiujie.passive.thunder_rework.intensify"
           ]
@@ -1331,7 +1331,7 @@
           "layer": 6,
           "slot": 1,
           "name": "雷禁",
-          "description": "门派神通施加的劫痕上限提高至4层。万钧雷狱每个副目标有10%概率额外受到1层劫痕。",
+          "description": "门派神通施加的[[劫痕]]上限提高至4层。[[万钧雷狱]]每个[[副目标]]有10%概率额外受到1层[[劫痕]]。",
           "passives": [
             "jiujie.passive.thunder_rework.inhibit"
           ]
@@ -1341,7 +1341,7 @@
           "layer": 6,
           "slot": 2,
           "name": "凝霆",
-          "description": "法攻提高境界等级的50%。",
+          "description": "法攻提高[[境界等级]]的50%。",
           "panel": [
             {
               "attr": "magicAtk",
@@ -1356,7 +1356,7 @@
           "layer": 6,
           "slot": 3,
           "name": "卸劲",
-          "description": "受到出战灵兽的物理伤害结果降低5%。",
+          "description": "受到出战灵兽的[[物理伤害]]结果降低5%。",
           "passives": [
             "jiujie.passive.thunder_rework.brace"
           ]
@@ -1366,7 +1366,7 @@
           "layer": 7,
           "slot": 1,
           "name": "雷云覆野",
-          "description": "万钧雷狱有20%概率多攻击1名敌人。每过10回合再增加1名，最多额外3名。",
+          "description": "[[万钧雷狱]]有20%概率多攻击1名敌人。每过10回合再增加1名，最多额外3名。",
           "passives": [
             "jiujie.passive.thunder_rework.clouds"
           ],
@@ -1377,7 +1377,7 @@
           "layer": 7,
           "slot": 2,
           "name": "霆威不息",
-          "description": "依据当前气血比例提高法术连击概率，最低3%、最高10%。法术连击时，万钧雷狱和五雷天罚分别额外增加境界等级125%和250%的法术伤害结果。",
+          "description": "依据当前气血比例提高[[法术连击]]概率，最低3%、最高10%。[[法术连击]]时，[[万钧雷狱]]和[[五雷天罚]]分别额外增加[[境界等级]]125%和250%的[[法术伤害]]结果。",
           "passives": [
             "jiujie.passive.thunder_rework.vigor"
           ]
@@ -1387,7 +1387,7 @@
           "layer": 7,
           "slot": 3,
           "name": "雷云覆野·连霆",
-          "description": "雷云覆野触发时，万钧雷狱本次法术连击概率额外提高30%。",
+          "description": "[[雷云覆野]]触发时，[[万钧雷狱]]本次[[法术连击]]概率额外提高30%。",
           "passives": [
             "jiujie.passive.thunder_rework.clouds_repeat"
           ],
@@ -1398,7 +1398,7 @@
     {
       "id": "jiujie.path.thunder",
       "name": "踏雷天尊",
-      "description": "以速度抢先降疗、耗损法力，并用断脉雷敕协助集中攻击。",
+      "description": "以速度抢先[[降疗]]、耗损法力，并用[[断脉雷敕]]协助集中攻击。",
       "requiresConnectedNodes": true,
       "terminalRewardsOnSelection": true,
       "unitTags": [
@@ -1411,7 +1411,7 @@
           "layer": 1,
           "slot": 1,
           "name": "霆震",
-          "description": "法攻提高境界等级的30%。五雷天罚本场首次命中每个目标时，法术伤害结果提高10%。",
+          "description": "法攻提高[[境界等级]]的30%。[[五雷天罚]]本场首次命中每个目标时，[[法术伤害]]结果提高10%。",
           "passives": [
             "jiujie.passive.thunder_rework.first_thunder"
           ],
@@ -1429,7 +1429,7 @@
           "layer": 1,
           "slot": 2,
           "name": "护罡",
-          "description": "法防提高境界等级的30%。首目标有护盾时，对其造成的直接法术伤害结果提高20%。",
+          "description": "法防提高[[境界等级]]的30%。[[首目标]]有[[护盾]]时，对其造成的直接[[法术伤害]]结果提高20%。",
           "passives": [
             "jiujie.passive.thunder_rework.guard"
           ],
@@ -1447,7 +1447,7 @@
           "layer": 1,
           "slot": 3,
           "name": "独御",
-          "description": "队伍仅有1名九劫弟子时，万钧雷狱伤害结果提高6%，抗封提高境界等级的50%。",
+          "description": "队伍仅有1名九劫弟子时，[[万钧雷狱]][[伤害结果]]提高6%，[[抗封]]提高[[境界等级]]的50%。",
           "passives": [
             "jiujie.passive.thunder_rework.alone"
           ]
@@ -1457,7 +1457,7 @@
           "layer": 2,
           "slot": 1,
           "name": "伏魔",
-          "description": "物防增加境界等级的30%。万钧雷狱命中灵兽或其他非修士目标时，额外造成境界等级60%的法术伤害。",
+          "description": "物防增加[[境界等级]]的30%。[[万钧雷狱]]命中灵兽或其他非修士目标时，额外造成[[境界等级]]60%的[[法术伤害]]。",
           "passives": [
             "jiujie.passive.thunder_rework.subdue"
           ],
@@ -1475,7 +1475,7 @@
           "layer": 2,
           "slot": 2,
           "name": "聚雷",
-          "description": "万钧雷狱出手不足7个目标时，伤害结果提高12%，队中每多1名九劫弟子减4%。已能对首目标施加劫痕时，有10%概率多施加1层。",
+          "description": "[[万钧雷狱]]出手不足7个目标时，[[伤害结果]]提高12%，队中每多1名九劫弟子减4%。已能对[[首目标]]施加[[劫痕]]时，有10%概率多施加1层。",
           "passives": [
             "jiujie.passive.thunder_rework.gather"
           ]
@@ -1485,7 +1485,7 @@
           "layer": 2,
           "slot": 3,
           "name": "驭意",
-          "description": "速度提高境界等级的30%。震霄雷音的法力扣除量提高20%。",
+          "description": "速度提高[[境界等级]]的30%。[[震霄雷音]]的法力扣除量提高20%。",
           "passives": [
             "jiujie.passive.thunder_rework.control"
           ],
@@ -1503,7 +1503,7 @@
           "layer": 3,
           "slot": 1,
           "name": "疾雷",
-          "description": "万钧雷狱对速度低于自己的敌人提高5%伤害结果，击败该神通命中的敌人时扣除目标最大法力的5%。",
+          "description": "[[万钧雷狱]]对速度低于自己的敌人提高5%[[伤害结果]]，击败该神通命中的敌人时扣除目标最大法力的5%。",
           "passives": [
             "jiujie.passive.thunder_rework.speed"
           ]
@@ -1513,7 +1513,7 @@
           "layer": 3,
           "slot": 2,
           "name": "共鸣",
-          "description": "震霄雷音法术连击概率提高6%。成功施展后，每层共鸣额外增加境界等级10%的法术伤害结果。每回合最多1层，总计最多5层，倒地清空。",
+          "description": "[[震霄雷音]][[法术连击]]概率提高6%。成功施展后，每层[[共鸣]]额外增加[[境界等级]]10%的[[法术伤害]]结果。每回合最多1层，总计最多5层，倒地清空。",
           "passives": [
             "jiujie.passive.thunder_rework.resonance"
           ]
@@ -1523,7 +1523,7 @@
           "layer": 3,
           "slot": 3,
           "name": "惊霆",
-          "description": "五雷天罚的法术连击概率提高6%。击败敌人时，有30%概率追击其他敌人。后续追击的法术伤害和触发概率每次降至上次的50%。",
+          "description": "[[五雷天罚]]的[[法术连击]]概率提高6%。击败敌人时，有30%概率[[追击]]其他敌人。后续[[追击]]的[[法术伤害]]和触发概率每次降至上次的50%。",
           "passives": [
             "jiujie.passive.thunder_rework.pursue"
           ]
@@ -1533,7 +1533,7 @@
           "layer": 4,
           "slot": 1,
           "name": "劫眼",
-          "description": "目标剩余法力比例越低，万钧雷狱造成的法术伤害越高，最高增加6%。",
+          "description": "目标剩余法力比例越低，[[万钧雷狱]]造成的[[法术伤害]]越高，最高增加6%。",
           "passives": [
             "jiujie.passive.thunder_rework.eye"
           ]
@@ -1543,7 +1543,7 @@
           "layer": 4,
           "slot": 2,
           "name": "清明",
-          "description": "澄心期间法攻和抗封各提高境界等级的30%。五雷天罚击败敌人时，有30%概率对本回合被封印的友方施展宁心诀。",
+          "description": "[[澄心]]期间法攻和[[抗封]]各提高[[境界等级]]的30%。[[五雷天罚]]击败敌人时，有30%概率对本回合被[[封印]]的友方施展[[宁心诀]]。",
           "passives": [
             "jiujie.passive.thunder_rework.purify"
           ]
@@ -1553,7 +1553,7 @@
           "layer": 4,
           "slot": 3,
           "name": "余韵",
-          "description": "五雷天罚击倒敌人后获得1层余韵，每层增加境界等级30%的法攻。每回合最多获得1层，最多5层，倒地清空。",
+          "description": "[[五雷天罚]]击倒敌人后获得1层[[余韵]]，每层增加[[境界等级]]30%的法攻。每回合最多获得1层，最多5层，倒地清空。",
           "passives": [
             "jiujie.passive.thunder_rework.stack_attack"
           ]
@@ -1563,7 +1563,7 @@
           "layer": 5,
           "slot": 1,
           "name": "雷禁",
-          "description": "门派神通施加的劫痕上限提高至4层。万钧雷狱每个副目标有10%概率额外受到1层劫痕。",
+          "description": "门派神通施加的[[劫痕]]上限提高至4层。[[万钧雷狱]]每个[[副目标]]有10%概率额外受到1层[[劫痕]]。",
           "passives": [
             "jiujie.passive.thunder_rework.inhibit"
           ]
@@ -1573,7 +1573,7 @@
           "layer": 5,
           "slot": 2,
           "name": "激化",
-          "description": "目标每有1层劫痕，万钧雷狱对其造成的法术伤害就提高2%。若目标是修士，还会额外造成境界等级50%的法术伤害。",
+          "description": "目标每有1层[[劫痕]]，[[万钧雷狱]]对其造成的[[法术伤害]]就提高2%。若目标是修士，还会额外造成[[境界等级]]50%的[[法术伤害]]。",
           "passives": [
             "jiujie.passive.thunder_rework.intensify"
           ]
@@ -1583,7 +1583,7 @@
           "layer": 5,
           "slot": 3,
           "name": "雷枢",
-          "description": "法攻提高境界等级的30%。五雷天罚对出战灵兽的法术伤害结果提高20%。",
+          "description": "法攻提高[[境界等级]]的30%。[[五雷天罚]]对出战灵兽的[[法术伤害]]结果提高20%。",
           "passives": [
             "jiujie.passive.thunder_rework.focus"
           ],
@@ -1601,7 +1601,7 @@
           "layer": 6,
           "slot": 1,
           "name": "电掣",
-          "description": "速度提高境界等级的50%。",
+          "description": "速度提高[[境界等级]]的50%。",
           "panel": [
             {
               "attr": "speed",
@@ -1616,7 +1616,7 @@
           "layer": 6,
           "slot": 2,
           "name": "坚罡",
-          "description": "物防提高境界等级的50%。",
+          "description": "物防提高[[境界等级]]的50%。",
           "panel": [
             {
               "attr": "physicalDef",
@@ -1631,7 +1631,7 @@
           "layer": 6,
           "slot": 3,
           "name": "敛雷",
-          "description": "受到出战灵兽的法术伤害结果降低5%。",
+          "description": "受到出战灵兽的[[法术伤害]]结果降低5%。",
           "passives": [
             "jiujie.passive.thunder_rework.dampen"
           ]
@@ -1641,7 +1641,7 @@
           "layer": 7,
           "slot": 1,
           "name": "应敕",
-          "description": "断脉雷敕成功施加断脉后，有50%概率对该目标追加1次五雷天罚。",
+          "description": "[[断脉雷敕]]成功施加[[断脉]]后，有50%概率对该目标追加1次[[五雷天罚]]。",
           "passives": [
             "jiujie.passive.thunder_rework.edict_follow"
           ],
@@ -1652,7 +1652,7 @@
           "layer": 7,
           "slot": 2,
           "name": "断脉雷敕",
-          "description": "解锁断脉雷敕。断脉目标在施加当回合倒地时，额外失去15%最大法力，断脉雷敕冷却减少4回合。",
+          "description": "解锁[[断脉雷敕]]。[[断脉]]目标在施加当回合倒地时，额外失去15%最大法力，[[断脉雷敕]]冷却减少4回合。",
           "passives": [
             "jiujie.passive.thunder_rework.edict"
           ],
@@ -1665,7 +1665,7 @@
           "layer": 7,
           "slot": 3,
           "name": "应敕·连霆",
-          "description": "应敕追加的五雷天罚法术连击概率额外提高50%。",
+          "description": "[[应敕]]追加的[[五雷天罚]][[法术连击]]概率额外提高50%。",
           "passives": [
             "jiujie.passive.thunder_rework.edict_repeat"
           ],

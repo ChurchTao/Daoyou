@@ -31,12 +31,22 @@ function pill(quality: Quality, appearance?: PillAppearanceGrade) {
 }
 
 describe('alchemy showcase', () => {
+  it('skips perfect pills below 天品 even alongside higher non-perfect pills', () => {
+    expect(
+      alchemyShowcaseSnapshot([pill('神品', 'high'), pill('地品', 'perfect')]),
+    ).toBeUndefined();
+  });
+
+  it('includes perfect pills at the 天品 threshold', () => {
+    expect(alchemyShowcaseSnapshot([pill('天品', 'perfect')])).toBeDefined();
+  });
+
   it('checks every batch and selects the highest-quality perfect output', () => {
     const snapshot = alchemyShowcaseSnapshot([
       pill('神品', 'high'),
-      pill('凡品', 'perfect'),
-      pill('玄品', 'perfect'),
+      pill('天品', 'perfect'),
+      pill('仙品', 'perfect'),
     ]);
-    expect(snapshot?.instanceData).toMatchObject({ quality: '玄品' });
+    expect(snapshot?.instanceData).toMatchObject({ quality: '仙品' });
   });
 });

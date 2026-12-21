@@ -90,6 +90,7 @@
     "./retreat": "./dist/retreat.js",
     "./sect": "./dist/sect.js",
     "./sects/combat": "./dist/combatV6Sect.js",
+    "./sharing": "./dist/sharing.js",
     "./shops/reputation": "./dist/reputationShop.js",
     "./shops/sect": "./dist/sectShop.js",
     "./spirit-field": "./dist/spiritField.js",

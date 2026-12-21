@@ -12,8 +12,8 @@ import { BeastIcon } from '@app/components/feature/beasts/BeastIcon';
 import { BeastLockTag } from '@app/components/feature/beasts/BeastLockTag';
 import { BeastMutationTag } from '@app/components/feature/beasts/BeastMutationTag';
 import { BeastSkillGrid } from '@app/components/feature/beasts/BeastSkillGrid';
+import { ShareButton } from '@app/components/feature/sharing/ShareButton';
 import { GameIcon } from '@app/components/ui/GameIcon';
-
 import { BEAST_PROGRESSION, BEAST_SPECIES } from '@daoyou/game-content/beasts';
 import { type SummonedBeast } from '@daoyou/game-domain/beasts';
 import { getLevelRealmStage } from '@daoyou/game-domain/progression';
@@ -201,21 +201,24 @@ export function BeastPanel({
         </div>
         <div className="contents min-w-0 @min-[30rem]:block">
           <div className="min-w-0">
-            <div className="mb-1 flex flex-wrap items-center gap-1">
+            <div className="mb-1 flex flex-wrap items-center gap-x-1">
               <h2
                 className="min-w-0 truncate text-lg @min-[30rem]:text-xl"
                 title={beast.name}
               >
                 {beast.name}
               </h2>
-              <BeastLockTag isLocked={beast.isLocked} />
-              {beast.isMutant ? (
-                <BeastMutationTag isMutant />
-              ) : (
-                <Badge className="shrink-0 text-xs">
-                  {beastOriginName(beast)}
-                </Badge>
-              )}
+              <div className="order-last flex w-full items-center @min-[24rem]:order-none @min-[24rem]:w-auto">
+                <BeastLockTag isLocked={beast.isLocked} />
+                {beast.isMutant ? (
+                  <BeastMutationTag isMutant />
+                ) : (
+                  <Badge className="shrink-0 text-xs">
+                    {beastOriginName(beast)}
+                  </Badge>
+                )}
+              </div>
+              <ShareButton beastId={beast.id} disabled={pending} />
             </div>
             <div className="text-ink-secondary flex items-center gap-1 text-xs leading-6 whitespace-nowrap">
               {definition && beast.name !== definition.name ? (

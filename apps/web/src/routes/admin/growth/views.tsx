@@ -414,9 +414,40 @@ const sources: Record<string, string> = {
   linuxdo: 'Linux.do',
   v2ex: 'V2EX',
 };
+const shareLabels = {
+  cultivator_portrait_v1: '修士名帖',
+  beast_aptitude_v1: '灵兽图鉴',
+  generic: '通用首页码',
+  other: '未分类分享',
+};
 export function Channels({ data }: Props) {
   return (
     <div className="space-y-4">
+      <h3 className="font-semibold">玩家分享 · 按模板</h3>
+      <Table
+        title="分享模板"
+        head={['模板', '首次发布', '注册', '激活', '24h 激活率', '激活 D7']}
+        rows={data.shares.map((s) => [
+          shareLabels[s.template],
+          s.template === 'generic' || s.template === 'other'
+            ? '—'
+            : fmt(s.published),
+          fmt(s.registered),
+          fmt(s.activated),
+          s.activation ? (
+            <Ratio value={s.activation} />
+          ) : s.registered ? (
+            '待观察'
+          ) : (
+            '—'
+          ),
+          s.d7 ? <Ratio value={s.d7} /> : s.activated ? '待观察' : '—',
+        ])}
+      />
+      <p className={hint}>
+        首次发布只计新快照。导出、复制和访问次数另见
+        Umami，无法确认实际转发。注册与激活按首次来源及各自发生日统计，注销后移除明细，可能少于下方匿名总量。比率仅纳入观察完整的账号。
+      </p>
       <h3 className="font-semibold">首次来源 · 按新增激活数排序</h3>
       <p className={hint}>
         注册、创角、激活按各自发生日计数。24

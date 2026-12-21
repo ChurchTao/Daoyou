@@ -119,7 +119,7 @@ describe('广寒宫', () => {
     round(cast('osmanthus', ''));
     expect(find('full')).toBeDefined();
     expect(auto()).toMatchObject({ skillId: skill('glory') });
-    expect(JSON.stringify(preview().skillPreviews)).toContain('满月 → 下弦月');
+    expect(JSON.stringify(preview().skillPreviews)).toContain('[[满月]] → [[下弦月]]');
     const hp = unit('e6').attrs.hp;
     round(cast('radiance'));
     expect(unit('e6').attrs.hp).toBeLessThan(hp);

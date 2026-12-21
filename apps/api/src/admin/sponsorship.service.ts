@@ -19,9 +19,9 @@ import {
   updateSponsorshipConfigAsAdmin,
 } from '@server/sponsorship/application/SponsorshipApplicationService.js';
 import {
+  inspectSubscriptionSettlement,
   listSponsorshipSubscriptionsForAdmin,
   SubscriptionPassError,
-  syncHistoricalSubscriptionTerms,
   transferSponsorshipSubscription,
 } from '@server/sponsorship/application/SubscriptionPassService.js';
 import { z } from 'zod';
@@ -107,11 +107,15 @@ export class AdminSponsorshipService {
         400,
       );
     }
-    await updateSponsorshipConfigAsAdmin({
-      config: nextConfig.data,
-      adminUserId: userId,
-    });
-    return { success: true };
+    try {
+      await updateSponsorshipConfigAsAdmin({
+        config: nextConfig.data,
+        adminUserId: userId,
+      });
+      return { success: true };
+    } catch (error) {
+      return sponsorshipErrorResponse(error);
+    }
   }
   async ping() {
     try {
@@ -191,12 +195,8 @@ export class AdminSponsorshipService {
       throw new HttpException({ error: '快照不存在' }, 404);
     return { snapshot };
   }
-  async syncSubscriptions(userId: string) {
-    try {
-      return await syncHistoricalSubscriptionTerms(userId);
-    } catch (error) {
-      return sponsorshipErrorResponse(error);
-    }
+  inspectSubscriptions() {
+    return inspectSubscriptionSettlement();
   }
   async subscriptions(providerUserId?: string) {
     const parsed = z

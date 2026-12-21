@@ -24,3 +24,9 @@ export const RANKING_REWARDS = {
   '11-50': 100,
   '51-100': 50,
 };
+
+export const BAIXIAO_RANKING_REWARDS = {
+  1: 100,
+  2: 90,
+  '3-100': 80,
+};

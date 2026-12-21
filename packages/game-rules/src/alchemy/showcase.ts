@@ -8,7 +8,7 @@ const AlchemyOutputSchema = ConsumableFactsSchema.strip().extend({
   quantity: z.number().int().positive(),
 });
 
-/** 每炉只展示品质最高的完美成丹，使用炼成时的事实而非当前库存。 */
+/** 每炉只播报天品及以上、品质最高的完美成丹，使用炼成时的事实而非当前库存。 */
 export function alchemyShowcaseSnapshot(
   outputs: readonly unknown[],
 ): InventoryShowcaseSnapshot | undefined {
@@ -20,6 +20,7 @@ export function alchemyShowcaseSnapshot(
     if (
       pill.type !== '丹药' ||
       pill.spec.kind !== 'pill' ||
+      QUALITY_ORDER[pill.quality] < QUALITY_ORDER['天品'] ||
       pill.spec.alchemyMeta.appearance !== 'perfect'
     )
       continue;

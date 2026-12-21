@@ -22,7 +22,7 @@
     {
       "id": "daleiyin.skill.rain_heal",
       "name": "地涌金泉",
-      "description": "为至多3名友方恢复气血。心法达到60、70、90级时，目标上限分别增至4、5、6名。治疗人数越少，每人的基础回复量通常越高。目标气血比例越低，回复量越高。",
+      "description": "为至多3名友方恢复气血。心法达到60、70、90级时，目标上限分别增至4、5、6名。[[治疗]]人数越少，每人的基础回复量通常越高。目标气血比例越低，回复量越高。",
       "school": "daleiyin",
       "effects": [
         {"use": "saveSpringBase"},
@@ -75,7 +75,7 @@
     {
       "id": "daleiyin.skill.bell_strike",
       "name": "寂灭雷音",
-      "description": "对至多3名敌人造成法术伤害，心法60、70、90级时目标上限增至4、5、6名。若首目标损失气血后仍存活，其本回合主动造成的直接物理伤害降低8%。",
+      "description": "对至多3名敌人造成[[法术伤害]]，心法60、70、90级时目标上限增至4、5、6名。若[[首目标]]损失气血后仍存活，其本回合主动造成的直接[[物理伤害]]降低8%。",
       "school": "daleiyin",
       "effects": [
         {
@@ -210,7 +210,7 @@
     {
       "id": "daleiyin.skill.cloud_step",
       "name": "九龙驭风",
-      "description": "提高至多2名友方修士的速度，从下回合起影响5次出手顺序。优先选择速度较高且没有驭风的队友作为副目标。",
+      "description": "提高至多2名友方修士的速度，从下回合起影响5次出手顺序。优先选择速度较高且没有[[驭风]]的队友作为[[副目标]]。",
       "school": "daleiyin",
       "effects": [
         {
@@ -240,7 +240,7 @@
     {
       "id": "daleiyin.skill.wake",
       "name": "二十诸天",
-      "description": "为1名友方修士解除1项敌方施加的负面状态，优先解除普通封印。解除成功后，目标损失相当于心法等级250%的气血，最多损失其最大气血的10%，至少保留1点气血。",
+      "description": "为1名友方修士解除1项敌方施加的负面状态，优先解除普通[[封印]]。解除成功后，目标损失相当于[[心法等级]]250%的气血，最多损失其最大气血的10%，至少保留1点气血。",
       "school": "daleiyin",
       "effects": [
         {
@@ -294,7 +294,7 @@
     {
       "id": "daleiyin.skill.last_lamp",
       "name": "返本归源",
-      "description": "为除自己外的1名友方修士恢复气血，回复量按扣除伤势后可恢复的气血计算。若目标已倒地，则将其复活。目标获得20点战意，心法达到120、170级时分别增至40、60点。自身下回合调息。",
+      "description": "为除自己外的1名友方修士恢复气血，回复量按扣除伤势后可恢复的气血计算。若目标已倒地，则将其复活。目标获得20点[[战意]]，心法达到120、170级时分别增至40、60点。自身下回合[[调息]]。",
       "school": "daleiyin",
       "effects": [
         {
@@ -356,7 +356,7 @@
     {
       "id": "daleiyin.skill.dharma_rain",
       "name": "天降莲花",
-      "description": "为所有存活的友方恢复气血。每名目标的基础回复量为自身最大气血的20%，最多为该目标境界等级的4000%。灵兽获得上述回复量的75%。冷却8回合。",
+      "description": "为所有存活的友方恢复气血。每名目标的基础回复量为自身最大气血的20%，最多为该目标[[境界等级]]的4000%。灵兽获得上述回复量的75%。冷却8回合。",
       "school": "daleiyin",
       "effects": [
         {
@@ -468,7 +468,7 @@
       "kind": "daleiyin.status.bell",
       "school": "daleiyin",
       "category": "debuff",
-      "description": "本回合主动直接物理伤害结果降低8%。",
+      "description": "本回合主动直接[[物理伤害]]结果降低8%。",
       "expireSameRound": true,
       "priority": 1,
       "directStrikeFactor": {
@@ -482,7 +482,7 @@
       "kind": "daleiyin.status.bell",
       "school": "daleiyin",
       "category": "debuff",
-      "description": "本回合主动直接物理伤害结果降低12%。",
+      "description": "本回合主动直接[[物理伤害]]结果降低12%。",
       "expireSameRound": true,
       "priority": 2,
       "directStrikeFactor": {
@@ -529,7 +529,7 @@
       "kind": "daleiyin.status.relight",
       "category": "buff",
       "school": "daleiyin",
-      "description": "本回合内，只要复活你的修士仍存活，就会替你分担敌方主动攻击造成的部分直接伤害。",
+      "description": "本回合内，只要复活你的修士仍存活，就会替你分担敌方主动攻击造成的部分[[直接伤害]]。",
       "redirectTaken": {
         "keep": 0.5,
         "toCaster": 0.3,
@@ -559,7 +559,7 @@
       "kind": "daleiyin.status.relight",
       "category": "buff",
       "school": "daleiyin",
-      "description": "本回合内，只要复活你的修士仍存活，就会替你分担敌方主动攻击造成的部分直接伤害。",
+      "description": "本回合内，只要复活你的修士仍存活，就会替你分担敌方主动攻击造成的部分[[直接伤害]]。",
       "redirectTaken": {
         "keep": 0.45,
         "toCaster": 0.35,
@@ -574,7 +574,7 @@
       "kind": "daleiyin.status.ward",
       "category": "buff",
       "school": "daleiyin",
-      "description": "抵挡接下来1次普通门派封印，持续至下回合结束。",
+      "description": "抵挡接下来1次普通门派[[封印]]，持续至下回合结束。",
       "consumeToBlockSeal": true,
       "consumeToBlockOrdinarySealOnly": true,
       "expireSameRound": true,
@@ -584,7 +584,7 @@
       "id": "daleiyin.status.rest",
       "kind": "rest",
       "name": "调息",
-      "description": "仅可防御、召唤或召还灵兽。不可驱散，免疫封印。",
+      "description": "仅可防御、召唤或召还灵兽。不可[[驱散]]，免疫[[封印]]。",
       "category": "control",
       "selfRestriction": "rest",
       "immuneToSeal": true,

@@ -1,4 +1,5 @@
 export {
+  combatDescriptionText,
   combatStatusTerm,
   combatTerm,
   parseCombatDescription,

@@ -232,31 +232,31 @@ describe('幽都手游经脉和托管', () => {
           "zero",
           "0b39116f72afd2d575d9c513609fb08bc2380eaa0324468081965731df916dff",
           "85bccb19a2c0d9d06d4e5bd67ae63b2e32014ccd907716163d301081a56d7d83",
-          "f6a80cfcb5fac0dfc0841c348f92f8f652ad2759e1c9c7bffe539cc1932c685f",
+          "97b7f272ea9ed9406b82c708f731bd1c1a1f98f450ff682e2d824cf127c39ac4",
         ],
         [
           "saturated",
           "fd2af07cee3c337fa7bd87a36b998a16d46cb472a3eb517ee45907f6135ab5b8",
           "681c8c39395197c58a1e5e87bbd3ab83523d037af27fe87378e2931a3a4be936",
-          "a239ffcde3eacc0a883b417405ad90ad3d911154d7ad390e8da6750e9f944d07",
+          "ad75ca095af15a16b413a38ecbe854727ac118a75faf78912fc382afa9e8c8ed",
         ],
         [
           "intercepted",
           "e78ccff70465d81f03000f0f910b62b3615406d185c0fbf9c5330a8b9912a17f",
           "beaaae796ac298f3906f846ea1f7b3ae1dff8b407e86ce0229fd350d9ee0d018",
-          "9bd88653bf1a08f113fc454e3cc1a7ef918a66f7a33d2769662d3daf509c3c96",
+          "ab5369ae560f1831c05252bf1bc6ef51c9ec11b031f332d5d80a9ea2c1c26163",
         ],
         [
           "void",
           "2499cdaf4caafc049e01a4bedba3fd13cb2dfeb1abf2e524ae24cc7ea6cc5ef1",
           "7fdd6a8e02fd18ca56e350e8cf1841609f3a59d28fc8b70d0c3fa78043bf7d39",
-          "0e2ea102aef1feb13b85f11a470e4d30c870808d86cfe0a122e5ebe5f7bb6f79",
+          "394f726a5e3b570f04bfcb2d2ed6d1722762d6fd7e7cc1d3b1b128ff124bdd05",
         ],
         [
           "longerLock",
           "62b2911e4a5027daa5149521f13aa5afd8ea6708e87aabe4b538c120207c0a7a",
           "787f1911ac5d9e23c0aa1bd479e1c705cb117d2f9d6def554e23cd6af43b7b73",
-          "7975ca97e2f9172f39a7d289efb03e8f4b4a8c39a0ccdf0479b86b21e9021d04",
+          "e12d68e6580c33005cd5219b7512028808d1a7eaa3a7664fa4142360c38bd183",
         ],
       ]
     `);

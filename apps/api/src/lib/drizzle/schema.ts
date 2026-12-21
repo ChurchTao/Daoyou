@@ -80,6 +80,27 @@ import {
 // ===== 新一代修仙游戏数据库 Schema =====
 // 基于 basic.md 中的新 Cultivator 模型设计
 
+// Keep ownership for moderation even after an account or beast disappears.
+export const shareSnapshots = pgTable('wanjiedaoyou_share_snapshots', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  token: varchar('token', { length: 22 }).notNull().unique(),
+  userId: uuid('user_id').notNull(),
+  cultivatorId: uuid('cultivator_id').notNull(),
+  template: varchar('template', { length: 48 }).$type<'cultivator_portrait_v1' | 'beast_aptitude_v1'>().notNull(),
+  subjectId: uuid('subject_id').notNull(),
+  contentHash: varchar('content_hash', { length: 64 }).notNull(),
+  status: varchar('status', { length: 16 }).$type<'pending' | 'published' | 'failed' | 'removed'>().notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  publishedAt: timestamp('published_at', { withTimezone: true }),
+  leaseUntil: timestamp('lease_until', { withTimezone: true, precision: 3 }),
+}, (t) => [
+  uniqueIndex('share_snapshot_content_idx').on(t.cultivatorId, t.template, t.subjectId, t.contentHash),
+  index('share_snapshot_account_idx').on(t.userId, t.createdAt),
+  check('share_snapshot_status', sql`${t.status} in ('pending', 'published', 'failed', 'removed')`),
+  check('share_snapshot_template', sql`${t.template} in ('cultivator_portrait_v1', 'beast_aptitude_v1')`),
+  check('share_snapshot_token', sql`${t.token} ~ '^[A-Za-z0-9_-]{22}$'`),
+]);
+
 export const playerAcquisitions = pgTable('wanjiedaoyou_player_acquisitions', {
   userId: uuid('user_id').primaryKey(),
   source: varchar('source', { length: 64 }).notNull(),
@@ -1662,6 +1683,7 @@ export const sponsorshipOrders = pgTable(
       .$type<SponsorshipFulfillmentStatus>()
       .notNull()
       .default('pending'),
+    settlementVersion: integer('settlement_version'),
     resolvedTier: varchar('resolved_tier', {
       length: 32,
     }).$type<SponsorshipTierId>(),
@@ -1862,7 +1884,10 @@ export const sponsorshipSubscriptionTerms = pgTable(
       onDelete: 'set null',
     }),
     provider: varchar('provider', { length: 32 }).notNull(),
-    providerUserId: varchar('provider_user_id', { length: 80 }).notNull(),
+    providerUserId: varchar('provider_user_id', { length: 80 }),
+    baselineCultivatorId: uuid('baseline_cultivator_id'),
+    baselineStartsAt: timestamp('baseline_starts_at'),
+    baselineEndsAt: timestamp('baseline_ends_at'),
     planKey: varchar('plan_key', { length: 64 }).notNull(),
     level: integer('level').notNull(),
     afdianPlanId: varchar('afdian_plan_id', { length: 80 }).notNull(),
@@ -1880,10 +1905,9 @@ export const sponsorshipSubscriptionTerms = pgTable(
     updatedAt: timestamp('updated_at').notNull().defaultNow(),
   },
   (table) => [
-    uniqueIndex('sponsorship_terms_provider_user_plan_uidx').on(
-      table.provider,
-      table.providerUserId,
-      table.afdianPlanId,
+    uniqueIndex('sponsorship_terms_role_plan_uidx').on(
+      table.cultivatorId,
+      table.planKey,
     ),
     index('sponsorship_terms_cultivator_idx').on(table.cultivatorId),
     index('sponsorship_terms_provider_user_idx').on(
@@ -1894,6 +1918,26 @@ export const sponsorshipSubscriptionTerms = pgTable(
       table.provisional,
       table.endsAt,
     ),
+  ],
+);
+
+export const sponsorshipSubscriptionGrants = pgTable(
+  'wanjiedaoyou_sponsorship_subscription_grants',
+  {
+    id: bigserial('id', { mode: 'bigint' }).primaryKey(),
+    orderId: uuid('order_id').notNull().references(() => sponsorshipOrders.id).unique(),
+    termId: uuid('term_id').notNull().references(() => sponsorshipSubscriptionTerms.id),
+    cultivatorId: uuid('cultivator_id').notNull(),
+    planKey: varchar('plan_key', { length: 64 }).notNull(),
+    months: integer('months').notNull(),
+    days: integer('days').notNull(),
+    effectiveAt: timestamp('effective_at').notNull(),
+    previousEndsAt: timestamp('previous_ends_at'),
+    newEndsAt: timestamp('new_ends_at'),
+    revokedAt: timestamp('revoked_at'),
+  },
+  (table) => [
+    index('sponsorship_grants_term_idx').on(table.termId, table.id),
   ],
 );
 

@@ -325,8 +325,13 @@ export function OrdersPanel({
               {detail.subscription && (
                 <p className="text-ink-secondary mt-2">
                   订阅每日物资归属：
-                  {detail.subscription.cultivatorName ?? '未分配角色'}
-                  。需变更时请前往「人工处理」转移订阅。
+                  {detail.subscription.cultivatorName ?? '未分配角色'}。
+                  {detail.subscription.days
+                    ? `本单增加 ${detail.subscription.days} 天`
+                    : '历史订阅'}
+                  {detail.subscription.endsAt
+                    ? `，当前到期时间 ${new Date(detail.subscription.endsAt).toLocaleString()}`
+                    : '，永久有效'}
                 </p>
               )}
             </div>
@@ -429,7 +434,7 @@ export function OrdersPanel({
           >
             <p>
               {revoking
-                ? `撤销订单 ${order?.providerOrderId} 的功德记录。角色最高档位会按剩余记录重算。`
+                ? `撤销订单 ${order?.providerOrderId} 的功德记录。角色最高档位会按剩余记录重算。${detail?.subscription?.days ? `将重算受益角色「${detail.subscription.cultivatorName ?? '未分配'}」的订阅期限。` : '历史订阅期限不会自动扣减。'}已发声望和邮件不追回。`
                 : '原始快照可能包含支付信息，查看会写入审计日志。'}
             </p>
           </AlertDialog.Surface>

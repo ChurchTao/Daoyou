@@ -125,37 +125,37 @@ describe('白鹿手游神通', () => {
         {
           "events": "56acda9263af9f6c3d8a419915603dc18d8d9afbc668dc1cf94b40212f7ddd8c",
           "name": "失魂的护甲快照、幻月、推拒与追击",
-          "replay": "1d614db7faf80998cd0f426fd30bb9869b4a77f76bccd439dc7b1de3585c5d98",
+          "replay": "ae6acab5b1068bd619f1fc8c843979620cb3a5fc54fbd213b0fe69acdd67a195",
           "state": "0fd618eab9621cf53ca5857513f5f51ef90e933d36708d77b9b235180fa756f6",
         },
         {
           "events": "d50ec911186fb3fd8155c77beded73ddc4422d6e8237d46c16a94ccceb64f45a",
           "name": "定身下回合惩罚与乱神逐目标累计",
-          "replay": "7ab318f16efebd548c6e9d2a911844bf18ca281908df1fab80c265406e34f1cf",
+          "replay": "0d623ad4c58de8b4be96507441a7675ff6a698cd09726f4c920c1a82ba254c0e",
           "state": "0a20dce062ecf5251f38945d6ea748e5fc8c7a3f1d62339fac19e110b297b42e",
         },
         {
           "events": "2ef5334366df828de515f910af6a43f8cb2a0a7f4cdf18515417a3acd90329ef",
           "name": "未命中后的补封与失念快照",
-          "replay": "e1bda94c5af4818b39a3ed944d429650776ce4217a5537a92c1f3e748d64c1c9",
+          "replay": "d03b1a5829abf8c94608072afa0d1c20704dedb4a61ae49e85200e4b6aae23db",
           "state": "cb894b7ebb103caaba0ded509ad67aea932f5f157d05be28f2a6e2eb27d9f2a7",
         },
         {
           "events": "eeeca7ba646fdefddc7db1a6e21d79881e3e5e3f56e20baf179c05255e23c3a6",
           "name": "噤声八十九级分档与目标免疫",
-          "replay": "151acba88639d27ad3711d725f6b35abdba88b9e1a25ab6740230f6d1e438060",
+          "replay": "de84589c63a5870bd0da8ea93f4a29c67a3e02ab6c881992757049dab1806504",
           "state": "903d7527e8513ee08d02b3d25e280dd0426df95e0bcab0cbb7c10a251d5a9b5e",
         },
         {
           "events": "49bd7a438a0403aa5eca46e2b35fe77cc6eeb8f07a098856251106e12f0ad37f",
           "name": "噤声九十级分档与目标免疫",
-          "replay": "739d24e0bcdfa43676798041b497ce9b31691d2ad8027f6e4350685e798aa5b0",
+          "replay": "ecaf30a6a231213eac8db3d419f180fb56a64887888407ee0c18dc495ffa820e",
           "state": "4cb96253415a6d72d8522ec36fb8f47397aa60804bd395b924c4197279127cf2",
         },
         {
           "events": "4a48a97a774efe32f3c42f0e28f36b3813d04d7e5be052149c906ded3e251905",
           "name": "噤声一百二十级分档与目标免疫",
-          "replay": "0eaef5c92da5e20a2aac11c0687f49592181f7ee151c75ef6efb791e595a4ef8",
+          "replay": "38ad0e9087724819daef3a919491a2865518f39e263a773a7764568c8869d368",
           "state": "8b4db25a568d9397aa0f3fd1a6753ea5a6dc36c234c23e3ed886df259036c31a",
         },
       ]
@@ -420,7 +420,7 @@ describe('白鹿手游经脉联动', () => {
         {
           "events": "1fbdd5c3b0afe4a6a40a0bbb8d23ea3a77253b6067f9aa751e82dbbd2caaf3f3",
           "mode": "phantom",
-          "replay": "d273f92c0577b1d8041b994493eee00278decfee63f3fc50d11f7da7930256e2",
+          "replay": "5deb0b6a399bd9e0df53cab91192e40aa58bac618f765ca5a261712a42a8ed53",
           "state": "f3a9ad55e318bdba82006ae0c810326116a51d2bad8b963f042268fbc98fc734",
         },
         {
@@ -485,7 +485,7 @@ describe('白鹿手游经脉联动', () => {
         {
           "events": "53ad356656bcb14bedaf03a3987200778bb019f743446549f88486efc7028368",
           "repeated": false,
-          "replay": "75678c5db329250f0a55ea92eb34dd5278ffd94fd1e69d6552c05f1930ff5297",
+          "replay": "f24049f4043351d1d376e733527f08514802f07e6886aca3669b519405a354d1",
           "seed": 95,
           "state": "6f8ad53c53482bf4ea91adb0ee9314cafac25df104099305c0ac7a9d6d5dbe00",
         },
@@ -559,7 +559,7 @@ describe('白鹿手游经脉联动', () => {
       const battle = createBattle(input);
       const preview = withCombatV6SkillPreviews(battle.snapshot(), input.skills!, input.statusDefs!,
         battle.queryCommands('s'));
-      expect(preview.skillPreviews?.[skill.Zhuxie]?.effects[1]).toContain('失魂概率为13%');
+      expect(preview.skillPreviews?.[skill.Zhuxie]?.effects[1]).toContain('[[失魂]]概率为13%');
       round(battle, { s: cast(skill.Zhuxie, 't0') });
       const [primary, secondary] = battle.log().filter(event => event.type === 'damage' && event.sourceId === 's');
       const proc = battle.log().find(event => event.type === 'chanceResolved' && event.branchId === 'bailu.group_seal');
@@ -682,7 +682,7 @@ describe('白鹿手游经脉联动', () => {
         ],
         [
           "20833c093ba5f173bcffd6c76fd3ccaeafda90f5c0cc09e69359c99f1c36c5e1",
-          "aa6fa566280f0c192feff207b82ce4c33b9b79ea106702d927e8685caaef2bde",
+          "76e592bb09e8ba630fbc8ba68b2ab3e93b76a8242e8419405213dd2db7e8c2c9",
           3663131633,
           3500,
           1,

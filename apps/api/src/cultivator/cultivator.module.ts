@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { CosModule } from '@server/lib/cos.module.js';
 import { DatabaseModule } from '@server/database/database.module.js';
 import { LlmModule } from '@server/llm/llm.module.js';
 import { PlayerStateModule } from '@server/player/player-state.module.js';
@@ -21,7 +22,7 @@ import { RetreatService } from './retreat.service.js';
 import { YieldService } from './yield.service.js';
 
 @Module({
-  imports: [DatabaseModule, LlmModule, PlayerStateModule],
+  imports: [CosModule, DatabaseModule, LlmModule, PlayerStateModule],
   controllers: [
     AvatarController,
     CharacterCardController,

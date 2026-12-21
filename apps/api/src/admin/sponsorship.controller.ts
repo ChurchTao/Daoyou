@@ -67,10 +67,9 @@ export class AdminSponsorshipController {
   reveal(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.service.reveal(user.id, id);
   }
-  @Post('subscription-sync')
-  @HttpCode(200)
-  syncSubscriptions(@CurrentUser() user: AuthUser) {
-    return this.service.syncSubscriptions(user.id);
+  @Get('subscription-check')
+  inspectSubscriptions() {
+    return this.service.inspectSubscriptions();
   }
   @Get('subscriptions')
   subscriptions(@FirstQuery('providerUserId') providerUserId?: string) {

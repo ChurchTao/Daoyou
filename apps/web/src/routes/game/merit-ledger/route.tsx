@@ -1,54 +1,35 @@
-import { Checkbox } from '@app/components/design-system/choices';
+import { Switch } from '@app/components/design-system/choices';
 import { Tabs, TabStrip } from '@app/components/design-system/tabs';
 import { Toast } from '@app/components/design-system/toast';
-import { apiFetch } from '@app/lib/api/fetch';
-import { MeritStamp } from '@app/components/feature/merit/MeritStamp';
 import { GameSceneFrame } from '@app/components/game-shell';
+import { apiFetch } from '@app/lib/api/fetch';
+import type { SubscriptionCalendar } from '@daoyou/contracts/sponsorship';
 
 import {
-  usePlayerMailSummary,
   useCultivatorIdentity,
+  usePlayerMailSummary,
 } from '@app/lib/resources/player';
 import {
-  SPONSORSHIP_TIER_IDS,
   SPONSORSHIP_TIER_META,
   type SponsorshipTierId,
 } from '@daoyou/game-domain/sponsorship';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MeritOffer } from './components/MeritOffer';
-import { MeritTierCard } from './components/MeritTierCard';
 import { MeritWall, type MeritPublicRow } from './components/MeritWall';
-import type { MeritClientConfig, MeritPass } from './components/meritTypes';
+import { SubscriptionOverview } from './components/SubscriptionOverview';
+import type { MeritClientConfig } from './components/meritTypes';
 
 type Tab = 'mine' | 'world' | 'support';
 type MeritState = {
-  profile: {
-    isPublic: boolean;
-    highestTier: SponsorshipTierId;
-    firstSupportedAt: string;
-    lastSupportedAt: string;
-    meritCount: number;
-  } | null;
-  records: { id: string; tier: SponsorshipTierId; supportedAt: string }[];
-  pending: {
-    id: string;
-    tier: SponsorshipTierId;
-    status: string;
-    expiresAt: string;
-    createdAt: string;
-  }[];
-  pass: MeritPass | null;
+  profile: { isPublic: boolean } | null;
+  pending: { id: string; tier: SponsorshipTierId }[];
+  calendar: SubscriptionCalendar;
 };
-function formatMonth(value: string): string {
-  return new Intl.DateTimeFormat('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-  }).format(new Date(value));
-}
 
 async function readJson<T>(response: Response): Promise<T> {
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error ?? '暂时无法读取功德簿，请稍后重试。');
+  if (!response.ok)
+    throw new Error(data.error ?? '暂时无法读取功德簿，请稍后重试。');
   return data as T;
 }
 
@@ -78,7 +59,8 @@ export default function MeritLedgerPage() {
   const [config, setConfig] = useState<MeritClientConfig | null>(null);
   const [mine, setMine] = useState<MeritState | null>(null);
   const [world, setWorld] = useState<MeritPublicRow[]>([]);
-  const [publicListing, setPublicListing] = useState(true);
+  const [listingOverride, setPublicListing] = useState<boolean>();
+  const publicListing = listingOverride ?? mine?.profile?.isPublic ?? true;
   const [claimCode, setClaimCode] = useState('');
   const [pendingCheckoutUrl, setPendingCheckoutUrl] = useState<string | null>(
     null,
@@ -86,30 +68,63 @@ export default function MeritLedgerPage() {
   const [busy, setBusy] = useState(false);
   const pollingGeneration = useRef(0);
 
+  const [savingVisibility, setSavingVisibility] = useState(false);
+  const requestId = useRef(0);
   const load = useCallback(async () => {
-    const [nextConfig, nextMine, nextWorld] = await Promise.all([
-      readJson<MeritClientConfig>(await apiFetch('/api/sponsorship/config')),
-      readJson<MeritState>(await apiFetch('/api/sponsorship/me')),
-      fetchWorld(),
-    ]);
-    setConfig(nextConfig);
-    setMine(nextMine);
-    setWorld(nextWorld);
-    setPublicListing(nextMine.profile?.isPublic ?? true);
+    const id = ++requestId.current;
+    const next = await readJson<MeritState>(
+      await apiFetch('/api/sponsorship/me'),
+    );
+    if (id === requestId.current) setMine(next);
   }, []);
 
   useEffect(() => {
-    void (async () => {
-      try {
-        await load();
-      } catch (error) {
-        addToast({
-          title: error instanceof Error ? error.message : '功德簿加载失败',
-          type: 'danger',
-        });
-      }
-    })();
+    const refresh = () =>
+      void load().catch(() =>
+        addToast({ title: '功德簿加载失败', type: 'danger' }),
+      );
+    refresh();
+    window.addEventListener('focus', refresh);
+    return () => window.removeEventListener('focus', refresh);
   }, [load, addToast]);
+
+  const today = mine?.calendar?.today;
+  useEffect(() => {
+    if (!today) return;
+    const midnight = Date.parse(today + 'T00:00:00+08:00') + 86400000;
+    const timer = window.setTimeout(
+      () => {
+        void load().catch(() =>
+          addToast({ title: '日历刷新失败', type: 'danger' }),
+        );
+      },
+      Math.max(1000, midnight - Date.now()),
+    );
+    return () => window.clearTimeout(timer);
+  }, [today, load, addToast]);
+
+  useEffect(() => {
+    let active = true;
+    const failed = () => {
+      if (active) addToast({ title: '功德簿加载失败', type: 'danger' });
+    };
+    if (tab === 'world')
+      void fetchWorld()
+        .then((rows) => {
+          if (active) setWorld(rows);
+        })
+        .catch(failed);
+    if (tab === 'support')
+      void apiFetch('/api/sponsorship/config')
+        .then(readJson<MeritClientConfig>)
+        .then((value) => {
+          if (active) setConfig(value);
+        })
+        .catch(failed);
+    return () => {
+      active = false;
+    };
+  }, [tab, addToast]);
 
   useEffect(
     () => () => {
@@ -119,8 +134,8 @@ export default function MeritLedgerPage() {
   );
 
   const updateVisibility = async (checked: boolean) => {
-    setPublicListing(checked);
-    if (!mine?.profile) return;
+    if (!mine?.profile || savingVisibility) return;
+    setSavingVisibility(true);
     try {
       await readJson(
         await apiFetch('/api/sponsorship/me/visibility', {
@@ -129,13 +144,18 @@ export default function MeritLedgerPage() {
           body: JSON.stringify({ isPublic: checked }),
         }),
       );
-      await load();
+      setMine((current) =>
+        current?.profile
+          ? { ...current, profile: { ...current.profile, isPublic: checked } }
+          : current,
+      );
     } catch (error) {
-      setPublicListing(!checked);
       addToast({
         title: error instanceof Error ? error.message : '公开设置更新失败',
         type: 'danger',
       });
+    } finally {
+      setSavingVisibility(false);
     }
   };
 
@@ -188,6 +208,7 @@ export default function MeritLedgerPage() {
           await apiFetch(`/api/sponsorship/checkout-intents/${intent.id}`),
         );
         if (status.status === 'fulfilled') {
+          setPendingCheckoutUrl(null);
           await load();
           await mailSummary.reload();
           setTab('mine');
@@ -219,10 +240,16 @@ export default function MeritLedgerPage() {
   return (
     <GameSceneFrame
       variant="default"
-      title="功德簿"
-      contentClassName="!mt-4"
+      identityOverride={{ label: '功德簿', summary: '' }}
+      contentClassName="!mt-3"
     >
-      <Tabs.Root value={tab} onValueChange={setTab}>
+      <Tabs.Root
+        value={tab}
+        onValueChange={(value: Tab) => {
+          if (value === 'support') setPublicListing(undefined);
+          setTab(value);
+        }}
+      >
         <TabStrip
           label="功德簿"
           options={[
@@ -230,95 +257,34 @@ export default function MeritLedgerPage() {
             { value: 'world', label: '天下功德' },
             { value: 'support', label: '续添功德' },
           ]}
-          className="mb-6"
+          className="mb-4"
         />
         <Tabs.Panel value="mine" className="space-y-6">
-          {mine?.profile || mine?.pass ? (
-            <MeritTierCard
-              tier={
-                mine.profile?.highestTier ??
-                SPONSORSHIP_TIER_IDS.find(
-                  (tier) =>
-                    SPONSORSHIP_TIER_META[tier].rank + 1 === mine.pass?.level,
-                ) ??
-                'faint_light'
-              }
-              eyebrow={mine.profile ? '当前角色功德总卡' : '当前订阅'}
-            >
-              {mine.profile ? (
-                <p>初录于 {formatMonth(mine.profile.firstSupportedAt)}</p>
-              ) : null}
-              {mine.pass ? (
-                <p>
-                  {mine.pass.name}
-                  {' · '}
-                  {mine.pass.permanent
-                    ? '永久'
-                    : `至 ${new Date(mine.pass.endsAt ?? '').toLocaleDateString('zh-CN')}`}
-                </p>
-              ) : null}
-            </MeritTierCard>
-          ) : (
-            <div className="border-ink/20 bg-ink/[0.025] border-l-2 px-5 py-8">
-              <p className="text-lg">此页尚待落印</p>
-              <p className="text-ink-secondary mt-2 text-sm leading-7">
-                结缘回馈写在「续添功德」里。
-              </p>
-            </div>
+          {mine?.calendar && (
+            <SubscriptionOverview calendar={mine.calendar}>
+              {mine.profile && (
+                <label className="border-ink/15 flex min-h-11 cursor-pointer items-center justify-between gap-3 border-t text-sm">
+                  在天下功德中留名
+                  <Switch
+                    checked={mine.profile.isPublic}
+                    disabled={savingVisibility}
+                    onCheckedChange={(checked) =>
+                      void updateVisibility(checked)
+                    }
+                  />
+                </label>
+              )}
+            </SubscriptionOverview>
           )}
-
-          {mine?.profile ? (
-          <label className="border-ink/15 flex items-start gap-3 border-y border-dashed py-4 text-sm leading-7">
-            <Checkbox
-              checked={publicListing}
-              className="mt-1.5 size-4 accent-[#a51f18]"
-              onCheckedChange={(checked) => void updateVisibility(checked)}
-            />
-            <span className="min-w-0">
-              <span className="block text-base">向天下道友公开此页留名</span>
-              <span className="text-ink-secondary block text-xs leading-6">
-                展示角色名、称号、境界、最高档位与首次支持月份。
-              </span>
-            </span>
-          </label>
-          ) : null}
-
           {mine?.pending.length ? (
             <section className="border-crimson/35 bg-crimson/[0.025] border-l-2 px-4 py-3">
-              <p className="text-sm font-medium">尚有功德正在核验</p>
+              <p className="text-sm font-medium">待确认的订单</p>
               {mine.pending.map((item) => (
                 <p key={item.id} className="text-ink-secondary mt-1 text-xs">
-                  {SPONSORSHIP_TIER_META[item.tier].name} ·
-                  请勿重复支付，结果会自动续入此页
+                  {SPONSORSHIP_TIER_META[item.tier].name} · 已付款请勿重复支付
                 </p>
               ))}
             </section>
-          ) : null}
-
-          {mine?.records.length ? (
-          <section>
-            <div className="mb-2 flex items-baseline justify-between gap-4">
-              <h3 className="text-base font-medium tracking-[0.12em]">册页</h3>
-              <span className="text-ink-secondary text-xs">按时间由近及远</span>
-            </div>
-            {mine.records.map((record) => (
-              <div
-                key={record.id}
-                className="border-ink/15 group flex items-center justify-between gap-4 border-b py-3 text-sm"
-              >
-                <span className="flex min-w-0 items-center gap-3">
-                  <MeritStamp
-                    tier={record.tier}
-                    className="size-8 shrink-0 opacity-75"
-                  />
-                  <span>{SPONSORSHIP_TIER_META[record.tier].name}</span>
-                </span>
-                <span className="text-ink-secondary shrink-0 text-xs">
-                  {new Date(record.supportedAt).toLocaleDateString('zh-CN')}
-                </span>
-              </div>
-            ))}
-          </section>
           ) : null}
         </Tabs.Panel>
         <Tabs.Panel value="world">
@@ -328,7 +294,7 @@ export default function MeritLedgerPage() {
           <MeritOffer
             recipientName={identity.data?.cultivator.name ?? '当前角色'}
             config={config}
-            busy={busy}
+            busy={busy || !mine}
             publicListing={publicListing}
             claimCode={claimCode}
             pendingCheckoutUrl={pendingCheckoutUrl}

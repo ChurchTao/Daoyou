@@ -18,6 +18,7 @@ import { BlackMarketModule } from './black-market/black-market.module.js';
 import { CombatModule } from './combat/combat.module.js';
 import { CommunityModule } from './community/community.module.js';
 import { ConfigurationModule } from './config/configuration.module.js';
+import { SharingModule } from './sharing/sharing.module.js';
 import { CultivatorModule } from './cultivator/cultivator.module.js';
 import { DevToolsModule } from './dev-tools/dev-tools.module.js';
 import { DivinationModule } from './divination/divination.module.js';
@@ -106,6 +107,7 @@ import { WandererModule } from './wanderer/wanderer.module.js';
     TasksModule,
     MailModule,
     CultivatorModule,
+    SharingModule,
     FeedbackModule,
     CombatModule,
     SectsModule,

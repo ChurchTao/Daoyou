@@ -18,13 +18,3 @@ export type MeritClientConfig = {
   fulfillmentEnabled: boolean;
   tiers: Record<SponsorshipTierId, MeritTierOffer>;
 };
-
-export type MeritPass = {
-  name: string;
-  level: number;
-  endsAt: string | null;
-  permanent: boolean;
-  deliveredToday: boolean;
-  rewardsConfigured: boolean;
-  dailyRewards: RewardSelection[];
-};
