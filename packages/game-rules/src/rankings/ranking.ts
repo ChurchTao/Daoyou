@@ -1,7 +1,14 @@
-import { RANKING_REWARDS } from '@daoyou/game-content/economy';
+import { BAIXIAO_RANKING_REWARDS, RANKING_REWARDS } from '@daoyou/game-content/economy';
 
 export const MAX_DAILY_RANKING_CHALLENGES = 30;
 export const MAX_WEEKLY_REPUTATION_RANK = 100;
+
+export function baixiaoReputationForRank(rank: number): number {
+  if (!Number.isInteger(rank) || rank < 1 || rank > MAX_WEEKLY_REPUTATION_RANK)
+    return 0;
+  if (rank === 1 || rank === 2) return BAIXIAO_RANKING_REWARDS[rank];
+  return BAIXIAO_RANKING_REWARDS['3-100'];
+}
 
 export function weeklyReputationForRank(rank: number): number {
   if (!Number.isInteger(rank) || rank < 1 || rank > MAX_WEEKLY_REPUTATION_RANK)

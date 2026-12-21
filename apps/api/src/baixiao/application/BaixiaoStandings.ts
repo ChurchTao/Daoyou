@@ -6,7 +6,7 @@ import {
 import { baixiaoWeek } from '@daoyou/game-rules/baixiao/meet';
 import {
   MAX_WEEKLY_REPUTATION_RANK,
-  weeklyReputationForRank,
+  baixiaoReputationForRank,
 } from '@daoyou/game-rules/rankings/ranking';
 import { rewardAttachments } from '@daoyou/game-rules/rewards/materials';
 import { Inject, Injectable } from '@nestjs/common';
@@ -187,7 +187,7 @@ export class BaixiaoStandings {
       const sent = [];
       for (const { cultivatorId, rank } of recipients) {
         if (rank === null) continue;
-        const quantity = weeklyReputationForRank(rank);
+        const quantity = baixiaoReputationForRank(rank);
         const { id, domainEventId } = await MailService.sendNewRewardMail(
           cultivatorId,
           '百晓盛会排名奖励',
