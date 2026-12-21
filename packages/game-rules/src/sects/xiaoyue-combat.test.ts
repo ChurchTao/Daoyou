@@ -148,19 +148,19 @@ it('固定种子保留啸月轮首、倒地、命中后和行动结束的结算'
       {
         "events": "2bb376805a2ae28641377d4ff1118abaa5866ae6a3a3d7c4fe8efb2cc6238df4",
         "mode": "furious",
-        "replay": "674215def054ceed1ef8ee2a35ec368a4ca761a4a6a6ff62b7f5d30a80a0c3e7",
+        "replay": "553b9c72e08d44c0906dfbd3b4ad936c6d110ee1111ef26e9c324c33b881a113",
         "state": "37b2dafc79dcad06cfee140d4f9449c3818f43cdf0c2cbd4fb8cf70be47cf3ce",
       },
       {
         "events": "b1aca5bafcdebb9facd840da8c3c3b05ef50a4902e661718af2254697b2cd1e8",
         "mode": "furious-rest",
-        "replay": "37554ca04e3121dd2e51db69849d60521534c2721437e852f71bae2c589db97f",
+        "replay": "c3e78be0cea6c4e00572677ce88c3882d65f91b6f6d19b4b66e29bbdc6d96faa",
         "state": "e9b70dcab089b7333f07bcde1634292b1b6a51b59052f63688c1cf21c04ead51",
       },
       {
         "events": "c8739c4c65282cfada53d8aa0337539a78da373352be0e6ca5878c99703e2819",
         "mode": "down",
-        "replay": "6e495a1621dec3ac3c6955e51f104ce1485cb101951eef6a9960eef37b12632b",
+        "replay": "3c53db17b9fd1934ebd0d935ba67d65bb1fe356279bbb996ea9b75c081d22288",
         "state": "5902bf50a83d8d3d18c499add8a8c7ff547715d6e4cbbf222e60cc80b03655c3",
       },
       {
@@ -178,31 +178,31 @@ it('固定种子保留啸月轮首、倒地、命中后和行动结束的结算'
       {
         "events": "37838f3bcdee0464155b3eef3dde99f4420b21680df4ea57099e236a722a3cea",
         "mode": "elephant",
-        "replay": "9b848629062c101ccaefcec761dc21a633b19dfe895d2f770e4ee800ac88230c",
+        "replay": "c88a3aef3679243fe88fdf1028a9d41f283bc9df35abf1fd0e83679f5615959b",
         "state": "ad04acea247456f5913b7d96f21383ca95b60e50c05f0be0f299737d6509031b",
       },
       {
         "events": "37838f3bcdee0464155b3eef3dde99f4420b21680df4ea57099e236a722a3cea",
         "mode": "elephant-blocked",
-        "replay": "9b848629062c101ccaefcec761dc21a633b19dfe895d2f770e4ee800ac88230c",
+        "replay": "c88a3aef3679243fe88fdf1028a9d41f283bc9df35abf1fd0e83679f5615959b",
         "state": "13bb69f3399eb9870de935569e852d00d5574a5cc4256e2a0e57392baa498225",
       },
       {
         "events": "15ebddf087bd6f50563858a25b5d512ea93e0b64bc71060885ffbdfd149afd09",
         "mode": "chain",
-        "replay": "7eb5c6fe2f7a5d9478735cc350edaece966e65dc1d506d8b71c2bbc75779c03c",
+        "replay": "e3b8b7ba3c93a83cc93a781139dc3ca8b45da4df63aca8858cb20f47ee656a73",
         "state": "e8612348480882ba59798365529e4efe092f9e4f45b89830c2b42cffa8fc9037",
       },
       {
         "events": "96ece3ff1791ea04fa053ebfd524c57660dfc18e2ccf64b2ff5120e85f60c28e",
         "mode": "chain-plain",
-        "replay": "18bbf1694f29e19bc6bdb80714a3c07da12c094b62aa32479277efba1caed0bb",
+        "replay": "66889bd6732b8a09012417072acffb8134a3d22d9dbf67913c7a3383cdb1c6ba",
         "state": "0ffbca94e12d6ce5c0c3edf4cd8b87099b93978be85314dd90255c8e88948460",
       },
       {
         "events": "9f8fc320fcfe0dde4336f3ac7ae26103206ed0a55f28efa50bd1c7973539cca3",
         "mode": "hunt",
-        "replay": "147a32e6697478969c5813b76a72cd233c5df3106e108e147e52cab65e3de3ac",
+        "replay": "18fd124eda9155b3e9b8478651150aeb481a60a090c27cbdb5c20a2f0a37cb14",
         "state": "5fa957dbe1af0a5795d067554629b3c6cc2c57705ef5ea762678b2c0cc71b224",
       },
       {
@@ -220,13 +220,13 @@ it('固定种子保留啸月轮首、倒地、命中后和行动结束的结算'
       {
         "events": "c82c85f5bab672bb58828e7399f9196a51b2007bb754fa5225ad9096f85e44da",
         "mode": "sky",
-        "replay": "7f15a019d7f71ade0323a228d6996ca0b2d89eae29799d0bcd567adf3089ecfe",
+        "replay": "abb1bf62f4cd75f0aaf59adbabbdf71f19b377212ae96aada870d4467b06e544",
         "state": "8e3425bc4a2e6eaf06953b1cc3ee1031ae196111ae4b9358d03c021a32bdf350",
       },
       {
         "events": "dfafb937c62b5ec6b978e18e513c5831bb5abe49099b487e88e97783f109cd64",
         "mode": "greed",
-        "replay": "6258efbdd2a21af4e31b1f2e8ea4ef6f8f291aee7baf0068a65dfb718fee1e56",
+        "replay": "8c80a3608bf67ae57134359920ddd6f620fb30dbefe41ece1e24760b30a4fc74",
         "state": "47e06c3a26bc4ae0418974f2872adac1245dfeebc3f02c7070d59de12c0f30b0",
       },
     ]
@@ -341,7 +341,7 @@ it('固定种子保留护主先于命中判定、并击整招、入伤倍率与�
       {
         "events": "308d7b18a4d1aa48a141c5f712d5dcd4be4987ae50969adda11a206b07191c78",
         "mode": "eagle",
-        "replay": "08ac78b361ade66e4e21922561a05801518cde30afcbcb1b834860c38e93c46b",
+        "replay": "f392668ece1eedb9e80ed0d77cf6da646085b9e16e7ce3d977d503c46f7e2816",
         "state": "15e6b85936d3ebeb3ccb07cdcbc95226dd8303347cf125c3b6b72998618376a0",
       },
     ]
@@ -421,25 +421,25 @@ it('固定种子保留兽形扣时、裂甲快照、养息易主和每跳回放'
       {
         "events": "736db8d4d6fa54afbf2c47ad0e38a93d8f54e561c82d1997c6cb742f59892599",
         "name": "额外续形与同源刷新",
-        "replay": "2d18dc4076666369e9084d68085520760045c68bcfcae7a8d4f0822220155f60",
+        "replay": "c8747ee177c7555bdb582fb46f310242e66d9347148b0f1fbbba8a30440426d4",
         "state": "d5a7e34e9279af6f161b9acfda472391876ebeaa2d2f53f5d237fcfd15acf657",
       },
       {
         "events": "f601be418fa495166192192b7db5d11e83c7e5e071b830236d767c53905bc045",
         "name": "兽形自然解除时同步卸甲",
-        "replay": "d34a096296acc4f5a5be78138cac4aa60f2cadf4e1ac5dcfb2c7880247e75435",
+        "replay": "c6df3ab68e7d5f6598c9a98176e07855ea0100848f7e4d034b09a450c548989d",
         "state": "38911d03d596f1227fb4130cd37e61eb74feb81fb78829755eae1fd89772ba37",
       },
       {
         "events": "5a840a04d322d2b6e1c09c4a4b911908db5c6a4136efe1bffc8ef22a37a1fbd7",
         "name": "异源低量刷新及人物战意",
-        "replay": "999c689f18b592d27741636dd13f9d67c1183af6497f369d24ce014d219d52b8",
+        "replay": "9a698bb2534c3a204b36761a9f70102063150f5b442f7acbfec1a31d8139c9ef",
         "state": "1650494279805e42a3220a3cb466a83b5542471f0ee5123975c519ffed491202",
       },
       {
         "events": "2f8d23218e50418025fa13d53dd911b924bcccc7fe5ccda31cf99e5c255e3e78",
         "name": "灵兽养息末跳无战意",
-        "replay": "b9d6426ccdfa81a84094eb4dd93211623531a058da5d144a9d7bf2986683b5e9",
+        "replay": "92ac54a20c175eb96fd7371dc9f2daba6d829581ca65625b4404a34993540715",
         "state": "797623d4d6e114063922a2b7f11ae534075ac2256ad1bb4c869869c1d3253aa7",
       },
     ]

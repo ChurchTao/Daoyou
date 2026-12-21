@@ -143,13 +143,13 @@
     {
       "id": "daleiyin.path.mercy",
       "name": "慈航普济",
-      "description": "擅长群体治疗。修至第7层可习得天降莲花，为所有存活的友方恢复气血。",
+      "description": "擅长群体[[治疗]]。修至第7层可习得[[天降莲花]]，为所有存活的友方恢复气血。",
       "requiresConnectedNodes": true,
       "nodes": [
         {
           "id": "daleiyin.meridian.mercy.1.1",
           "name": "观创",
-          "description": "地涌金泉的首目标气血为35%或以下时，基础回复提高15%。",
+          "description": "[[地涌金泉]]的[[首目标]]气血为35%或以下时，基础回复提高15%。",
           "layer": 1,
           "slot": 1,
           "passives": [
@@ -159,7 +159,7 @@
         {
           "id": "daleiyin.meridian.mercy.1.2",
           "name": "蕴泉",
-          "description": "地涌金泉锁定至少3个目标时，所有目标基础回复提高6%。",
+          "description": "[[地涌金泉]]锁定至少3个目标时，所有目标基础回复提高6%。",
           "layer": 1,
           "slot": 2,
           "passives": [
@@ -169,7 +169,7 @@
         {
           "id": "daleiyin.meridian.mercy.1.3",
           "name": "省念",
-          "description": "地涌金泉消耗35点法力，每治疗1个目标再消耗19点。",
+          "description": "[[地涌金泉]]消耗35点法力，每[[治疗]]1个目标再消耗19点。",
           "layer": 1,
           "slot": 3,
           "patches": [
@@ -183,7 +183,7 @@
         {
           "id": "daleiyin.meridian.mercy.2.1",
           "name": "护羸",
-          "description": "三世往生的基础复活气血比例增加5%。",
+          "description": "[[三世往生]]的基础复活气血比例增加5%。",
           "layer": 2,
           "slot": 1,
           "passives": [
@@ -193,7 +193,7 @@
         {
           "id": "daleiyin.meridian.mercy.2.2",
           "name": "澄明",
-          "description": "治疗强度提高18点。",
+          "description": "[[治疗强度]]提高18点。",
           "layer": 2,
           "slot": 2,
           "panel": [
@@ -207,7 +207,7 @@
         {
           "id": "daleiyin.meridian.mercy.2.3",
           "name": "暖脉",
-          "description": "地涌金泉对灵兽的基础回复提高15%。",
+          "description": "[[地涌金泉]]对灵兽的基础回复提高15%。",
           "layer": 2,
           "slot": 3,
           "passives": [
@@ -217,7 +217,7 @@
         {
           "id": "daleiyin.meridian.mercy.3.1",
           "name": "同沐",
-          "description": "地涌金泉治疗5或6个目标时，每个目标的基础回复提高10%。",
+          "description": "[[地涌金泉]][[治疗]]5或6个目标时，每个目标的基础回复提高10%。",
           "layer": 3,
           "slot": 1,
           "passives": [
@@ -227,7 +227,7 @@
         {
           "id": "daleiyin.meridian.mercy.3.2",
           "name": "止渴",
-          "description": "地涌金泉实际回复至少3名人物后返还12点法力，每回合1次。",
+          "description": "[[地涌金泉]]实际回复至少3名人物后返还12点法力，每回合1次。",
           "layer": 3,
           "slot": 2,
           "passives": [
@@ -237,7 +237,7 @@
         {
           "id": "daleiyin.meridian.mercy.3.3",
           "name": "留灯",
-          "description": "三世往生的法力消耗降至80点。",
+          "description": "[[三世往生]]的法力消耗降至80点。",
           "layer": 3,
           "slot": 3,
           "patches": [
@@ -251,7 +251,7 @@
         {
           "id": "daleiyin.meridian.mercy.4.1",
           "name": "济急",
-          "description": "地涌金泉治疗后，首目标气血为35%或以下时，追加心法等级60%的基础回复。",
+          "description": "[[地涌金泉]][[治疗]]后，[[首目标]]气血为35%或以下时，追加[[心法等级]]60%的基础回复。",
           "layer": 4,
           "slot": 1,
           "passives": [
@@ -261,7 +261,7 @@
         {
           "id": "daleiyin.meridian.mercy.4.2",
           "name": "照骨",
-          "description": "返本归源成功后，解除目标的1项普通减益。",
+          "description": "[[返本归源]]成功后，解除目标的1项普通减益。",
           "layer": 4,
           "slot": 2,
           "passives": [
@@ -271,7 +271,7 @@
         {
           "id": "daleiyin.meridian.mercy.4.3",
           "name": "安座",
-          "description": "二十诸天造成的气血损失降至原值的50%，向下取整。",
+          "description": "[[二十诸天]]造成的气血损失降至原值的50%，向下取整。",
           "layer": 4,
           "slot": 3,
           "passives": [
@@ -281,7 +281,7 @@
         {
           "id": "daleiyin.meridian.mercy.5.1",
           "name": "归流",
-          "description": "天降莲花的基础回复提高10%。",
+          "description": "[[天降莲花]]的基础回复提高10%。",
           "layer": 5,
           "slot": 1,
           "passives": [
@@ -291,7 +291,7 @@
         {
           "id": "daleiyin.meridian.mercy.5.2",
           "name": "摄息",
-          "description": "天降莲花的法力消耗降至165点。",
+          "description": "[[天降莲花]]的法力消耗降至165点。",
           "layer": 5,
           "slot": 2,
           "patches": [
@@ -305,7 +305,7 @@
         {
           "id": "daleiyin.meridian.mercy.5.3",
           "name": "应钟",
-          "description": "天降莲花使至少4名友方恢复气血时，冷却缩短至7回合。",
+          "description": "[[天降莲花]]使至少4名友方恢复气血时，冷却缩短至7回合。",
           "layer": 5,
           "slot": 3,
           "passives": [
@@ -315,7 +315,7 @@
         {
           "id": "daleiyin.meridian.mercy.6.1",
           "name": "照生",
-          "description": "地涌金泉仅锁定1～2个目标时，基础回复提高12%。",
+          "description": "[[地涌金泉]]仅锁定1～2个目标时，基础回复提高12%。",
           "layer": 6,
           "slot": 1,
           "passives": [
@@ -325,7 +325,7 @@
         {
           "id": "daleiyin.meridian.mercy.6.2",
           "name": "延灯",
-          "description": "被三世往生复活的队友在本回合首次受到敌方主动直接伤害、损失气血后仍存活时，回复心法等级150%的气血。",
+          "description": "被[[三世往生]]复活的队友在本回合首次受到敌方[[主动直接伤害]]、损失气血后仍存活时，回复[[心法等级]]150%的气血。",
           "layer": 6,
           "slot": 2,
           "passives": [
@@ -335,7 +335,7 @@
         {
           "id": "daleiyin.meridian.mercy.6.3",
           "name": "回澜",
-          "description": "天降莲花为自己实回气血后返还10点法力。",
+          "description": "[[天降莲花]]为自己实回气血后返还10点法力。",
           "layer": 6,
           "slot": 3,
           "passives": [
@@ -360,7 +360,7 @@
         {
           "id": "daleiyin.meridian.mercy.7.2",
           "name": "天降莲花",
-          "description": "莲花自天而落，回复所有气血尚可补足的存活友方。按自身最大气血20%计算，上限为目标境界等级的4000%，灵兽获得75%的回复。冷却8回合。",
+          "description": "莲花自天而落，回复所有气血尚可补足的存活友方。按自身最大气血20%计算，上限为目标[[境界等级]]的4000%，灵兽获得75%的回复。冷却8回合。",
           "layer": 7,
           "slot": 2,
           "grantSkills": [
@@ -370,7 +370,7 @@
         {
           "id": "daleiyin.meridian.mercy.7.3",
           "name": "续愿",
-          "description": "治疗强度提高24点。",
+          "description": "[[治疗强度]]提高24点。",
           "layer": 7,
           "slot": 3,
           "automatic": true,
@@ -387,13 +387,13 @@
     {
       "id": "daleiyin.path.vigil",
       "name": "金刚承厄",
-      "description": "擅长抵御物理攻击和解除封印。修至第7层可习得我入地狱，替1名队友承受负面状态。",
+      "description": "擅长抵御物理攻击和解除[[封印]]。修至第7层可习得[[我入地狱]]，替1名队友承受负面状态。",
       "requiresConnectedNodes": true,
       "nodes": [
         {
           "id": "daleiyin.meridian.vigil.1.1",
           "name": "铭身",
-          "description": "人物对战时，如来印额外提高首目标10%、其他目标5%的入战物防。",
+          "description": "人物对战时，[[如来印]]额外提高[[首目标]]10%、其他目标5%的入战物防。",
           "layer": 1,
           "slot": 1,
           "passives": [
@@ -417,7 +417,7 @@
         {
           "id": "daleiyin.meridian.vigil.1.3",
           "name": "轻仪",
-          "description": "如来印消耗28点法力，每保护1个目标再消耗18点。",
+          "description": "[[如来印]]消耗28点法力，每保护1个目标再消耗18点。",
           "layer": 1,
           "slot": 3,
           "patches": [
@@ -431,7 +431,7 @@
         {
           "id": "daleiyin.meridian.vigil.2.1",
           "name": "共舟",
-          "description": "九龙驭风额外提供心法等级20%的速度。总加成最多为12点加受术者入战速度的16%。",
+          "description": "[[九龙驭风]]额外提供[[心法等级]]20%的速度。总加成最多为12点加受术者入战速度的16%。",
           "layer": 2,
           "slot": 1,
           "passives": [
@@ -455,7 +455,7 @@
         {
           "id": "daleiyin.meridian.vigil.2.3",
           "name": "钟定",
-          "description": "如来印首目标的持续时间延长至5回合。",
+          "description": "[[如来印]][[首目标]]的持续时间延长至5回合。",
           "layer": 2,
           "slot": 3,
           "passives": [
@@ -465,7 +465,7 @@
         {
           "id": "daleiyin.meridian.vigil.3.1",
           "name": "扶正",
-          "description": "如来印成功施加或强化首目标人物的印记时，为其回复气血，基础值为心法等级的70%加治疗强度的20%。",
+          "description": "[[如来印]]成功施加或强化[[首目标]]人物的印记时，为其回复气血，基础值为[[心法等级]]的70%加[[治疗强度]]的20%。",
           "layer": 3,
           "slot": 1,
           "passives": [
@@ -475,7 +475,7 @@
         {
           "id": "daleiyin.meridian.vigil.3.2",
           "name": "顿心",
-          "description": "二十诸天解除本回合普通封印时，有20%概率为目标抵挡下次普通封印，持续至下回合结束。",
+          "description": "[[二十诸天]]解除本回合普通[[封印]]时，有20%概率为目标抵挡下次普通[[封印]]，持续至下回合结束。",
           "layer": 3,
           "slot": 2,
           "passives": [
@@ -485,7 +485,7 @@
         {
           "id": "daleiyin.meridian.vigil.3.3",
           "name": "并力",
-          "description": "三世往生的分摊改为目标承受45%，施法者承受35%。",
+          "description": "[[三世往生]]的分摊改为目标承受45%，施法者承受35%。",
           "layer": 3,
           "slot": 3,
           "passives": [
@@ -495,7 +495,7 @@
         {
           "id": "daleiyin.meridian.vigil.4.1",
           "name": "闻警",
-          "description": "寂灭雷音使首目标在本回合造成的直接物理伤害降低12%。",
+          "description": "[[寂灭雷音]]使[[首目标]]在本回合造成的直接[[物理伤害]]降低12%。",
           "layer": 4,
           "slot": 1,
           "passives": [
@@ -505,7 +505,7 @@
         {
           "id": "daleiyin.meridian.vigil.4.2",
           "name": "迅渡",
-          "description": "九龙驭风的法力消耗降至50点。",
+          "description": "[[九龙驭风]]的法力消耗降至50点。",
           "layer": 4,
           "slot": 2,
           "patches": [
@@ -519,7 +519,7 @@
         {
           "id": "daleiyin.meridian.vigil.4.3",
           "name": "宽律",
-          "description": "二十诸天可为存活的友方灵兽解除状态。",
+          "description": "[[二十诸天]]可为存活的友方灵兽解除状态。",
           "layer": 4,
           "slot": 3,
           "passives": [
@@ -529,7 +529,7 @@
         {
           "id": "daleiyin.meridian.vigil.5.1",
           "name": "承露",
-          "description": "我入地狱每承接1项状态，额外为自身提供相当于地涌金泉单体基础量15%的回复。",
+          "description": "[[我入地狱]]每承接1项状态，额外为自身提供相当于[[地涌金泉]]单体基础量15%的回复。",
           "layer": 5,
           "slot": 1,
           "passives": [
@@ -539,7 +539,7 @@
         {
           "id": "daleiyin.meridian.vigil.5.2",
           "name": "依岸",
-          "description": "我入地狱的法力消耗降至100点。",
+          "description": "[[我入地狱]]的法力消耗降至100点。",
           "layer": 5,
           "slot": 2,
           "patches": [
@@ -553,7 +553,7 @@
         {
           "id": "daleiyin.meridian.vigil.5.3",
           "name": "断缚",
-          "description": "我入地狱承接普通门派封印后，冷却降至7回合。",
+          "description": "[[我入地狱]]承接普通门派[[封印]]后，冷却降至7回合。",
           "layer": 5,
           "slot": 3,
           "passives": [
@@ -563,7 +563,7 @@
         {
           "id": "daleiyin.meridian.vigil.6.1",
           "name": "守一",
-          "description": "自己施放的如来印仍在保护你时，敌方主动攻击对你造成的直接物理伤害降低6%。",
+          "description": "自己施放的[[如来印]]仍在保护你时，敌方主动攻击对你造成的直接[[物理伤害]]降低6%。",
           "layer": 6,
           "slot": 1,
           "passives": [
@@ -573,7 +573,7 @@
         {
           "id": "daleiyin.meridian.vigil.6.2",
           "name": "应戒",
-          "description": "我入地狱同时承接至少2项状态后，回12点战意。",
+          "description": "[[我入地狱]]同时承接至少2项状态后，回12点[[战意]]。",
           "layer": 6,
           "slot": 2,
           "passives": [
@@ -583,7 +583,7 @@
         {
           "id": "daleiyin.meridian.vigil.6.3",
           "name": "照渡",
-          "description": "九龙驭风对拥有自己所施如来印的目标额外影响1次排速。",
+          "description": "[[九龙驭风]]对拥有自己所施[[如来印]]的目标额外影响1次[[排速]]。",
           "layer": 6,
           "slot": 3,
           "passives": [

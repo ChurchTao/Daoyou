@@ -33,7 +33,7 @@
       ],
       "name": "万钧雷狱",
       "school": "jiujie",
-      "description": "对至多5名敌人造成法术伤害。心法达到50、70级时，目标上限增至6、7名。达到90级时，对首目标施加1层劫痕。",
+      "description": "对至多5名敌人造成[[法术伤害]]。心法达到50、70级时，目标上限增至6、7名。达到90级时，对[[首目标]]施加1层[[劫痕]]。",
       "tags": [
         "spell"
       ],
@@ -101,7 +101,7 @@
       ],
       "name": "五雷天罚",
       "school": "jiujie",
-      "description": "对1名敌人造成法术伤害，施加2层劫痕。每层使目标受到的治疗降低10%，通常最多3层。",
+      "description": "对1名敌人造成[[法术伤害]]，施加2层[[劫痕]]。每层使目标受到的[[治疗]]降低10%，通常最多3层。",
       "tags": [
         "spell"
       ],
@@ -139,7 +139,7 @@
       "id": "jiujie.skill.sky_rumble",
       "name": "震霄雷音",
       "school": "jiujie",
-      "description": "以雷音震击敌方全体，造成法术伤害并削减各目标法力。",
+      "description": "以雷音震击敌方全体，造成[[法术伤害]]并削减各目标法力。",
       "tags": [
         "spell"
       ],
@@ -176,7 +176,7 @@
       "id": "jiujie.skill.clarity_rite",
       "name": "宁心诀",
       "school": "jiujie",
-      "description": "净去1名友方可被解除的异常。净化成功后，3回合内自身下次可触发法术连击的攻击法术必定连击。",
+      "description": "净去1名友方可被解除的异常。净化成功后，3回合内自身下次可触发[[法术连击]]的攻击法术必定连击。",
       "tags": [
         "support"
       ],
@@ -231,7 +231,7 @@
       ],
       "name": "引雷入体",
       "school": "jiujie",
-      "description": "引劫雷入体，提高自身的法术连击概率和法术伤害结果，持续6回合。",
+      "description": "引劫雷入体，提高自身的[[法术连击]]概率和[[法术伤害]]结果，持续6回合。",
       "tags": [
         "support"
       ],
@@ -269,7 +269,7 @@
       ],
       "name": "阴阳双霆",
       "school": "jiujie",
-      "description": "对1名敌人连续造成法术伤害。先降下青霆，伤害为偶数时追加紫霆，紫霆伤害为奇数时再追加青霆。每轮最多6道。触发法术连击时，再从青霆开始攻击1轮。下回合休息。",
+      "description": "对1名敌人连续造成[[法术伤害]]。先降下[[青霆]]，伤害为偶数时追加[[紫霆]]，[[紫霆]]伤害为奇数时再追加[[青霆]]。每轮最多6道。触发[[法术连击]]时，再从[[青霆]]开始攻击1轮。下回合[[休息]]。",
       "tags": [
         "spell"
       ],
@@ -347,7 +347,7 @@
       ],
       "name": "渡劫天雷",
       "school": "jiujie",
-      "description": "消耗130点战意，对至多7名敌人造成法术伤害。目标剩余法力比例越低，伤害越高。额外伤害上限为100%，6卷心法的最低等级达到70、90级时，分别提高至130%、150%。下回合休息。",
+      "description": "消耗130点[[战意]]，对至多7名敌人造成[[法术伤害]]。目标剩余法力比例越低，伤害越高。额外伤害上限为100%，6卷心法的最低等级达到70、90级时，分别提高至130%、150%。下回合[[休息]]。",
       "tags": [
         "spell"
       ],
@@ -390,7 +390,7 @@
       "id": "jiujie.skill.thunder_edict",
       "name": "断脉雷敕",
       "school": "jiujie",
-      "description": "对1名敌人施加3回合断脉。期间目标受到的伤害提高15%，每次受击还会损失相当于所受伤害15%的法力。冷却8回合。",
+      "description": "对1名敌人施加3回合[[断脉]]。期间目标受到的伤害提高15%，每次受击还会损失相当于所受伤害15%的法力。冷却8回合。",
       "tags": [
         "support"
       ],
@@ -413,7 +413,7 @@
       "id": "jiujie.status.rest",
       "kind": "rest",
       "name": "休息",
-      "description": "仅可防御、召唤或召还灵兽。不可驱散，免疫封印。",
+      "description": "仅可防御、召唤或召还灵兽。不可[[驱散]]，免疫[[封印]]。",
       "category": "control",
       "selfRestriction": "rest",
       "immuneToSeal": true,
@@ -425,7 +425,7 @@
       "kind": "jiujie.status.tribulation_mark",
       "name": "劫痕",
       "category": "debuff",
-      "description": "每层使受到的治疗降低10%，通常最多3层。",
+      "description": "每层使受到的[[治疗]]降低10%，通常最多3层。",
       "dispellable": true,
       "maxStacks": 4,
       "healTakenPerStack": 0.1
@@ -435,7 +435,7 @@
       "kind": "jiujie.status.clarity",
       "name": "澄心",
       "category": "buff",
-      "description": "净化成功后获得。下次可触发法术连击的攻击法术必定连击。",
+      "description": "净化成功后获得。下次可触发[[法术连击]]的攻击法术必定连击。",
       "dispellable": true
     },
     {
@@ -443,7 +443,7 @@
       "kind": "jiujie.status.lightning",
       "name": "引雷入体",
       "category": "buff",
-      "description": "提高法术连击概率和法术伤害结果。",
+      "description": "提高[[法术连击]]概率和[[法术伤害]]结果。",
       "dispellable": true,
       "snapshotModifiers": true,
       "modifiers": [
@@ -460,7 +460,7 @@
       "kind": "jiujie.status.severed_meridians",
       "name": "断脉",
       "category": "debuff",
-      "description": "断脉期间，受到的伤害提高15%，每次受击还会损失相当于所受伤害15%的法力。",
+      "description": "[[断脉]]期间，受到的伤害提高15%，每次受击还会损失相当于所受伤害15%的法力。",
       "sourceBound": true,
       "dispellable": true,
       "modifiers": [

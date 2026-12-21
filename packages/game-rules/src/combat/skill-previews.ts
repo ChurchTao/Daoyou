@@ -1,4 +1,4 @@
-import { combatTerm } from '@daoyou/game-content/combat/terms';
+import { combatStatusTerm, combatTerm } from '@daoyou/game-content/combat/terms';
 import { effectiveAttrs, statusesOf } from '@daoyou/combat-core/units';
 import { readMemory } from '@daoyou/combat-core/memory';
 import { passiveIds, passiveSkills, queueCapacity, resourceBalance, resourceOf, resourceQueue, skillOf } from '@daoyou/combat-core';
@@ -46,7 +46,8 @@ function spellGroupPreview(actor: Unit, skill: SkillDef, model: SkillReadModel, 
   const names = model.list(hit.afterStrike).all('applyStatus').flatMap(effect => {
     if (!effect.when?.targetStanding) return [];
     const status = statuses.get(effect.statusId);
-    return status ? [status.name] : [];
+    if (!status) return [];
+    return [combatStatusTerm(status.id) ? `[[${status.id}]]` : status.name];
   });
   const followUp = names.length ? `命中存活目标附${names.join('、')}。` : '';
   return { effects: [`锁定${counts.join('／')}个目标时，法攻差和心法附伤按${factors.join('／')}结算，之后额外加${postSplashPower}点。${followUp}`] };
@@ -58,14 +59,14 @@ function fixedDamagePreview(actor: Unit, skill: SkillDef, model: SkillReadModel)
     const { cap, basis, ratio } = effect.targetHpFraction;
     const limit = cap === undefined ? '' :
       `，最多${model.number(cap, { source: actor, skillLevel: skillLevelOf(actor, skill.id), targets: 1 })}`;
-    return [`固定伤害取目标${basis === 'max' ? '最大' : '当前'}气血的${percent(ratio)}${limit}${effect.cannotKill ? '，最低留1点气血' : ''}。`];
+    return [`[[固定伤害]]取目标${basis === 'max' ? '最大' : '当前'}气血的${percent(ratio)}${limit}${effect.cannotKill ? '，最低留1点气血' : ''}。`];
   });
   return effects.length ? { effects } : undefined;
 }
 
 function previewGuanghan(actor: Unit, skill: SkillDef, model: SkillReadModel, option: CombatV6SkillCommandOption,
   state: BattleState, skills: ReadonlyMap<string, SkillDef>): CombatV6SkillPreview {
-  const phases = ['新月', '上弦月', '满月', '下弦月'];
+  const phases = ['[[新月]]', '[[上弦月]]', '[[满月]]', '[[下弦月]]'];
   const phase = statusesOf(actor).find(s => s.kind === 'guanghan.status.phase');
   const current = Math.max(0, ['new', 'waxing', 'full', 'waning'].findIndex(key => phase?.id === 'guanghan.status.' + key));
   const next = skill.id === 'guanghan.skill.step' ? 0 : (current + 1) % phases.length;
@@ -73,17 +74,17 @@ function previewGuanghan(actor: Unit, skill: SkillDef, model: SkillReadModel, op
   const env = { source: actor, state, skills, skillLevel: skillLevelOf(actor, skill.id), targets: option.targetCount };
   const strike = model.action.first('strike');
   if (strike?.kind === 'physical' && strike.resultFactor !== undefined)
-    effects.push(`当前月相的物理伤害倍率${percent(model.number(strike.resultFactor, env))}。`);
+    effects.push(`当前[[月相]]的[[物理伤害]]倍率${percent(model.number(strike.resultFactor, env))}。`);
   if (skill.id === 'guanghan.skill.radiance') {
     const rolls = (skill.targeting.extraTargetRolls ?? []).map(roll => model.number(roll, env));
-    effects.push(`基础对至多3个目标造成物理伤害。桂花醉${percent(rolls[0])}、沧海明月${percent(rolls[1])}各追加1个目标，独立判定。`);
+    effects.push(`基础对至多3个目标造成[[物理伤害]]。[[桂花醉]]${percent(rolls[0])}、[[沧海明月]]${percent(rolls[1])}各追加1个目标，独立判定。`);
   }
   if (skill.id === 'guanghan.skill.glory')
-    effects.push(`对至多${option.targetCount}个目标造成物理伤害，命中后各有${10+ Math.floor(env.skillLevel / 20)}%概率尝试月凝。下回合调息。`);
+    effects.push(`对至多${option.targetCount}个目标造成[[物理伤害]]，命中后各有${10+ Math.floor(env.skillLevel / 20)}%概率尝试[[月凝]]。下回合[[调息]]。`);
   if (skill.id === 'guanghan.skill.freeze') {
     const ice = model.action.first('applyStatus');
     const barrier = ice?.afterApplied?.find(effect => effect.type === 'applyBarrier');
-    if (ice && barrier) effects.push(`基础封印命中率${model.number(ice.sealBase, env)}%，最多封存${model.number(barrier.power, env)}点气血，至少留1点。攻击消冰，治疗化冰。`);
+    if (ice && barrier) effects.push(`基础[[封印]]命中率${model.number(ice.sealBase, env)}%，最多封存${model.number(barrier.power, env)}点气血，至少留1点。攻击消冰，[[治疗]]化冰。`);
   }
   if (skill.id === 'guanghan.skill.step') {
     const speed = effectiveAttrs(actor, statusesOf(actor).filter(s => s.id !== 'guanghan.status.step')).speed;
@@ -114,29 +115,29 @@ function previewWuxiang(actor: Unit, skill: SkillDef, model: SkillReadModel, opt
       const append = model.resolution.first('modifyResourceQueue', effect => effect.operation === 'append' && !!effect.chance);
       const extra = append && still + fierce + 1 < (queue?.max ?? 0)
         ? model.number(append.chance?.rate, env) : 0;
-      effects.push(fierceCast ? `对首目标造成${hits}段法术伤害。` : `对至多${option.targetCount}名敌人造成法术伤害。`);
-      effects.push(`蓄1枚${fierceCast ? '烈念' : '寂念'}。${extra ? `还有空位时，额外蓄念概率${percent(extra)}。` : ''}`);
-      if (fierceCast) effects.push(`全部命中有效时，冰封基础概率${formatPercentValue(iceChance)}。`);
+      effects.push(fierceCast ? `对[[首目标]]造成${hits}段[[法术伤害]]。` : `对至多${option.targetCount}名敌人造成[[法术伤害]]。`);
+      effects.push(`蓄1枚${fierceCast ? '[[烈念]]' : '[[寂念]]'}。${extra ? `还有空位时，额外蓄念概率${percent(extra)}。` : ''}`);
+      if (fierceCast) effects.push(`全部命中有效时，[[冰封]]基础概率${formatPercentValue(iceChance)}。`);
       break;
     }
     case WUXIANG_SKILL_ID.Stars: {
-      effects.push(`消耗${still}枚寂念，对至多${option.targetCount}名敌人造成法术伤害。`);
+      effects.push(`消耗${still}枚[[寂念]]，对至多${option.targetCount}名敌人造成[[法术伤害]]。`);
       const branch = model.resolution.first('randomBranch', effect =>
         !!model.list(effect.successEffects).first('applyStatus', child => child.statusId === 'wuxiang.status.fire_mark'));
       const impact = { ...env, target: actor, nativeSpell: { impacts: { [actor.id]: { spellHits: 0, amount: 1 } } } };
       if (branch && model.number(branch.when?.expression ?? 1, impact))
-        effects.push(`首目标受到有效伤害且存活时，有${percent(model.number(branch.chance, impact))}概率留下火纹。`);
+        effects.push(`[[首目标]]受到有效伤害且存活时，有${percent(model.number(branch.chance, impact))}概率留下[[火纹]]。`);
       break;
     }
     case WUXIANG_SKILL_ID.Burn:
-      effects.push(`消耗${fierce}枚烈念，对首目标造成至多${hits}段法术伤害。`);
-      effects.push(`全部命中有效时，冰封基础概率${formatPercentValue(iceChance)}。`);
+      effects.push(`消耗${fierce}枚[[烈念]]，对[[首目标]]造成至多${hits}段[[法术伤害]]。`);
+      effects.push(`全部命中有效时，[[冰封]]基础概率${formatPercentValue(iceChance)}。`);
       break;
     case WUXIANG_SKILL_ID.Ward: {
       const application = model.action.first('applyStatus');
       const ward = application ? statuses.get(application.statusId) : undefined;
       const barrier = model.list(application?.afterApplied).first('applyBarrier');
-      if (barrier && ward) effects.push(`基础护盾${model.number(barrier.power, env)}点，持续${model.number(barrier.duration, env)}回合。物伤减免${percent(1 - model.number(ward.damageTakenSnapshot?.physical ?? 1, env))}，法伤减免${percent(1 - model.number(ward.damageTakenSnapshot?.spell ?? 1, env))}。`);
+      if (barrier && ward) effects.push(`基础[[护盾]]${model.number(barrier.power, env)}点，持续${model.number(barrier.duration, env)}回合。物伤减免${percent(1 - model.number(ward.damageTakenSnapshot?.physical ?? 1, env))}，法伤减免${percent(1 - model.number(ward.damageTakenSnapshot?.spell ?? 1, env))}。`);
       if (passiveIds(actor).includes('wuxiang.passive.compassion.rescue')) effects.push('用于气血低于40%的其他人物时，盾量提高10%。');
       break;
     }
@@ -154,14 +155,14 @@ function previewWuxiang(actor: Unit, skill: SkillDef, model: SkillReadModel, opt
       const definition = passiveSkills(skills, actor).flatMap(passive => passive.resourceQueues ?? [])
         .find(queue => queue.resourceIds.includes(WUXIANG_RESOURCE_ID.Still));
       const queue = definition && resourceQueue(skills, actor, definition.id);
-      if (queue) effects.push(`未来${duration}回合心念上限为${queueCapacity(queue, { ...env, state, source: after })}。`);
+      if (queue) effects.push(`未来${duration}回合[[心念]]上限为${queueCapacity(queue, { ...env, state, source: after })}。`);
       const pierce = skillOf(skills, actor, WUXIANG_SKILL_ID.Pierce);
       const ignore = pierce && skillReadModel(pierce).action.first('strike', effect => effect.kind === 'spell');
       if (pierce && ignore?.kind === 'spell') {
         const strikeEnv = { ...env, state, skillLevel: skillLevelOf(actor, pierce.id) };
         const increase = model.number(ignore.defenseIgnore, { ...strikeEnv, source: after }) -
           model.number(ignore.defenseIgnore, { ...strikeEnv, source: before });
-        if (increase > 0) effects.push(`斩业火额外忽视${percent(increase)}法防。`);
+        if (increase > 0) effects.push(`[[斩业火]]额外忽视${percent(increase)}法防。`);
       }
       break;
     }
@@ -169,7 +170,7 @@ function previewWuxiang(actor: Unit, skill: SkillDef, model: SkillReadModel, opt
       const sample = model.action.first('sampleCount');
       if (sample) {
         const { total, chance } = sampleCountParameters(sample, env);
-        effects.push(`随机结成${total}枚临时心念，每枚有${percent(chance)}概率为寂念。每枚心念造成法术伤害，烈念集中攻击首目标。`);
+        effects.push(`随机结成${total}枚临时[[心念]]，每枚有${percent(chance)}概率为[[寂念]]。每枚[[心念]]造成[[法术伤害]]，[[烈念]]集中攻击[[首目标]]。`);
       }
       break;
     }
@@ -195,26 +196,26 @@ function previewBailu(actor: Unit, skill: SkillDef, model: SkillReadModel, optio
       });
       const base = chance(false);
       const low = chance(true);
-      const effects = [`对至多${option.targetCount}名敌人造成法术伤害。首目标附加失魂的基础概率为${percent(base)}。`];
-      if (low > base) effects.push(`首目标受击前气血高于50%时，伤害提高30%。低于50%时，失魂概率为${percent(low)}。`);
+      const effects = [`对至多${option.targetCount}名敌人造成[[法术伤害]]。[[首目标]]附加[[失魂]]的基础概率为${percent(base)}。`];
+      if (low > base) effects.push(`[[首目标]]受击前气血高于50%时，伤害提高30%。低于50%时，[[失魂]]概率为${percent(low)}。`);
       const shock = chance(false, true);
       if (shock > base) {
         effects.push(low > base
-          ? `首目标实际扣血超过气血上限的20%时，失魂概率为${percent(shock)}，受击前气血低于50%时为${percent(chance(true, true))}。`
-          : `首目标实际扣血超过气血上限的20%时，失魂概率为${percent(shock)}。`);
+          ? `[[首目标]]实际扣血超过气血上限的20%时，[[失魂]]概率为${percent(shock)}，受击前气血低于50%时为${percent(chance(true, true))}。`
+          : `[[首目标]]实际扣血超过气血上限的20%时，[[失魂]]概率为${percent(shock)}。`);
       }
       return { effects };
     }
     case BAILU_SKILL_ID.Shihun:
       return { effects: [`物理防御降低当前有效物防的25%加${level}点，最多降至0。`] };
     case BAILU_SKILL_ID.Dingshen:
-      return { effects: [`下回合封印命中率减${formatPercentValue(passiveIds(actor).includes('bailu.passive.edict.steady') ? 15 : 20)}。`] };
+      return { effects: [`下回合[[封印]]命中率减${formatPercentValue(passiveIds(actor).includes('bailu.passive.edict.steady') ? 15 : 20)}。`] };
     case BAILU_SKILL_ID.Jinsheng: {
       const sample = model.action.first('sampleEffects');
       const attempt = model.list(sample?.choices[0]).first('applyStatus');
       if (!attempt) return;
       const factor = model.number(attempt.chanceFactor ?? 1, { source: actor, skillLevel: level, targets: option.targetCount });
-      return { effects: [`首目标必中，副目标按对应封印命中率的${percent(factor)}判定。施放后休息1回合。`] };
+      return { effects: [`[[首目标]]必中，[[副目标]]按对应[[封印]]命中率的${percent(factor)}判定。施放后[[休息]]1回合。`] };
     }
     case BAILU_SKILL_ID.Qingxin: {
       const status = model.action.first('applyStatus');
@@ -222,7 +223,7 @@ function previewBailu(actor: Unit, skill: SkillDef, model: SkillReadModel, optio
       if (!status || !shield) return;
       const resistance = statuses.get(status.statusId)?.modifiers?.find(modifier => modifier.sealResistanceAdd !== undefined)?.sealResistanceAdd;
       const env = { source: actor, target: actor, skillLevel: level, targets: 1 };
-      return { effects: [`解除自身可驱散的异常。被封概率减${percent(model.number(resistance, env))}，持续${model.number(status.duration, env)}回合。基础护盾${model.number(shield.power, env)}点，持续${model.number(shield.duration, env)}回合。`] };
+      return { effects: [`解除自身可[[驱散]]的异常。被封概率减${percent(model.number(resistance, env))}，持续${model.number(status.duration, env)}回合。基础[[护盾]]${model.number(shield.power, env)}点，持续${model.number(shield.duration, env)}回合。`] };
     }
     default:
       return;
@@ -250,13 +251,13 @@ function previewWanqiao(actor: Unit, skill: SkillDef, model: SkillReadModel, opt
     case WANQIAO_SKILL_ID.Chorus: {
       if (!option.costs.mpRange || !model.number(skill.requirement ?? 1, env)) return;
       return { effects: [
-        `清音远度有${percent(model.number(model.targeting.extraChance ?? 1, env))}概率额外攻击1名敌人。法力达到${option.costs.mpRange[1]}才判定额外目标。`,
+        `[[清音远度]]有${percent(model.number(model.targeting.extraChance ?? 1, env))}概率额外攻击1名敌人。法力达到${option.costs.mpRange[1]}才判定额外目标。`,
       ] };
     }
     case WANQIAO_SKILL_ID.Resonate:
     case WANQIAO_SKILL_ID.Ultimate:
       return passiveIds(actor).includes('wanqiao.passive.subtlety.cloud_break')
-        ? { effects: ['一啸穿云使溢伤提高20%，施放后有20%概率免于调息。'] }
+        ? { effects: ['[[一啸穿云]]使[[溢伤]]提高20%，施放后有20%概率免于[[调息]]。'] }
         : undefined;
     default:
       return;
@@ -272,12 +273,12 @@ function previewTianyan(actor: Unit, skill: SkillDef, model: SkillReadModel, opt
   if (skill.id === TIANYAN_SKILL_ID.Ultimate) {
     const attack = tianyanAttack(actor, skill, model, round, statusDefs);
     const heal = attack && tianyanUltimateHeal(actor, skill, model.list(attack.afterAttack).first('heal'));
-    if (heal) effects.push(`相生：对至多${option.targetCount}名敌人造成法术伤害，命中后立即治疗至多${heal.count}名伤员，每人基础恢复${heal.amount}点气血。`);
+    if (heal) effects.push(`[[相生]]：对至多${option.targetCount}名敌人造成[[法术伤害]]，命中后立即[[治疗]]至多${heal.count}名伤员，每人基础恢复${heal.amount}点气血。`);
     else if (attack) {
       const ignore = model.number(attack.defenseIgnore, { source: actor, skillLevel: skillLevelOf(actor, skill.id), targets: option.targetCount });
-      effects.push(`相克：只对首目标造成法术伤害，忽视${percent(ignore)}法防并额外损毁护盾。`);
-    } else effects.push('上回合须以普通五行神通成功相生或相克。');
-    if (attack) effects.push('施放后休息1回合。');
+      effects.push(`[[相克]]：只对[[首目标]]造成[[法术伤害]]，忽视${percent(ignore)}法防并额外损毁[[护盾]]。`);
+    } else effects.push('上回合须以普通五行神通成功[[相生]]或[[相克]]。');
+    if (attack) effects.push('施放后[[休息]]1回合。');
     return { currentMark, effects };
   }
   if (!element) return { currentMark, effects };
@@ -288,17 +289,17 @@ function previewTianyan(actor: Unit, skill: SkillDef, model: SkillReadModel, opt
     if (attack && reaction.name === '淬锋')
       effects.push(`本次天锋忽视目标${percent(tianyanSpellValues(model, attack, env).ignore)}法防。`);
     else if (attack && reaction.name === '蒸腾')
-      effects.push(`本次攻击的直接伤害提高${percent(tianyanSpellValues(model, attack, env).result - 1)}。`);
+      effects.push(`本次攻击的[[直接伤害]]提高${percent(tianyanSpellValues(model, attack, env).result - 1)}。`);
     else if (attack && reaction.name === '滋荣') {
       const group = model.list(attack.afterAttack).first('withTargets');
       const heal = model.list(group?.effects).first('applyStatus', effect => !!statusDefs.get(effect.statusId)?.periodicHeal);
-      if (heal) effects.push(`有效命中后，为气血比例最低的可治疗友方附上持续${model.number(heal.duration, env)}回合的恢复。`);
+      if (heal) effects.push(`有效命中后，为气血比例最低的可[[治疗]]友方附上持续${model.number(heal.duration, env)}回合的恢复。`);
     } else {
       const detail = combatTerm(reaction.name)?.description;
       if (detail) {
         if (reaction.name === '截流') {
           const replacement = passiveSkills(skills, actor).find(entry => entry.id === tianyanNodePassive('heavy_weaken'));
-          effects.push(replacement?.description ?? `首目标被命中且存活时，尝试施加截流。${detail}`);
+          effects.push(replacement?.description ?? `[[首目标]]被命中且存活时，尝试施加[[截流]]。${detail}`);
         } else if (reaction.name === '裂土') effects.push(`首目标被命中且存活时，${detail}`);
         else if (reaction.name === '熔锋') effects.push(`目标被命中且存活时，${detail}`);
         else effects.push(detail);
@@ -306,9 +307,9 @@ function previewTianyan(actor: Unit, skill: SkillDef, model: SkillReadModel, opt
     }
   }
   if (element === 'fire' && reaction?.kind === 'generate' && option.targetCount >= 3)
-    effects.push('下回合若战意充足，可用五气归元对至多5名敌人造成法术伤害并立即治疗伤员，随后休息1回合。');
+    effects.push('下回合若[[战意]]充足，可用[[五气归元]]对至多5名敌人造成[[法术伤害]]并立即[[治疗]]伤员，随后[[休息]]1回合。');
   if (reaction?.kind === 'generate' && readMemory(actor, TIANYAN_FACT.Generate) === round - 1)
-    effects.push('有效命中可完成连生。');
+    effects.push('有效命中可完成[[连生]]。');
   const nextMark = statusDefs.get(tianyanMarkId(element))?.name;
   return { currentMark, nextMark, reactionName: reaction?.name, effects };
 }
@@ -352,11 +353,11 @@ export function withCombatV6SkillPreviews(
       if (groupSpell) return [[option.skillId, groupSpell]];
       const ward = wards.get(skill.id);
       if (ward) {
-        const effects = [`获得持续${ward.duration}回合的${ward.amount}点法术护盾。`];
+        const effects = [`获得持续${ward.duration}回合的${ward.amount}点法术[[护盾]]。`];
         return [[option.skillId, { effects }]];
       }
       if (skill.id === JIUJIE_SKILL_ID.ThunderPrison)
-        return [[option.skillId, { effects: [`指定首目标后，基础上限为${option.targetCount}名敌人。`] }]];
+        return [[option.skillId, { effects: [`指定[[首目标]]后，基础上限为${option.targetCount}名敌人。`] }]];
       if (skill.school === 'guanghan') return [[option.skillId, previewGuanghan(actor, skill, model, option, previewState, skills)]];
       if (skill?.school === 'wuxiang') return [[option.skillId, previewWuxiang(actor, skill, model, option, statusDefs, skills, previewState)]];
       if (skill?.school === BAILU_V6_ID) {

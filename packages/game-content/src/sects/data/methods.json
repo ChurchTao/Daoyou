@@ -271,7 +271,7 @@
         "slot": 1,
         "name": "《九劫天书》",
         "isPrimary": true,
-        "description": "总领天宫雷律，引九霄之雷结成万钧雷狱。随修习永久提高法术攻击。",
+        "description": "总领天宫雷律，引九霄之雷结成[[万钧雷狱]]。随修习永久提高法术攻击。",
         "panel": {
           "attr": "magicAtk",
           "mode": "add",
@@ -283,7 +283,7 @@
         "slot": 2,
         "name": "《乾坤敕令》",
         "isPrimary": false,
-        "description": "以敕令凝合雷纹，向1名敌人降下五雷天罚。"
+        "description": "以敕令凝合雷纹，向1名敌人降下[[五雷天罚]]。"
       },
       {
         "id": "jiujie.method.thunder",
@@ -302,7 +302,7 @@
         "slot": 4,
         "name": "《天罡护体经》",
         "isPrimary": false,
-        "description": "内守天罡，行宁心诀澄净异常。随修习永久提高法术防御。",
+        "description": "内守天罡，行[[宁心诀]]澄净异常。随修习永久提高法术防御。",
         "panel": {
           "attr": "magicDef",
           "mode": "add",
@@ -326,7 +326,7 @@
         "slot": 6,
         "name": "《云霄步》",
         "isPrimary": false,
-        "description": "踏云调息，引青霆、紫霆接续落下。随修习永久提高最大气血。",
+        "description": "踏云调息，引[[青霆]]、[[紫霆]]接续落下。随修习永久提高最大气血。",
         "panel": {
           "attr": "maxHp",
           "mode": "add",
@@ -483,7 +483,7 @@
         "id": "xiaoyue.method.canon",
         "slot": 1,
         "name": "《百兽化形》",
-        "description": "观山林百兽的形与息，悟得自身演化兽形的根基。",
+        "description": "观山林百兽的形与息，悟得自身演化[[兽形]]的根基。",
         "isPrimary": true,
         "panel": {
           "attr": "physicalAtk",

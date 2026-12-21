@@ -25,7 +25,7 @@ describe('combat skill previews', () => {
     );
     expect(details.preview).toEqual({
       category: 'spell',
-      description: '满足条件时：造成物理伤害；施放成功后：恢复法力',
+      description: '满足条件时：造成[[物理伤害]]；施放成功后：恢复法力',
     });
   });
 

@@ -16,7 +16,7 @@
       "id": "youdu.skill.edict",
       "name": "裂魂咒",
       "school": "youdu",
-      "description": "对3名敌人造成法术伤害，心法60、70、90级时增至4、5、6名。人物施法命中首目标后，额外降低其物防4回合。每个目标消耗35点法力。",
+      "description": "对3名敌人造成[[法术伤害]]，心法60、70、90级时增至4、5、6名。人物施法命中[[首目标]]后，额外降低其物防4回合。每个目标消耗35点法力。",
       "tags": [
         "spell"
       ],
@@ -76,7 +76,7 @@
       "id": "youdu.skill.wither",
       "name": "销魂蚀骨",
       "school": "youdu",
-      "description": "对1名敌人造成固定伤害，并施加5回合魂毒。首次伤害随目标当前气血和自身法攻提高，最高为心法等级的1500%。魂毒每回合末造成固定伤害并扣除法力。施放时治疗包括自己在内的存活友方修士，未看破时跳过隐身目标。敌人当前气血越高、受治疗者气血比例越低，回复越多。",
+      "description": "对1名敌人造成[[固定伤害]]，并施加5回合[[魂毒]]。首次伤害随目标当前气血和自身法攻提高，最高为[[心法等级]]的1500%。[[魂毒]]每回合末造成[[固定伤害]]并扣除法力。施放时[[治疗]]包括自己在内的存活友方修士，未看破时跳过[[隐身]]目标。敌人当前气血越高、受[[治疗]]者气血比例越低，回复越多。",
       "tags": [
         "spell",
         "support"
@@ -194,7 +194,7 @@
       "id": "youdu.skill.siphon",
       "name": "摄魂",
       "school": "youdu",
-      "description": "降低4名敌人的物防，持续4回合。心法70、90级时目标增至5、6名，降防随心法等级提高。",
+      "description": "降低4名敌人的物防，持续4回合。心法70、90级时目标增至5、6名，降防随[[心法等级]]提高。",
       "tags": [
         "spell"
       ],
@@ -219,7 +219,7 @@
       "id": "youdu.skill.insight",
       "name": "洞幽法眼",
       "school": "youdu",
-      "description": "提高友方抗封并使其看破隐身，首目标获得额外抗封。基础作用于4个目标，持续4回合。心法60级时延长至5回合，70级时增至5个目标，90级时增至6个目标并持续6回合。",
+      "description": "提高友方[[抗封]]并使其看破[[隐身]]，[[首目标]]获得额外[[抗封]]。基础作用于4个目标，持续4回合。心法60级时延长至5回合，70级时增至5个目标，90级时增至6个目标并持续6回合。",
       "tags": [
         "spell"
       ],
@@ -255,7 +255,7 @@
       "id": "youdu.skill.stealth",
       "name": "幽影遁",
       "school": "youdu",
-      "description": "使1名友方隐身3回合，物防降低10%，物攻提高。施展法术或器诀会解除隐身。",
+      "description": "使1名友方[[隐身]]3回合，物防降低10%，物攻提高。施展法术或[[器诀]]会解除[[隐身]]。",
       "tags": [
         "spell"
       ],
@@ -292,7 +292,7 @@
       "id": "youdu.skill.dispel",
       "name": "涤魂诀",
       "school": "youdu",
-      "description": "对2名敌人的每项增益分别判定驱散。激活「执念」后，成功驱散时追加固定伤害。普通增益基础概率65%，器诀增益20%，副目标优先选速度较高者。",
+      "description": "对2名敌人的每项增益分别判定[[驱散]]。激活「[[执念]]」后，成功[[驱散]]时追加[[固定伤害]]。普通增益基础概率65%，[[器诀]]增益20%，[[副目标]]优先选速度较高者。",
       "tags": [
         "spell"
       ],
@@ -387,7 +387,7 @@
       "id": "youdu.skill.soul_seal",
       "name": "拘灵术",
       "school": "youdu",
-      "description": "对1名敌人造成法术伤害并施加5回合死亡禁锢。下回合休息。《渡黄泉》达到90级时，若目标已中魂毒，禁锢延长至6回合。达到120级时，成功禁锢中魂毒的目标后，有25%概率再禁锢另1名中魂毒的敌人，持续5回合。",
+      "description": "对1名敌人造成[[法术伤害]]并施加5回合[[死亡禁锢]]。下回合[[休息]]。《渡黄泉》达到90级时，若目标已中[[魂毒]]，禁锢延长至6回合。达到120级时，成功禁锢中[[魂毒]]的目标后，有25%概率再禁锢另1名中[[魂毒]]的敌人，持续5回合。",
       "tags": [
         "spell"
       ],
@@ -472,7 +472,7 @@
       "id": "youdu.skill.soul_chase",
       "name": "魂契共鸣",
       "school": "youdu",
-      "description": "复活1名倒地的友方修士，恢复其最大气血的50%，回复上限为目标境界等级的4000%。复活成功后，清除其所有可驱散的增益和减益，再提高其物攻，持续8回合。",
+      "description": "复活1名倒地的友方修士，恢复其最大气血的50%，回复上限为目标[[境界等级]]的4000%。复活成功后，清除其所有可[[驱散]]的增益和减益，再提高其物攻，持续8回合。",
       "tags": [
         "spell",
         "support"
@@ -517,7 +517,7 @@
       "id": "youdu.skill.sacrifice",
       "name": "舍命渡魂",
       "school": "youdu",
-      "description": "消耗自身最大气血的40%，使除自身外1名存活友方人物或灵兽的主动直接物理伤害提高30%。施法者同时受到死亡禁锢，2种效果均持续4回合。",
+      "description": "消耗自身最大气血的40%，使除自身外1名存活友方人物或灵兽的主动直接[[物理伤害]]提高30%。施法者同时受到[[死亡禁锢]]，2种效果均持续4回合。",
       "tags": [
         "spell"
       ],
@@ -570,7 +570,7 @@
       "kind": "youdu.poison",
       "name": "魂毒",
       "category": "dot",
-      "description": "每回合末受到固定伤害，数值为施加魂毒时所用技能等级的300%，并损失该等级50%的法力，向下取整。",
+      "description": "每回合末受到[[固定伤害]]，数值为施加[[魂毒]]时所用技能等级的300%，并损失该等级50%的法力，向下取整。",
       "resultModifiers": [
         { "phase": "heal", "holder": "target", "factor": 0.90, "applierPassive": "youdu.passive.poison_master.poison_wound" }
       ],
@@ -590,7 +590,7 @@
       "kind": "youdu.poison",
       "name": "魂毒·蚀灵",
       "category": "dot",
-      "description": "每回合末受到固定伤害，数值为施加魂毒时所用技能等级的300%。除损失该等级50%的法力外，再损失该等级25%的法力，两项分别向下取整。",
+      "description": "每回合末受到[[固定伤害]]，数值为施加[[魂毒]]时所用技能等级的300%。除损失该等级50%的法力外，再损失该等级25%的法力，两项分别向下取整。",
       "resultModifiers": [
         { "phase": "heal", "holder": "target", "factor": 0.90, "applierPassive": "youdu.passive.poison_master.poison_wound" }
       ],
@@ -622,7 +622,7 @@
       "kind": "youdu.insight",
       "name": "洞幽法眼",
       "category": "buff",
-      "description": "提高抗封并看破隐身。",
+      "description": "提高[[抗封]]并看破[[隐身]]。",
       "resultModifiers": [
         { "phase": "strike", "holder": "source", "order": 3, "factor": 1.08, "applierPassive": "youdu.passive.soul_judge.eye_strike",
           "when": { "requireKind": "physical", "damageOrigins": ["action-direct"], "expression": "targetUntargetable" } }
@@ -644,7 +644,7 @@
       "kind": "youdu.stealth",
       "name": "幽影遁",
       "category": "buff",
-      "description": "隐身，降低物防并提高物攻。施展法术或器诀会解除隐身。",
+      "description": "[[隐身]]，降低物防并提高物攻。施展法术或[[器诀]]会解除[[隐身]]。",
       "expireSameRound": true,
       "untargetable": true,
       "attrMods": {
@@ -676,7 +676,7 @@
       "kind": "youdu.sacrifice_lock",
       "name": "舍命·死亡禁锢",
       "category": "debuff",
-      "description": "舍命渡魂的施法者倒地后无法复活。",
+      "description": "[[舍命渡魂]]的施法者倒地后无法复活。",
       "expireSameRound": true,
       "dispellable": false,
       "defeatPolicy": "persistWhenDead",
@@ -686,7 +686,7 @@
       "id": "youdu.status.rest",
       "kind": "rest",
       "name": "拘灵调息",
-      "description": "仅可防御、召唤或召还灵兽。不可驱散，免疫封印。",
+      "description": "仅可防御、召唤或召还灵兽。不可[[驱散]]，免疫[[封印]]。",
       "category": "control",
       "selfRestriction": "rest",
       "immuneToSeal": true,
@@ -699,7 +699,7 @@
       "kind": "youdu.emptiness",
       "name": "皆空",
       "category": "buff",
-      "description": "最多5层，强化经脉所选的驱散或死亡禁锢效果。",
+      "description": "最多5层，强化经脉所选的[[驱散]]或[[死亡禁锢]]效果。",
       "maxStacks": 5,
       "dispellable": false,
       "untilBattleEnd": true,
@@ -722,7 +722,7 @@
       "kind": "youdu.sacrifice",
       "name": "舍命渡魂",
       "category": "buff",
-      "description": "主动直接物理伤害结果提高30%。",
+      "description": "主动直接[[物理伤害]]结果提高30%。",
       "resultModifiers": [
         { "phase": "strike", "holder": "source", "order": 2, "factor": 1.30,
           "when": { "requireKind": "physical", "damageOrigins": ["action-direct"] } }

@@ -15,6 +15,7 @@ import type {
   AdminEnemySimulationResult,
   AdminEnemySimulatorCatalog,
 } from '@daoyou/contracts/admin/enemy-simulator';
+import { combatDescriptionText } from '@daoyou/game-content/combat/terms';
 import { ENEMY_TRAINING_STATS } from '@daoyou/game-domain/combat/enemies';
 import { useState } from 'react';
 
@@ -497,7 +498,7 @@ function SkillCard({ skill, passive }: { skill: Skill; passive: boolean }) {
         </span>
       </DisclosureSummary>
       {skill.description ? (
-        <p className="text-ink-secondary mt-2 text-xs">{skill.description}</p>
+        <p className="text-ink-secondary mt-2 text-xs">{combatDescriptionText(skill.description)}</p>
       ) : null}
       <pre className="bg-paper-2 mt-2 max-h-64 overflow-auto p-2 font-mono text-xs">
         {JSON.stringify(skill, null, 2)}
@@ -833,7 +834,7 @@ export function EnemySimulationResults({
                 </DisclosureSummary>
                 {status.description ? (
                   <p className="text-ink-secondary mt-1 text-xs">
-                    {status.description}
+                    {combatDescriptionText(status.description)}
                   </p>
                 ) : null}
                 <pre className="bg-paper-2 mt-2 max-h-64 overflow-auto p-2 font-mono text-xs">

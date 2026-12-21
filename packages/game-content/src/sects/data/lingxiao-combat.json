@@ -16,7 +16,7 @@
       "id": "lingxiao.skill.triple",
       "name": "断尘",
       "school": "lingxiao",
-      "description": "气血不低于50%时可用。消耗最大气血的7%～13%，对1名敌人造成3段逐渐增强的物理伤害，下回合剑息。",
+      "description": "气血不低于50%时可用。消耗最大气血的7%～13%，对1名敌人造成3段逐渐增强的[[物理伤害]]，下回合[[剑息]]。",
       "tags": [
         "physical"
       ],
@@ -52,7 +52,7 @@
       "id": "lingxiao.skill.waiting",
       "name": "惊雷",
       "school": "lingxiao",
-      "description": "消耗当前气血的7%～13%，获得持续4回合的护盾，盾值为心法等级的2000%。护盾存在时，每回合格挡首次直接物理攻击的第1段，并反击造成物理伤害。敌方击破护盾后，自身物攻提高心法等级的200%，持续2回合。",
+      "description": "消耗当前气血的7%～13%，获得持续4回合的[[护盾]]，盾值为[[心法等级]]的2000%。[[护盾]]存在时，每回合[[格挡]]首次直接物理攻击的第1段，并反击造成[[物理伤害]]。敌方击破[[护盾]]后，自身物攻提高[[心法等级]]的200%，持续2回合。",
       "tags": [
         "support"
       ],
@@ -90,7 +90,7 @@
       "id": "lingxiao.skill.formation",
       "name": "临渊",
       "school": "lingxiao",
-      "description": "对至多3名敌人造成物理伤害，伤害依次递减。心法达到80级后，最多可攻击4名敌人。每个目标消耗40点法力。",
+      "description": "对至多3名敌人造成[[物理伤害]]，伤害依次递减。心法达到80级后，最多可攻击4名敌人。每个目标消耗40点法力。",
       "tags": [
         "physical"
       ],
@@ -118,7 +118,7 @@
       "id": "lingxiao.skill.shadow_strike",
       "name": "惊鸿掠影",
       "school": "lingxiao",
-      "description": "对1名敌人造成物理伤害，自身速度提高10%，持续4回合。期间受到直接物理攻击时，有10%概率格挡并反击，造成物理伤害。若自身速度低于攻击者，格挡概率提高至20%。每回合最多格挡1次。",
+      "description": "对1名敌人造成[[物理伤害]]，自身速度提高10%，持续4回合。期间受到直接物理攻击时，有10%概率[[格挡]]并反击，造成[[物理伤害]]。若自身速度低于攻击者，[[格挡]]概率提高至20%。每回合最多[[格挡]]1次。",
       "tags": [
         "physical"
       ],
@@ -143,7 +143,7 @@
       "id": "lingxiao.skill.sword_aura",
       "name": "破极剑意",
       "school": "lingxiao",
-      "description": "自身物攻增加心法等级的100%，持续5回合。期间主动施放单体物理招式并直接击倒首目标时，用原招追击气血最低的敌人，物理伤害降至原来的50%。绝技无法触发。",
+      "description": "自身物攻增加[[心法等级]]的100%，持续5回合。期间主动施放单体物理招式并直接击倒[[首目标]]时，用原招[[追击]]气血最低的敌人，[[物理伤害]]降至原来的50%。绝技无法触发。",
       "tags": [
         "support"
       ],
@@ -165,7 +165,7 @@
       "id": "lingxiao.skill.long_drive",
       "name": "长驱直入",
       "school": "lingxiao",
-      "description": "主动以物理攻击直接击倒敌人后，当回合及随后5回合可用。对1名敌人造成物理伤害并施加3回合重创。目标受到的治疗降低30%，每回合末受到心法等级300%的固定伤害。",
+      "description": "主动以物理攻击直接击倒敌人后，当回合及随后5回合可用。对1名敌人造成[[物理伤害]]并施加3回合[[重创]]。目标受到的[[治疗]]降低30%，每回合末受到[[心法等级]]300%的[[固定伤害]]。",
       "tags": [
         "physical"
       ],
@@ -194,7 +194,7 @@
       "id": "lingxiao.skill.rage_finisher",
       "name": "万锋归一",
       "school": "lingxiao",
-      "description": "消耗130点战意，对1名敌人造成5～9段物理伤害，无视保护。自身气血越低，攻击段数越多。下回合进入剑息。若本招直接击倒目标，心法达到90级时对其施加3回合重创，达到120级时还会恢复自身最大气血的20%。",
+      "description": "消耗130点[[战意]]，对1名敌人造成5～9段[[物理伤害]]，无视[[保护]]。自身气血越低，攻击段数越多。下回合进入[[剑息]]。若本招直接击倒目标，心法达到90级时对其施加3回合[[重创]]，达到120级时还会恢复自身最大气血的20%。",
       "tags": [
         "physical"
       ],
@@ -259,7 +259,7 @@
       "id": "lingxiao.status.recovery",
       "kind": "rest",
       "name": "剑息",
-      "description": "仅可防御、召唤或召还灵兽。不可驱散，免疫封印。",
+      "description": "仅可防御、召唤或召还灵兽。不可[[驱散]]，免疫[[封印]]。",
       "category": "control",
       "selfRestriction": "rest",
       "immuneToSeal": true,
@@ -270,7 +270,7 @@
       "id": "lingxiao.status.waiting",
       "defeatPolicy": "removeOnDowned",
       "name": "惊雷护盾",
-      "description": "护盾存在时，每回合格挡首次命中的直接物理攻击1段并反击，造成物理伤害。",
+      "description": "[[护盾]]存在时，每回合[[格挡]]首次命中的直接物理攻击1段并反击，造成[[物理伤害]]。",
       "kind": "lingxiao.waiting",
       "category": "buff",
       "expireSameRound": true,
@@ -283,7 +283,7 @@
     {
       "id": "lingxiao.status.waiting_break",
       "name": "惊雷破势",
-      "description": "惊雷的护盾被敌方击破，短暂提高物攻。",
+      "description": "[[惊雷]]的[[护盾]]被敌方击破，短暂提高物攻。",
       "kind": "lingxiao.waiting_break",
       "category": "buff",
       "expireSameRound": true,
@@ -295,7 +295,7 @@
     {
       "id": "lingxiao.status.shadow",
       "name": "惊鸿",
-      "description": "提升速度，受直接物理攻击时有概率格挡并反击，造成物理伤害。",
+      "description": "提升速度，受直接物理攻击时有概率[[格挡]]并反击，造成[[物理伤害]]。",
       "kind": "lingxiao.shadow",
       "category": "buff",
       "expireSameRound": true,
@@ -309,7 +309,7 @@
     {
       "id": "lingxiao.status.sword_aura",
       "name": "破极剑意",
-      "description": "物攻提高。主动施放单体物理招式并直接击倒首目标时，会追击气血最低的敌人。绝技无法触发。",
+      "description": "物攻提高。主动施放单体物理招式并直接击倒[[首目标]]时，会[[追击]]气血最低的敌人。绝技无法触发。",
       "kind": "lingxiao.sword_aura",
       "category": "buff",
       "expireSameRound": true,
@@ -322,7 +322,7 @@
     {
       "id": "lingxiao.status.wound",
       "name": "重创",
-      "description": "受疗减少30%，回合末流血，受到心法等级300%的固定伤害。",
+      "description": "[[受疗]]减少30%，回合末[[流血]]，受到[[心法等级]]300%的[[固定伤害]]。",
       "kind": "lingxiao.wound",
       "category": "dot",
       "expireSameRound": true,
@@ -340,7 +340,7 @@
     {
       "id": "lingxiao.status.wound_heavy",
       "name": "重创",
-      "description": "受疗减少30%，回合末流血，受到心法等级350%的固定伤害。",
+      "description": "[[受疗]]减少30%，回合末[[流血]]，受到[[心法等级]]350%的[[固定伤害]]。",
       "kind": "lingxiao.wound",
       "category": "dot",
       "expireSameRound": true,
@@ -358,7 +358,7 @@
     {
       "id": "lingxiao.status.wound_short",
       "name": "重创",
-      "description": "折敌造成的短时重创，受疗减少30%。",
+      "description": "[[折敌]]造成的短时[[重创]]，[[受疗]]减少30%。",
       "kind": "lingxiao.wound",
       "category": "debuff",
       "expireSameRound": true,

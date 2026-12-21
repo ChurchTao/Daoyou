@@ -654,7 +654,7 @@ describe('宗门效果配置迁移', () => {
       ],
     });
     const previews = withCombatV6SkillPreviews(battle.state, projection.skills, projection.statusDefs, battle.queryCommands('s'));
-    expect(previews.skillPreviews?.[authored.skill.id]?.effects).toEqual(['固定伤害取目标当前气血的10%，最多100，最低留1点气血。']);
+    expect(previews.skillPreviews?.[authored.skill.id]?.effects).toEqual(['[[固定伤害]]取目标当前气血的10%，最多100，最低留1点气血。']);
 
     const groupQuote = previews.skills.find(option => option.skillId === authored.groupSpell.id);
     expect(groupQuote?.costs.mp).toBe(30);

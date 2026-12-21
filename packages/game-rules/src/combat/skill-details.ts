@@ -6,6 +6,7 @@ import type {
   SkillEffect,
   StatusDef,
 } from '@daoyou/combat-core/types';
+import { combatStatusTerm } from '@daoyou/game-content/combat/terms';
 import { BEAST_SKILL_CONTENT } from '@daoyou/game-content/beasts';
 import { DAO_EQUIPMENT_ARTS_V1 } from '@daoyou/game-content/equipment/special';
 import { formatRatioPercent } from '../presentation/numbers.js';
@@ -33,7 +34,7 @@ const effectLabels: Record<SkillEffect['type'], string> = {
   depleteHp: '耗尽气血',
   loseHp: '损失气血',
   strike: '造成伤害',
-  heal: '治疗气血',
+  heal: '[[治疗]]气血',
   restoreHp: '恢复气血',
   restoreMp: '恢复法力',
   revive: '复活目标',
@@ -42,13 +43,13 @@ const effectLabels: Record<SkillEffect['type'], string> = {
   damageMp: '削减法力',
   wound: '造成伤势',
   removeWound: '恢复伤势',
-  applyBarrier: '获得护盾',
-  damageBarrier: '损毁护盾',
-  extendBarrier: '延长护盾',
+  applyBarrier: '获得[[护盾]]',
+  damageBarrier: '损毁[[护盾]]',
+  extendBarrier: '延长[[护盾]]',
   modifyStrike: '调整伤害',
   modifyDefenseIgnore: '调整忽视防御',
-  modifyHeal: '调整治疗',
-  modifyBarrier: '调整护盾',
+  modifyHeal: '调整[[治疗]]',
+  modifyBarrier: '调整[[护盾]]',
   modifyWound: '调整伤势',
   setCrit: '必定暴击',
   modifyResource: '调整战斗资源',
@@ -74,7 +75,7 @@ export function combatV6SkillDetails(
     if (status.blocksRevive) traits.push('无法被复活');
     if (status.interceptHostileAction)
       traits.push(status.interceptDamageAndSealsOnly
-        ? '每回合躲避首次直接物理攻击、法术攻击或封印'
+        ? '每回合躲避首次直接物理攻击、法术攻击或[[封印]]'
         : '每回合抵挡敌方首次攻击的第1段');
     if (status.breakOnDamage)
       traits.push(
@@ -85,16 +86,19 @@ export function combatV6SkillDetails(
     for (const modifier of status.modifiers ?? []) {
       const bonus = modifier.sealChanceCeilAdd;
       if (typeof bonus === 'number')
-        traits.push(`封印命中率上限 ${bonus > 0 ? '+' : ''}${formatRatioPercent(bonus)}`);
+        traits.push(`[[封印]]命中率上限 ${bonus > 0 ? '+' : ''}${formatRatioPercent(bonus)}`);
     }
     return traits;
   };
   const describe = (effect: SkillEffect): string => {
     let text = effectLabels[effect.type];
     if (effect.type === EffectType.Strike) {
-      text = { physical: '造成物理伤害', spell: '造成法术伤害', fixed: '造成固定伤害' }[effect.kind];
+      text = { physical: '造成[[物理伤害]]', spell: '造成[[法术伤害]]', fixed: '造成[[固定伤害]]' }[effect.kind];
     } else if (effect.type === EffectType.ApplyStatus) {
-      text = `${effect.self ? '自身' : ''}施加「${names.get(effect.statusId) ?? '状态'}」`;
+      const name = combatStatusTerm(effect.statusId)
+        ? `[[${effect.statusId}]]`
+        : names.get(effect.statusId) ?? '状态';
+      text = `${effect.self ? '自身' : ''}施加「${name}」`;
       if (typeof effect.duration === 'number')
         text += `，持续${effect.duration}回合`;
       const traits = statusTraits(
@@ -104,9 +108,9 @@ export function combatV6SkillDetails(
     } else if (effect.type === EffectType.ChangeStatuses) {
       if (effect.change?.operation === 'copy') text = '复制状态';
       else if (effect.change?.operation === 'remove' && effect.change.reason === 'consumed') text = '移除状态';
-      else if (effect.guard === 'group' || effect.guard === 'target') text = '驱散状态';
+      else if (effect.guard === 'group' || effect.guard === 'target') text = '[[驱散]]状态';
     } else if (effect.type === EffectType.ApplyBarrier) {
-      text = `获得「${effect.name}」护盾`;
+      text = `获得「${effect.name}」[[护盾]]`;
     } else if (effect.type === EffectType.RandomBranch) {
       const success = effect.successEffects.map(describe).join('、');
       const failure = effect.failureEffects.map(describe).join('、');

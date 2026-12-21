@@ -278,7 +278,7 @@ describe('万窍山手游神通与经脉', () => {
     expect([hash(battle.log()), hash(timeline), battle.snapshot().rngState, chime(battle).current]).toMatchInlineSnapshot(`
       [
         "d5901a28d573f398f7ee0c022bcfcfd5f69236e7bcfd85aa48eebb80dd206d15",
-        "a6538040ad192f833cfcae50e97db5f792220c332ee9666e7a53000647a9f179",
+        "89e44ae1b3ad4afb8158b52b259335254354b4b172c63a2931bd0127be27f4fb",
         1831565962,
         0,
       ]
@@ -376,13 +376,13 @@ describe('万窍山手游神通与经脉', () => {
           "chorus",
           "c6e3bd6885465def63cf6aa338da071af3fdf56c239db7475fc3b449143acba1",
           "de43e60c0e94f45a143032fd95a874c3514851503b857ed6428a7865960a34b8",
-          "b01099d1a0c53be3a3ef4b0fb0ca636b0b8ffe09fdbda4dd3517b45d752bc5cc",
+          "6aabaaf0f8f69fc0e0277592e3122cdc805a30061365525f616a328a15076102",
         ],
         [
           "answer",
           "86c74bc067589ef3e6ef1be7130ab018486ffba9e7faee581a1cf41408d50754",
           "e10cc7cd08ff1627f9bc120c4be77224afe7254c7f692189032629a700e20672",
-          "54c7ac8a0b022fd4e5c4109f5d073f3e261859dfc2bebee111b07e34ce8d37b3",
+          "708d1d6d09c0bdccf88e47c1d9cad141f424a5d75a7ba14cdea0e984d2f443c8",
         ],
         [
           "hold",
@@ -406,25 +406,25 @@ describe('万窍山手游神通与经脉', () => {
           "resonate",
           "2b68706cd82ef786fecb9413ebaeecb0aa6caf0642cb968473a6707e20c5f771",
           "bfe6ace961884069e765bfee0ab37be5cc65ca009988b726e9c47e908d96093c",
-          "92c20b7dcc155b9789afe6c72a4b4cfd13647a975051ac5e19a63a8a9d27f884",
+          "ac673f7e86bd6dbc145db88a14454fa7af3f87a22860405305df695ae8812f73",
         ],
         [
           "ultimate",
           "d25ba99f9c1bf220390e79e41258d6e3f4027790c11aad3e134ca6db6785b3b6",
           "643bfaf3e56602f050140709ae187d9bdb71a118617da510cb4febc42f04b30a",
-          "816c184e4baa5576938c618e8071ca12f5edf2457998d4f7c5badd9712d729b2",
+          "c0fd00453b9c0846d224349e89b1ff554fa9335e7f62ebc50e1cd02279cd8311",
         ],
         [
           "fullShield",
           "37e90920165c1e1fcbf9ccffe85ed101fe05f21fe3cb572f53bbe36ce7ec35a4",
           "bcde62cbcff2872842280750403b2e5ef95f4539e47108ab97b3099d5e40c822",
-          "983aeee92ecb29094d1c1120fe2ecb1672cf3ccf5a81328b0d61b770522f49e4",
+          "0d8bb7b2c8a3c4b6ce5ed5b1664173a1fe7a794af2ebba1d61ef0368bd0681e9",
         ],
         [
           "guard",
           "74980aac651aebac9983c5305be53b0950f67c205c8bc33b1f21c001da313153",
           "771eedb3af3fc47e32dc01c28ff140049f428f7e47cd17dd3c07bf146db85437",
-          "5e4c91ea30f6acb46043c856afe1eb21d2fda7bbbfe4e874eb703468961dca6f",
+          "b3949138ef0fc7cb28cb135c6a2a69afe5f9b628008aea6df0c322be0c5ee2b4",
         ],
       ]
     `);
@@ -478,19 +478,19 @@ describe('万窍山手游神通与经脉', () => {
         [
           "solo",
           "746f2422a00e09d95f9acf236f528782b22c020978bcf4ae27468bb5e0d89f31",
-          "b99fe9af7efc3222126218ac0d073f315c328cfa57ee55bc2cf25e9dd426cc85",
+          "71dc634ed67670e3df17a696f9d512dfe178a930c42a18a4690860ea6aba980c",
           43,
         ],
         [
           "return",
           "7ee37ba28109039177982a3adc47a77a18ba0a306bb805f996f878ae0040f63b",
-          "98a44adfaa8948137779562e3bf3d802c0ef43e5dd31ef1ab677edd09a1806af",
+          "1be76b36cf7e822da27fefc046340f5494309e83ed249cbd66f8e6cdf025589a",
           1831565856,
         ],
         [
           "death",
           "3cd57349b316939a46e4a8937be3c268faade5ad2cea470d1f0ab52f2c595231",
-          "64ca4019df0224fa450967f0f67e01f52282fd010eac02f17bb87cfbfdfc9848",
+          "5dfbc378b9975c9b524dcfd4184c6a192acca54c755dad65c58d99de9b143df8",
           43,
         ],
       ]

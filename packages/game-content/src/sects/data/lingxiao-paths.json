@@ -591,7 +591,7 @@
     {
       "id": "lingxiao.path.zhanchen",
       "name": "斩尘证道",
-      "description": "用惊鸿掠影提高速度，再用断尘集中攻击1名敌人。激活经脉「无敌」后，断尘可造成4段物理伤害。",
+      "description": "用[[惊鸿掠影]]提高速度，再用[[断尘]]集中攻击1名敌人。激活经脉「[[无敌]]」后，[[断尘]]可造成4段[[物理伤害]]。",
       "requiresConnectedNodes": true,
       "nodes": [
         {
@@ -641,7 +641,7 @@
           "name": "翩鸿",
           "layer": 2,
           "slot": 1,
-          "description": "惊鸿延长1回合。",
+          "description": "[[惊鸿]]延长1回合。",
           "passives": [
             "lingxiao.passive.zhanchen.long_shadow"
           ]
@@ -651,7 +651,7 @@
           "name": "临兵",
           "layer": 2,
           "slot": 2,
-          "description": "断尘的直接物理伤害提高5%。",
+          "description": "[[断尘]]的直接[[物理伤害]]提高5%。",
           "passives": [
             "lingxiao.passive.zhanchen.sweep"
           ]
@@ -661,7 +661,7 @@
           "name": "破势",
           "layer": 2,
           "slot": 3,
-          "description": "临渊对副目标的伤害比例提高7%，最高为100%。",
+          "description": "[[临渊]]对[[副目标]]的伤害比例提高7%，最高为100%。",
           "passives": [
             "lingxiao.passive.zhanchen.breach"
           ]
@@ -681,7 +681,7 @@
           "name": "弑神",
           "layer": 3,
           "slot": 2,
-          "description": "破极剑意期间，主动单体物理神通忽视目标6%物防。",
+          "description": "[[破极剑意]]期间，主动单体物理神通忽视目标6%物防。",
           "passives": [
             "lingxiao.passive.zhanchen.pierce_spirit"
           ]
@@ -691,7 +691,7 @@
           "name": "凌尘",
           "layer": 3,
           "slot": 3,
-          "description": "断尘对敌方灵兽造成致死伤害时，该次神佑概率降低15%。",
+          "description": "[[断尘]]对敌方灵兽造成致死伤害时，该次[[神佑]]概率降低15%。",
           "passives": [
             "lingxiao.passive.zhanchen.suppress_revival"
           ]
@@ -701,7 +701,7 @@
           "name": "引锋",
           "layer": 4,
           "slot": 1,
-          "description": "惊鸿格挡概率提高5%。",
+          "description": "[[惊鸿]][[格挡]]概率提高5%。",
           "passives": [
             "lingxiao.passive.zhanchen.guide_blade"
           ]
@@ -711,7 +711,7 @@
           "name": "催花",
           "layer": 4,
           "slot": 2,
-          "description": "长驱直入的直接物理伤害提高10%。",
+          "description": "[[长驱直入]]的直接[[物理伤害]]提高10%。",
           "passives": [
             "lingxiao.passive.zhanchen.strike_bloom"
           ]
@@ -721,7 +721,7 @@
           "name": "行气",
           "layer": 4,
           "slot": 3,
-          "description": "气血低于30%时，临渊伤害提高10%。",
+          "description": "气血低于30%时，[[临渊]]伤害提高10%。",
           "passives": [
             "lingxiao.passive.zhanchen.low_sweep"
           ]
@@ -731,7 +731,7 @@
           "name": "惊锋",
           "layer": 5,
           "slot": 1,
-          "description": "每回合首次以主动直接物理攻击击倒敌人时获得1层惊锋。每层物理暴击率提高2%，最多3层，倒地清空。",
+          "description": "每回合首次以主动直接物理攻击击倒敌人时获得1层[[惊锋]]。每层物理暴击率提高2%，最多3层，倒地清空。",
           "passives": [
             "lingxiao.passive.zhanchen.keen_edge"
           ]
@@ -741,7 +741,7 @@
           "name": "重挫",
           "layer": 5,
           "slot": 2,
-          "description": "长驱直入的流血每次追加心法等级50%的固定伤害，向下取整。",
+          "description": "[[长驱直入]]的[[流血]]每次追加[[心法等级]]50%的[[固定伤害]]，向下取整。",
           "patches": [
             {
               "skillId": "lingxiao.skill.long_drive",
@@ -756,7 +756,7 @@
           "name": "无锋",
           "layer": 5,
           "slot": 3,
-          "description": "受到的直接物理伤害降低5%。",
+          "description": "受到的直接[[物理伤害]]降低5%。",
           "passives": [
             "lingxiao.passive.zhanchen.dull_blade"
           ]
@@ -766,7 +766,7 @@
           "name": "朔风",
           "layer": 6,
           "slot": 1,
-          "description": "上回合未剑息、未以主动出手造成伤害，本回合下次断尘伤害提高8%。",
+          "description": "上回合未[[剑息]]、未以主动出手造成伤害，本回合下次[[断尘]]伤害提高8%。",
           "passives": [
             "lingxiao.passive.zhanchen.north_wind"
           ]
@@ -776,7 +776,7 @@
           "name": "肃杀",
           "layer": 6,
           "slot": 2,
-          "description": "断尘击倒首目标时，已有的破极剑意延长1回合，最多留存5回合。",
+          "description": "[[断尘]]击倒[[首目标]]时，已有的[[破极剑意]]延长1回合，最多留存5回合。",
           "passives": [
             "lingxiao.passive.zhanchen.extend_aura"
           ]
@@ -786,7 +786,7 @@
           "name": "折敌",
           "layer": 6,
           "slot": 3,
-          "description": "断尘直接击倒人物首目标时施加2回合重创，受疗降低30%。",
+          "description": "[[断尘]]直接击倒人物[[首目标]]时施加2回合[[重创]]，[[受疗]]降低30%。",
           "passives": [
             "lingxiao.passive.zhanchen.break_enemy"
           ]
@@ -811,7 +811,7 @@
           "name": "无敌",
           "layer": 7,
           "slot": 2,
-          "description": "断尘改为造成4段物理伤害，各段的物理攻击倍率依次为85%、95%、105%、115%。",
+          "description": "[[断尘]]改为造成4段[[物理伤害]]，各段的物理攻击倍率依次为85%、95%、105%、115%。",
           "passives": [
             "lingxiao.passive.zhanchen.invincible"
           ]
@@ -836,7 +836,7 @@
     {
       "id": "lingxiao.path.guiyi",
       "name": "万剑归一",
-      "description": "以惊雷站场反击，蓄战意施展绝技，最终以山河争取免去剑息。",
+      "description": "以[[惊雷]]站场反击，蓄[[战意]]施展绝技，最终以山河争取免去[[剑息]]。",
       "requiresConnectedNodes": true,
       "nodes": [
         {
@@ -882,7 +882,7 @@
           "name": "护身",
           "layer": 2,
           "slot": 1,
-          "description": "惊雷护盾生效时，格挡以外的直接物理伤害降低5%。",
+          "description": "[[惊雷护盾]]生效时，[[格挡]]以外的直接[[物理伤害]]降低5%。",
           "passives": [
             "lingxiao.passive.guiyi.shield_body"
           ]
@@ -892,7 +892,7 @@
           "name": "破阵",
           "layer": 2,
           "slot": 2,
-          "description": "临渊对副目标的伤害比例提高5%，最高为100%。",
+          "description": "[[临渊]]对[[副目标]]的伤害比例提高5%，最高为100%。",
           "passives": [
             "lingxiao.passive.guiyi.break_formation"
           ]
@@ -902,7 +902,7 @@
           "name": "锋鸣",
           "layer": 2,
           "slot": 3,
-          "description": "万锋归一对非人物目标忽视6%物防。",
+          "description": "[[万锋归一]]对非人物目标忽视6%物防。",
           "passives": [
             "lingxiao.passive.guiyi.blade_ring"
           ]
@@ -912,7 +912,7 @@
           "name": "敛锋",
           "layer": 3,
           "slot": 1,
-          "description": "惊雷护盾额外增加境界等级的300%。",
+          "description": "[[惊雷护盾]]额外增加[[境界等级]]的300%。",
           "passives": [
             "lingxiao.passive.guiyi.sheathe"
           ]
@@ -922,7 +922,7 @@
           "name": "蓄势",
           "layer": 3,
           "slot": 2,
-          "description": "气血低于50%且自身惊雷护盾有效时，可同时支付护盾和气血发动断尘，下回合剑息。",
+          "description": "气血低于50%且自身[[惊雷护盾]]有效时，可同时支付[[护盾]]和气血发动[[断尘]]，下回合[[剑息]]。",
           "passives": [
             "lingxiao.passive.guiyi.build_momentum"
           ]
@@ -932,7 +932,7 @@
           "name": "冲冠",
           "layer": 3,
           "slot": 3,
-          "description": "万锋归一击倒首目标后返还15点战意。",
+          "description": "[[万锋归一]]击倒[[首目标]]后返还15点[[战意]]。",
           "passives": [
             "lingxiao.passive.guiyi.rage_refund"
           ]
@@ -942,7 +942,7 @@
           "name": "持守",
           "layer": 4,
           "slot": 1,
-          "description": "惊雷护盾被击破后，物攻加成延长1回合。",
+          "description": "[[惊雷护盾]]被击破后，物攻加成延长1回合。",
           "passives": [
             "lingxiao.passive.guiyi.hold_guard"
           ]
@@ -952,7 +952,7 @@
           "name": "狂戈",
           "layer": 4,
           "slot": 2,
-          "description": "主动使用物理神通击倒，每回合最多获得1层，每层增加境界等级20%的物攻（向下取整且至少为1），最多5层。倒地清空。",
+          "description": "主动使用物理神通击倒，每回合最多获得1层，每层增加[[境界等级]]20%的物攻（向下取整且至少为1），最多5层。倒地清空。",
           "passives": [
             "lingxiao.passive.guiyi.mad_blade"
           ]
@@ -976,7 +976,7 @@
           "name": "挡锋",
           "layer": 5,
           "slot": 1,
-          "description": "惊雷反击伤害提高10%。",
+          "description": "[[惊雷]]反击伤害提高10%。",
           "passives": [
             "lingxiao.passive.guiyi.return_blade"
           ]
@@ -986,7 +986,7 @@
           "name": "凝神",
           "layer": 5,
           "slot": 2,
-          "description": "抗封提高10点。",
+          "description": "[[抗封]]提高10点。",
           "panel": [
             {
               "attr": "sealResist",
@@ -1000,7 +1000,7 @@
           "name": "越阵",
           "layer": 5,
           "slot": 3,
-          "description": "万锋归一忽视目标6%物防。",
+          "description": "[[万锋归一]]忽视目标6%物防。",
           "passives": [
             "lingxiao.passive.guiyi.overrun"
           ]
@@ -1020,7 +1020,7 @@
           "name": "守拙",
           "layer": 6,
           "slot": 2,
-          "description": "惊雷护盾有效且出手前气血低于50%，长驱直入伤害提高12%。",
+          "description": "[[惊雷护盾]]有效且出手前气血低于50%，[[长驱直入]]伤害提高12%。",
           "passives": [
             "lingxiao.passive.guiyi.turn_tide"
           ]
@@ -1030,7 +1030,7 @@
           "name": "决胜",
           "layer": 6,
           "slot": 3,
-          "description": "万锋归一击倒首目标后额外返还10点战意。",
+          "description": "[[万锋归一]]击倒[[首目标]]后额外返还10点[[战意]]。",
           "passives": [
             "lingxiao.passive.guiyi.final_refund"
           ]
@@ -1055,7 +1055,7 @@
           "name": "山河",
           "layer": 7,
           "slot": 2,
-          "description": "断尘整次施放后有15%概率免除当次剑息。",
+          "description": "[[断尘]]整次施放后有15%概率免除当次[[剑息]]。",
           "passives": [
             "lingxiao.passive.guiyi.mountains"
           ]
