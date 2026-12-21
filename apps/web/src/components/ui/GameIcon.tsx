@@ -1,7 +1,7 @@
 import { cn } from '@app/lib/cn';
 import type { CSSProperties } from 'react';
 import { GameArtwork, GameImage, type GameImagePurpose } from './GameImage';
-import { iconRegistry } from './icons/registry';
+import { iconRegistry, posterEmoji } from './icons/registry';
 
 export interface GameIconProps {
   value: string;
@@ -70,3 +70,6 @@ export function GameIcon({
 /** Canvas renderers share the same registered assets without parsing icon values. */
 GameIcon.resolveSource = (value: string): string | undefined =>
   value.startsWith('icon:') ? iconRegistry.get(value.slice(5)) : undefined;
+
+GameIcon.posterSource = (value: string) =>
+  GameIcon.resolveSource(value) ?? posterEmoji.get(value);

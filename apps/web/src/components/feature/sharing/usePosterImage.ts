@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { exportPng, renderPoster, type Poster } from './poster';
+
+import { PosterError, posterTitles, type Poster } from './sharePoster';
 
 type PrintResult = {
   post: Poster;
@@ -14,34 +15,32 @@ export function usePosterImage(post: Poster | undefined, url: string) {
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!post) return;
-    let disposed = false;
+    const controller = new AbortController();
     let src: string | undefined;
     const request = { post, url, attempt };
     async function draw(input: Poster) {
-      const canvas = await renderPoster(input, url);
-      if (disposed) return;
-      const blob = await exportPng(canvas);
-      if (disposed) return;
-      const file = new File(
-        [blob],
-        input.kind === 'cultivator' ? '修士名帖.png' : '灵兽图鉴.png',
-        { type: blob.type },
-      );
+      const { renderPoster } = await import('./poster');
+      if (controller.signal.aborted) return;
+      const blob = await renderPoster(input, url, controller.signal);
+      if (controller.signal.aborted) return;
+      const file = new File([blob], posterTitles[input.template] + '.png', {
+        type: blob.type,
+      });
       src = URL.createObjectURL(file);
       setResult({ ...request, image: { src, file } });
     }
     draw(post).catch((reason) => {
-      if (!disposed)
+      if (!controller.signal.aborted)
         setResult({
           ...request,
           error:
-            reason instanceof Error && !(reason instanceof DOMException)
+            reason instanceof PosterError
               ? reason.message
-              : '名帖绘制失败，请重试',
+              : '图片绘制失败，仍可复制链接',
         });
     });
     return () => {
-      disposed = true;
+      controller.abort();
       if (src) URL.revokeObjectURL(src);
     };
   }, [post, url, attempt]);
