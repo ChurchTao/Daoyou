@@ -2,7 +2,7 @@
 
 分享入口位于修士和灵兽名字右侧。预览不发布，复制链接、生成分享图或保存图片时统一创建或复用公开快照。已经过桌面浏览器和 360px 窄屏验证。手机实机仍待验收。P2 服务端与发布记录已实现，公开入口默认关闭。EdgeOne 已放行分享 JSON 并通过虚构对象验证。P3 官网分享页已完成本地联调，尚未部署。P4 修士公开分享、模板统计与 P5 灵兽图鉴已接入并完成本地联调。两种入口默认关闭，本机测试环境已开启。下文为已选定的实施方案，限流、缓存和工期为初始建议。游戏仓库路径以本仓库为根，官网路径以 `daoyou-website` 为根，本机目录为 `/Users/churcht/Documents/GitHub/daoyou-website`。
 
-**交付边界**。游戏 Web 负责玩家预览和导出。Nest 校验发布请求，PostgreSQL 持久化发布记录并去重，Redis 负责短期并发控制，数据库记录用于限额检查，私有 COS 保存公开 JSON。访客打开官网 Astro 的 `https://www.daoyou.org/s/#<token>` 页面，浏览器通过 EdgeOne 读取静态 JSON 和头像，无须访问游戏 API。
+**交付边界**。游戏 Web 负责玩家预览和导出。Nest 校验发布请求，PostgreSQL 持久化发布记录并去重，Redis 负责短期并发控制，数据库记录用于限额检查，私有 COS 保存公开 JSON。访客打开对应线路官网 Astro 的 `/s/#<token>` 页面，浏览器通过 EdgeOne 读取静态 JSON 和头像，无须访问游戏 API。
 
 ## 1. 交付顺序
 
@@ -152,7 +152,7 @@
 - [x] 复用 `img.idaoyou.cn` 和现有私有 COS 桶。现有「头像域名路径限制」会对非头像路径直接返回 404。修改该规则的 `URL full` 白名单，保留原三档头像路径，额外只接受 `^https://img[.]idaoyou[.]cn/shares/v1/[A-Za-z0-9_-]{22}[.]json$`。禁止查询参数，路径和缓存键区分大小写。保留 GET、HEAD 方法限制、签名回源，禁止列桶和匿名写入。
 - [x] 分享 JSON 单独配置节点缓存 1 小时、浏览器缓存 5 分钟、404 缓存 10 秒、403 不缓存，设置 `X-Content-Type-Options: nosniff`。头像缓存规则保持原样。
 - [ ] 上线前核对套餐流量余量与限流配置。
-- [x] JSON 的 CORS 允许 `https://www.daoyou.org` 匿名读取。头像 Canvas 另行允许 `https://play.idaoyou.cn` 和 `https://client.daoyou.org`，本地测试来源按环境验证。按 Origin 返回时设置 `Vary: Origin` 并验证缓存隔离。CORS 不能限制持有链接者直接下载。见 [EdgeOne 跨域响应配置](https://cloud.tencent.com/document/product/1552/120718)。
+- [x] JSON 的 CORS 允许 `https://www.idaoyou.cn` 和 `https://www.daoyou.org` 匿名读取。头像 Canvas 另行允许 `https://play.idaoyou.cn` 和 `https://client.daoyou.org`，本地测试来源按环境验证。按 Origin 返回时设置 `Vary: Origin` 并验证缓存隔离。CORS 不能限制持有链接者直接下载。见 [EdgeOne 跨域响应配置](https://cloud.tencent.com/document/product/1552/120718)。
 - [ ] 运营通过短码定位记录，先标记 `removed`，再删除 COS 对象并刷新 EdgeOne 对应 URL，核验匿名访问结果。数据库状态无法直接阻止静态读取，须跟进删除和刷新失败，明确浏览器缓存及已保存副本的限制。
 
 #### P2 线上存储验证 · 2026-12-21
@@ -165,9 +165,12 @@
 
 ### P3 匿名落地页
 
-二维码与复制链接统一使用 `https://www.daoyou.org/s/#<token>`，不加后缀或查询参数。以下为示例映射。
+二维码、海报域名与复制链接共用 Web 构建变量 `VITE_SHARE_SITE_URL`。自建部署请在前端构建环境设置官网前缀，例如 `https://www.example.com` 或 `https://www.example.com/game`，不要包含 `/s/`、查询参数或片段。客户端去掉末尾斜杠，再拼接 `/s/#<token>`。修改后重新构建前端。官网需在对应路径提供分享页，单独配置该页读取的快照源，并在快照 CDN 允许官网来源跨域读取。
+
+未设置或留空时按游戏页面的 hostname 选择官网。域名为 `idaoyou.cn` 或其子域名时使用 `https://www.idaoyou.cn`，其他域名（含本地开发）沿用 `https://www.daoyou.org`。两条链接使用相同的短码并读取同一份快照，旧链接继续有效。
 
 ```text
+https://www.idaoyou.cn/s/#6QvP2mK8xL3nR7tW9aBcDg
 https://www.daoyou.org/s/#6QvP2mK8xL3nR7tW9aBcDg
 https://img.idaoyou.cn/shares/v1/6QvP2mK8xL3nR7tW9aBcDg.json
 ```

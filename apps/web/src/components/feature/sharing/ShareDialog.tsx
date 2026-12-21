@@ -7,6 +7,7 @@ import {
 import { Toast } from '@app/components/design-system/toast';
 import { trackGame } from '@app/lib/analytics';
 import { apiFetch } from '@app/lib/api/fetch';
+import { clientEnv } from '@app/lib/env';
 import type {
   CreateShareResponse,
   SharePreviewResponse,
@@ -60,7 +61,12 @@ async function request(
 }
 
 function address(result: Published) {
-  return 'https://www.daoyou.org/s/#' + result.token;
+  const { hostname } = window.location;
+  const defaultSite =
+    hostname === 'idaoyou.cn' || hostname.endsWith('.idaoyou.cn')
+      ? 'https://www.idaoyou.cn'
+      : 'https://www.daoyou.org';
+  return `${clientEnv.shareSiteUrl || defaultSite}/s/#${result.token}`;
 }
 
 export default function ShareDialog({
