@@ -60,7 +60,12 @@ async function request(
 }
 
 function address(result: Published) {
-  return 'https://www.daoyou.org/s/#' + result.token;
+  const { hostname } = window.location;
+  const origin =
+    hostname === 'idaoyou.cn' || hostname.endsWith('.idaoyou.cn')
+      ? 'https://www.idaoyou.cn'
+      : 'https://www.daoyou.org';
+  return `${origin}/s/#${result.token}`;
 }
 
 export default function ShareDialog({
