@@ -1,6 +1,6 @@
 # 玩家分享第三阶段实施计划
 
-分享入口位于修士和灵兽名字右侧。预览不发布，复制链接或保存图片时统一创建或复用公开快照。已经过桌面浏览器和 360px 窄屏验证。手机实机仍待验收。P2 服务端与发布记录已实现，公开入口默认关闭。EdgeOne 已放行分享 JSON 并通过虚构对象验证。P3 官网分享页已完成本地联调，尚未部署。P4 修士公开分享、模板统计与 P5 灵兽图鉴已接入并完成本地联调。两种入口默认关闭，本机测试环境已开启。下文为已选定的实施方案，限流、缓存和工期为初始建议。游戏仓库路径以本仓库为根，官网路径以 `daoyou-website` 为根，本机目录为 `/Users/churcht/Documents/GitHub/daoyou-website`。
+分享入口位于修士和灵兽名字右侧。预览不发布，复制链接、生成分享图或保存图片时统一创建或复用公开快照。已经过桌面浏览器和 360px 窄屏验证。手机实机仍待验收。P2 服务端与发布记录已实现，公开入口默认关闭。EdgeOne 已放行分享 JSON 并通过虚构对象验证。P3 官网分享页已完成本地联调，尚未部署。P4 修士公开分享、模板统计与 P5 灵兽图鉴已接入并完成本地联调。两种入口默认关闭，本机测试环境已开启。下文为已选定的实施方案，限流、缓存和工期为初始建议。游戏仓库路径以本仓库为根，官网路径以 `daoyou-website` 为根，本机目录为 `/Users/churcht/Documents/GitHub/daoyou-website`。
 
 **交付边界**。游戏 Web 负责玩家预览和导出。Nest 校验发布请求，PostgreSQL 持久化发布记录并去重，Redis 负责短期并发控制，数据库记录用于限额检查，私有 COS 保存公开 JSON。访客打开官网 Astro 的 `https://www.daoyou.org/s/#<token>` 页面，浏览器通过 EdgeOne 读取静态 JSON 和头像，无须访问游戏 API。
 
@@ -54,14 +54,14 @@
 
 #### 本地验收路径
 
-按[本地测试规范](testing.md)登录，按第 6 节启用对应模板的 Web 与 API 开关。通过人物属性或灵兽详情中的分享图标打开预览。分别测试先保存和先复制，核对导出的 PNG、快照内容及二维码与复制链接的一致性。`APP_ENV=local` 下快照只写本机，正式官网无法直接读取本地短码。
+按[本地测试规范](testing.md)登录，按第 6 节启用对应模板的 Web 与 API 开关。通过人物属性或灵兽详情中的分享图标打开预览。分别测试先生成或保存、先复制两条路径，核对导出的 PNG、快照内容及二维码与复制链接的一致性。`APP_ENV=local` 下快照只写本机，正式官网无法直接读取本地短码。
 
 [海报素材](../apps/web/src/components/feature/sharing/art/)包含 34 张灵兽原画和两张背景。修士名帖使用 `ice.webp`，灵兽图鉴使用 `forest.webp`。普通和变异灵兽共用原画和物种色相表。
 
 ### P1 角色入口与分享
 
 - [x] [人物属性](../apps/web/src/components/feature/cultivator/CultivatorIdentity.tsx) 和灵兽详情的名字右侧共用[分享图标](../apps/web/src/components/feature/sharing/ShareButton.tsx)，打开居中弹窗。关闭后保留原页面选择。
-- [x] 预览使用服务器核验过的展示内容。操作区仅保留「复制链接」和「保存图片」。两者都自动发布，首次操作前提示公开与不可撤回。分享不计入玩法活跃。
+- [x] 预览使用服务器核验过的展示内容。移动端提供「复制链接」和「生成分享图」，任一操作发布后在弹窗内展示可长按保存的图片，不触发文件下载。桌面端保留「复制链接」和「保存图片」，保存时下载 PNG。支持文件分享时，带码图片就绪后提供「系统分享」。首次操作前提示公开与不可撤回。分享不计入玩法活跃。
 
 #### 入口与图像验收 · 2026-12-21
 
@@ -74,7 +74,7 @@
 
 - [分享模块](../apps/api/src/sharing/sharing.module.ts) 依赖业务迁移 [0114](../drizzle/0114_share_snapshots.sql) 和 Redis。服务端 `SHARE_CULTIVATOR`、`SHARE_BEAST` 各自默认 `off`，仅设为 `on` 并重启实例才允许相应模板的公开预览和创建。P3 验收前保持线上关闭。回退时先关闭两个开关，等待发布任务完成，再回退应用。保留表、对象和既有读取规则，不删除历史记录。
 - `APP_ENV=local` 固定读写当前用户的 `~/.daoyou/local/shares/v1/`，不将本地角色上传到线上桶。临时本地短码不用于官网。其他环境复用头像 COS 配置，需确保分享前缀可读写。现有桶为轻量对象存储，控制台显示私有读写，版本接口返回 403；[轻量版能力对照](https://cloud.tencent.com/document/product/1207/108904) 将版本控制列为标准 COS 高级功能。
-- 打开分享弹窗时，先用已登录角色向 `POST /api/shares/preview` 提交选择，响应 `data.content` 为确认画面展示内容，`data.previewVersion` 绑定角色、灵兽版本与所选内容。保存或复制时将同样的选择和 `previewVersion` 一起提交给 `POST /api/shares`，使用 `data.snapshot`、`data.token`、`data.created`。409 时重新预览，429 时稍后重试，503 时提示重试。无匿名 API。
+- 打开分享弹窗时，先用已登录角色向 `POST /api/shares/preview` 提交选择，响应 `data.content` 为确认画面展示内容，`data.previewVersion` 绑定角色、灵兽版本与所选内容。生成分享图、保存或复制时将同样的选择和 `previewVersion` 一起提交给 `POST /api/shares`，使用 `data.snapshot`、`data.token`、`data.created`。409 时重新预览，429 时稍后重试，503 时提示重试。无匿名 API。
 - 修士请求为 `{"template":"cultivator_portrait_v1"}`。灵兽请求为 `{"template":"beast_aptitude_v1","beastId":"<本人灵兽 UUID>"}`。输入、公开 JSON 和响应见 [sharing 契约](../packages/contracts/src/sharing.ts)。
 
 ### 数据归属

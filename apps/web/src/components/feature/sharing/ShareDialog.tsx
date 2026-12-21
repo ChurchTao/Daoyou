@@ -18,7 +18,17 @@ import { usePosterImage } from './usePosterImage';
 
 type Published = CreateShareResponse['data'];
 type Preview = SharePreviewResponse['data'];
-type Action = 'save' | 'copy';
+type Action = 'save' | 'generate' | 'copy';
+
+function prefersLongPressSave() {
+  // iPadOS may report a desktop Mac, even with a trackpad attached.
+  return (
+    /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ||
+    window.matchMedia('(pointer: coarse) and (hover: none)').matches
+  );
+}
+
 class RequestFailure extends Error {
   constructor(readonly status: number) {
     super(
@@ -107,6 +117,7 @@ function ShareSheet({
   const [failure, setFailure] = useState('');
   const [manual, setManual] = useState(false);
   const saving = useRef(false);
+  const [longPress] = useState(prefersLongPressSave);
   const toast = Toast.useToastManager();
   const title = posterTitles[selection.template];
   useEffect(() => {
@@ -174,7 +185,7 @@ function ShareSheet({
 
   async function act(action: Action) {
     if (!preview || busy || failure) return;
-    if (action === 'save' && !image) return;
+    if (action !== 'copy' && !image) return;
     if (action === 'save' && result && image) {
       download(image);
       return;
@@ -243,7 +254,16 @@ function ShareSheet({
         <div className="space-y-1">
           {!result && (
             <p className="text-ink-secondary text-center text-sm leading-5">
-              保存或复制即公开，任何人可转发，无法撤销。
+              {longPress ? '生成分享图或复制链接' : '保存或复制'}
+              即公开，任何人可转发，无法撤销。
+            </p>
+          )}
+          {longPress && result && image && (
+            <p
+              className="text-ink-secondary text-center text-sm leading-5"
+              role="status"
+            >
+              长按图片保存
             </p>
           )}
           <DialogActions>
@@ -253,15 +273,21 @@ function ShareSheet({
             >
               复制链接
             </Button>
-            <Button
-              variant="primary"
-              disabled={busy || !image || !!failure}
-              onClick={() => act('save')}
-            >
-              保存图片
-            </Button>
+            {(!longPress || !result) && (
+              <Button
+                variant="primary"
+                disabled={busy || !image || !!failure}
+                onClick={() => act(longPress ? 'generate' : 'save')}
+              >
+                {longPress ? '生成分享图' : '保存图片'}
+              </Button>
+            )}
             {canShareFile && (
-              <Button disabled={busy || !!failure} onClick={shareFile}>
+              <Button
+                variant={longPress ? 'primary' : undefined}
+                disabled={busy || !!failure}
+                onClick={shareFile}
+              >
                 系统分享
               </Button>
             )}
@@ -281,7 +307,11 @@ function ShareSheet({
             </div>
           ) : image ? (
             link ? (
-              <img className="w-full select-auto" src={image.src} alt={title} />
+              <img
+                className="w-full select-auto [-webkit-touch-callout:default]"
+                src={image.src}
+                alt={title}
+              />
             ) : (
               <div
                 role="img"
@@ -291,7 +321,9 @@ function ShareSheet({
               />
             )
           ) : (
-            <span role="status">{busy ? '正在生成分享图…' : '正在绘制…'}</span>
+            <span role="status">
+              {busy || result ? '正在生成分享图…' : '正在绘制…'}
+            </span>
           )}
         </div>
         {manual && link && (
