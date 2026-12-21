@@ -474,6 +474,9 @@ importers:
       jose:
         specifier: ^6.2.15
         version: 6.2.15
+      konva:
+        specifier: 10.14.0
+        version: 10.14.0
       kysely:
         specifier: ^0.28.19
         version: 0.28.19
@@ -4808,6 +4811,20 @@ packages:
 
   koffi@2.16.3:
     resolution: {integrity: sha512-E9y1AsgYGlaxMhcZzHr8y96QF2U5XzA12GGVAfbWqIubTwPNMXQarfBzePNXHe0xtIEtNd6ifAv3GAKYGUeBAQ==}
+
+  konva@10.14.0:
+    resolution: {integrity: sha512-D7ap6uop/JQ2HEPUK2MvQB8oky+YPknzE7RbsTNGIz/PSV+2S8Hba3R8Z/sU7VujOqdd3jc2WucfHTfGsztnPQ==}
+    peerDependencies:
+      '@napi-rs/canvas': ^1.1.0
+      canvas: ^3.0.0
+      skia-canvas: ^3.0.0 || ^4.0.0
+    peerDependenciesMeta:
+      '@napi-rs/canvas':
+        optional: true
+      canvas:
+        optional: true
+      skia-canvas:
+        optional: true
 
   kysely@0.28.19:
     resolution: {integrity: sha512-sXoKWuQjtorwxDLiws0ZSPGGne/hs+fGHIII7vXquSBFgHwLXgFIHN9tTv3kNdVkJ5d3xtXC84GjjWMYLqdFWg==}
@@ -10264,6 +10281,8 @@ snapshots:
       '@keyv/serialize': 1.1.1
 
   koffi@2.16.3: {}
+
+  konva@10.14.0: {}
 
   kysely@0.28.19: {}
 

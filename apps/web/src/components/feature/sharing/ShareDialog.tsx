@@ -12,16 +12,8 @@ import type {
   SharePreviewResponse,
   ShareSelection,
 } from '@daoyou/contracts/sharing';
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import { BeastColorFilter } from '../beasts/BeastPortrait';
-import { posterFromContent, speciesIcon } from './sharePoster';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { posterTitles } from './sharePoster';
 import { usePosterImage } from './usePosterImage';
 
 type Published = CreateShareResponse['data'];
@@ -116,9 +108,7 @@ function ShareSheet({
   const [manual, setManual] = useState(false);
   const saving = useRef(false);
   const toast = Toast.useToastManager();
-  const filterId = 'poster-' + useId().replace(/:/g, '');
-  const beast = selection.template === 'beast_aptitude_v1';
-  const title = beast ? '灵兽图鉴' : '修士名帖';
+  const title = posterTitles[selection.template];
   useEffect(() => {
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), 15000);
@@ -142,20 +132,29 @@ function ShareSheet({
     };
   }, [selection]);
   const content = result?.snapshot ?? preview?.content;
-  const post = useMemo(
-    () =>
-      content &&
-      posterFromContent(content, filterId, result?.snapshot.createdAt),
-    [content, filterId, result],
-  );
-  const icon =
-    content?.template === 'beast_aptitude_v1' && content.display.isMutant
-      ? speciesIcon(content.display.speciesId)
-      : undefined;
   const link = result ? address(result) : '';
-  const { image, error, retry } = usePosterImage(post, link);
-  const problem =
-    failure || error || (content && !post ? '缺少画像' : undefined);
+  const { image, error, retry } = usePosterImage(content, link);
+  const problem = failure || error;
+  // The system share sheet requires a fresh gesture with a ready, published PNG.
+  const canShareFile =
+    result &&
+    image &&
+    typeof navigator.share === 'function' &&
+    navigator.canShare?.({ files: [image.file] });
+  async function shareFile() {
+    if (!image || !canShareFile || busy) return;
+    try {
+      setBusy(true);
+      await navigator.share({ files: [image.file] });
+      trackGame(`share_${selection.template}_exported`);
+    } catch (e) {
+      if (!(e instanceof DOMException && e.name === 'AbortError')) {
+        toast.add({ title: '可长按图片保存或复制链接', type: 'error' });
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
   const download = useCallback(
     (file: NonNullable<typeof image>) => {
       const a = document.createElement('a');
@@ -174,8 +173,9 @@ function ShareSheet({
   }, [download, image, problem, result, setBusy]);
 
   async function act(action: Action) {
-    if (!preview || busy || !image) return;
-    if (action === 'save' && result) {
+    if (!preview || busy || failure) return;
+    if (action === 'save' && !image) return;
+    if (action === 'save' && result && image) {
       download(image);
       return;
     }
@@ -248,7 +248,7 @@ function ShareSheet({
           )}
           <DialogActions>
             <Button
-              disabled={busy || !image || !!failure}
+              disabled={busy || !preview || !!failure}
               onClick={() => act('copy')}
             >
               复制链接
@@ -260,11 +260,15 @@ function ShareSheet({
             >
               保存图片
             </Button>
+            {canShareFile && (
+              <Button disabled={busy || !!failure} onClick={shareFile}>
+                系统分享
+              </Button>
+            )}
           </DialogActions>
         </div>
       }
     >
-      {icon && <BeastColorFilter id={filterId} value={icon} />}
       <div className="space-y-2 text-center">
         <div
           className="mx-auto grid w-full max-w-[min(47dvh,23rem)] place-items-center"

@@ -313,3 +313,21 @@ export const iconRegistry: ReadonlyMap<string, string> = new Map([
   ['beast-snake-neck-turtle', '/assets/icons/beast-snake-neck-turtle.webp'],
   ['beast-golden-toad', '/assets/icons/beast-three-legged-golden-toad.webp'],
 ]);
+
+// Rasterized from DaoyouEmoji.woff2 for canvas exports without COLRv1 support.
+export const posterEmoji: ReadonlyMap<string, string> = new Map([
+  ['🔥', '/assets/icons/emoji-1f525.webp'],
+  ['⚡', '/assets/icons/emoji-26a1.webp'],
+  ['🪨', '/assets/icons/emoji-1faa8.webp'],
+  ['🪷', '/assets/icons/emoji-1fab7.webp'],
+  ['💪', '/assets/icons/emoji-1f4aa.webp'],
+  ['🌩️', '/assets/icons/emoji-1f329.webp'],
+  ['⛰️', '/assets/icons/emoji-26f0.webp'],
+  ['🌊', '/assets/icons/emoji-1f30a.webp'],
+  ['🌫️', '/assets/icons/emoji-1f32b.webp'],
+  ['👁️', '/assets/icons/emoji-1f441.webp'],
+  ['☠️', '/assets/icons/emoji-2620.webp'],
+  ['🪽', '/assets/icons/emoji-1fabd.webp'],
+  ['🌟', '/assets/icons/emoji-1f31f.webp'],
+  ['🚩', '/assets/icons/emoji-1f6a9.webp'],
+]);
