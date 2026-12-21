@@ -49,7 +49,7 @@
 - [模板定义](../apps/web/src/components/feature/sharing/sharePoster.ts)直接使用分享契约的展示字段。增加模板时，补齐契约和公开字段后登记标题，在 [templates](../apps/web/src/components/feature/sharing/templates/) 内实现布局并返回扫码文案，在 [poster.ts](../apps/web/src/components/feature/sharing/poster.ts) 的 `compose` 中按模板 ID 分派。模板不发起发布请求，也不自行拼接公开链接。
 - [公共绘制](../apps/web/src/components/feature/sharing/scene.ts)按需加载 Konva，使用离屏 Group 组合图形。预览 1080 × 1220，发布后增加统一的日期、品牌、二维码，导出 1080 × 1440 PNG，倍率固定为 1。结束后销毁节点并释放画布，切换或关闭弹窗时撤销图片 URL。
 - [变异像素滤镜](../apps/web/src/components/feature/sharing/mutant.ts)与灵兽袋共用物种色相，按灰度差值选取彩墨区域，保留透明边缘，不依赖浏览器 Canvas 的 SVG 滤镜。现有 14 个技能 Emoji 从项目字体光栅化为无损 WebP，通过 `GameIcon.posterSource` 解析。新增 Emoji 时同步维护 [图标注册表](../apps/web/src/components/ui/icons/registry.ts)，缺图时仍绘制名称。
-- 拿到预览数据即可复制链接。绘制失败允许重试，不阻塞链接发布。支持文件分享的设备在正式图片生成后显示「系统分享」，由玩家点击唤起系统面板。仅预览不公开，取消系统面板不会撤销已创建的链接。
+- 拿到预览数据即可复制链接。绘制失败允许重试，不阻塞链接发布。支持文件分享的设备在正式图片生成后显示「分享」，由玩家点击唤起系统面板。仅预览不公开，取消系统面板不会撤销已创建的链接。
 - 本地 Chrome、WebKit 核对了自定义头像、变异狐和八技能灵兽，导出的海报在 1080、720、405 像素宽均可识码。WebKit 连续开关 30 次通过，另用虚构数据覆盖 0、6、12 技能。仍需 iPhone 主屏幕 PWA 实机验证系统面板、保存及转发。
 
 #### 本地验收路径
@@ -61,7 +61,7 @@
 ### P1 角色入口与分享
 
 - [x] [人物属性](../apps/web/src/components/feature/cultivator/CultivatorIdentity.tsx) 和灵兽详情的名字右侧共用[分享图标](../apps/web/src/components/feature/sharing/ShareButton.tsx)，打开居中弹窗。关闭后保留原页面选择。
-- [x] 预览使用服务器核验过的展示内容。移动端提供「复制链接」和「生成分享图」，任一操作发布后在弹窗内展示可长按保存的图片，不触发文件下载。桌面端保留「复制链接」和「保存图片」，保存时下载 PNG。支持文件分享时，带码图片就绪后提供「系统分享」。首次操作前提示公开与不可撤回。分享不计入玩法活跃。
+- [x] 预览使用服务器核验过的展示内容。移动端提供「复制链接」和「生成分享图」，任一操作发布后在弹窗内展示可长按保存的图片，不触发文件下载。桌面端保留「复制链接」和「保存图片」，保存时下载 PNG。支持文件分享时，带码图片就绪后提供「分享」。首次操作前提示公开与不可撤回。分享不计入玩法活跃。
 
 #### 入口与图像验收 · 2026-12-21
 
@@ -197,7 +197,7 @@ https://img.idaoyou.cn/shares/v1/6QvP2mK8xL3nR7tW9aBcDg.json
 | 灵兽图鉴 | `share` | `qr` | `beast` | `aptitude_v1` |
 | 历史通用首页码 | `share` | `qr` | `generic` | `local_v1` |
 
-- [x] 游戏端在 [analytics.ts](../apps/web/src/lib/analytics.ts) 沿用可关闭的采集策略。`trackGame` 按固定模板与动作枚举事件名（例如 `share_beast_aptitude_v1_exported`），记录预览打开、导出图片并触发下载或完成系统分享、成功复制。新增快照按记录的 `published_at` 统计首次发布，重复复用不算新建。浏览和下载事件留在现有统计系统，不回写分享表。官网记录有效加载、图鉴点击、进入游戏和已有选线事件。仅允许固定模板和动作分类，不传名字、账号、短码、完整 URL 或原始 Referrer。导出、复制和加载均不能证明已转发或带来独立新玩家。
+- [x] 游戏端在 [analytics.ts](../apps/web/src/lib/analytics.ts) 沿用可关闭的采集策略。`trackGame` 按固定模板与动作枚举事件名（例如 `share_beast_aptitude_v1_exported`），记录预览打开、导出图片并触发下载或完成分享、成功复制。新增快照按记录的 `published_at` 统计首次发布，重复复用不算新建。浏览和下载事件留在现有统计系统，不回写分享表。官网记录有效加载、图鉴点击、进入游戏和已有选线事件。仅允许固定模板和动作分类，不传名字、账号、短码、完整 URL 或原始 Referrer。导出、复制和加载均不能证明已转发或带来独立新玩家。
 - [x] [现有增长采集](../apps/api/src/growth/collection.ts) 已识别 `share`。保留现有渠道口径和匿名总量，不给同一账号额外写一份渠道计数。P4 先看 `share` 集合，P5 前按 `player_acquisitions` 的首次来源、活动、内容白名单关联里程碑与每日活跃，做模板级汇总查询。只返回聚合，单列通用与无法分类的分享。明细注销后不参与重算，注明与历史匿名总量的差异。若查询开销过高再评估预聚合。
 - [x] 管理后台沿用 `/admin/growth` 的渠道质量视图。区分传播次数、注册账号数、注册后 24 小时激活及激活 D7。激活沿用石滩战推进主线的服务端事实，D7 按激活日和北京时间有效玩法活跃计算。未成熟或采集中断显示待观察。官网访客与游戏账户不做逐人拼接，禁止用跨站事件次数计算精确获客率。
 - [ ] 先前访问过 GitHub 的用户仍保留其有效首触。分享页只增加本次触达和入口点击。新建账号无来源时沿用 `unknown`，老账号回访不计获客。按 [获客说明](player-acquisition.md) 和 [增长口径](player-growth.md) 核对密码、OTP、OAuth 流程。发布前同步更新隐私说明。

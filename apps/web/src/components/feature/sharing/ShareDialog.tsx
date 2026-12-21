@@ -294,7 +294,7 @@ function ShareSheet({
                 disabled={busy || !!failure}
                 onClick={shareFile}
               >
-                系统分享
+                分享
               </Button>
             )}
           </DialogActions>
