@@ -107,6 +107,43 @@ describe('公开快照内容去重', () => {
       }),
     ).not.toBe(serializeShareContent(beast));
   });
+  it('旧请求可预览，新请求不能自行传入身世或命格', () => {
+    const selection = { template: portrait.template };
+    expect(ShareSelectionSchema.safeParse(selection).success).toBe(true);
+    const extended = { ...selection, includeProfile: true };
+    expect(ShareSelectionSchema.safeParse(extended).success).toBe(true);
+    expect(
+      ShareSelectionSchema.safeParse({ ...extended, background: '改写' })
+        .success,
+    ).toBe(false);
+    const display = {
+      ...portrait.display,
+      origin: '江边',
+      personality: '寡言',
+      background: '渡船为生',
+      rootStrengths: [{ element: '木', strength: 0 }],
+      fates: [{ name: '识途', quality: '玄品' }],
+    };
+    const content = serializeShareContent({ ...portrait, display });
+    expect(content).not.toBe(
+      serializeShareContent({
+        ...portrait,
+        display: { ...display, background: '山居' },
+      }),
+    );
+    expect(() =>
+      serializeShareContent({
+        ...portrait,
+        display: { ...display, fates: [{ ...display.fates[0], details: {} }] },
+      }),
+    ).toThrow();
+    expect(
+      serializeShareContent({
+        ...beast,
+        display: { ...beast.display, identity: '野生' },
+      }),
+    ).not.toBe(serializeShareContent(beast));
+  });
   it('保留三位成长和技能顺序，拒绝夹带个体身份', () => {
     const content = serializeShareContent(beast);
     expect(content).toContain('"growth":"1.200"');
