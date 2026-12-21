@@ -70,7 +70,7 @@ export async function assertSocialContactAllowed(
   if (blocked) socialError('当前无法联系该道友', 403);
 }
 
-export async function assertSocialAccountsAvailable(
+export async function areSocialAccountsAvailable(
   tx: DbExecutor,
   userIds: readonly string[],
 ) {
@@ -89,7 +89,14 @@ export async function assertSocialAccountsAvailable(
     .select({ id: authUsers.id })
     .from(authUsers)
     .where(inArray(authUsers.id, ids));
-  if (deleted || users.length !== ids.length)
+  return !deleted && users.length === ids.length;
+}
+
+export async function assertSocialAccountsAvailable(
+  tx: DbExecutor,
+  userIds: readonly string[],
+) {
+  if (!(await areSocialAccountsAvailable(tx, userIds)))
     socialError('当前无法联系该道友', 403);
 }
 

@@ -1,3 +1,5 @@
+import { endAccountMentorships } from '@server/mentorship/application/endAccountMentorships.js';
+import { lockSocialAccounts } from '@server/social/application/SocialTransaction.js';
 import { eraseGrowth } from '@server/growth/collection.js';
 import { db } from '@server/lib/drizzle/db.js';
 import {
@@ -48,6 +50,8 @@ export async function markAccountDeletionCompleted(
   userId: string,
 ): Promise<void> {
   await db.transaction(async (tx) => {
+    await lockSocialAccounts(tx, [userId]);
+    await endAccountMentorships(tx, userId);
     const completedAt = new Date();
     const [completed] = await tx.update(accountDeletionRecords)
       .set({ status: 'completed', completedAt })

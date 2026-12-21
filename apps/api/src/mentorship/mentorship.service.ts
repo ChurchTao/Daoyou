@@ -34,6 +34,7 @@ import { publishResourceEvents } from '@server/realtime/infrastructure/playerSta
 import { queueAchievementRumor } from '@server/social/application/achievementRumor.js';
 import { areFriends } from '@server/social/application/FriendService.js';
 import {
+  areSocialAccountsAvailable,
   assertSocialAccountsAvailable,
   assertSocialContactAllowed,
   ensureFriendPairInTransaction,
@@ -820,7 +821,8 @@ export class MentorshipService {
       actor,
       `mentorship.${action}`,
       { ...input, id },
-      this.relationParties(initial),
+      // Dissolution only changes the locked relation. Never recreate a deleted peer's social account.
+      action === 'dissolve' ? [] : this.relationParties(initial),
       async (tx): Promise<RelationMutationResult> => {
         const [relation] = await tx
           .select()
@@ -834,16 +836,24 @@ export class MentorshipService {
         )
           return fail('师徒关系已变化，请刷新');
         if (action === 'dissolve') {
+          const peerId = relation.mentorUserId === actor.userId
+            ? relation.discipleUserId
+            : relation.mentorUserId;
+          const peerAvailable = await areSocialAccountsAvailable(tx, [peerId]);
           await tx
             .update(schema.mentorshipRelations)
             .set({
               status: 'dissolved',
-              endReason: 'voluntary',
+              endReason: peerAvailable ? 'voluntary' : 'account-deleted',
               endedAt: new Date(),
               revision: relation.revision + 1,
             })
             .where(eq(schema.mentorshipRelations.id, id));
-          await this.notify(tx, relation);
+          if (peerAvailable) await this.notify(tx, relation);
+          else await enqueueSocialNotification(tx, actor.userId, {
+            kind: 'mentorship',
+            cultivatorId: actor.cultivatorId,
+          });
           return success;
         }
         if (
