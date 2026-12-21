@@ -3,6 +3,7 @@ import type { ApiSuccess } from './http.js';
 
 const portrait = z.strictObject({
   template: z.literal('cultivator_portrait_v1'),
+  includeProfile: z.literal(true).optional(),
 });
 const aptitude = z.strictObject({
   template: z.literal('beast_aptitude_v1'),
@@ -31,10 +32,21 @@ const characterDisplay = z.strictObject({
   name: label,
   title: label.optional(),
   roots: z.array(label).min(1).optional(),
+  rootStrengths: z
+    .array(z.strictObject({ element: label, strength: points }))
+    .optional(),
+  fates: z
+    .array(z.strictObject({ name: label, quality: label.optional() }))
+    .optional(),
+  origin: label.optional(),
+  personality: z.string().min(1).max(2000).optional(),
+  background: z.string().min(1).max(8000).optional(),
   realm: label,
   realmStage: label,
   cultivationDays: z.int().positive().optional(),
-  sect: z.strictObject({ name: label, path: label.optional() }).optional(),
+  sect: z
+    .strictObject({ id: label.optional(), name: label, path: label.optional() })
+    .optional(),
   avatar: z.discriminatedUnion('type', [
     z.strictObject({ type: z.literal('custom'), avatarId: z.uuid() }),
     z.strictObject({
@@ -44,6 +56,7 @@ const characterDisplay = z.strictObject({
   ]),
 });
 const beastDisplay = companion.extend({
+  identity: z.enum(['野生', '宝宝', '变异']).optional(),
   level: points,
   growth: z.string().regex(/^[0-9][.][0-9]{3}$/),
   aptitudes: z.strictObject({

@@ -85,7 +85,7 @@ export default function ShareDialog({
             template: 'beast_aptitude_v1',
             beastId,
           }
-        : { template: 'cultivator_portrait_v1' },
+        : { template: 'cultivator_portrait_v1', includeProfile: true },
     [beastId],
   );
   return (
@@ -258,20 +258,23 @@ function ShareSheet({
       headerAction={<DialogDismiss>关闭</DialogDismiss>}
       footer={
         <div className="space-y-1">
-          {!result && (
+          {selection.template === 'beast_aptitude_v1' && !result && (
             <p className="text-ink-secondary text-center text-sm leading-5">
               {longPress ? '生成分享图或复制链接' : '保存或复制'}
               即公开，任何人可转发，无法撤销。
             </p>
           )}
-          {longPress && result && image && (
-            <p
-              className="text-ink-secondary text-center text-sm leading-5"
-              role="status"
-            >
-              长按图片保存
-            </p>
-          )}
+          {selection.template === 'beast_aptitude_v1' &&
+            longPress &&
+            result &&
+            image && (
+              <p
+                className="text-ink-secondary text-center text-sm leading-5"
+                role="status"
+              >
+                长按图片保存
+              </p>
+            )}
           <DialogActions>
             <Button
               disabled={busy || !preview || !!failure}
@@ -294,7 +297,7 @@ function ShareSheet({
                 disabled={busy || !!failure}
                 onClick={shareFile}
               >
-                系统分享
+                分享
               </Button>
             )}
           </DialogActions>
