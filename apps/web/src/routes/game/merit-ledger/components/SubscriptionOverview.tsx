@@ -1,6 +1,6 @@
 import { MeritStamp } from '@app/components/feature/merit/MeritStamp';
+import { useRecoveryClock } from '@app/lib/resources/recoveryClock';
 import type { SubscriptionCalendar } from '@daoyou/contracts/sponsorship';
-
 import type { ReactNode } from 'react';
 
 const expiry = new Intl.DateTimeFormat('zh-CN', {
@@ -13,6 +13,26 @@ const expiry = new Intl.DateTimeFormat('zh-CN', {
   hourCycle: 'h23',
 });
 
+const DAY_MS = 86_400_000;
+
+function RemainingTime({ ms }: { ms: number | null }) {
+  if (ms === null) return <span className="text-teal text-xs">永久有效</span>;
+  const days = Math.floor(ms / DAY_MS);
+  return (
+    <span
+      className={
+        days < 3 ? 'text-crimson text-xs' : 'text-ink-secondary text-xs'
+      }
+    >
+      {days < 1 ? '不足' : '剩余'}{' '}
+      <span className={days < 3 ? 'font-mono' : 'text-teal font-mono'}>
+        {Math.max(1, days)}
+      </span>{' '}
+      天
+    </span>
+  );
+}
+
 export function SubscriptionOverview({
   calendar,
   children,
@@ -20,18 +40,25 @@ export function SubscriptionOverview({
   children: ReactNode;
   calendar: SubscriptionCalendar;
 }) {
-  const { today, plans, grantDates } = calendar;
+  const { today, grantDates } = calendar;
+  const now = useRecoveryClock(
+    calendar.plans.some((plan) => plan.endsAt !== null),
+  );
+  const plans = calendar.plans.flatMap((plan) => {
+    const remaining = plan.endsAt ? Date.parse(plan.endsAt) - now : null;
+    return remaining !== null && remaining <= 0 ? [] : [{ ...plan, remaining }];
+  });
   const [year, month, day] = today.split('-').map(Number);
   const offset = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
   const length = new Date(Date.UTC(year, month, 0)).getUTCDate();
   const granted = new Set(grantDates.map((date) => Number(date.slice(-2))));
 
   return (
-    <div className="grid items-start gap-y-3 md:grid-cols-[minmax(0,4fr)_minmax(0,5fr)] md:gap-x-10">
+    <div className="grid items-start gap-y-3 md:grid-cols-[minmax(0,4fr)_minmax(0,5fr)] md:gap-x-10 max-lg:[body:has(.game-floating-dock[data-edge=left])_&]:pl-12 max-lg:[body:has(.game-floating-dock[data-edge=right])_&]:pr-12">
       <section aria-label="当前订阅">
         <div className="border-ink/20 flex items-baseline justify-between border-b pb-2">
           <h3 className="font-semibold tracking-widest">当前订阅</h3>
-          {plans.length > 0 && (
+          {plans.some((plan) => plan.endsAt) && (
             <span className="text-ink-secondary text-xs">到期时间（北京）</span>
           )}
         </div>
@@ -45,18 +72,19 @@ export function SubscriptionOverview({
                 {plan.tier && (
                   <MeritStamp tier={plan.tier} className="size-7 shrink-0" />
                 )}
-                <span className="min-w-0 flex-1 text-sm font-medium break-words">
-                  {plan.name}
-                </span>
-                {plan.endsAt ? (
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="text-sm font-medium break-words">
+                    {plan.name}
+                  </span>
+                  <RemainingTime ms={plan.remaining} />
+                </div>
+                {plan.endsAt && (
                   <time
                     dateTime={plan.endsAt}
-                    className="shrink-0 font-mono text-sm tracking-tight"
+                    className="text-ink-secondary shrink-0 font-mono text-sm tracking-tight"
                   >
                     {expiry.format(new Date(plan.endsAt))}
                   </time>
-                ) : (
-                  <span className="text-teal text-sm">永久</span>
                 )}
               </li>
             ))}
@@ -76,7 +104,7 @@ export function SubscriptionOverview({
             <span className="font-mono">{month}</span> 月
           </span>
         </div>
-        <div className="mt-2 grid grid-cols-7 gap-1 text-center max-lg:[body:has(.game-floating-dock[data-edge=left])_&]:pl-12 max-lg:[body:has(.game-floating-dock[data-edge=right])_&]:pr-12">
+        <div className="mt-2 grid grid-cols-7 gap-1 text-center">
           {Array.from('日一二三四五六', (weekday) => (
             <span key={weekday} className="text-ink-secondary pb-1 text-xs">
               {weekday}
