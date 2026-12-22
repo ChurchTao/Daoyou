@@ -1,3 +1,4 @@
+import { AssistantsModule } from './assistants/assistants.module.js';
 import { PartiesModule } from '@server/parties/parties.module.js';
 import { InvasionModule } from '@server/invasion/invasion.module.js';
 import { allowsLocalDevTools } from '@daoyou/contracts/dev-tools-access';
@@ -84,6 +85,7 @@ import { WandererModule } from './wanderer/wanderer.module.js';
     BlackMarketModule,
     MarketModule,
     ReputationShopModule,
+    AssistantsModule,
     SpiritFieldModule,
     AlchemyModule,
     AlchemyContestModule,

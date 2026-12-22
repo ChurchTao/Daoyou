@@ -97,6 +97,11 @@ export const servicesRoutes = [
     )}
   />,
   <Route
+    path="assistants"
+    lazy={lazyRoute(() => import('@app/routes/game/assistants/route'))}
+    handle={scene({id:'assistants',presentation:'workflow',summary:'挑选同行道友，保存阵容。道友会自行出手。'},'道友录')}
+  />,
+  <Route
     path="beasts"
     lazy={lazyRoute(() => import('@app/routes/game/beasts/route'))}
     handle={scene(

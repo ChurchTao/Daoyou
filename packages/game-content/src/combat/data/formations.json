@@ -1,0 +1,63 @@
+{
+  "formatVersion": 1,
+  "profiles": {
+    "normal": [0.9, 0.95, 1, 1],
+    "ambush": [0.65, 0.72, 0.85, 1],
+    "endurance": [0.58, 0.72, 0.86, 1],
+    "elite": [0.75, 0.85, 0.95, 1],
+    "guarded": [0.6, 0.75, 0.9, 1],
+    "single": [0.4, 0.6, 0.8, 1]
+  },
+  "formations": {
+    "normal": {
+      "core": "normal",
+      "size": [1, 2, 3, 4],
+      "add": { "profile": "normal", "hp": 0.48, "output": 0.23 },
+      "limits": { "seal": 0, "heal": 0, "revive": 0 }
+    },
+    "elitePair": {
+      "core": "elite",
+      "size": [2, 2, 3, 4],
+      "add": { "profile": "normal", "hp": 0.42, "output": 0.18 },
+      "limits": { "seal": 1, "heal": 1, "revive": 0 }
+    },
+    "single": {
+      "core": "single",
+      "size": [1, 1, 1, 1],
+      "limits": { "seal": 1, "heal": 1, "revive": 1 }
+    },
+    "scout": {
+      "core": "normal",
+      "size": [1, 2, 3, 3],
+      "add": { "profile": "normal", "hp": 0.48, "output": 0.23 },
+      "limits": { "seal": 0, "heal": 0, "revive": 0 }
+    },
+    "ambush": {
+      "core": "ambush",
+      "size": [2, 3, 4, 5],
+      "add": { "profile": "normal", "hp": 0.34, "output": 0.17 },
+      "limits": { "seal": 0, "heal": 0, "revive": 0 }
+    },
+    "guardian": {
+      "core": "elite",
+      "size": [1, 2, 3, 4],
+      "add": { "profile": "normal", "hp": 0.35, "output": 0.17 },
+      "limits": { "seal": 1, "heal": 1, "revive": 0 }
+    },
+    "guardedBoss": {
+      "core": "guarded",
+      "size": [1, 2, 3, 4],
+      "add": { "profile": "normal", "hp": 0.25, "output": 0.14 },
+      "limits": { "seal": 1, "heal": 1, "revive": 1 }
+    },
+    "endurance": {
+      "core": "endurance",
+      "size": [1, 1, 1, 1],
+      "limits": { "seal": 1, "heal": 1, "revive": 1 }
+    },
+    "fixed": {
+      "core": "single",
+      "limits": { "seal": 1, "heal": 1, "revive": 1 }
+    }
+  }
+}

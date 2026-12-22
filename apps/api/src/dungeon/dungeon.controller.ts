@@ -38,7 +38,7 @@ import {
 } from './dungeon-errors.js';
 import { DungeonService } from './dungeon.service.js';
 
-const StartSchema = z.object({
+const StartSchema = z.strictObject({
   mapNodeId: z.string().min(1),
   mode: z.enum(['mystery', 'exorcism']).optional(),
 });

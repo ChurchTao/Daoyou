@@ -138,9 +138,16 @@ export class CombatV6PveHostSession {
         ? undefined
         : compiled.playerAutoStrategy;
     const plans = compiled.enemyPlans;
+    const assistants = Object.keys(compiled.assistantStrategies ?? {});
+    if ((compiled.assistantStrategies && !assistants.length) || assistants.length > 3 || assistants.some(id => {
+      const unit = compiled.battleInput.units.find(candidate => candidate.id === id);
+      return !id.startsWith('assistant.') || id === compiled.playerId || plans?.[id] ||
+        unit?.side !== Team.A || unit.kind !== 'player' || unit.ownerId != null;
+    })) throw new Error('助战战斗身份无效');
     const owners = new Set([
       compiled.playerId,
       ...(compiled.automaticOwners ?? []),
+      ...assistants,
     ]);
     if (
       !plans ||
@@ -155,7 +162,8 @@ export class CombatV6PveHostSession {
     this.skills = clone(compiled.battleInput.skills ?? []);
     this.statusDefs = clone(compiled.battleInput.statusDefs ?? []);
     const input = { ...compiled.battleInput, ruleset: withAutoPermissions(
-      compiled.battleInput.ruleset, { [this.playerId]: this.playerAutoStrategy },
+      assistants.length ? { ...compiled.battleInput.ruleset, fleeLeaderId: this.playerId } : compiled.battleInput.ruleset,
+      { ...compiled.assistantStrategies, [this.playerId]: this.playerAutoStrategy },
     ) };
     this.battle = restored
       ? restoreBattle(input, restored.state, restored.events)
@@ -228,7 +236,8 @@ export class CombatV6PveHostSession {
       );
     if (
       controlledUnits(this.battle.state, this.playerId).some(
-        (unit) => !unit.command,
+        // 单人助战局允许倒地真人跳过预选；仍要等存活灵兽的指令。
+        (unit) => !unit.command && !(this.encounter.assistantStrategies && unit.flags.downed),
       )
     )
       throw new TrainingHostError(
@@ -257,10 +266,15 @@ export class CombatV6PveHostSession {
         );
         if (command && !unit.command) this.battle.submit(unit.id, command);
       } else if (
+        this.encounter.assistantStrategies?.[unit.id] ||
         this.encounter.automaticOwners?.includes(unit.ownerId ?? unit.id)
       ) {
         owners.add(unit.ownerId ?? unit.id);
       }
+    }
+    // 助战不能从真人已经提交的指令推断集火目标。只清理决策快照，不动实际战局。
+    if (this.encounter.assistantStrategies) {
+      for (const unit of state.units) delete unit.command;
     }
     const npcCommands = [...owners].flatMap((ownerId) =>
       automaticCommands(
@@ -268,7 +282,7 @@ export class CombatV6PveHostSession {
         ownerId,
         this.skills,
         (id) => this.currentCommands(id),
-        { statusDefs: this.statusDefs },
+        { statusDefs: this.statusDefs, strategies: this.encounter.assistantStrategies },
       ),
     );
     for (const entry of npcCommands) {

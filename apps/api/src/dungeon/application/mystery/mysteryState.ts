@@ -8,7 +8,7 @@ import {
   mysteryConfrontationTarget,
   projectMysteryView,
 } from '@daoyou/game-rules/dungeon/mystery';
-import type { DungeonState } from '../flow/types.js';
+import { stripLegacyParty, type DungeonState } from '../flow/types.js';
 
 export function requireMysteryTemplate(id: string): MysteryScenarioTemplate {
   const template = getMysteryTemplate(id);
@@ -22,6 +22,7 @@ export function isKeyClue(caseFile: MysteryCaseFile, clueId: string) {
 
 /** 案卷含隐藏真相，下发前一律替换为玩家投影。 */
 export function toClientDungeonState(state: DungeonState): DungeonState {
+  state = stripLegacyParty(state);
   if (!state.mystery) return state;
   const { mystery, ...rest } = state;
   return {
@@ -34,7 +35,11 @@ export function toClientDungeonState(state: DungeonState): DungeonState {
 }
 
 function isDungeonState(value: unknown): value is DungeonState {
-  return Boolean(value && typeof value === 'object' && 'mystery' in value);
+  return Boolean(
+    value &&
+    typeof value === 'object' &&
+    ('mystery' in value || 'exorcism' in value),
+  );
 }
 
 /** 处理命令结果中可能携带完整状态的字段。 */

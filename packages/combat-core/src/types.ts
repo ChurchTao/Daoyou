@@ -1487,6 +1487,8 @@ export type Ruleset = {
   name: string;
   /** Intent can be submitted before a player is revived or regains resources. */
   deferredPlayerCommands?: boolean;
+  /** 指定单位逃跑成功时，同侧全员随其离场。 */
+  fleeLeaderId?: UnitId;
   maxRounds: number;
   formulas: FormulaSet;
   hpZeroOutcome(unit: Unit): HpZeroOutcome;

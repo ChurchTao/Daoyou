@@ -103,7 +103,7 @@ export function ExorcismSupply({
         <div className="border-ink/15 flex flex-wrap items-center justify-between gap-3 border-t border-dashed pt-4">
           <div className="flex min-w-0 items-center gap-3 text-sm">
             <span className="text-ink-secondary shrink-0">
-              下一场：第 {next} 战 · {EXORCISM_STAGES[next - 1]}
+              下一场主敌：第 {next} 战 · {EXORCISM_STAGES[next - 1]}
             </span>
             <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
               {exorcismStageFoes(run, next).map((foe) => (

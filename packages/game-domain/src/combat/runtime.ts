@@ -8,7 +8,9 @@ export type CompiledPveEncounter = Pick<
   | 'enemyPlans'
   | 'sourceProjectionVersions'
   | 'playerAutoStrategy'
-> & { automaticOwners?: string[] };
+> & Pick<import('./battle-input.js').EnemyBattleInput, 'assistantStrategies'> & {
+  automaticOwners?: string[];
+};
 
 export type PveRestoredState = Pick<
   CombatV6TrainingRuntimeSnapshotV1,

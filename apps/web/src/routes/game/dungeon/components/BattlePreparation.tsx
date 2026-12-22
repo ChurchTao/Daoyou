@@ -1,11 +1,14 @@
 import { useCultivatorDisplayProjection } from '@app/components/feature/cultivator/useCultivatorDisplayProjection';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { cn } from '@app/lib/cn';
+import type { AssistantSelection } from '@daoyou/game-domain/assistants';
 import type { DungeonEncounterView } from '@daoyou/game-domain/dungeon';
 import { useCallback, useState } from 'react';
 import './mystery-scenes.css';
 import { mysteryPortraitIcon } from './mysteryArt';
 import { MysteryReveal } from './MysteryAtmosphere';
+import { TravelParty } from './TravelParty';
+import { useTravelParty } from './useTravelParty';
 
 type Mode = 'finale' | 'guard' | undefined;
 
@@ -47,6 +50,7 @@ export function BattlePreparation({
   encounter,
   processing,
   onBegin,
+  onPreview,
   onQuit,
   mode,
   portrait,
@@ -60,14 +64,22 @@ export function BattlePreparation({
   mode?: Mode;
   /** 对手的立绘键。 */
   portrait?: string;
+  onPreview: (selection: AssistantSelection) => Promise<void>;
   onBegin: () => Promise<void>;
   onQuit: () => Promise<boolean>;
 }) {
+  const adjustable = encounter.selection !== undefined;
+  const party = useTravelParty(encounter.selection, adjustable);
   const [revealed, setRevealed] = useState(mode !== 'finale');
   const reveal = useCallback(() => setRevealed(true), []);
   const copy = COPY[mode ?? 'other'];
   const foeIcon = mysteryPortraitIcon(portrait);
-  const foeName = encounter.enemies.join('、');
+  const foeName = [...new Set(encounter.enemies)]
+    .map((name) => {
+      const count = encounter.enemies.filter((n) => n === name).length;
+      return count > 1 ? `${name} ×${count}` : name;
+    })
+    .join('、');
   const resources = useCultivatorDisplayProjection().data?.display.resources;
   const lowHp =
     !!resources &&
@@ -143,10 +155,13 @@ export function BattlePreparation({
         </div>
       </div>
 
+      {adjustable && (
+        <TravelParty party={party} busy={processing} onPreview={onPreview} />
+      )}
       <div className="mt-7 grid gap-3 md:grid-cols-2">
         <button
           type="button"
-          disabled={processing}
+          disabled={processing || !party.ready}
           className="border-crimson bg-crimson/5 hover:bg-crimson/10 rounded-md border px-4 py-3 text-left transition-colors disabled:opacity-50"
           onClick={() => void onBegin()}
         >

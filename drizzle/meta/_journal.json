@@ -799,6 +799,13 @@
       "when": 1797843531200,
       "tag": "0114_share_snapshots",
       "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1797923772817,
+      "tag": "0115_assistant_directory",
+      "breakpoints": true
     }
   ]
 }

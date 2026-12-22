@@ -113,6 +113,7 @@ pnpm run db:migrate
 - Current equipment/items use `inventory_items` and `cultivator_equipment_slots`; personal manuals and beasts belong to the cultivator, while sect combat progression belongs to membership. See `daoyou-data-layer` for tables and ownership.
 - Runtime DB access uses `pg.Pool` / node-postgres; use `runDbTasks` when a group of reads may run inside a transaction.
 - Active V6 combat is Redis-authoritative; durable history uses `combat_replay_archives` / `combat_replay_participants`, with NATS-backed terminal/replay delivery.
+- 常驻战斗状态是不可私自改变的底层约束，见 [战斗常驻状态](docs/battle-vitals.md)。人物与灵兽各自只有一个常驻状态来源，禁止玩法另存或维护跨战资源。助战无常驻战斗状态，每场按当前资格与席位 ID 满状态生成，不锁整轮。换周与改阵只影响下一场，已开战局按单场快照恢复。
 - Character persistent state is `cultivators.condition`. Bag consumable facts (including `spec`) are stored in `inventory_items.instance_data`; residual old tables are not the V6 bag authority.
 - Character permanent attributes remain vitality, strength, spirit, endurance, speed, willpower. Current projection is `projectCharacterToCombatV6`; display shares that V6 pipeline.
 - V6 core must stay independent of rules, projection and content.

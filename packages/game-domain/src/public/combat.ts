@@ -70,6 +70,7 @@ export type {
   CompiledPveEncounter,
   PveRestoredState,
 } from '../combat/runtime.js';
+export type { EnemyBattleInput } from '../combat/battle-input.js';
 export type { PublicCombatV6Build } from '../combat/public-build.js';
 export type {
   CombatV6CommandOptionsView,

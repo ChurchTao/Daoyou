@@ -1,4 +1,3 @@
-import { collectGrowth } from '@server/growth/collection.js';
 import {
   REALM_STAGE_VALUES,
   REALM_VALUES,
@@ -12,6 +11,7 @@ import {
 } from '@daoyou/game-content/dungeon/exorcism';
 import { getMysteryFallbackCase } from '@daoyou/game-content/dungeon/scenarios';
 import { getMapNode, isSatelliteNode } from '@daoyou/game-content/world/map';
+import type { AssistantSelection } from '@daoyou/game-domain/assistants';
 import type { Cultivator } from '@daoyou/game-domain/character';
 import type { DungeonEndDisposition } from '@daoyou/game-domain/dungeon';
 import {
@@ -45,6 +45,10 @@ import {
   resolveDungeonMapConfig,
 } from '@daoyou/game-rules/world/dungeon';
 import type { AiService } from '@nestjs/ai';
+import {
+  activeAssistantSelection,
+  checkAssistantSelection,
+} from '@server/assistants/assistants.service.js';
 import { assertCombatV6MutationAllowed } from '@server/combat/mutation-policy.js';
 import { ConditionService } from '@server/cultivator/application/ConditionService.js';
 import { QiService } from '@server/cultivator/application/QiService.js';
@@ -66,13 +70,14 @@ import {
   resolveDungeonReward,
   resolvePlanItems,
 } from '@server/dungeon/application/flow/rewards.js';
+import { collectGrowth } from '@server/growth/collection.js';
 import { grantInventory } from '@server/inventory/operations.js';
+import { isBackgroundLlmEnabled } from '@server/lib/config/environment.js';
 import type {
   DbClient,
   DbExecutor,
   DbTransaction,
 } from '@server/lib/drizzle/db.js';
-import { isBackgroundLlmEnabled } from '@server/lib/config/environment.js';
 import { createDomainEvent } from '@server/lib/mq/domainEventWriter.js';
 import { publishTransactionalMessageBestEffort } from '@server/lib/mq/transactionalMessagePublisher.js';
 import {
@@ -169,6 +174,16 @@ function mysteryConfrontationTags(
   if (outcome === 'lost' || outcome === 'spared') return [`${rival}遁走`];
   return [];
 }
+async function requireSelection(
+  tx: DbTransaction,
+  id: string,
+  selection: AssistantSelection,
+) {
+  const error = await checkAssistantSelection(tx, id, selection);
+  if (error)
+    throw new DungeonFlowError(DungeonFlowErrorCode.INVALID_STATE, error, 409);
+}
+
 export { DungeonFlowError, DungeonFlowErrorCode } from './errors.js';
 
 class DungeonSettlementRecoverableError extends Error {
@@ -798,13 +813,18 @@ export class DungeonFlowService {
       accumulatedHpLoss: 0,
       accumulatedMpLoss: 0,
     };
-    const prepared = await prepareExorcismEncounter(state);
-    state.encounter = prepared.preview;
     const actionInstanceId = randomUUID();
     return {
       state,
       persist: async (tx: DbTransaction) => {
         const { player } = await dungeonPlayer(cultivatorId, tx);
+        const selection = await activeAssistantSelection(tx, cultivatorId);
+        const prepared = await prepareExorcismEncounter(
+          state,
+          selection,
+          player,
+        );
+        state.encounter = prepared.preview;
         await updateCultivator(
           cultivatorId,
           { condition: player.cultivator.condition },
@@ -862,23 +882,42 @@ export class DungeonFlowService {
       });
     }
     state.exorcism = applyExorcismSupply(state.exorcism, choice);
-    const prepared = await prepareExorcismEncounter(state);
-    state.encounter = prepared.preview;
     state.status = 'WAITING_BATTLE';
     state.currentRound = state.exorcism.wins + 1;
-    const persistState = this.deferStatePersistence(cultivatorId, state, prepared);
     return {
       state,
       isFinished: false,
       persist: async (tx: DbTransaction) => {
         const { player, caps } = await dungeonPlayer(cultivatorId, tx);
+        const selection = await activeAssistantSelection(tx, cultivatorId);
+        const prepared = await prepareExorcismEncounter(
+          state,
+          selection,
+          player,
+        );
+        state.encounter = prepared.preview;
+        const persistState = this.deferStatePersistence(
+          cultivatorId,
+          state,
+          prepared,
+        );
         const current = player.cultivator.condition!;
         const { restHpRatio, restMpRatio } = EXORCISM_ENCOUNTER_PACK.supply;
         if (choice === 'rest') {
           const condition = ConditionService.applyCombatV6Resources(current, {
             ...caps,
-            hp: Math.min(caps.maxHp, Math.floor(current.resources.hp.current + caps.maxHp * restHpRatio)),
-            mp: Math.min(caps.maxMp, Math.floor(current.resources.mp.current + caps.maxMp * restMpRatio)),
+            hp: Math.min(
+              caps.maxHp,
+              Math.floor(
+                current.resources.hp.current + caps.maxHp * restHpRatio,
+              ),
+            ),
+            mp: Math.min(
+              caps.maxMp,
+              Math.floor(
+                current.resources.mp.current + caps.maxMp * restMpRatio,
+              ),
+            ),
           });
           await updateCultivator(cultivatorId, { condition }, tx);
           await persistState(tx);
@@ -942,7 +981,10 @@ export class DungeonFlowService {
   private async finalizeExorcism(state: DungeonState) {
     if (!state.exorcism || state.settlement) return;
     if (state.exorcism.phase !== 'finished')
-      state.exorcism = retreatExorcism(state.exorcism, await this.exorcismHpRatio(state.cultivatorId));
+      state.exorcism = retreatExorcism(
+        state.exorcism,
+        await this.exorcismHpRatio(state.cultivatorId),
+      );
     const run = state.exorcism;
     const { mapRealm, level, context } = this.exorcismRewardContext(state);
     let insight: 'full' | 'partial' | 'none' = 'none';
@@ -1007,12 +1049,11 @@ export class DungeonFlowService {
     };
   }
 
-  async beginBattle(
+  private async waitingEncounter(
     cultivatorId: string,
     encounterId: string,
-    options: DungeonFlowOptions = {},
+    state: DungeonState | null,
   ) {
-    const state = await this.getState(cultivatorId);
     if (!state || state.encounter?.id !== encounterId) {
       throw new DungeonFlowError(
         DungeonFlowErrorCode.INVALID_STATE,
@@ -1020,8 +1061,7 @@ export class DungeonFlowService {
         409,
       );
     }
-    if (state.status === 'IN_BATTLE' && state.activeBattleId)
-      return { state, isFinished: false };
+
     if (state.status !== 'WAITING_BATTLE') {
       throw new DungeonFlowError(
         DungeonFlowErrorCode.INVALID_STATE,
@@ -1033,13 +1073,80 @@ export class DungeonFlowService {
     const prepared = run?.battlePayload as DungeonEncounterPayload | undefined;
     if (!prepared?.encounter || prepared.preview.id !== encounterId)
       throw new Error('遭遇输入缺失');
-    const { payload, condition } = await beginDungeonBattle(state, prepared);
-    state.status = 'IN_BATTLE';
-    state.activeBattleId = payload.session.battleId;
-    const persistState = this.deferStatePersistence(cultivatorId, state, payload);
+    return { state, prepared };
+  }
+
+  async previewBattle(
+    cultivatorId: string,
+    encounterId: string,
+    selection: AssistantSelection,
+  ) {
+    const { state, prepared } = await this.waitingEncounter(
+      cultivatorId,
+      encounterId,
+      await this.getState(cultivatorId),
+    );
+    let next: DungeonEncounterPayload;
+    if (state.exorcism) next = await prepareExorcismEncounter(state, selection);
+    else if (prepared.narration)
+      next = await prepareDungeonEncounter(
+        state,
+        prepared.narration,
+        prepared,
+        selection,
+      );
+    else
+      throw new DungeonFlowError(
+        DungeonFlowErrorCode.INVALID_STATE,
+        '旧遭遇仅可独行',
+        409,
+      );
+    state.encounter = next.preview;
+    return {
+      state,
+      isFinished: false,
+      persist: async (tx: DbTransaction) => {
+        await requireSelection(tx, cultivatorId, selection);
+        await this.saveState(cultivatorId, state, next, tx);
+      },
+    };
+  }
+
+  async beginBattle(
+    cultivatorId: string,
+    encounterId: string,
+    options: DungeonFlowOptions = {},
+  ) {
+    const current = await this.getState(cultivatorId);
+    if (
+      current?.encounter?.id === encounterId &&
+      current.status === 'IN_BATTLE' &&
+      current.activeBattleId
+    )
+      return { state: current, isFinished: false };
+    const { state, prepared } = await this.waitingEncounter(
+      cultivatorId,
+      encounterId,
+      current,
+    );
     const persist = async (tx: DbTransaction) => {
+      if (state.exorcism && !prepared.preview.selection)
+        throw new DungeonFlowError(
+          DungeonFlowErrorCode.INVALID_STATE,
+          '请更新敌阵预览',
+          409,
+        );
+      if (prepared.preview.selection)
+        await requireSelection(tx, cultivatorId, prepared.preview.selection);
+      const { payload, condition } = await beginDungeonBattle(
+        state,
+        prepared,
+        tx,
+      );
+      state.status = 'IN_BATTLE';
+      state.activeBattleId = payload.session.battleId;
       await updateCultivator(cultivatorId, { condition }, tx);
-      await persistState(tx);
+      await this.saveState(cultivatorId, state, payload, tx);
       return { condition };
     };
     if (options.deferPersistence) return { state, isFinished: false, persist };
@@ -1134,7 +1241,10 @@ export class DungeonFlowService {
         ? {
             state: recoverable,
             isFinished: false,
-            persist: this.deferStatePersistence(state.cultivatorId, recoverable),
+            persist: this.deferStatePersistence(
+              state.cultivatorId,
+              recoverable,
+            ),
           }
         : { state: recoverable, isFinished: false };
     }
@@ -1354,7 +1464,11 @@ export class DungeonFlowService {
       if (!state.runId) throw new Error('副本结算缺少运行编号');
       await this.archiveDungeon(state, settlement, realGains, { tx });
       if (endDisposition === 'completed') {
-        await collectGrowth(tx, { cultivatorId: state.cultivatorId }, { milestone: 'first_dungeon_completed' });
+        await collectGrowth(
+          tx,
+          { cultivatorId: state.cultivatorId },
+          { milestone: 'first_dungeon_completed' },
+        );
       }
       const event = await createDomainEvent(
         {
@@ -1834,7 +1948,11 @@ export class DungeonFlowService {
             return {
               state,
               isFinished: false,
-              persist: this.deferStatePersistence(cultivatorId, state, encounter),
+              persist: this.deferStatePersistence(
+                cultivatorId,
+                state,
+                encounter,
+              ),
             };
           }
           await this.saveState(cultivatorId, state, encounter);

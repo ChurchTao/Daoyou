@@ -31,4 +31,5 @@ export interface DungeonEncounterView {
   description: string;
   enemies: string[];
   beast: string | null;
+  selection?: import('../assistants.js').AssistantSelection;
 }

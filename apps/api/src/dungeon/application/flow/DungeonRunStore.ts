@@ -17,7 +17,11 @@ import type {
   DungeonEncounterPayload,
 } from './combatV6.js';
 import { DungeonFlowError, DungeonFlowErrorCode } from './errors.js';
-import type { DungeonSettlement, DungeonState } from './types.js';
+import {
+  stripLegacyParty,
+  type DungeonSettlement,
+  type DungeonState,
+} from './types.js';
 
 const RUN_TERMINAL_STATUSES = new Set(['FINISHED']);
 export type DungeonRunBattlePayload =
@@ -187,7 +191,7 @@ export class DungeonRunStore {
       : await this.loadActiveRun(cultivatorId);
     let state: DungeonState | null;
     if (run) {
-      state = run.runState as DungeonState;
+      state = stripLegacyParty(run.runState as DungeonState);
       state.runId = run.id;
       state.status = run.status as DungeonState['status'];
       state.isFinished = state.status === 'FINISHED';

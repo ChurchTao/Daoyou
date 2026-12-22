@@ -1,0 +1,573 @@
+{
+  "formatVersion": 1,
+  "revision": "roster-1",
+  "weekly": {
+    "size": 8,
+    "pinned": [],
+    "fallback": [
+      "assistant.qingfeng",
+      "assistant.jiyun",
+      "assistant.huideng",
+      "assistant.yanzhi",
+      "assistant.qingyin",
+      "assistant.mingjing",
+      "assistant.xunshan",
+      "assistant.zhaolei"
+    ]
+  },
+  "profiles": {
+    "sword": [20, 60, 0, 10, 10, 0],
+    "spell": [20, 0, 60, 0, 10, 10],
+    "healer": [30, 0, 30, 20, 5, 15],
+    "fast": [20, 0, 20, 0, 45, 15],
+    "guard": [35, 0, 20, 30, 5, 10]
+  },
+  "characters": [
+    {
+      "id": "assistant.qingfeng",
+      "personId": "qingfeng",
+      "name": "陆清锋",
+      "role": "physical",
+      "sectId": "lingxiao",
+      "pathId": "lingxiao.path.zhanchen",
+      "profile": "sword",
+      "rules": [
+        {
+          "id": "triple",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "lingxiao.skill.triple"
+          },
+          "when": {
+            "always": true
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          }
+        }
+      ],
+      "price": 50,
+      "status": "active",
+      "behavior": "气血充足时，以断尘追击残敌。"
+    },
+    {
+      "id": "assistant.jiyun",
+      "personId": "jiyun",
+      "name": "季云",
+      "role": "magical",
+      "sectId": "jiujie",
+      "pathId": "jiujie.path.law",
+      "profile": "spell",
+      "rules": [
+        {
+          "id": "thunder_prison",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "jiujie.skill.thunder_prison"
+          },
+          "when": {
+            "always": true
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          }
+        }
+      ],
+      "price": 50,
+      "status": "active",
+      "behavior": "以万钧雷狱攻敌，兼顾残血目标与群攻。"
+    },
+    {
+      "id": "assistant.huideng",
+      "personId": "huideng",
+      "name": "慧灯",
+      "role": "healer",
+      "sectId": "daleiyin",
+      "pathId": "daleiyin.path.mercy",
+      "profile": "healer",
+      "rules": [
+        {
+          "id": "relight",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.relight"
+          },
+          "when": {
+            "always": true
+          },
+          "target": {
+            "scope": {
+              "relation": "otherAlly",
+              "kind": "player",
+              "life": "downed"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          }
+        }
+      ],
+      "price": 50,
+      "status": "active",
+      "behavior": "先救倒地修士，再为危急的同伴疗伤。"
+    },
+    {
+      "id": "assistant.yanzhi",
+      "personId": "yanzhi",
+      "name": "言之",
+      "role": "control",
+      "sectId": "bailu",
+      "pathId": "bailu.path.edict",
+      "profile": "fast",
+      "rules": [
+        {
+          "id": "shihun",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "bailu.skill.shihun"
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "round",
+                    "test": {
+                      "op": "eq",
+                      "value": 1
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "desc"
+              }
+            ]
+          }
+        }
+      ],
+      "price": 50,
+      "status": "active",
+      "behavior": "开场优先封印气血比例高的敌人。"
+    },
+    {
+      "id": "assistant.qingyin",
+      "personId": "qingyin",
+      "name": "清音",
+      "role": "support",
+      "sectId": "wanqiao",
+      "pathId": "wanqiao.path.resonance",
+      "profile": "fast",
+      "rules": [
+        {
+          "id": "harmony",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "wanqiao.skill.harmony"
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "round",
+                    "test": {
+                      "op": "eq",
+                      "value": 1
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "price": 50,
+      "status": "active",
+      "behavior": "以音律积攒窍息，习得共潮生后优先起势。"
+    },
+    {
+      "id": "assistant.mingjing",
+      "personId": "mingjing",
+      "name": "明净",
+      "role": "defender",
+      "sectId": "daleiyin",
+      "pathId": "daleiyin.path.vigil",
+      "profile": "guard",
+      "rules": [
+        {
+          "id": "golden_guard",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.golden_guard"
+          },
+          "when": {
+            "always": true
+          },
+          "target": {
+            "scope": {
+              "relation": "otherAlly",
+              "kind": "player",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "hpRatio",
+                "test": {
+                  "op": "lte",
+                  "value": 45
+                }
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          }
+        }
+      ],
+      "price": 50,
+      "status": "active",
+      "behavior": "优先为气血不足四成半的同伴加护。"
+    },
+    {
+      "id": "assistant.xunshan",
+      "personId": "xunshan",
+      "name": "寻山",
+      "role": "physical",
+      "sectId": "lingxiao",
+      "pathId": "lingxiao.path.guiyi",
+      "profile": "sword",
+      "price": 100,
+      "status": "active",
+      "behavior": "循万剑归一剑路，蓄势反击。"
+    },
+    {
+      "id": "assistant.zhaolei",
+      "personId": "zhaolei",
+      "name": "昭雷",
+      "role": "magical",
+      "sectId": "jiujie",
+      "pathId": "jiujie.path.thunder",
+      "profile": "spell",
+      "price": 100,
+      "status": "active",
+      "behavior": "以雷法压制对手，削弱敌方恢复。"
+    },
+    {
+      "id": "assistant.jinghe",
+      "personId": "jinghe",
+      "name": "静和",
+      "role": "healer",
+      "sectId": "daleiyin",
+      "pathId": "daleiyin.path.mercy",
+      "profile": "healer",
+      "price": 100,
+      "status": "active",
+      "behavior": "循慈航心法，兼顾群疗与救援。"
+    },
+    {
+      "id": "assistant.qiumo",
+      "personId": "qiumo",
+      "name": "秋墨",
+      "role": "control",
+      "sectId": "bailu",
+      "pathId": "bailu.path.song",
+      "profile": "fast",
+      "price": 100,
+      "status": "active",
+      "behavior": "以诛邪压低敌阵血线，兼施封印。"
+    },
+    {
+      "id": "assistant.chiyue",
+      "personId": "chiyue",
+      "name": "池月",
+      "role": "physical",
+      "sectId": "guanghan",
+      "pathId": "guanghan.path.haoyue",
+      "profile": "sword",
+      "behavior": "以月刃连击单敌，习得月影摇光后也能横扫敌阵。",
+      "status": "active",
+      "price": 100
+    },
+    {
+      "id": "assistant.yanlie",
+      "personId": "yanlie",
+      "name": "燕烈",
+      "role": "physical",
+      "sectId": "xiaoyue",
+      "pathId": "xiaoyue.path.blood",
+      "profile": "sword",
+      "behavior": "开战化为兽形，以狮搏点杀，习得鹏击后兼顾群攻。",
+      "status": "active",
+      "price": 100
+    },
+    {
+      "id": "assistant.luoheng",
+      "personId": "luoheng",
+      "name": "罗衡",
+      "role": "magical",
+      "sectId": "tianyan",
+      "pathId": "tianyan.path.hetu",
+      "profile": "spell",
+      "behavior": "依五行印变化选法，借焚天流火波及多敌。",
+      "status": "active",
+      "price": 100
+    },
+    {
+      "id": "assistant.wuzhao",
+      "personId": "wuzhao",
+      "name": "悟照",
+      "role": "magical",
+      "sectId": "wuxiang",
+      "pathId": "wuxiang.path.compassion",
+      "profile": "spell",
+      "behavior": "以斩业火积攒寂念，习得一念成佛后可消耗寂念群攻。",
+      "status": "active",
+      "price": 100
+    },
+    {
+      "id": "assistant.jinglu",
+      "personId": "jinglu",
+      "name": "净露",
+      "role": "healer",
+      "sectId": "daleiyin",
+      "pathId": "daleiyin.path.mercy",
+      "profile": "healer",
+      "behavior": "同伴气血不高于六成时，优先施展地涌金泉。",
+      "status": "active",
+      "price": 100,
+      "rules": [
+        {
+          "id": "rain_heal",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.rain_heal"
+          },
+          "when": {
+            "always": true
+          },
+          "target": {
+            "scope": {
+              "relation": "otherAlly",
+              "kind": "player",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "hpRatio",
+                "test": {
+                  "op": "lte",
+                  "value": 60
+                }
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "assistant.shuyan",
+      "personId": "shuyan",
+      "name": "舒砚",
+      "role": "control",
+      "sectId": "bailu",
+      "pathId": "bailu.path.edict",
+      "profile": "fast",
+      "behavior": "开场以失魂牵制气血比例最低的敌人，习得定身后优先封住普攻与神通。",
+      "status": "active",
+      "price": 100,
+      "rules": [
+        {
+          "id": "dingshen",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "bailu.skill.dingshen"
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "round",
+                    "test": {
+                      "op": "eq",
+                      "value": 1
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          }
+        },
+        {
+          "id": "shihun",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "bailu.skill.shihun"
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "round",
+                    "test": {
+                      "op": "eq",
+                      "value": 1
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "assistant.moyin",
+      "personId": "moyin",
+      "name": "墨隐",
+      "role": "support",
+      "sectId": "youdu",
+      "pathId": "youdu.path.poison_master",
+      "profile": "fast",
+      "behavior": "有物攻同伴且敌众时以摄魂削弱物防，队友受伤时兼施魂毒。",
+      "status": "active",
+      "price": 100
+    },
+    {
+      "id": "assistant.puzhao",
+      "personId": "puzhao",
+      "name": "普照",
+      "role": "defender",
+      "sectId": "daleiyin",
+      "pathId": "daleiyin.path.vigil",
+      "profile": "guard",
+      "behavior": "开场优先以如来印提升同伴物防，再视伤势救援。",
+      "status": "active",
+      "price": 100,
+      "rules": [
+        {
+          "id": "golden_guard",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.golden_guard"
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "round",
+                    "test": {
+                      "op": "eq",
+                      "value": 1
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "target": {
+            "scope": {
+              "relation": "otherAlly",
+              "kind": "player",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

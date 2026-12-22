@@ -1,12 +1,13 @@
+import { Button } from '@app/components/design-system/button';
 import {
   AlertDialog,
   DialogActions,
 } from '@app/components/design-system/dialog';
-import { Button } from '@app/components/design-system/button';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import { Toast } from '@app/components/design-system/toast';
 import { apiFetch } from '@app/lib/api/fetch';
 import { consumeResourceMutation } from '@app/lib/resources/mutations';
+import type { AssistantSelection } from '@daoyou/game-domain/assistants';
 import type {
   DungeonRecoverAction,
   DungeonState,
@@ -185,6 +186,8 @@ export function useDungeonActions(
       answers: MysteryAnswers,
       evidence: MysteryEvidence,
     ) => mutate('mystery/deduce', { runId, answers, evidence }),
+    previewBattle: (encounterId: string, selection: AssistantSelection) =>
+      mutate('battle/preview', { encounterId, selection }),
     beginBattle: (encounterId: string) =>
       mutate('battle/begin', { encounterId }),
     recoverDungeon: (action: DungeonRecoverAction) =>

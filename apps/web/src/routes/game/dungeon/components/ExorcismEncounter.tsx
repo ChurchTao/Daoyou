@@ -5,6 +5,7 @@ import {
   EXORCISM_BOSSES,
   EXORCISM_ENCOUNTER_PACK,
 } from '@daoyou/game-content/dungeon/exorcism';
+import type { AssistantSelection } from '@daoyou/game-domain/assistants';
 import type { DungeonEncounterView } from '@daoyou/game-domain/dungeon';
 import type { ExorcismRunState } from '@daoyou/game-domain/dungeon/exorcism';
 import { useCallback, useState } from 'react';
@@ -17,6 +18,8 @@ import {
 import './mystery-scenes.css';
 import { MysteryReveal } from './MysteryAtmosphere';
 import { MysteryPortrait } from './MysteryPortrait';
+import { TravelParty } from './TravelParty';
+import { useTravelParty } from './useTravelParty';
 
 function CounterMark() {
   return (
@@ -41,6 +44,7 @@ export function ExorcismEncounter({
   scene,
   processing,
   onBegin,
+  onPreview,
   onRetreat,
 }: {
   run: ExorcismRunState;
@@ -49,8 +53,10 @@ export function ExorcismEncounter({
   scene?: string;
   processing: boolean;
   onBegin: () => Promise<void>;
+  onPreview: (selection: AssistantSelection) => Promise<void>;
   onRetreat: (title: string, content: string) => Promise<void>;
 }) {
+  const party = useTravelParty(encounter.selection);
   const resources = useCultivatorDisplayProjection().data?.display.resources;
   const boss = EXORCISM_BOSSES[run.bossId];
   const opening = run.wins === 0;
@@ -60,7 +66,8 @@ export function ExorcismEncounter({
   const grade = exorcismProgressGrade(run.wins);
   const stage = EXORCISM_STAGES[run.wins];
   const defs = exorcismStageFoes(run, run.wins + 1);
-  const foes = encounter.enemies.map((name) => ({
+  const foes = [...new Set(encounter.enemies)].map((name) => ({
+    count: encounter.enemies.filter((n) => n === name).length,
     name,
     portrait: defs.find((def) => def.name === name)?.portrait,
   }));
@@ -111,6 +118,9 @@ export function ExorcismEncounter({
                   }
                 >
                   {foe.name}
+                  {foe.count > 1 && (
+                    <span className="font-mono text-base"> ×{foe.count}</span>
+                  )}
                 </h2>
               </div>
             ))}
@@ -157,11 +167,13 @@ export function ExorcismEncounter({
         )}
       </div>
 
+      <TravelParty party={party} busy={processing} onPreview={onPreview} />
       {/* 窄屏下保持迎战操作可见。 */}
       <footer className="max-lg:bg-sheet max-lg:border-battle-rule-strong flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pt-2 max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:-mx-3 max-lg:border-t max-lg:border-dashed max-lg:px-3 max-lg:pb-3">
         <Button
           variant="primary"
           loading={processing}
+          disabled={processing || !party.ready}
           onClick={() => void onBegin()}
         >
           迎战

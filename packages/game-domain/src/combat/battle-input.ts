@@ -10,6 +10,8 @@ export type PresentedBattleInput = Omit<CreateBattleInput, 'ruleset'> & {
 };
 
 export type EnemyBattleInput = PresentedBattleInput & {
+  /** 单人玩法冻结的独立修士；不属于真人可控单位，也不参与真人结算。 */
+  assistantStrategies?: Record<string, FrozenAutoV2>;
   enemySources: Record<string, import('./enemies.js').CompiledEnemy['source']>;
   enemyPlans: Record<string, import('./enemies.js').EnemyPlan>;
 };

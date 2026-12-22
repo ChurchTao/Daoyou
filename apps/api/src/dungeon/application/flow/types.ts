@@ -552,3 +552,17 @@ export interface DungeonRoundLlmContext {
   battleAftermath?: string;
   securedRewardNames: string[];
 }
+
+/** 旧除祟记录与幂等响应只恢复玩法进度，丢弃曾随整轮保存的助战。 */
+export function stripLegacyParty(state: DungeonState): DungeonState {
+  const run = state.exorcism;
+  if (!run || !('assistants' in run || 'companions' in run)) return state;
+  const { bossId, lineageId, countered, phase, wins, supplies, endReason, grade, finalHpRatio } = run;
+  return {
+    ...state,
+    exorcism: {
+      bossId, lineageId, countered, phase, wins, supplies,
+      ...(phase === 'finished' && { endReason, grade, finalHpRatio }),
+    },
+  };
+}

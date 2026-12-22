@@ -150,6 +150,7 @@ export const gameDockGroups: GameNavGroup[] = [
         sceneLabel: '育兽室',
         href: '/game/beast-room',
       },
+      { id: 'assistants', sceneLabel: '道友录', href: '/game/assistants', expandedDockLabel: '道友录' },
       {
         id: 'beasts',
         sceneLabel: '灵兽袋',

@@ -1,3 +1,4 @@
+import { AssistantSelectionSchema } from '@daoyou/game-domain/assistants';
 import { z } from 'zod';
 
 import type { CombatV6TrainingSessionViewV1 } from './combatV6.js';
@@ -22,6 +23,11 @@ export type DungeonExpectedState = z.infer<
 export const DungeonBeginBattleRequestSchema = z
   .object({ encounterId: z.uuid() })
   .strict();
+
+export const DungeonPreviewRequestSchema =
+  DungeonBeginBattleRequestSchema.extend({
+    selection: AssistantSelectionSchema,
+  });
 
 export type DungeonSessionView = Omit<
   CombatV6TrainingSessionViewV1,

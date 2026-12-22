@@ -1,5 +1,6 @@
 import { useQiActionConfirm } from '@app/components/feature/cultivator/useQiActionConfirm';
 import { QI_ACTION_COSTS } from '@daoyou/game-content/qi/config';
+import type { AssistantSelection } from '@daoyou/game-domain/assistants';
 import type {
   DungeonRecoverAction,
   DungeonSettlement,
@@ -112,6 +113,7 @@ export function useDungeonViewModel(
   const {
     startDungeon,
     beginBattle,
+    previewBattle,
     quitDungeon,
     recoverDungeon,
     mysteryAct,
@@ -197,7 +199,7 @@ export function useDungeonViewModel(
         : QI_ACTION_COSTS.dungeon_start,
       confirmLabel: exorcism ? '开始除祟' : '开始探索',
       details: exorcism
-        ? '人物与灵兽以当前气血、法力入场，战后结算损耗。战间可调息、服用丹药或灵果，也可付费休养灵兽。灵气开局即扣，首领随开局确定。'
+        ? '每战可调整同行，道友每场满状态入战，自行出手。人物与灵兽以当前气血、法力入场，战后结算损耗。战间可调息、服用丹药或灵果，也可付费休养灵兽。灵气开局即扣，首领随开局确定。'
         : undefined,
       onConfirm: async () => {
         const newState = await startDungeon(nodeId, mode);
@@ -334,6 +336,11 @@ export function useDungeonViewModel(
     refresh,
     dismissSettlement,
     actions: {
+      previewBattle: async (selection: AssistantSelection) => {
+        if (!state?.encounter) return;
+        const result = await previewBattle(state.encounter.id, selection);
+        if (result?.state) setState(result.state);
+      },
       beginBattle: async () => {
         if (!state?.encounter) return;
         await applyMutationResult(

@@ -337,6 +337,28 @@ export const cultivators = pgTable(
   ],
 );
 
+export const assistantWeeks = pgTable('wanjiedaoyou_assistant_weeks', {
+  week: date('week').primaryKey(),
+  revision: text('revision').notNull(),
+  ids: jsonb('ids').$type<string[]>().notNull(),
+});
+
+export const assistantUnlocks = pgTable('wanjiedaoyou_assistant_unlocks', {
+  cultivatorId: uuid('cultivator_id').notNull().references(() => cultivators.id, { onDelete: 'cascade' }),
+  assistantId: text('assistant_id').notNull(),
+  source: text('source').notNull(),
+  price: integer('price').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  primaryKey({ columns: [table.cultivatorId, table.assistantId] }),
+  check('assistant_price_nonnegative', sql`${table.price} >= 0`),
+]);
+
+export const assistantBooks = pgTable('wanjiedaoyou_assistant_books', {
+  cultivatorId: uuid('cultivator_id').primaryKey().references(() => cultivators.id, { onDelete: 'cascade' }),
+  book: jsonb('book').$type<import('@daoyou/game-domain/assistants').AssistantBook>().notNull(),
+});
+
 export const cultivatorAttributePlans = pgTable(
   'wanjiedaoyou_cultivator_attribute_plans',
   {

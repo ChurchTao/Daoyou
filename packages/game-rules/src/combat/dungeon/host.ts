@@ -19,7 +19,9 @@ import { BEAST_STATUS_DEFS, BEAST_SKILLS } from '@daoyou/game-content/beasts';
 
 import { projectBeastRoster } from '../../beasts/projection.js';
 
-import { assembleEnemies, generateEnemy } from '../enemies/generator.js';
+import { generateEnemy } from '../enemies/generator.js';
+import { assembleFormation, planFormation } from '../enemies/formations.js';
+import { assistantPartySize, withAssistants } from '../assistants.js';
 
 
 import type { CombatV6TrainingPlayerInput } from '@daoyou/game-domain/combat';
@@ -66,6 +68,7 @@ export class DungeonHost extends CombatV6PveHostSession {
           ruleset: daoyouRulesetV6,
         },
         enemyPlans: source.input.enemyPlans,
+        assistantStrategies: source.input.assistantStrategies,
         sourceProjectionVersions: COMBAT_V6_CHARACTER_BUILD_VERSIONS,
         playerAutoStrategy: source.input.autoStrategy,
       },
@@ -119,12 +122,17 @@ export function compileDungeonEncounter(
     enemyName?: string;
   },
   seed: number,
+  partySize = 1,
 ) {
   const level = getRealmStageLevel(encounter.realm, encounter.stage);
   const count = DUNGEON_ENEMY_PACK.kinds[encounter.template].count;
   const basis = dungeonEncounterBudget(encounter);
   const mp = 100 + level * 10;
-  return assembleEnemies(
+  const profile = { normal: 'normal', elite: 'elitePair', boss: 'single' } as const;
+  const plan = planFormation(profile[encounter.template], partySize, count);
+  const baseline = DUNGEON_ENEMY_PACK.baselines[encounter.realm];
+  return assembleFormation(
+    plan,
     Array.from({ length: count }, (_, slot) => {
       const name =
         encounter.enemyName && count > 1
@@ -141,7 +149,21 @@ export function compileDungeonEncounter(
         side: 1,
         slot,
         level,
-        basis: { ...basis, maxMp: mp },
+        basis: { ...basis, maxHp: Math.round(basis.maxHp * plan.coreHp), maxMp: mp },
+      });
+    }),
+    plan.additions.map(({ key, slot, hp, output }) => {
+      // 探秘 basis 已按原守卫数分摊。随从份额取自分摊前的整场参考值。
+      const attack = (value: number, reference: number) =>
+        Math.round(reference + (value - reference) * count * output);
+      return generateEnemy(DUNGEON_ENEMIES, {
+        templateId: 'normal', seed, spawnKey: key, unitId: `dungeon.enemy.${key}`,
+        side: 1, slot, level,
+        basis: {
+          ...basis, maxMp: mp, maxHp: Math.max(1, Math.round(basis.maxHp * count * hp)),
+          physicalAtk: attack(basis.physicalAtk, baseline.referencePhysicalDef),
+          magicAtk: attack(basis.magicAtk, baseline.referenceMagicDef),
+        },
       });
     }),
   );
@@ -151,13 +173,14 @@ export function createDungeonHost(
   player: CombatV6TrainingPlayerInput,
   encounter: Parameters<typeof compileDungeonEncounter>[0],
   seed: number,
+  slots: readonly (string | null)[] = [],
 ) {
   const party = dungeonBattleParty(player);
-  const enemies = compileDungeonEncounter(encounter, seed);
+  const enemies = compileDungeonEncounter(encounter, seed, assistantPartySize(slots));
   return new DungeonHost({
     version: 'dungeon-v6-v2',
     playerId: party.playerId,
-    input: {
+    input: withAssistants({
       autoStrategy: party.autoStrategy,
       enemyPlans: enemies.plans,
       enemySources: enemies.sources,
@@ -167,6 +190,6 @@ export function createDungeonHost(
       units: [...party.units, ...enemies.units],
       skills: [...party.skills, ...enemies.skills],
       statusDefs: [...party.statusDefs, ...enemies.statusDefs],
-    },
+    }, slots),
   });
 }
