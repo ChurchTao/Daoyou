@@ -15,8 +15,7 @@ import type {
 } from '@daoyou/game-domain/dungeon/exorcism';
 import { getRealmStageLevel } from '@daoyou/game-domain/progression';
 import { projectBeastRoster } from '../../beasts/projection.js';
-import { assistantPartySize, withAssistants } from '../../combat/assistants.js';
-import { daoyouRulesetV6 } from '../../combat/daoyou/index.js';
+import { assistedBattle, assistantPartySize, withAssistants } from '../../combat/assistants.js';
 import { CombatV6PveHostSession } from '../../combat/encounter/host.js';
 import {
   assembleEnemies,
@@ -51,12 +50,8 @@ export class ExorcismHost extends CombatV6PveHostSession {
     super(
       {
         playerId: source.playerId,
-        battleInput: {
-          ...structuredClone(source.input),
-          ruleset: daoyouRulesetV6,
-        },
+        ...assistedBattle(source.input, source.playerId),
         enemyPlans: source.input.enemyPlans,
-        assistantStrategies: source.input.assistantStrategies,
         sourceProjectionVersions: COMBAT_V6_CHARACTER_BUILD_VERSIONS,
         playerAutoStrategy: source.input.autoStrategy,
       },

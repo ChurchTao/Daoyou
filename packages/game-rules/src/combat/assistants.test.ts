@@ -134,6 +134,39 @@ describe('云游助战', () => {
     }
     throw new Error('未命中逃跑成功样本');
   });
+  it.each([false, true])(
+    '倒地真人预选可省略，但首发灵兽仍必须提交（助战 %s）',
+    (assisted) => {
+      const source = encounter();
+      const input = withAssistants(source.input, assisted ? three : []);
+      const snapshot = new DungeonHost({ ...source, input }).runtimeSnapshot();
+      const actor = snapshot.state.units.find((u) => u.id === source.playerId)!;
+      actor.attrs.hp = 0;
+      actor.flags.downed = true;
+      const restored = () => new DungeonHost(snapshot, snapshot);
+      const host = restored();
+      const [owner, pet] = host
+        .controlledCommandOptions()
+        .map(({ unitId }) => ({
+          unitId,
+          command: { type: 'defend' as const },
+        }));
+      expect(owner.unitId).toBe(actor.id);
+      expect(pet).toBeDefined();
+      expect(() => host.resolveRound()).toThrow(/尚未提交/);
+      expect(() => host.submitGroup([owner])).toThrow();
+      expect(() => host.submitGroup([pet, pet])).toThrow();
+      expect(() =>
+        host.submitGroup([pet, { ...owner, unitId: three[0] }]),
+      ).toThrow();
+      host.submitGroup([pet]);
+      host.resolveRound();
+      const full = restored();
+      full.submitGroup([owner, pet]);
+      full.resolveRound();
+      expect(full.trace().rounds[0].commands).toContainEqual(owner);
+    },
+  );
   it('真人倒地时道友可自主复活真人，不需要玩家代发技能', () => {
     const player = towerReferenceBuild('lingxiao', '筑基', '中期');
     player.beasts = undefined;

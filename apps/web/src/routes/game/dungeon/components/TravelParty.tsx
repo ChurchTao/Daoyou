@@ -6,18 +6,20 @@ import type { useTravelParty } from './useTravelParty';
 
 export function TravelParty({
   party,
+  beast,
   busy,
   onPreview,
 }: {
+  beast?: string | null;
   party: ReturnType<typeof useTravelParty>;
   busy: boolean;
   onPreview: (
     selection: import('@daoyou/game-domain/assistants').AssistantSelection,
+    reloadParty: () => Promise<void>,
   ) => Promise<void>;
 }) {
   const {
     directory,
-    beast,
     error,
     reload,
     update,
@@ -74,7 +76,7 @@ export function TravelParty({
           <AssistantEditor
             name={actor?.name ?? '本人'}
             directory={directory}
-            beast={beast}
+            beast={beast ?? '未安排'}
             reload={reload}
             update={update}
             stale={!!error}
@@ -108,7 +110,7 @@ export function TravelParty({
               <Button
                 disabled={busy}
                 variant="primary"
-                onClick={() => void onPreview(selection)}
+                onClick={() => void onPreview(selection, reload)}
               >
                 更新敌阵预览
               </Button>

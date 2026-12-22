@@ -60,10 +60,9 @@ import {
   resolveDungeonReward,
   resolvePlanItems,
 } from '@server/dungeon/application/flow/rewards.js';
-import {
-  stripLegacyParty,
-  type BattleSession,
-  type DungeonState,
+import type {
+  BattleSession,
+  DungeonState,
 } from '@server/dungeon/application/flow/types.js';
 import {
   db,
@@ -82,6 +81,7 @@ import { ResourceEventCommitter } from '@server/player/application/state/Resourc
 import { publishResourceEvents } from '@server/realtime/infrastructure/playerStateBroadcaster.js';
 import { and, eq, ne } from 'drizzle-orm';
 import { randomInt, randomUUID } from 'node:crypto';
+import { restoreDungeonState } from './DungeonRunStore.js';
 
 type AnyDungeonSnapshot = DungeonBattleSnapshot | ExorcismBattleSnapshot;
 
@@ -205,6 +205,24 @@ function selectionSlots(selection?: AssistantSelection) {
   return !selection || selection === 'solo' ? [] : selection.slots;
 }
 
+/** 同一场仅修士人数变化时才重编敌阵。旧预览没有席位依据，不能复用。 */
+export function reuseDungeonFormation(
+  previous: DungeonEncounterPayload,
+  selection: AssistantSelection,
+): DungeonEncounterPayload | undefined {
+  const before = previous.preview.selection;
+  if (
+    !before ||
+    assistantPartySize(selectionSlots(before)) !==
+      assistantPartySize(selectionSlots(selection))
+  )
+    return;
+  return {
+    ...previous,
+    preview: { ...previous.preview, id: randomUUID(), selection },
+  };
+}
+
 export async function prepareDungeonEncounter(
   state: DungeonState,
   narration: Narration,
@@ -215,15 +233,6 @@ export async function prepareDungeonEncounter(
     requested ?? (await activeAssistantSelection(db, state.cultivatorId));
   const seed = previous?.encounter.input.seed ?? randomInt(0, 0x7fffffff);
   const size = assistantPartySize(selectionSlots(selection));
-  if (
-    previous &&
-    size === assistantPartySize(selectionSlots(previous.preview.selection))
-  ) {
-    return {
-      ...previous,
-      preview: { ...previous.preview, id: randomUUID(), selection },
-    };
-  }
   const enemies = compileDungeonEncounter(
     {
       ...dungeonBattleSetup(state),
@@ -387,7 +396,7 @@ async function readRun(owner: string, battleId?: string, tx: DbExecutor = db) {
   return {
     run,
     payload,
-    state: stripLegacyParty(run.runState as DungeonState),
+    state: restoreDungeonState(run.runState),
   };
 }
 function view(payload: DungeonBattlePayload, after = -1): DungeonSessionView {

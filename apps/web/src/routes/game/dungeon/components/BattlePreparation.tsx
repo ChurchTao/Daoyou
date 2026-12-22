@@ -64,8 +64,11 @@ export function BattlePreparation({
   mode?: Mode;
   /** 对手的立绘键。 */
   portrait?: string;
-  onPreview: (selection: AssistantSelection) => Promise<void>;
-  onBegin: () => Promise<void>;
+  onPreview: (
+    selection: AssistantSelection,
+    reloadParty: () => Promise<void>,
+  ) => Promise<void>;
+  onBegin: (reloadParty: () => Promise<void>) => Promise<void>;
   onQuit: () => Promise<boolean>;
 }) {
   const adjustable = encounter.selection !== undefined;
@@ -156,14 +159,19 @@ export function BattlePreparation({
       </div>
 
       {adjustable && (
-        <TravelParty party={party} busy={processing} onPreview={onPreview} />
+        <TravelParty
+          beast={encounter.beast}
+          party={party}
+          busy={processing}
+          onPreview={onPreview}
+        />
       )}
       <div className="mt-7 grid gap-3 md:grid-cols-2">
         <button
           type="button"
           disabled={processing || !party.ready}
           className="border-crimson bg-crimson/5 hover:bg-crimson/10 rounded-md border px-4 py-3 text-left transition-colors disabled:opacity-50"
-          onClick={() => void onBegin()}
+          onClick={() => void onBegin(party.reload)}
         >
           <div className="text-crimson font-semibold">
             {processing ? '处理中…' : '迎战'}

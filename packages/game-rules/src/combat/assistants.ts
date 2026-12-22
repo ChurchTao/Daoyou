@@ -12,12 +12,45 @@ import {
   getRealmStageUnallocatedAttributeBudget,
 } from '../progression/attributes.js';
 import { autoCatalogV2, validateAutoPolicyV2 } from './auto-v2-catalog.js';
+import { daoyouRulesetV6 } from './daoyou/index.js';
 import { characterBattleSkills } from './projection/character-battle-skills.js';
 import { projectCharacterToCombatV6 } from './projection/project-character.js';
 
 export function assistantPartySize(slots: readonly (string | null)[]) {
   if (slots.length > 3) throw new Error('助战席位无效');
   return 1 + slots.filter((id) => id !== null).length;
+}
+
+/** 云游开战和恢复共用身份校验。恢复只读本场输入，不重新检查周免。 */
+export function assistedBattle(input: EnemyBattleInput, playerId: string) {
+  const { assistantStrategies, ...battle } = structuredClone(input);
+  const ids = Object.keys(assistantStrategies ?? {});
+  if (
+    assistantStrategies &&
+    (!ids.length ||
+      ids.length > 3 ||
+      ids.some((id) => {
+        const unit = battle.units.find((candidate) => candidate.id === id);
+        return (
+          !id.startsWith('assistant.') ||
+          id === playerId ||
+          battle.enemyPlans[id] ||
+          unit?.side !== 0 ||
+          unit.kind !== 'player' ||
+          unit.ownerId != null
+        );
+      }))
+  )
+    throw new Error('助战战斗身份无效');
+  return {
+    automaticOwners: assistantStrategies,
+    battleInput: {
+      ...battle,
+      ruleset: assistantStrategies
+        ? { ...daoyouRulesetV6, fleeLeaderId: playerId }
+        : daoyouRulesetV6,
+    },
+  };
 }
 
 /** 仅在本场组装时消费已核验的席位。 */

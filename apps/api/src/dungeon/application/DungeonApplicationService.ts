@@ -168,6 +168,7 @@ export class DungeonApplicationService {
             executeDungeonPersistenceCommand({
               cultivatorId: args.cultivatorId,
               result,
+              invalidateBag: args.command.kind !== 'battle-preview',
               persist,
               tx,
             }),
@@ -240,12 +241,13 @@ async function assertDungeonStartReady(args: {
 export async function executeDungeonPersistenceCommand<T>(args: {
   cultivatorId: string;
   result: T;
+  invalidateBag?: boolean;
   persist?: (tx: DbTransaction) => Promise<DungeonPersistenceSettlement | void>;
   tx: DbTransaction;
 }): Promise<{ result: T; resourceChanges: ResourceChangeDescriptor[] }> {
   const settlement = await args.persist?.(args.tx);
   const resourceChanges: ResourceChangeDescriptor[] = [];
-  if (args.persist) {
+  if (args.persist && args.invalidateBag !== false) {
     resourceChanges.push({
       resourceTopic: 'inventory.bag',
       eventType: 'inventory.dungeon.changed',

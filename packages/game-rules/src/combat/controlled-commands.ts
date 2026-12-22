@@ -16,11 +16,13 @@ export function validateCommandGroup(
   state: BattleState,
   ownerId: string,
   entries: Array<{ unitId: string; command: Command }>,
+  required: 'all' | 'standing' = 'all',
 ) {
   const units = controlledUnits(state, ownerId);
+  const submitted = new Set(entries.map((e) => e.unitId));
   if (
-    entries.length !== units.length ||
-    new Set(entries.map((e) => e.unitId)).size !== entries.length ||
+    submitted.size !== entries.length ||
+    units.some((u) => (required === 'all' || canCollectCommand(u)) && !submitted.has(u.id)) ||
     entries.some((e) => !units.some((u) => u.id === e.unitId))
   )
     throw new Error('请提交人物与当前召唤兽的完整指令');

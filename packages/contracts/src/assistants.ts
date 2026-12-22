@@ -25,7 +25,6 @@ export type AssistantDirectory = {
   week: string;
   expiresAt: string;
   revision: string;
-  reputation: number;
   book: AssistantBook;
   characters: Array<{
     id: string;

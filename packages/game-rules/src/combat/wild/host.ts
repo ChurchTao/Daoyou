@@ -64,7 +64,9 @@ export class WildHost extends CombatV6PveHostSession {
           ruleset: daoyouRulesetV6,
         },
         enemyPlans: {},
-        automaticOwners: compiled.combatants.map(({ unitId }) => unitId),
+        automaticOwners: Object.fromEntries(
+          compiled.combatants.map(({ unitId }) => [unitId, undefined]),
+        ),
         sourceProjectionVersions: COMBAT_V6_CHARACTER_BUILD_VERSIONS,
         playerAutoStrategy: compiled.input.autoStrategy,
       },

@@ -336,18 +336,20 @@ export function useDungeonViewModel(
     refresh,
     dismissSettlement,
     actions: {
-      previewBattle: async (selection: AssistantSelection) => {
+      previewBattle: async (
+        selection: AssistantSelection,
+        reloadParty: () => Promise<void>,
+      ) => {
         if (!state?.encounter) return;
         const result = await previewBattle(state.encounter.id, selection);
         if (result?.state) setState(result.state);
+        else await reloadParty();
       },
-      beginBattle: async () => {
+      beginBattle: async (reloadParty: () => Promise<void>) => {
         if (!state?.encounter) return;
-        await applyMutationResult(
-          (await beginBattle(state.encounter.id)) as Parameters<
-            typeof resolveDungeonMutationResult
-          >[0],
-        );
+        const result = await beginBattle(state.encounter.id);
+        if (!result) await reloadParty();
+        await applyMutationResult(result);
       },
       startDungeon: handleStartDungeon,
       quitDungeon: handleQuitDungeon,

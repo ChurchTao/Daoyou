@@ -49,8 +49,11 @@ interface DungeonViewRendererProps {
   displayResources?: DungeonDisplayResources;
   processing: boolean;
   actions: {
-    beginBattle: () => Promise<void>;
-    previewBattle: (selection: AssistantSelection) => Promise<void>;
+    beginBattle: (reloadParty: () => Promise<void>) => Promise<void>;
+    previewBattle: (
+      selection: AssistantSelection,
+      reloadParty: () => Promise<void>,
+    ) => Promise<void>;
     startDungeon: (
       nodeId: string,
       mode?: 'mystery' | 'exorcism',

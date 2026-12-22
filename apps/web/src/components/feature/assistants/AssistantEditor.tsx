@@ -150,18 +150,9 @@ export function AssistantEditor({
   }
   async function purchase(c: Companion) {
     if (c.price === null || stale) throw new Error('请刷新道友录');
-    const result = await submit<{ reputation: number }>('purchase', {
+    await submit('purchase', {
       id: c.id,
       expectedPrice: c.price,
-    });
-    update({
-      ...directory,
-      reputation: result.reputation,
-      characters: characters.map((other) =>
-        other.id === c.id
-          ? { ...other, price: null, owned: true, available: true }
-          : other,
-      ),
     });
     add({ type: 'success', title: `已结识${c.name}` });
     await reload();

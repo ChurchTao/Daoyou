@@ -143,7 +143,7 @@ export class AssistantsService {
   constructor(@Inject(DRIZZLE_DATABASE) private readonly db: DbClient) {}
   list(actor: ActiveCultivatorRef): Promise<AssistantDirectory> {
     return this.db.transaction(async (tx) => {
-      const { reputation } = await owner(tx, actor);
+      await owner(tx, actor);
       const { week, expiresAt, ids } = await currentWeek(tx);
       const owned = await ownedIds(tx, actor.cultivatorId);
       const book = await readBook(tx, actor.cultivatorId);
@@ -152,7 +152,6 @@ export class AssistantsService {
         expiresAt,
         revision: ASSISTANT_PACK.revision,
         book,
-        reputation,
         characters: ASSISTANT_PACK.characters.map((c) => ({
           id: c.id,
           personId: c.personId,
@@ -211,7 +210,7 @@ export class AssistantsService {
           const { reputation } = await owner(tx, actor);
           if ((await ownedIds(tx, cultivatorId)).includes(id))
             return {
-              result: { id, reputation, spent: 0 },
+              result: { id, spent: 0 },
               resourceChanges: [],
             };
           const entry = ASSISTANT_PACK.characters.find(
@@ -244,7 +243,7 @@ export class AssistantsService {
           });
           const remaining = applied.settlement.reputation;
           return {
-            result: { id, reputation: remaining, spent: entry.price },
+            result: { id, spent: entry.price },
             resourceChanges: [
               {
                 resourceTopic: 'player.currency',

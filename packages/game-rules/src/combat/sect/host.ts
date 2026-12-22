@@ -110,9 +110,11 @@ export class SectBattleHost extends CombatV6PveHostSession {
           ruleset: daoyouRulesetV6,
         },
         enemyPlans: source.input.enemyPlans,
-        automaticOwners: source.input.units
-          .filter((unit) => unit.side === 1 && unit.kind === 'player')
-          .map((unit) => unit.id!),
+        automaticOwners: Object.fromEntries(
+          source.input.units
+            .filter((unit) => unit.side === 1 && unit.kind === 'player')
+            .map((unit) => [unit.id!, undefined]),
+        ),
         sourceProjectionVersions: COMBAT_V6_CHARACTER_BUILD_VERSIONS,
         playerAutoStrategy: source.input.autoStrategy,
       },

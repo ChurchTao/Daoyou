@@ -1,4 +1,10 @@
 import {
+  createUnit,
+  effectTargetCount,
+  isActiveAttackSkill,
+  skillLevelOf,
+} from '@daoyou/combat-core';
+import {
   ASSISTANT_PACK,
   loadAssistantPack,
 } from '@daoyou/game-content/combat/assistants';
@@ -19,6 +25,7 @@ import {
   weeklyAssistants,
 } from './assistants.js';
 import { projectAssistant } from './combat/assistants.js';
+import { autoSkillV2 } from './combat/auto-v2-catalog.js';
 
 describe('道友录', () => {
   it('换周先保留合法席位，失效席位只临时补同职责，缺人留空', () => {
@@ -75,13 +82,7 @@ describe('道友录', () => {
       '2027-01-04',
     );
   });
-  it('首发池逐周覆盖六职责、三输出和低境点杀、群攻、治疗及复活', () => {
-    const skills = new Map(
-      ASSISTANT_PACK.characters.map((c) => [
-        c.id,
-        projectAssistant(5, c.id).unit.skills!,
-      ]),
-    );
+  it('首发池逐周覆盖六职责和三输出', () => {
     const seen = new Set<string>();
     let prev: string[] = [];
     for (let i = 0; i < 52; i++) {
@@ -118,30 +119,58 @@ describe('道友录', () => {
     );
     expect(seen.size).toBe(active.length);
     // 每个职责逐人检查，覆盖所有合法轮换和保底组合。
-    const capabilities = {
-      physical: [
-        'lingxiao.skill.triple',
-        'xiaoyue.skill.lion_strike',
-        'guanghan.skill.blade',
-      ],
-      magical: [
-        'jiujie.skill.thunder_prison',
-        'wuxiang.skill.pierce',
-        'tianyan.skill.fire',
-      ],
-      healer: ['daleiyin.skill.rain_heal', 'daleiyin.skill.relight'],
-    };
-    for (const c of active) {
-      const learned = skills.get(c.id)!;
-      if (c.role === 'healer')
-        expect(learned, c.id).toEqual(
-          expect.arrayContaining(capabilities.healer),
-        );
-      if (c.role === 'physical' || c.role === 'magical')
+  });
+  it('按实际学会的技能效果和低境目标数验证点杀、群攻、治疗与复活', () => {
+    for (const { id, role, status } of ASSISTANT_PACK.characters) {
+      if (status !== 'active') continue;
+      const { unit } = projectAssistant(5, id);
+      const source = createUnit(unit, 0);
+      const learned = (unit.skillOverrides ?? []).filter((skill) =>
+        source.skills.includes(skill.id),
+      );
+      const attacks = learned.filter(
+        (skill) =>
+          skill.targeting.side === 'enemy' && isActiveAttackSkill(skill),
+      );
+      const count = (skill: (typeof learned)[number]) =>
+        skill.targeting.mode === 'all' && skill.targeting.count === undefined
+          ? Infinity
+          : effectTargetCount(skill.targeting, {
+              source,
+              skillLevel: skillLevelOf(source, skill.id),
+              targets: 1,
+            });
+      if (role === 'physical')
         expect(
-          capabilities[c.role].some((id) => learned.includes(id)),
-          c.id,
+          attacks.some(
+            (skill) => skill.tags.includes('physical') && count(skill) === 1,
+          ),
+          id,
         ).toBe(true);
+      if (role === 'magical')
+        expect(
+          attacks.some(
+            (skill) => skill.tags.includes('spell') && count(skill) > 1,
+          ),
+          id,
+        ).toBe(true);
+      if (role === 'healer') {
+        const allies = learned
+          .map(autoSkillV2)
+          .filter(
+            (skill) =>
+              skill.side === 'ally' &&
+              (!skill.kinds || skill.kinds.includes('player')),
+          );
+        expect(
+          allies.some((skill) => skill.heal && skill.standing),
+          id,
+        ).toBe(true);
+        expect(
+          allies.some((skill) => skill.revive && skill.downed),
+          id,
+        ).toBe(true);
+      }
     }
   });
   it('拒绝无法覆盖职责或重复人物的保底池', () => {

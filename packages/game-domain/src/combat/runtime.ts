@@ -8,8 +8,9 @@ export type CompiledPveEncounter = Pick<
   | 'enemyPlans'
   | 'sourceProjectionVersions'
   | 'playerAutoStrategy'
-> & Pick<import('./battle-input.js').EnemyBattleInput, 'assistantStrategies'> & {
-  automaticOwners?: string[];
+> & {
+  /** 自动行动的归属 ID，未指定策略时使用默认逻辑。 */
+  automaticOwners?: Record<string, import('./auto-v2.js').FrozenAutoV2 | undefined>;
 };
 
 export type PveRestoredState = Pick<

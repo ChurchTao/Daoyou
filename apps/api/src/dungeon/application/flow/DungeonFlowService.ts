@@ -1,9 +1,4 @@
-import {
-  REALM_STAGE_VALUES,
-  REALM_VALUES,
-  RealmType,
-  type RealmStage,
-} from '@daoyou/constants/realms';
+import type { RealmType } from '@daoyou/constants/realms';
 import { DUNGEON_LIFESPAN_COST_MAX } from '@daoyou/game-content/dungeon/cost';
 import {
   EXORCISM_ENCOUNTER_PACK,
@@ -35,7 +30,6 @@ import {
   planExorcismSettlement,
   retreatExorcism,
 } from '@daoyou/game-rules/dungeon/exorcism';
-import { getRealmStageNaturalAttributeValue } from '@daoyou/game-rules/progression/attributes';
 import {
   appendDungeonReward,
   dungeonRewardItemName,
@@ -52,9 +46,8 @@ import {
 import { assertCombatV6MutationAllowed } from '@server/combat/mutation-policy.js';
 import { ConditionService } from '@server/cultivator/application/ConditionService.js';
 import { QiService } from '@server/cultivator/application/QiService.js';
-import { getPlayerIdentityCultivatorById } from '@server/cultivator/application/readers/CultivatorProfileRepository.js';
 import { updateCultivator } from '@server/cultivator/application/readers/CultivatorStateRepository.js';
-import { readCraftReadinessFacts } from '@server/cultivator/facts.js';
+import { readCultivatorRealm } from '@server/cultivator/facts.js';
 import {
   beginDungeonBattle,
   dungeonPlayer,
@@ -62,6 +55,7 @@ import {
   grantDungeonBeastExperience,
   prepareDungeonEncounter,
   prepareExorcismEncounter,
+  reuseDungeonFormation,
   type DungeonEncounterPayload,
 } from '@server/dungeon/application/flow/combatV6.js';
 import { applyDungeonCosts } from '@server/dungeon/application/flow/costs.js';
@@ -314,31 +308,6 @@ const ACTION_RECOVERABLE_ACTIONS: DungeonRecoverAction[] = [
   'force_quit',
 ];
 
-function normalizeLegacySixAttributes(
-  attributes: Record<string, unknown>,
-  realm: string,
-  stage: string,
-) {
-  const realmValue = REALM_VALUES.includes(realm as RealmType)
-    ? (realm as RealmType)
-    : REALM_VALUES[0];
-  const stageValue = REALM_STAGE_VALUES.includes(stage as RealmStage)
-    ? (stage as RealmStage)
-    : REALM_STAGE_VALUES[0];
-  const naturalValue = getRealmStageNaturalAttributeValue(
-    realmValue,
-    stageValue,
-  );
-
-  if (typeof attributes.strength !== 'number') {
-    attributes.strength = naturalValue;
-  }
-  if (typeof attributes.endurance !== 'number') {
-    attributes.endurance =
-      typeof attributes.wisdom === 'number' ? attributes.wisdom : naturalValue;
-  }
-}
-
 const COST_LIMITS: Partial<Record<DungeonOptionCost['type'], number>> = {
   spirit_stones: 10_000_000,
   lifespan: DUNGEON_LIFESPAN_COST_MAX,
@@ -414,13 +383,6 @@ export class DungeonFlowService {
   }
 
   private normalizeState(state: DungeonState): DungeonState {
-    const [realm = REALM_VALUES[0], stage = REALM_STAGE_VALUES[0]] =
-      state.playerInfo.realm.trim().split(/\s+/);
-    normalizeLegacySixAttributes(
-      state.playerInfo.attributes as unknown as Record<string, unknown>,
-      realm,
-      stage,
-    );
     state.costLedger = (state.costLedger ?? []).map((entry) => ({
       ...entry,
       costs: this.normalizeOptionCosts(entry),
@@ -663,7 +625,7 @@ export class DungeonFlowService {
         history: [],
         dangerScore: 10,
         isFinished: false,
-        cultivatorId: context.playerInfo.id!,
+        cultivatorId,
         theme: context.location.location,
         costLedger: [],
         gainLedger: [],
@@ -804,7 +766,7 @@ export class DungeonFlowService {
       history: [],
       dangerScore: 10,
       isFinished: false,
-      cultivatorId: context.playerInfo.id!,
+      cultivatorId,
       theme: context.location.location,
       costLedger: [],
       gainLedger: [],
@@ -1086,21 +1048,22 @@ export class DungeonFlowService {
       encounterId,
       await this.getState(cultivatorId),
     );
-    let next: DungeonEncounterPayload;
-    if (state.exorcism) next = await prepareExorcismEncounter(state, selection);
-    else if (prepared.narration)
-      next = await prepareDungeonEncounter(
-        state,
-        prepared.narration,
-        prepared,
-        selection,
-      );
-    else
+    if (!state.exorcism && !prepared.narration)
       throw new DungeonFlowError(
         DungeonFlowErrorCode.INVALID_STATE,
         '旧遭遇仅可独行',
         409,
       );
+    const next =
+      reuseDungeonFormation(prepared, selection) ??
+      (state.exorcism
+        ? await prepareExorcismEncounter(state, selection)
+        : await prepareDungeonEncounter(
+            state,
+            prepared.narration!,
+            prepared,
+            selection,
+          ));
     state.encounter = next.preview;
     return {
       state,
@@ -2107,57 +2070,17 @@ export class DungeonFlowService {
     return state ? this.normalizeState(state) : null;
   }
 
-  async prepareDungeonContext(cultivatorId: string, mapNodeId: string) {
-    const player = await this.getPlayer(cultivatorId);
+  private async prepareDungeonContext(cultivatorId: string, mapNodeId: string) {
+    const { realm, realmStage } = await readCultivatorRealm(cultivatorId);
     const mapNode = this.getMapNode(mapNodeId);
-    assertDungeonRealmEligible(
-      player.realm.split(' ')[0] as RealmType,
-      mapNode.realm_requirement,
-    );
+    assertDungeonRealmEligible(realm, mapNode.realm_requirement);
     return {
-      playerInfo: player,
+      playerInfo: { realm: `${realm} ${realmStage}` },
       location: {
         location: mapNode.name,
         location_tags: mapNode.tags,
         location_description: mapNode.description,
       },
-    };
-  }
-
-  async getPlayer(cultivatorId: string) {
-    const userId = await findActiveCultivatorOwnerId(cultivatorId);
-    if (!userId) throw new Error('角色不存在');
-    const cultivatorBundle = await getPlayerIdentityCultivatorById(
-      userId,
-      cultivatorId,
-    );
-    if (!cultivatorBundle) throw new Error('未找到名为该道友的记录');
-    const cultivator = cultivatorBundle;
-    const { projection, caps } = await dungeonPlayer(cultivatorId);
-    return {
-      id: cultivator.id,
-      name: cultivator.name,
-      realm: `${cultivator.realm} ${cultivator.realm_stage}`,
-      gender: cultivator.gender,
-      age: cultivator.age,
-      lifespan: cultivator.lifespan,
-      personality: cultivator.personality || '普通',
-      attributes: { ...cultivator.attributes },
-      resourceCaps: {
-        maxHp: caps.maxHp,
-        maxMp: caps.maxMp,
-      },
-      spiritual_roots: cultivator.spiritual_roots.map(
-        (root) => `${root.element}(${root.grade})`,
-      ),
-      fates: cultivator.pre_heaven_fates.map(
-        (fate) => `${fate.name}(${fate.description})`,
-      ),
-      skills: projection.skills.map((skill) => skill.name),
-      spirit_stones: (await readCraftReadinessFacts(cultivatorId)).spiritStones,
-      background: cultivator.background || '',
-      inventory_summary:
-        '玩家拥有储物袋。如有需要特定材料的操作，请使用模糊类型与品质要求。',
     };
   }
 

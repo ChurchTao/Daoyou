@@ -40,7 +40,7 @@
 
 | 接口 | 约定 |
 | --- | --- |
-| `GET /api/assistants` | 返回周键、到期时刻、目录版本、声望、当前预设与各道友可用状态。永久权益按修士和道友 ID 唯一，重复上阵按人物 ID 判定。 |
+| `GET /api/assistants` | 返回周键、到期时刻、目录版本、当前预设与各道友可用状态。结识时从统一货币资源 `player.currency` 读取声望。永久权益按修士和道友 ID 唯一，重复上阵按人物 ID 判定。 |
 | `POST /api/assistants/purchase` | `requestId`、`id`、`expectedPrice`。按目录扣款，成功后重读目录，已有权益不重复扣款。 |
 | `POST /api/assistants/preset` | `requestId`、`expectedRevision`、`index`（0～2）、`preset`（名称和三个有序席位，空位用 `null`）、`activate`。修改当前预设立即生效，修改其他预设可同时启用。修订冲突返回 409 和最新 `book`。 |
 

@@ -52,8 +52,11 @@ export function ExorcismEncounter({
   location: string;
   scene?: string;
   processing: boolean;
-  onBegin: () => Promise<void>;
-  onPreview: (selection: AssistantSelection) => Promise<void>;
+  onBegin: (reloadParty: () => Promise<void>) => Promise<void>;
+  onPreview: (
+    selection: AssistantSelection,
+    reloadParty: () => Promise<void>,
+  ) => Promise<void>;
   onRetreat: (title: string, content: string) => Promise<void>;
 }) {
   const party = useTravelParty(encounter.selection);
@@ -167,14 +170,19 @@ export function ExorcismEncounter({
         )}
       </div>
 
-      <TravelParty party={party} busy={processing} onPreview={onPreview} />
+      <TravelParty
+        beast={encounter.beast}
+        party={party}
+        busy={processing}
+        onPreview={onPreview}
+      />
       {/* 窄屏下保持迎战操作可见。 */}
       <footer className="max-lg:bg-sheet max-lg:border-battle-rule-strong flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pt-2 max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:-mx-3 max-lg:border-t max-lg:border-dashed max-lg:px-3 max-lg:pb-3">
         <Button
           variant="primary"
           loading={processing}
           disabled={processing || !party.ready}
-          onClick={() => void onBegin()}
+          onClick={() => void onBegin(party.reload)}
         >
           迎战
         </Button>

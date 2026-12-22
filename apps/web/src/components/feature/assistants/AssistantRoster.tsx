@@ -12,6 +12,7 @@ import {
 } from '@app/components/design-system/disclosure';
 import { OptionStrip } from '@app/components/design-system/tabs';
 import { apiFetch } from '@app/lib/api/fetch';
+import { useCultivatorCurrency } from '@app/lib/resources/player';
 import type {
   AssistantDirectory,
   AssistantInfo,
@@ -84,7 +85,12 @@ export function AssistantRoster({
   const [filter, setFilter] = useState('all');
   const [detail, setDetail] = useState<string>();
   const [quote, setQuote] = useState<number>();
-  const { characters, reputation } = directory;
+  const { characters } = directory;
+  const currency = useCultivatorCurrency(quote !== undefined);
+  const reputation =
+    currency.error || currency.isRefreshing
+      ? undefined
+      : currency.data?.reputation;
   const current = characters.find((c) => c.id === slots[seat]);
   const person = characters.find((c) => c.id === detail);
   const inTeam = (c: Companion) =>
@@ -211,17 +217,26 @@ export function AssistantRoster({
                     >
                       返回
                     </Button>
-                    {quote === person.price && reputation >= quote && (
-                      <DialogSubmit
-                        action={() => onPurchase(person)}
-                        onComplete={() => {
-                          setDetail(undefined);
-                          setQuote(undefined);
-                        }}
-                      >
-                        确认结识
-                      </DialogSubmit>
-                    )}
+                    {quote === person.price &&
+                      reputation !== undefined &&
+                      reputation >= quote && (
+                        <DialogSubmit
+                          action={async () => {
+                            try {
+                              await onPurchase(person);
+                            } catch (error) {
+                              await currency.reload();
+                              throw error;
+                            }
+                          }}
+                          onComplete={() => {
+                            setDetail(undefined);
+                            setQuote(undefined);
+                          }}
+                        >
+                          确认结识
+                        </DialogSubmit>
+                      )}
                   </>
                 )}
               </DialogActions>
@@ -265,15 +280,30 @@ export function AssistantRoster({
                       本周可免费同行，结识后不受轮换影响。
                     </p>
                   )}
-                  <p>
-                    现有声望 <span className="font-mono">{reputation}</span>
-                    ，消耗 <span className="font-mono">{quote}</span>，
-                    {reputation >= quote ? '结余' : '还差'}{' '}
-                    <span className="font-mono">
-                      {Math.abs(reputation - quote)}
-                    </span>
-                    。
-                  </p>
+                  {currency.error ? (
+                    <ContentState
+                      kind="error"
+                      action={
+                        <Button onClick={() => void currency.retry()}>
+                          重试
+                        </Button>
+                      }
+                    >
+                      暂时无法读取声望。
+                    </ContentState>
+                  ) : reputation === undefined ? (
+                    <p>正在读取声望……</p>
+                  ) : (
+                    <p>
+                      现有声望 <span className="font-mono">{reputation}</span>
+                      ，消耗 <span className="font-mono">{quote}</span>，
+                      {reputation >= quote ? '结余' : '还差'}{' '}
+                      <span className="font-mono">
+                        {Math.abs(reputation - quote)}
+                      </span>
+                      。
+                    </p>
+                  )}
                   <p className="text-crimson">
                     仅当前修士永久拥有，确认后不可撤销。
                   </p>

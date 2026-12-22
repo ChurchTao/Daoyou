@@ -2,6 +2,7 @@ import { Button } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
 import { AssistantEditor } from '@app/components/feature/assistants/AssistantEditor';
 import { useAssistantDirectory } from '@app/components/feature/assistants/useAssistantDirectory';
+import { useBeastPicker } from '@app/components/feature/beasts/useBeastPicker';
 import { GameSceneFrame, GameSceneLoading } from '@app/components/game-shell';
 import { useCultivatorIdentity } from '@app/lib/resources/player';
 export default function AssistantsPage() {
@@ -26,7 +27,18 @@ export default function AssistantsPage() {
 }
 
 function Directory({ name }: { name: string }) {
-  const { directory, error, beast, reload, update } = useAssistantDirectory();
+  const { directory, error, reload, update } = useAssistantDirectory();
+  const {
+    data,
+    loading,
+    error: beastError,
+  } = useBeastPicker({ location: 'bag' });
+  const beast = loading
+    ? '读取中…'
+    : beastError
+      ? '暂不可查'
+      : (data?.beasts.find((b) => b.id === data.lineup.leadBeastId)?.name ??
+        '未安排');
   return (
     <>
       {error && (

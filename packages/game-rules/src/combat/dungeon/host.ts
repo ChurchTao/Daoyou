@@ -21,7 +21,7 @@ import { projectBeastRoster } from '../../beasts/projection.js';
 
 import { generateEnemy } from '../enemies/generator.js';
 import { assembleFormation, planFormation } from '../enemies/formations.js';
-import { assistantPartySize, withAssistants } from '../assistants.js';
+import { assistedBattle, assistantPartySize, withAssistants } from '../assistants.js';
 
 
 import type { CombatV6TrainingPlayerInput } from '@daoyou/game-domain/combat';
@@ -35,7 +35,6 @@ import { CombatV6PveHostSession } from '../encounter/host.js';
 
 import { projectCharacterToCombatV6 } from '../projection/project-character.js';
 
-import { daoyouRulesetV6 } from '../daoyou/index.js';
 
 
 import { dungeonEncounterBudget } from './budget.js';
@@ -63,12 +62,8 @@ export class DungeonHost extends CombatV6PveHostSession {
     super(
       {
         playerId: source.playerId,
-        battleInput: {
-          ...structuredClone(source.input),
-          ruleset: daoyouRulesetV6,
-        },
+        ...assistedBattle(source.input, source.playerId),
         enemyPlans: source.input.enemyPlans,
-        assistantStrategies: source.input.assistantStrategies,
         sourceProjectionVersions: COMBAT_V6_CHARACTER_BUILD_VERSIONS,
         playerAutoStrategy: source.input.autoStrategy,
       },

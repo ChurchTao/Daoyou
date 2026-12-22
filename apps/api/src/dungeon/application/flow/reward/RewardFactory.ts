@@ -4,7 +4,7 @@
 
 import type { RealmStage, RealmType } from '@daoyou/constants/realms';
 import { EXORCISM_REWARD_PACK } from '@daoyou/game-content/dungeon/exorcism';
-import { type DungeonDifficultyTier } from '@daoyou/game-domain/dungeon';
+import type { DungeonDifficultyTier, PlayerInfo } from '@daoyou/game-domain/dungeon';
 import type { ResourceOperation } from '@daoyou/game-domain/resources';
 import { calculateDungeonExp } from '@daoyou/game-rules/cultivation';
 import { getDungeonRewardBonus } from '@daoyou/game-rules/world/dungeon';
@@ -14,7 +14,6 @@ import {
   TIER_MULTIPLIER,
 } from '@server/dungeon/application/flow/reward/rewardConfig.js';
 import type { ValueRange } from '@server/dungeon/application/flow/reward/types.js';
-import type { PlayerInfo } from '@server/dungeon/application/flow/types.js';
 
 /**
  * 奖励工厂 - 将 AI 蓝图转化为实际物品
@@ -39,7 +38,7 @@ export class RewardFactory {
     mapRealm: RealmType,
     tier: string,
     dangerScore: number,
-    playerInfo: Pick<PlayerInfo, 'realm'>,
+    playerInfo: PlayerInfo,
     difficultyTier?: DungeonDifficultyTier,
   ): ResourceOperation[] {
     const config = REALM_REWARD_CONFIG[mapRealm] || REALM_REWARD_CONFIG['筑基'];
