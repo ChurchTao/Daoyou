@@ -1,5 +1,8 @@
 /** GameIcon alone resolves these names; all icon files live in public/assets/icons. */
 export const iconRegistry: ReadonlyMap<string, string> = new Map([
+  ['equipment-lock-shackle', '/assets/icons/equipment-lock-shackle.svg'],
+  ['equipment-lock-outline', '/assets/icons/equipment-lock-outline.svg'],
+  ['equipment-lock-solid', '/assets/icons/equipment-lock-solid.svg'],
   ['drag-handle', '/assets/icons/drag-handle.svg'],
   ['rename', '/assets/icons/rename.svg'],
   ['share', '/assets/icons/share.svg'],

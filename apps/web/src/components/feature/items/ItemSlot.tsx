@@ -7,6 +7,7 @@ import { GameIcon } from '@app/components/ui/GameIcon';
 import { cn } from '@app/lib/cn';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { itemPresentation } from './itemPresentation';
+import { EquipmentLockIcon } from './EquipmentLockIcon';
 import { ItemPreview } from './ItemPreview';
 import { type DisplayItem, type PreviewOptions } from './presentation/types.js';
 
@@ -146,7 +147,9 @@ export function ItemSlotFace({
         </span>
       ) : null}
       {item?.isLocked ? (
-        <GameIcon value="🔒" className="bg-paper absolute top-0.5 right-1 text-sm" />
+        <span className="bg-paper absolute top-0 right-0 text-lg">
+          <EquipmentLockIcon locked />
+        </span>
       ) : null}
       {badge || item?.equipped ? (
         <StatusLabel

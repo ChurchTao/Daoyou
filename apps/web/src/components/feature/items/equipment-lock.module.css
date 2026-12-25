@@ -1,0 +1,50 @@
+.lock {
+  display: grid;
+  width: 1em;
+  height: 1em;
+  color: var(--color-ink-secondary);
+  transform: translateX(-14%);
+}
+
+.lock > span {
+  grid-area: 1 / 1;
+}
+
+.shackle {
+  /* Pivot at the right leg, 19 units into the 28-unit viewBox. */
+  transform-origin: 67.86% 50%;
+  transform: translateY(-7%) rotateY(180deg);
+}
+
+.solid,
+.lock[data-locked='true'] .outline {
+  opacity: 0;
+}
+
+.lock[data-locked='true'] {
+  color: var(--color-crimson);
+  transform: translateX(0);
+}
+
+.lock[data-locked='true'] .shackle {
+  transform: translateY(0) rotateY(0deg);
+}
+
+.lock[data-locked='true'] .solid {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lock {
+    transition: transform 260ms ease, color 200ms ease;
+  }
+
+  .shackle {
+    transition: transform 280ms cubic-bezier(.35, 0, .2, 1);
+  }
+
+  .outline,
+  .solid {
+    transition: opacity 150ms ease 80ms;
+  }
+}

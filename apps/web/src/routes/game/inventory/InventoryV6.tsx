@@ -24,7 +24,7 @@ import {
 } from '@app/components/feature/items/inventoryFilterModel';
 import { InventoryFilters } from '@app/components/feature/items/InventoryFilters';
 import { BagInventoryItems } from '@app/components/feature/items/InventoryItems';
-import { GameIcon } from '@app/components/ui/GameIcon';
+import { EquipmentLockIcon } from '@app/components/feature/items/EquipmentLockIcon';
 import { GameSceneFrame } from '@app/components/game-shell/GameSceneFrame';
 
 import { apiFetch } from '@app/lib/api/fetch';
@@ -127,6 +127,7 @@ export default function InventoryV6() {
     cultivatorId: string;
   }>();
   const { add: addToast } = Toast.useToastManager();
+  const [refreshingStorageLock, setRefreshingStorageLock] = useState(false);
   const [pending, setPending] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const busy = useRef(false);
@@ -160,6 +161,7 @@ export default function InventoryV6() {
     })
       .then((view) => {
         if (!controller.signal.aborted) {
+          setRefreshingStorageLock(false);
           setReadFailed(false);
           setData(view);
           setPage(view.page);
@@ -167,6 +169,8 @@ export default function InventoryV6() {
       })
       .catch((e) => {
         if (!controller.signal.aborted) {
+          setRefreshingStorageLock(false);
+          setData(undefined);
           setReadFailed(true);
           addToast({
             title: e.message,
@@ -235,7 +239,12 @@ export default function InventoryV6() {
     } finally {
       busy.current = false;
       if (mounted.current) {
-        setData(undefined);
+        // Keep the preview mounted until the updated storage row arrives.
+        if (location === 'storage' && action.action === 'set_lock') {
+          setRefreshingStorageLock(true);
+        } else {
+          setData(undefined);
+        }
         setPending(false);
         setRefresh((v) => v + 1);
       }
@@ -244,7 +253,11 @@ export default function InventoryV6() {
   const filtered = inventoryFilterActive(filter) || !!slotFilter;
   const equipped = bag?.equippedItems ?? [];
   const unavailable =
-    pending || !data || bagQuery.isRefreshing || !!bagQuery.error;
+    pending ||
+    !data ||
+    bagQuery.isRefreshing ||
+    !!bagQuery.error ||
+    (location === 'storage' && refreshingStorageLock);
   function organizeNote() {
     if (pending) return '处理中';
     if (bagQuery.error) return '请先刷新';
@@ -419,7 +432,7 @@ export default function InventoryV6() {
     return (
       <Button
         variant="icon"
-        className="size-10 shrink-0 text-lg"
+        className={`min-h-11 min-w-11 shrink-0 flex-col p-0 text-xs leading-4 tracking-normal ${item.isLocked ? 'text-crimson' : 'text-ink-secondary'}`}
         disabled={unavailable}
         aria-label={item.isLocked ? '解锁道装' : '锁定道装'}
         title={item.isLocked ? '解锁道装' : '锁定后不可丢弃、回收、寄售或交易'}
@@ -432,7 +445,10 @@ export default function InventoryV6() {
           })
         }
       >
-        <GameIcon value={item.isLocked ? '🔒' : '🔓'} />
+        <span className="text-[28px]">
+          <EquipmentLockIcon locked={!!item.isLocked} />
+        </span>
+        {item.isLocked ? '已锁定' : '未锁定'}
       </Button>
     );
   }
@@ -732,7 +748,7 @@ export default function InventoryV6() {
                     itemDefinition(entry.definitionId).kind === 'equipment'
                       ? (close) => (
                           <EquipmentComparisonPreview
-                            key={`${character?.id}:${entry.id}:${entry.revision}`}
+                            key={`${character?.id}:${entry.id}`}
                             item={entry}
                             equipped={equipped}
                             level={level}
