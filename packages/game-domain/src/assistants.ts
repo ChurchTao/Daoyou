@@ -17,7 +17,7 @@ export const AssistantPresetSchema = z.strictObject({
 export const AssistantIndexSchema = z.int().min(0).max(2);
 export const AssistantBookSchema = z.strictObject({
   revision: z.int().nonnegative(),
-  active: AssistantIndexSchema,
+  active: AssistantIndexSchema.nullable(),
   presets: z.tuple([
     AssistantPresetSchema,
     AssistantPresetSchema,
@@ -36,12 +36,3 @@ export function emptyAssistantBook(): AssistantBook {
     })),
   });
 }
-
-/** 本次独行或确认本场有效席位。 */
-export const AssistantSelectionSchema = z.union([
-  z.literal('solo'),
-  z.strictObject({
-    slots: AssistantPresetSchema.shape.slots,
-  }),
-]);
-export type AssistantSelection = z.infer<typeof AssistantSelectionSchema>;

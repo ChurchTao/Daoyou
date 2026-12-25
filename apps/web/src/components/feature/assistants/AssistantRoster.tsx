@@ -1,4 +1,6 @@
+import { StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
+import { ChoiceButton } from '@app/components/design-system/choices';
 import { ContentState } from '@app/components/design-system/content-state';
 import {
   Dialog,
@@ -6,11 +8,13 @@ import {
   DialogDismiss,
 } from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import {
-  Disclosure,
-  DisclosureSummary,
-} from '@app/components/design-system/disclosure';
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
 import { OptionStrip } from '@app/components/design-system/tabs';
+import { GameIcon } from '@app/components/ui/GameIcon';
 import { apiFetch } from '@app/lib/api/fetch';
 import { useCultivatorCurrency } from '@app/lib/resources/player';
 import type {
@@ -19,6 +23,8 @@ import type {
 } from '@daoyou/contracts/assistants';
 import type { AssistantPreset } from '@daoyou/game-domain/assistants';
 import { useEffect, useState } from 'react';
+import { describeCost } from '../skills/describeCost';
+import { AssistantAvatar } from './AssistantAvatar';
 import { roles } from './roles';
 
 export type Companion = AssistantDirectory['characters'][number];
@@ -26,7 +32,66 @@ function availability(c: Companion) {
   if (!c.available) return c.price === null ? '暂不可用' : '未结识';
   return c.owned ? '已结识' : '本周免费';
 }
-function Skills({ id }: { id: string }) {
+const stats = {
+  maxHp: '气血',
+  maxMp: '法力',
+  physicalAtk: '物攻',
+  magicAtk: '法攻',
+  physicalDef: '物防',
+  magicDef: '法防',
+  speed: '速度',
+  healPower: '治疗强度',
+  sealHit: '封印命中',
+  sealResist: '封印抵抗',
+};
+// 首版神通占位图。相同神通在不同道友处使用相同图标。
+const icons: Record<string, string> = {
+  断尘: '⚔️',
+  惊雷: '⚡',
+  临渊: '🌊',
+  惊鸿掠影: '🪶',
+  破极剑意: '🗡️',
+  万钧雷狱: '🌩️',
+  五雷天罚: '⚡',
+  震霄雷音: '🔔',
+  宁心诀: '🪷',
+  引雷入体: '⛈️',
+  阴阳双霆: '☯️',
+  地涌金泉: '⛲',
+  寂灭雷音: '🔔',
+  如来印: '🖐️',
+  三世往生: '🪷',
+  九龙驭风: '🐉',
+  二十诸天: '🛡️',
+  '失魂！': '🌀',
+  '诛邪！': '📜',
+  万壑生潮: '🌊',
+  裂云: '🎵',
+  鲲翻沧海: '🐋',
+  月刃: '🌙',
+  月影摇光: '🌕',
+  新月步: '🌒',
+  兽形: '🐾',
+  狮搏: '🦁',
+  鹏击: '🦅',
+  镇形: '⛰️',
+  养息: '🌿',
+  森罗缚: '🌳',
+  焚天流火: '🔥',
+  山河倾覆: '⛰️',
+  天锋一线: '🗡️',
+  沧海横流: '🌊',
+  斩业火: '🔥',
+  迷心障: '🌀',
+  一念成佛: '🪷',
+  裂魂咒: '🌑',
+  销魂蚀骨: '🐍',
+  摄魂: '🌀',
+  洞幽法眼: '👁️',
+};
+function Details({ person }: { person: Companion }) {
+  const { id } = person;
+  const [index, setIndex] = useState(0);
   const [info, setInfo] = useState<AssistantInfo>();
   const [error, setError] = useState(false);
   useEffect(() => {
@@ -47,41 +112,104 @@ function Skills({ id }: { id: string }) {
       <ContentState kind="error">暂时无法查阅神通，请稍后重试。</ContentState>
     );
   if (!info) return <p>正在查阅神通……</p>;
+  const skill = info.skills[index];
   return (
-    <Disclosure>
-      <DisclosureSummary>
-        {info.realm}
-        {info.realmStage} · 可用神通
-      </DisclosureSummary>
-      <dl className="space-y-2">
-        {info.skills.map((s) => (
-          <div key={s.name}>
-            <dt className="font-semibold">{s.name}</dt>
-            <dd className="text-ink-secondary">{s.description}</dd>
+    <div className="space-y-3">
+      <div className="flex items-center gap-3">
+        <AssistantAvatar person={person} large />
+        <div>
+          <p>
+            {person.sectName} · {person.pathName}
+          </p>
+          <p>
+            {info.realm}
+            {info.realmStage} · <span className="font-mono">{info.level}</span>{' '}
+            级
+          </p>
+          <p className="text-ink-secondary">{person.behavior}</p>
+        </div>
+      </div>
+      <dl className="grid grid-cols-2 gap-x-5 gap-y-1">
+        {(Object.keys(stats) as (keyof typeof stats)[]).map((k) => (
+          <div key={k} className="flex items-baseline justify-between">
+            <dt className="text-ink-secondary">{stats[k]}</dt>
+            <dd className="font-mono">{info.stats[k] ?? '—'}</dd>
           </div>
         ))}
       </dl>
-    </Disclosure>
+      {skill && (
+        <section className="border-ink/15 space-y-2 border-t pt-3">
+          <div className="flex flex-wrap gap-1">
+            {info.skills.map((s, i) => (
+              <ChoiceButton
+                key={s.name}
+                className="px-2"
+                pressed={i === index}
+                onPressedChange={() => setIndex(i)}
+                aria-label={s.name}
+                title={s.name}
+              >
+                <GameIcon className="text-xl" value={icons[s.name] ?? '✨'} />
+              </ChoiceButton>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-baseline gap-x-3">
+            <strong>{skill.name}</strong>
+            <span className="text-ink-secondary">
+              {[
+                describeCost(skill.costMp, '法力'),
+                describeCost(skill.costHp, '气血'),
+              ]
+                .filter(Boolean)
+                .join('，')}
+            </span>
+            {!!skill.cooldownRounds && (
+              <span>
+                冷却 <span className="font-mono">{skill.cooldownRounds}</span>{' '}
+                回合
+              </span>
+            )}
+            {!!skill.initialCooldownRounds && (
+              <span>
+                初始冷却{' '}
+                <span className="font-mono">{skill.initialCooldownRounds}</span>{' '}
+                回合
+              </span>
+            )}
+          </div>
+          <p>{skill.description}</p>
+        </section>
+      )}
+    </div>
   );
 }
+const dateFormat = new Intl.DateTimeFormat('zh-CN', {
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Asia/Shanghai',
+  hourCycle: 'h23',
+});
 
 export function AssistantRoster({
   directory,
   slots,
-  seat,
+  swapping,
+  onRemove,
   onSelect,
   onPurchase,
   busy,
-  expires,
 }: {
   directory: AssistantDirectory;
   slots: AssistantPreset['slots'];
-  seat: number;
+  swapping: boolean;
+  onRemove: (index: number) => void;
   onSelect: (c: Companion) => void;
   onPurchase: (c: Companion) => Promise<void>;
   busy: boolean;
-  expires: string;
 }) {
+  const [scope, setScope] = useState('all');
   const [filter, setFilter] = useState('all');
   const [detail, setDetail] = useState<string>();
   const [quote, setQuote] = useState<number>();
@@ -91,99 +219,136 @@ export function AssistantRoster({
     currency.error || currency.isRefreshing
       ? undefined
       : currency.data?.reputation;
-  const current = characters.find((c) => c.id === slots[seat]);
   const person = characters.find((c) => c.id === detail);
-  const inTeam = (c: Companion) =>
-    characters.some(
-      (other) => other.personId === c.personId && slots.includes(other.id),
+  const position = (c: Companion) =>
+    slots.findIndex(
+      (id) =>
+        characters.find((other) => other.id === id)?.personId === c.personId,
     );
-  const replacement = (c: Companion) =>
-    !!current &&
-    !current.available &&
-    c.available &&
-    !inTeam(c) &&
-    c.role === current.role;
   const candidates = characters
-    .filter((c) => filter === 'all' || c.role === filter)
-    .sort(
-      (a, b) =>
-        Number(replacement(b)) - Number(replacement(a)) ||
-        Number(b.available) - Number(a.available),
-    );
-  const invite = (c: Companion) =>
-    inTeam(c) ? (
-      <span className="text-teal text-sm">已在阵中</span>
-    ) : c.available ? (
+    .filter(
+      (c) =>
+        (filter === 'all' || filter === c.role) &&
+        (scope === 'all' || (scope === 'weekly' ? c.weekly : c.owned)),
+    )
+    .sort((a, b) => Number(b.available) - Number(a.available));
+  const at = candidates.findIndex((c) => c.id === detail);
+  const open = (c: Companion, price?: number) => {
+    setDetail(c.id);
+    setQuote(price);
+  };
+  function invite(c: Companion) {
+    const action = swapping ? '换上' : '上阵';
+    return (
       <Button
         disabled={busy}
-        aria-label={`${current ? '换上' : '邀请'}${c.name}`}
+        aria-label={`${action}${c.name}`}
         onClick={() => {
-          onSelect(c);
           setDetail(undefined);
+          onSelect(c);
         }}
       >
-        {current ? '换上' : '邀请'}
+        {action}
       </Button>
-    ) : null;
-  const destination = `第${'一二三'[seat]}席 · ${current?.name ?? '空席'}`;
+    );
+  }
   return (
-    <section className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-x-3">
-        <h2 className="font-semibold">{destination}</h2>
-        <span className="text-ink-secondary text-xs">
-          周免至 <span className="font-mono">{expires}</span>（北京时间）
-        </span>
-      </div>
+    <section
+      aria-label="道友名册"
+      className="min-w-0 space-y-1 lg:col-start-1 lg:row-start-1 lg:flex lg:min-h-0 lg:flex-col lg:[contain:size]"
+    >
       <OptionStrip
-        label="按职责筛选"
-        value={filter}
-        onValueChange={setFilter}
+        label="结识状态"
+        value={scope}
+        onValueChange={setScope}
         options={[
           { value: 'all', label: '全部' },
-          ...Object.entries(roles).map(([value, label]) => ({ value, label })),
+          { value: 'weekly', label: '本周免费' },
+          { value: 'owned', label: '已结识' },
         ]}
       />
-      <ul className="divide-ink/10 divide-y">
-        {candidates.map((c) => (
-          <li
-            key={c.id}
-            className="flex flex-wrap items-center justify-between gap-x-2 py-2.5"
-          >
-            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-              <strong>{c.name}</strong>
-              <span className="text-sm">{roles[c.role]}</span>
-              <span
-                className={
-                  c.available
-                    ? 'text-teal text-xs'
-                    : 'text-ink-secondary text-xs'
-                }
-              >
-                {replacement(c) ? '同职责可替换' : availability(c)}
-              </span>
-            </div>
-            <div className="flex items-center">
+      <div className="flex flex-wrap items-center gap-2">
+        <SelectField
+          size="sm"
+          aria-label="职责"
+          value={filter}
+          onValueChange={setFilter}
+        >
+          <SelectOption value="all">全部职责</SelectOption>
+          {Object.entries(roles).map(([value, label]) => (
+            <SelectOption key={value} value={value}>
+              {label}
+            </SelectOption>
+          ))}
+        </SelectField>
+        {scope === 'weekly' && (
+          <span className="text-ink-secondary text-sm">
+            <span className="font-mono">
+              {dateFormat.format(new Date(directory.expiresAt))}
+            </span>{' '}
+            换周
+          </span>
+        )}
+      </div>
+      <VerticalScroll
+        key={scope + filter}
+        label="道友列表"
+        className="max-h-[55dvh] lg:h-0 lg:max-h-none lg:flex-1"
+      >
+        <ul className="divide-ink/10 divide-y">
+          {candidates.map((c) => (
+            <li
+              key={c.id}
+              className="flex items-center gap-1 py-1 pr-14 sm:pr-2"
+            >
               <Button
-                variant="secondary"
+                variant="icon"
+                className="min-w-0 flex-1 justify-start gap-1 px-0 sm:gap-3"
                 aria-label={`查看${c.name}`}
-                onClick={() => {
-                  setQuote(undefined);
-                  setDetail(c.id);
-                }}
+                onClick={() => open(c)}
               >
-                详情
+                <AssistantAvatar person={c} />
+                <span className="min-w-0 truncate text-left">
+                  {c.name}
+                  <span className="text-ink-secondary block text-sm">
+                    {roles[c.role]}
+                  </span>
+                </span>
               </Button>
-              {invite(c)}
-            </div>
-            <p className="text-ink-secondary basis-full text-sm leading-6">
-              {c.behavior}
-            </p>
-          </li>
-        ))}
-      </ul>
-      {!candidates.length && (
-        <ContentState kind="no-results">暂时没有这一职责的道友。</ContentState>
-      )}
+              <span className="text-center">
+                {(c.owned || c.weekly || c.price === null) && (
+                  <StatusLabel tone={c.available ? 'good' : 'neutral'}>
+                    {c.owned || !c.available ? availability(c) : '周免'}
+                  </StatusLabel>
+                )}
+              </span>
+              {position(c) >= 0 ? (
+                <Button
+                  variant="secondary"
+                  disabled={busy}
+                  aria-label={`撤下${c.name}`}
+                  onClick={() => onRemove(position(c))}
+                >
+                  下阵
+                </Button>
+              ) : c.available ? (
+                invite(c)
+              ) : c.price !== null ? (
+                <Button
+                  aria-label={`结识${c.name}`}
+                  disabled={busy}
+                  onClick={() => open(c, c.price!)}
+                >
+                  结识
+                </Button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+        {!candidates.length && (
+          <ContentState kind="no-results">暂无符合条件的道友。</ContentState>
+        )}
+      </VerticalScroll>
       <Dialog.Root
         open={!!person}
         onOpenChange={(open) => {
@@ -195,18 +360,70 @@ export function AssistantRoster({
       >
         {person && (
           <Dialog.Surface
-            title={quote === undefined ? person.name : `永久结识${person.name}`}
+            size={quote === undefined ? 'wide' : 'default'}
+            title={
+              quote === undefined
+                ? `${person.name} · ${roles[person.role]}`
+                : `永久结识${person.name}`
+            }
+            description={quote === undefined ? availability(person) : undefined}
+            headerAction={
+              quote === undefined && at >= 0 && candidates.length > 1 ? (
+                <div className="flex">
+                  <Button
+                    variant="icon"
+                    className="size-11"
+                    aria-label="上一位"
+                    onClick={() =>
+                      open(
+                        candidates[
+                          (at + candidates.length - 1) % candidates.length
+                        ],
+                      )
+                    }
+                  >
+                    ‹
+                  </Button>
+                  <Button
+                    variant="icon"
+                    className="size-11"
+                    aria-label="下一位"
+                    onClick={() =>
+                      open(candidates[(at + 1) % candidates.length])
+                    }
+                  >
+                    ›
+                  </Button>
+                </div>
+              ) : undefined
+            }
             footer={
               <DialogActions>
                 {quote === undefined ? (
                   <>
                     <DialogDismiss />
                     {person.price !== null && (
-                      <Button onClick={() => setQuote(person.price!)}>
-                        结识
+                      <Button
+                        disabled={busy}
+                        onClick={() => setQuote(person.price!)}
+                      >
+                        结识 · <span className="font-mono">{person.price}</span>{' '}
+                        声望
                       </Button>
                     )}
-                    {invite(person)}
+                    {position(person) >= 0 ? (
+                      <Button
+                        disabled={busy}
+                        onClick={() => {
+                          setDetail(undefined);
+                          onRemove(position(person));
+                        }}
+                      >
+                        下阵
+                      </Button>
+                    ) : (
+                      person.available && invite(person)
+                    )}
                   </>
                 ) : (
                   <>
@@ -243,36 +460,12 @@ export function AssistantRoster({
             }
           >
             <div className="space-y-3 text-sm leading-6">
-              <p>
-                {person.sectName} · {person.pathName} · {roles[person.role]}
-              </p>
               {quote === undefined ? (
-                <>
-                  <p>{person.behavior}</p>
-                  <p className="text-teal">
-                    {availability(person)}
-                    {person.weekly &&
-                      !person.owned &&
-                      `至 ${expires}（北京时间）`}
-                  </p>
-                  {person.available && !inTeam(person) && (
-                    <p>
-                      {current
-                        ? `将替换第${'一二三'[seat]}席的${current.name}`
-                        : `将邀请至第${'一二三'[seat]}席`}
-                      。
-                    </p>
-                  )}
-                  {person.price !== null && (
-                    <p>
-                      永久结识需{' '}
-                      <span className="font-mono">{person.price}</span> 声望
-                    </p>
-                  )}
-                  {(person.available || person.price !== null) && (
-                    <Skills key={person.id} id={person.id} />
-                  )}
-                </>
+                person.available || person.price !== null ? (
+                  <Details key={person.id} person={person} />
+                ) : (
+                  <p>道友暂不可用。</p>
+                )
               ) : (
                 <>
                   {person.weekly && (

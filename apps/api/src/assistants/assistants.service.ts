@@ -7,7 +7,7 @@ import type {
 import { ASSISTANT_PACK } from '@daoyou/game-content/combat/assistants';
 import { COMBAT_V6_SECT_DEFINITIONS } from '@daoyou/game-content/sects';
 import {
-  type AssistantSelection,
+  type AssistantPreset,
   AssistantBookSchema,
   assistantId,
   emptyAssistantBook,
@@ -112,30 +112,22 @@ async function ownedIds(tx: DbExecutor, id: string) {
   return rows.map((row) => row.id);
 }
 
-/** 预览和迎战使用相同的有效席位。仅本场替补，不改写预设。 */
-export async function activeAssistantSelection(tx: DbExecutor, id: string) {
+/** 仅在开战事务内解析有效席位。本场替补不改写预设。 */
+export async function activeAssistantSlots(
+  tx: DbTransaction,
+  id: string,
+): Promise<AssistantPreset['slots']> {
   const book = await readBook(tx, id);
+  if (book.active === null) return [null, null, null];
   const slots = book.presets[book.active].slots;
-  if (slots.every((slot) => slot === null)) return { slots };
+  if (slots.every((slot) => slot === null)) return slots;
   const { ids } = await currentWeek(tx);
   const owned = await ownedIds(tx, id);
   const catalog = ASSISTANT_PACK.characters.map((c) => ({
     ...c,
     ...assistantAccess(c, ids, owned),
   }));
-  return { slots: resolveAssistantSlots(slots, catalog) };
-}
-
-/** 在角色事务内复核，已开战的战局不再重查资格。 */
-export async function checkAssistantSelection(
-  tx: DbTransaction,
-  id: string,
-  selection: AssistantSelection,
-) {
-  if (selection === 'solo') return;
-  const current = await activeAssistantSelection(tx, id);
-  if (selection.slots.some((value, i) => value !== current.slots[i]))
-    return '同行阵容或周免已变化，请重新确认';
+  return resolveAssistantSlots(slots, catalog);
 }
 
 @Injectable()
@@ -178,17 +170,44 @@ export class AssistantsService {
       await owner(tx, actor);
       return readCultivatorRealm(actor.cultivatorId, tx);
     });
-    const { unit } = projectAssistant(
-      getRealmStageLevel(realm, realmStage),
-      id,
-    );
+    const level = getRealmStageLevel(realm, realmStage);
+    const { unit } = projectAssistant(level, id);
+    const {
+      maxHp,
+      maxMp,
+      physicalAtk,
+      magicAtk,
+      physicalDef,
+      magicDef,
+      speed,
+      healPower,
+      sealHit,
+      sealResist,
+    } = unit.attrs;
     return {
       realm,
       realmStage,
+      level,
+      stats: {
+        maxHp,
+        maxMp,
+        physicalAtk,
+        magicAtk,
+        physicalDef,
+        magicDef,
+        speed,
+        healPower,
+        sealHit,
+        sealResist,
+      },
       skills: (unit.skillOverrides ?? [])
         .filter((s) => unit.skills?.includes(s.id))
         .map((s) => ({
           name: s.name,
+          costMp: s.costMp,
+          costHp: s.costHp,
+          cooldownRounds: s.cooldownRounds,
+          initialCooldownRounds: s.initialCooldownRounds,
           description: s.description?.replaceAll(/\[\[(.*?)\]\]/g, '$1') ?? '',
         })),
     };

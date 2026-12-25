@@ -6,7 +6,6 @@ import {
 } from '@daoyou/game-content/dungeon/exorcism';
 import { getMysteryFallbackCase } from '@daoyou/game-content/dungeon/scenarios';
 import { getMapNode, isSatelliteNode } from '@daoyou/game-content/world/map';
-import type { AssistantSelection } from '@daoyou/game-domain/assistants';
 import type { Cultivator } from '@daoyou/game-domain/character';
 import type { DungeonEndDisposition } from '@daoyou/game-domain/dungeon';
 import {
@@ -39,10 +38,6 @@ import {
   resolveDungeonMapConfig,
 } from '@daoyou/game-rules/world/dungeon';
 import type { AiService } from '@nestjs/ai';
-import {
-  activeAssistantSelection,
-  checkAssistantSelection,
-} from '@server/assistants/assistants.service.js';
 import { assertCombatV6MutationAllowed } from '@server/combat/mutation-policy.js';
 import { ConditionService } from '@server/cultivator/application/ConditionService.js';
 import { QiService } from '@server/cultivator/application/QiService.js';
@@ -55,7 +50,6 @@ import {
   grantDungeonBeastExperience,
   prepareDungeonEncounter,
   prepareExorcismEncounter,
-  reuseDungeonFormation,
   type DungeonEncounterPayload,
 } from '@server/dungeon/application/flow/combatV6.js';
 import { applyDungeonCosts } from '@server/dungeon/application/flow/costs.js';
@@ -168,16 +162,6 @@ function mysteryConfrontationTags(
   if (outcome === 'lost' || outcome === 'spared') return [`${rival}遁走`];
   return [];
 }
-async function requireSelection(
-  tx: DbTransaction,
-  id: string,
-  selection: AssistantSelection,
-) {
-  const error = await checkAssistantSelection(tx, id, selection);
-  if (error)
-    throw new DungeonFlowError(DungeonFlowErrorCode.INVALID_STATE, error, 409);
-}
-
 export { DungeonFlowError, DungeonFlowErrorCode } from './errors.js';
 
 class DungeonSettlementRecoverableError extends Error {
@@ -780,12 +764,7 @@ export class DungeonFlowService {
       state,
       persist: async (tx: DbTransaction) => {
         const { player } = await dungeonPlayer(cultivatorId, tx);
-        const selection = await activeAssistantSelection(tx, cultivatorId);
-        const prepared = await prepareExorcismEncounter(
-          state,
-          selection,
-          player,
-        );
+        const prepared = prepareExorcismEncounter(state);
         state.encounter = prepared.preview;
         await updateCultivator(
           cultivatorId,
@@ -851,12 +830,7 @@ export class DungeonFlowService {
       isFinished: false,
       persist: async (tx: DbTransaction) => {
         const { player, caps } = await dungeonPlayer(cultivatorId, tx);
-        const selection = await activeAssistantSelection(tx, cultivatorId);
-        const prepared = await prepareExorcismEncounter(
-          state,
-          selection,
-          player,
-        );
+        const prepared = prepareExorcismEncounter(state);
         state.encounter = prepared.preview;
         const persistState = this.deferStatePersistence(
           cultivatorId,
@@ -1033,46 +1007,8 @@ export class DungeonFlowService {
     }
     const run = await this.runs.loadActiveRun(cultivatorId);
     const prepared = run?.battlePayload as DungeonEncounterPayload | undefined;
-    if (!prepared?.encounter || prepared.preview.id !== encounterId)
-      throw new Error('遭遇输入缺失');
+    if (prepared?.preview?.id !== encounterId) throw new Error('遭遇输入缺失');
     return { state, prepared };
-  }
-
-  async previewBattle(
-    cultivatorId: string,
-    encounterId: string,
-    selection: AssistantSelection,
-  ) {
-    const { state, prepared } = await this.waitingEncounter(
-      cultivatorId,
-      encounterId,
-      await this.getState(cultivatorId),
-    );
-    if (!state.exorcism && !prepared.narration)
-      throw new DungeonFlowError(
-        DungeonFlowErrorCode.INVALID_STATE,
-        '旧遭遇仅可独行',
-        409,
-      );
-    const next =
-      reuseDungeonFormation(prepared, selection) ??
-      (state.exorcism
-        ? await prepareExorcismEncounter(state, selection)
-        : await prepareDungeonEncounter(
-            state,
-            prepared.narration!,
-            prepared,
-            selection,
-          ));
-    state.encounter = next.preview;
-    return {
-      state,
-      isFinished: false,
-      persist: async (tx: DbTransaction) => {
-        await requireSelection(tx, cultivatorId, selection);
-        await this.saveState(cultivatorId, state, next, tx);
-      },
-    };
   }
 
   async beginBattle(
@@ -1093,14 +1029,6 @@ export class DungeonFlowService {
       current,
     );
     const persist = async (tx: DbTransaction) => {
-      if (state.exorcism && !prepared.preview.selection)
-        throw new DungeonFlowError(
-          DungeonFlowErrorCode.INVALID_STATE,
-          '请更新敌阵预览',
-          409,
-        );
-      if (prepared.preview.selection)
-        await requireSelection(tx, cultivatorId, prepared.preview.selection);
       const { payload, condition } = await beginDungeonBattle(
         state,
         prepared,
@@ -1875,7 +1803,7 @@ export class DungeonFlowService {
           mystery.run,
         );
         if (culprit) {
-          const encounter = await prepareDungeonEncounter(state, {
+          const encounter = prepareDungeonEncounter({
             template: 'boss',
             enemyName: culprit.name,
             portrait: mysteryFinalePortrait(mystery.caseFile, culprit.id),
@@ -1892,13 +1820,6 @@ export class DungeonFlowService {
                       ? (mystery.caseFile.manifest?.description ??
                         `你按古法着手平息异变，${culprit.name}自源头扑出！`)
                       : `你当众点破了${culprit.name}的罪行。${culprit.name}见再无可辩，猝然发难，要夺路而逃——拦下此人，此案才算了结。`,
-          }).catch((error: unknown) => {
-            console.warn('[DungeonMystery] 对决准备失败:', error);
-            throw new DungeonFlowError(
-              DungeonFlowErrorCode.INVALID_STATE,
-              '对决未能展开，请稍后再提交推理',
-              409,
-            );
           });
           mystery.verdict = {
             answers: input.answers,
@@ -1979,18 +1900,11 @@ export class DungeonFlowService {
           );
         }
         mystery.pendingGuard = check.guard.id;
-        const encounter = await prepareDungeonEncounter(state, {
+        const encounter = prepareDungeonEncounter({
           template: 'elite',
           enemyName: check.guard.name,
           portrait: check.guard.portrait,
           description: check.guard.description,
-        }).catch((error: unknown) => {
-          console.warn('[DungeonMystery] 守卫遭遇战准备失败:', error);
-          throw new DungeonFlowError(
-            DungeonFlowErrorCode.INVALID_STATE,
-            '遭遇战未能展开，请稍后再试',
-            409,
-          );
         });
         mystery.run = { ...mystery.run, lastActionId: input.actionId };
         state.status = 'WAITING_BATTLE';

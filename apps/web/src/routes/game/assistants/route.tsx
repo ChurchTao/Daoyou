@@ -2,16 +2,18 @@ import { Button } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
 import { AssistantEditor } from '@app/components/feature/assistants/AssistantEditor';
 import { useAssistantDirectory } from '@app/components/feature/assistants/useAssistantDirectory';
-import { useBeastPicker } from '@app/components/feature/beasts/useBeastPicker';
 import { GameSceneFrame, GameSceneLoading } from '@app/components/game-shell';
 import { useCultivatorIdentity } from '@app/lib/resources/player';
 export default function AssistantsPage() {
   const identity = useCultivatorIdentity();
   const actor = identity.data?.cultivator;
   return (
-    <GameSceneFrame variant="lite">
+    <GameSceneFrame
+      variant="workflow"
+      identityOverride={{ label: '道友录', summary: '' }}
+    >
       {actor ? (
-        <Directory key={actor.id} name={actor.name} />
+        <Directory key={actor.id} />
       ) : identity.error ? (
         <ContentState
           kind="error"
@@ -26,19 +28,8 @@ export default function AssistantsPage() {
   );
 }
 
-function Directory({ name }: { name: string }) {
+function Directory() {
   const { directory, error, reload, update } = useAssistantDirectory();
-  const {
-    data,
-    loading,
-    error: beastError,
-  } = useBeastPicker({ location: 'bag' });
-  const beast = loading
-    ? '读取中…'
-    : beastError
-      ? '暂不可查'
-      : (data?.beasts.find((b) => b.id === data.lineup.leadBeastId)?.name ??
-        '未安排');
   return (
     <>
       {error && (
@@ -51,8 +42,6 @@ function Directory({ name }: { name: string }) {
       )}
       {directory ? (
         <AssistantEditor
-          name={name}
-          beast={beast}
           directory={directory}
           reload={reload}
           stale={!!error}

@@ -3,7 +3,6 @@ import type { DungeonSessionView } from '@daoyou/contracts/combat/dungeon';
 import type { ResourceChange } from '@daoyou/contracts/resources';
 import { EXORCISM_ENCOUNTER_PACK } from '@daoyou/game-content/dungeon/exorcism';
 import { getMapNode } from '@daoyou/game-content/world/map';
-import type { AssistantSelection } from '@daoyou/game-domain/assistants';
 import type { CombatV6CommandGroup } from '@daoyou/game-domain/combat';
 import { type DungeonBattleSnapshot } from '@daoyou/game-domain/combat/challenges';
 import type { DungeonEncounterView } from '@daoyou/game-domain/dungeon';
@@ -15,13 +14,7 @@ import {
 } from '@daoyou/game-rules/beasts/growth';
 import { publicUnitAppearances } from '@daoyou/game-rules/combat/appearance';
 import {
-  assistantPartySize,
-  withAssistants,
-} from '@daoyou/game-rules/combat/assistants';
-import {
-  compileDungeonEncounter,
-  DUNGEON_VERSIONS,
-  dungeonBattleParty,
+  createDungeonHost,
   DungeonHost,
 } from '@daoyou/game-rules/combat/dungeon/host';
 import { liveReplayDelta } from '@daoyou/game-rules/combat/playback';
@@ -36,9 +29,9 @@ import { projectCharacterToCombatV6 } from '@daoyou/game-rules/combat/projection
 import { createCombatV6Replay } from '@daoyou/game-rules/combat/replay';
 import {
   applyExorcismBattle,
-  compileExorcismEncounter,
-  EXORCISM_VERSIONS,
+  createExorcismHost,
   exorcismCurrentStage,
+  exorcismEncounterDef,
   ExorcismHost,
   planExorcismWinReward,
 } from '@daoyou/game-rules/dungeon/exorcism';
@@ -47,7 +40,7 @@ import {
   clampDungeonEnemyRealmStage,
   resolveDungeonMapConfig,
 } from '@daoyou/game-rules/world/dungeon';
-import { activeAssistantSelection } from '@server/assistants/assistants.service.js';
+import { activeAssistantSlots } from '@server/assistants/assistants.service.js';
 import { autoDecision } from '@server/combat/application/auto-decision.js';
 import { assembleCombatV6WildPlayer } from '@server/combat/application/CombatV6BuildService.js';
 import {
@@ -111,10 +104,11 @@ type Narration = {
   portrait?: string;
 };
 export interface DungeonEncounterPayload {
-  narration?: Narration;
-  encounter:
-    | Pick<DungeonBattleSnapshot, 'version' | 'playerId' | 'input'>
-    | Pick<ExorcismBattleSnapshot, 'version' | 'playerId' | 'input'>;
+  seed: number;
+  opponent?: Pick<
+    Parameters<typeof createDungeonHost>[1],
+    'template' | 'enemyName' | 'enemyIcon'
+  >;
   preview: DungeonEncounterView;
 }
 export async function dungeonPlayer(owner: string, tx: DbExecutor = db) {
@@ -163,97 +157,24 @@ function dungeonBattleSetup(state: DungeonState) {
   return { realm: map.realm_requirement as RealmType, stage, tier };
 }
 
-/** Freeze just the opposing side at preview. Opening the fight refreshes the player's build. */
-async function freezeDungeonEncounter(
-  state: DungeonState,
-  enemies: ReturnType<typeof compileDungeonEncounter>,
-  seed: number,
-  description: string,
-  currentPlayer?: Parameters<typeof dungeonBattleParty>[0],
-): Promise<DungeonEncounterPayload> {
-  const player =
-    currentPlayer ?? (await dungeonPlayer(state.cultivatorId)).player;
-  const party = dungeonBattleParty(player);
-  return {
-    encounter: {
-      version: state.exorcism ? 'exorcism-v6-v2' : 'dungeon-v6-v2',
-      playerId: party.playerId,
-      input: {
-        seed,
-        versions: state.exorcism ? EXORCISM_VERSIONS : DUNGEON_VERSIONS,
-        units: enemies.units,
-        skills: enemies.skills,
-        statusDefs: enemies.statusDefs,
-        enemyPlans: enemies.plans,
-        enemySources: enemies.sources,
-        unitAppearances: enemies.appearances,
-      },
-    },
-    preview: {
-      id: randomUUID(),
-      description,
-      enemies: enemies.units.map((unit) => unit.name!),
-      beast:
-        party.units.find(
-          (unit) => unit.ownerId === party.playerId && !unit.benched,
-        )?.name ?? null,
-    },
-  };
-}
-
-function selectionSlots(selection?: AssistantSelection) {
-  return !selection || selection === 'solo' ? [] : selection.slots;
-}
-
-/** 同一场仅修士人数变化时才重编敌阵。旧预览没有席位依据，不能复用。 */
-export function reuseDungeonFormation(
-  previous: DungeonEncounterPayload,
-  selection: AssistantSelection,
-): DungeonEncounterPayload | undefined {
-  const before = previous.preview.selection;
-  if (
-    !before ||
-    assistantPartySize(selectionSlots(before)) !==
-      assistantPartySize(selectionSlots(selection))
-  )
-    return;
-  return {
-    ...previous,
-    preview: { ...previous.preview, id: randomUUID(), selection },
-  };
-}
-
-export async function prepareDungeonEncounter(
-  state: DungeonState,
+export function prepareDungeonEncounter(
   narration: Narration,
-  previous?: DungeonEncounterPayload,
-  requested?: AssistantSelection,
-): Promise<DungeonEncounterPayload> {
-  const selection =
-    requested ?? (await activeAssistantSelection(db, state.cultivatorId));
-  const seed = previous?.encounter.input.seed ?? randomInt(0, 0x7fffffff);
-  const size = assistantPartySize(selectionSlots(selection));
-  const enemies = compileDungeonEncounter(
-    {
-      ...dungeonBattleSetup(state),
+): DungeonEncounterPayload {
+  return {
+    seed: randomInt(0, 0x7fffffff),
+    opponent: {
       template: narration.template,
       enemyName: narration.enemyName,
       enemyIcon: narration.portrait
         ? `icon:portrait-${narration.portrait}`
         : undefined,
     },
-    seed,
-    size,
-  );
-  const prepared = await freezeDungeonEncounter(
-    state,
-    enemies,
-    seed,
-    narration.description,
-  );
-  prepared.narration = narration;
-  prepared.preview.selection = selection;
-  return prepared;
+    preview: {
+      id: randomUUID(),
+      description: narration.description,
+      enemies: [narration.enemyName],
+    },
+  };
 }
 
 const EXORCISM_STAGE_LINES = [
@@ -264,31 +185,21 @@ const EXORCISM_STAGE_LINES = [
 ];
 
 /** 除祟的下一场：种子由本局种子和场次决定，刷新或重开不会换敌人。 */
-export async function prepareExorcismEncounter(
+export function prepareExorcismEncounter(
   state: DungeonState,
-  selection: AssistantSelection,
-  player?: Parameters<typeof dungeonBattleParty>[0],
-): Promise<DungeonEncounterPayload> {
+): DungeonEncounterPayload {
   const run = state.exorcism;
   if (!run || state.rewardSeed === undefined) throw new Error('除祟状态缺失');
   const stage = exorcismCurrentStage(run);
-  const seed = (state.rewardSeed + stage * 7919) >>> 0;
-  const enemies = compileExorcismEncounter({
-    ...dungeonBattleSetup(state),
-    stage,
-    bossId: run.bossId,
-    lineageId: run.lineageId,
-    partySize: assistantPartySize(selectionSlots(selection)),
-  });
-  const prepared = await freezeDungeonEncounter(
-    state,
-    enemies,
-    seed,
-    EXORCISM_STAGE_LINES[stage - 1],
-    player,
-  );
-  prepared.preview.selection = selection;
-  return prepared;
+  const def = exorcismEncounterDef(stage, run.bossId, run.lineageId);
+  return {
+    seed: (state.rewardSeed + stage * 7919) >>> 0,
+    preview: {
+      id: randomUUID(),
+      description: EXORCISM_STAGE_LINES[stage - 1],
+      enemies: def.enemies.map((enemy) => enemy.name),
+    },
+  };
 }
 
 /** 以本场终局状态评定除祟评级。 */
@@ -333,27 +244,14 @@ export async function beginDungeonBattle(
   tx: DbTransaction,
 ) {
   const { player } = await dungeonPlayer(state.cultivatorId, tx);
-  const input = prepared.encounter.input;
+  // 在同一事务中只解析一次，敌方编排与友方投影共用实际出战席位。
+  const slots = await activeAssistantSlots(tx, state.cultivatorId);
+  const { seed, opponent } = prepared;
   const encounter = dungeonBattleSetup(state);
-  const party = dungeonBattleParty(player);
-  const restored = hostOf({
-    ...prepared.encounter,
-    playerId: party.playerId,
-    input: withAssistants(
-      {
-        ...input,
-        autoStrategy: party.autoStrategy,
-        units: [...party.units, ...input.units],
-        skills: [...party.skills, ...(input.skills ?? [])],
-        statusDefs: [...party.statusDefs, ...(input.statusDefs ?? [])],
-        unitAppearances: {
-          ...input.unitAppearances,
-          ...party.unitAppearances,
-        },
-      },
-      selectionSlots(prepared.preview.selection),
-    ),
-  });
+  if (!state.exorcism && !opponent) throw new Error('探秘遭遇输入缺失');
+  const host = state.exorcism
+    ? createExorcismHost(player, encounter, state.exorcism, seed, slots)
+    : createDungeonHost(player, { ...encounter, ...opponent! }, seed, slots);
   const payload: DungeonBattlePayload = {
     session: {
       battleId: randomUUID(),
@@ -367,7 +265,7 @@ export async function beginDungeonBattle(
         difficulty: 1,
       },
     },
-    snapshot: restored.runtimeSnapshot(),
+    snapshot: host.runtimeSnapshot(),
     revision: 0,
     startedAt: new Date().toISOString(),
     settled: false,

@@ -18,11 +18,9 @@ export function PartyChatDock() {
         : pathname === '/game/arena'
           ? { kind: 'arena' }
           : undefined;
+  const home = pathname === '/game' || pathname === '/game/';
   const visible =
-    !!focus ||
-    !!id ||
-    (!!value?.party && !value.roleMismatch) ||
-    ['/game', '/game/'].includes(pathname);
+    !!focus || !!id || (!!value?.party && !value.roleMismatch) || home;
   const localDrawer = drawer?.routeKey === key ? drawer : undefined;
   const open = !!id || !!localDrawer;
   const inBattle = pathname.startsWith('/game/combat-v6/');
@@ -77,6 +75,7 @@ export function PartyChatDock() {
       {open && (
         <PartyWorkspace
           key={key}
+          home={home}
           initialTab={inBattle ? 'chat' : 'party'}
           invite={invite}
           focus={localDrawer?.focus ?? focus}

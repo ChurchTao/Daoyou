@@ -187,16 +187,55 @@ describe('道友录', () => {
       assistantAccess({ ...c, status: 'disabled' }, [c.id], [c.id]),
     ).toMatchObject({ owned: true, available: false, price: null });
     const book = emptyAssistantBook();
-    book.presets[1].slots[2] = c.id;
+    const preset = structuredClone(book.presets[1]);
+    preset.slots[2] = c.id;
     const change = {
       expectedRevision: 0,
       index: 1,
-      activate: true,
-      preset: book.presets[1],
+      preset,
     };
     expect(reviseAssistantBook(book, change, [], []).error).toMatch(/到期/);
     const next = reviseAssistantBook(book, change, [c.id], []).book!;
-    expect(next.active).toBe(1);
+    expect(next.active).toBe(0);
+    const enabled = reviseAssistantBook(
+      next,
+      { expectedRevision: 1, active: 1 },
+      [],
+      [],
+    ).book!;
+    expect(enabled.active).toBe(1);
+    const disabled = reviseAssistantBook(
+      enabled,
+      { expectedRevision: 2, active: null },
+      [],
+      [],
+    ).book!;
+    expect(disabled.active).toBeNull();
+    expect(disabled.presets).toEqual(next.presets);
+    expect(
+      reviseAssistantBook(disabled, { expectedRevision: 2, active: 0 }, [], [])
+        .error,
+    ).toMatch(/变更/);
+    const renamed = reviseAssistantBook(
+      disabled,
+      { ...change, expectedRevision: 3, preset: { ...preset, name: '换周' } },
+      [],
+      [],
+    ).book!;
+    expect(renamed.active).toBeNull();
+    expect(
+      reviseAssistantBook(
+        renamed,
+        {
+          index: 1,
+          expectedRevision: 4,
+          preset: { name: '换位', slots: [c.id, null, null] },
+        },
+        [],
+        [],
+      ).error,
+    ).toMatch(/到期/);
+    expect(renamed.presets[1].slots).toEqual(preset.slots);
     expect(next.presets[1].slots).toEqual([null, null, c.id]);
     expect(reviseAssistantBook(next, change, [], [c.id]).error).toMatch(/变更/);
     expect(validateAssistantSlots([c.id, c.id, null], [], [c.id])).toMatch(

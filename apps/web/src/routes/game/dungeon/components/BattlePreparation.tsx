@@ -1,14 +1,10 @@
 import { useCultivatorDisplayProjection } from '@app/components/feature/cultivator/useCultivatorDisplayProjection';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { cn } from '@app/lib/cn';
-import type { AssistantSelection } from '@daoyou/game-domain/assistants';
 import type { DungeonEncounterView } from '@daoyou/game-domain/dungeon';
 import { useCallback, useState } from 'react';
 import './mystery-scenes.css';
 import { mysteryPortraitIcon } from './mysteryArt';
 import { MysteryReveal } from './MysteryAtmosphere';
-import { TravelParty } from './TravelParty';
-import { useTravelParty } from './useTravelParty';
 
 type Mode = 'finale' | 'guard' | undefined;
 
@@ -41,16 +37,10 @@ const COPY: Record<
   },
 };
 
-/**
- * 迎战准备：纸面上敌我对峙，四周淡墨晕染收紧气氛。对手立绘、身份与情状在一侧，
- * 你的气血、法力与出战灵兽在另一侧，中间以马善政字体的 VS 分隔；
- * 选择写成两张后果卡，说明打与不打各会怎样。结尾对决先播一段“现形”转场。
- */
 export function BattlePreparation({
   encounter,
   processing,
   onBegin,
-  onPreview,
   onQuit,
   mode,
   portrait,
@@ -64,25 +54,14 @@ export function BattlePreparation({
   mode?: Mode;
   /** 对手的立绘键。 */
   portrait?: string;
-  onPreview: (
-    selection: AssistantSelection,
-    reloadParty: () => Promise<void>,
-  ) => Promise<void>;
-  onBegin: (reloadParty: () => Promise<void>) => Promise<void>;
+  onBegin: () => Promise<void>;
   onQuit: () => Promise<boolean>;
 }) {
-  const adjustable = encounter.selection !== undefined;
-  const party = useTravelParty(encounter.selection, adjustable);
   const [revealed, setRevealed] = useState(mode !== 'finale');
   const reveal = useCallback(() => setRevealed(true), []);
   const copy = COPY[mode ?? 'other'];
   const foeIcon = mysteryPortraitIcon(portrait);
-  const foeName = [...new Set(encounter.enemies)]
-    .map((name) => {
-      const count = encounter.enemies.filter((n) => n === name).length;
-      return count > 1 ? `${name} ×${count}` : name;
-    })
-    .join('、');
+  const foeName = encounter.enemies.join('、');
   const resources = useCultivatorDisplayProjection().data?.display.resources;
   const lowHp =
     !!resources &&
@@ -103,75 +82,32 @@ export function BattlePreparation({
         {copy.label}
       </div>
 
-      <div className="mt-5 grid items-center gap-6 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-8">
-        <div className="mystery-duel-foe space-y-3">
-          <div className="flex flex-col items-center gap-3 text-center md:flex-row md:text-left">
-            <div className="flex size-32 shrink-0 items-center justify-center md:size-36">
-              {foeIcon ? (
-                <GameIcon
-                  value={foeIcon}
-                  purpose="artwork"
-                  className="size-full"
-                />
-              ) : (
-                <span className="text-ink/40 text-6xl">
-                  {foeName.slice(0, 1)}
-                </span>
-              )}
-            </div>
-            <div className="text-crimson text-2xl font-semibold tracking-[0.2em] md:text-3xl">
-              {foeName}
-            </div>
+      <div className="mystery-duel-foe mt-5 flex flex-col items-center gap-3 text-center md:flex-row md:gap-6 md:text-left">
+        <div className="flex size-32 shrink-0 items-center justify-center md:size-36">
+          {foeIcon ? (
+            <GameIcon value={foeIcon} purpose="artwork" className="size-full" />
+          ) : (
+            <span className="text-ink/40 text-6xl">{foeName.slice(0, 1)}</span>
+          )}
+        </div>
+        <div className="min-w-0 space-y-3">
+          <div className="text-crimson text-2xl font-semibold tracking-[0.2em] md:text-3xl">
+            {foeName}
           </div>
-          <p className="text-ink/80 text-center text-sm leading-7 md:text-left">
+          <p className="text-ink/80 text-sm leading-7">
             {encounter.description}
           </p>
         </div>
-
-        {/* 敌我之间以书法 VS 分隔，窄屏上下排列时仍居中显示。 */}
-        <div
-          aria-hidden
-          className="mystery-duel-vs font-heading text-ink/75 justify-self-center text-5xl leading-none select-none md:text-6xl"
-        >
-          VS
-        </div>
-
-        <div className="mystery-duel-self space-y-3">
-          <div className="flex items-center gap-3">
-            <div className="border-ink/30 flex size-10 items-center justify-center rounded-full border text-sm">
-              你
-            </div>
-            <div className="text-ink-secondary text-xs">
-              出战灵兽：{encounter.beast ?? '无'}
-            </div>
-          </div>
-          <p
-            className={cn(
-              'text-xs leading-6',
-              lowHp ? 'text-crimson' : 'text-ink-secondary',
-            )}
-          >
-            {lowHp
-              ? '气血低于30%，慎战。'
-              : '以当前气血、法力入场，战斗消耗会保留。'}
-          </p>
-        </div>
       </div>
-
-      {adjustable && (
-        <TravelParty
-          beast={encounter.beast}
-          party={party}
-          busy={processing}
-          onPreview={onPreview}
-        />
+      {lowHp && (
+        <p className="text-crimson mt-4 text-sm">气血低于30%，慎战。</p>
       )}
       <div className="mt-7 grid gap-3 md:grid-cols-2">
         <button
           type="button"
-          disabled={processing || !party.ready}
+          disabled={processing}
           className="border-crimson bg-crimson/5 hover:bg-crimson/10 rounded-md border px-4 py-3 text-left transition-colors disabled:opacity-50"
-          onClick={() => void onBegin(party.reload)}
+          onClick={() => void onBegin()}
         >
           <div className="text-crimson font-semibold">
             {processing ? '处理中…' : '迎战'}

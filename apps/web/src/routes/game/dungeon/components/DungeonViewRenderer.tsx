@@ -2,7 +2,6 @@ import { Button, ButtonLink } from '@app/components/design-system/button';
 import { Card } from '@app/components/design-system/card';
 import { Notice } from '@app/components/design-system/notice';
 import { GameSceneLoading } from '@app/components/game-shell';
-import type { AssistantSelection } from '@daoyou/game-domain/assistants';
 
 import type { BattleCallbackData } from '@app/lib/hooks/dungeon/types';
 import { DungeonViewState } from '@app/lib/hooks/dungeon/useDungeonViewModel';
@@ -49,11 +48,7 @@ interface DungeonViewRendererProps {
   displayResources?: DungeonDisplayResources;
   processing: boolean;
   actions: {
-    beginBattle: (reloadParty: () => Promise<void>) => Promise<void>;
-    previewBattle: (
-      selection: AssistantSelection,
-      reloadParty: () => Promise<void>,
-    ) => Promise<void>;
+    beginBattle: () => Promise<void>;
     startDungeon: (
       nodeId: string,
       mode?: 'mystery' | 'exorcism',
@@ -226,7 +221,6 @@ export function DungeonViewRenderer({
           {...exorcismRunScene(viewState.state)}
           // 每一场重新挂载，首领现形只在开局和首领战各播一次。
           key={`${viewState.state.runId}-${viewState.state.exorcism.wins}`}
-          onPreview={actions.previewBattle}
           run={viewState.state.exorcism}
           encounter={viewState.state.encounter}
           processing={processing}
@@ -249,7 +243,6 @@ export function DungeonViewRenderer({
         }}
       >
         <BattlePreparation
-          onPreview={actions.previewBattle}
           encounter={viewState.state.encounter}
           processing={processing}
           onBegin={actions.beginBattle}

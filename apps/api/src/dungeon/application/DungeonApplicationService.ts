@@ -32,14 +32,7 @@ import type { PlayerCommandExecutor } from '@server/player/application/state/Com
 
 import { toPlayerStateMutationResponse } from '@server/player/application/state/ResourceMutationResponse.js';
 
-import type { AssistantSelection } from '@daoyou/game-domain/assistants';
-
 type DungeonCommand =
-  | {
-      kind: 'battle-preview';
-      encounterId: string;
-      selection: AssistantSelection;
-    }
   | {
       kind: 'start';
       mapNodeId: string;
@@ -168,7 +161,6 @@ export class DungeonApplicationService {
             executeDungeonPersistenceCommand({
               cultivatorId: args.cultivatorId,
               result,
-              invalidateBag: args.command.kind !== 'battle-preview',
               persist,
               tx,
             }),
@@ -241,13 +233,12 @@ async function assertDungeonStartReady(args: {
 export async function executeDungeonPersistenceCommand<T>(args: {
   cultivatorId: string;
   result: T;
-  invalidateBag?: boolean;
   persist?: (tx: DbTransaction) => Promise<DungeonPersistenceSettlement | void>;
   tx: DbTransaction;
 }): Promise<{ result: T; resourceChanges: ResourceChangeDescriptor[] }> {
   const settlement = await args.persist?.(args.tx);
   const resourceChanges: ResourceChangeDescriptor[] = [];
-  if (args.persist && args.invalidateBag !== false) {
+  if (args.persist) {
     resourceChanges.push({
       resourceTopic: 'inventory.bag',
       eventType: 'inventory.dungeon.changed',
@@ -329,8 +320,6 @@ function dungeonCommandSource(command: DungeonCommand): string {
       return 'dungeon_mystery_talk';
     case 'mystery-guard':
       return 'dungeon_mystery_guard';
-    case 'battle-preview':
-      return 'dungeon_battle_preview';
     case 'battle-begin':
       return 'dungeon_battle_begin';
     case 'recover':
@@ -381,12 +370,6 @@ async function prepareDungeonCommand(
       return flow.talkMystery(cultivatorId, command, options);
     case 'mystery-guard':
       return flow.challengeMysteryGuard(cultivatorId, command, options);
-    case 'battle-preview':
-      return flow.previewBattle(
-        cultivatorId,
-        command.encounterId,
-        command.selection,
-      );
     case 'battle-begin':
       return flow.beginBattle(cultivatorId, command.encounterId, options);
     case 'recover':

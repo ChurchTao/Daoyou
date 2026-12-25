@@ -79,13 +79,18 @@ export function validateAssistantSlots(
   slots: AssistantPreset['slots'],
   free: readonly string[],
   owned: readonly string[],
+  previous?: AssistantPreset['slots'],
 ) {
   const people = new Set<string>();
-  for (const id of slots) {
+  for (const [index, id] of slots.entries()) {
     if (id === null) continue;
     const c = ASSISTANT_PACK.characters.find((entry) => entry.id === id);
-    if (!c || !assistantAccess(c, free, owned).available)
+    if (
+      previous?.[index] !== id &&
+      (!c || !assistantAccess(c, free, owned).available)
+    )
       return '道友已到期或不可用，请重新选择';
+    if (!c) continue;
     if (people.has(c.personId)) return '同一位道友不能重复上阵';
     people.add(c.personId);
   }
@@ -93,22 +98,28 @@ export function validateAssistantSlots(
 
 export function reviseAssistantBook(
   book: AssistantBook,
-  change: {
-    index: number;
-    preset: AssistantPreset;
-    activate: boolean;
-    expectedRevision: number;
-  },
+  change: { expectedRevision: number } & (
+    { index: number; preset: AssistantPreset } | { active: number | null }
+  ),
   free: readonly string[],
   owned: readonly string[],
 ) {
   if (change.expectedRevision !== book.revision)
     return { error: '阵容已变更，请刷新后重试' } as const;
-  const error = validateAssistantSlots(change.preset.slots, free, owned);
-  if (error) return { error } as const;
   const next = structuredClone(book);
-  next.presets[change.index] = structuredClone(change.preset);
-  if (change.activate) next.active = change.index;
+  if ('active' in change) {
+    next.active = change.active;
+  } else {
+    // 换周后允许逐席调整。原位失效者仍由开战时临时替补，不能新选或搬移。
+    const error = validateAssistantSlots(
+      change.preset.slots,
+      free,
+      owned,
+      book.presets[change.index].slots,
+    );
+    if (error) return { error } as const;
+    next.presets[change.index] = structuredClone(change.preset);
+  }
   next.revision++;
   return { book: next } as const;
 }

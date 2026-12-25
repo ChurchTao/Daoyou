@@ -4,10 +4,7 @@ import {
   CombatV6TrainingRevisionRequestSchema,
 } from '@daoyou/contracts/combat';
 import { CombatAutoRequestSchema } from '@daoyou/contracts/combat/auto';
-import {
-  DungeonBeginBattleRequestSchema,
-  DungeonPreviewRequestSchema,
-} from '@daoyou/contracts/combat/dungeon';
+import { DungeonBeginBattleRequestSchema } from '@daoyou/contracts/combat/dungeon';
 import {
   Controller,
   Get,
@@ -100,17 +97,6 @@ export class DungeonBattleController {
     input: z.infer<typeof CombatV6TrainingRevisionRequestSchema>,
   ) {
     return this.dungeon.resolve(actor, id, input.expectedRevision);
-  }
-
-  @Post('preview')
-  @HttpCode(200)
-  @UseFilters(DungeonBeginErrors)
-  preview(
-    @CurrentCultivator() actor: ActiveCultivatorRef,
-    @JsonBody(new ZodPipe(DungeonPreviewRequestSchema))
-    input: z.infer<typeof DungeonPreviewRequestSchema>,
-  ) {
-    return this.dungeon.execute(actor, { kind: 'battle-preview', ...input });
   }
 
   @Post('begin')
