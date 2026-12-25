@@ -1,15 +1,14 @@
 import { wandererAppearance, wandererRumor } from '@daoyou/game-rules/wanderer';
 import { redis } from '@server/lib/redis/index.js';
-import { withRedisLock } from '@server/lib/redis/lock.js';
+import { runIfLockAvailable } from '@server/lib/redis/lock.js';
 import { createAndPublishWorldChatMessage } from '@server/social/application/chatDelivery.js';
 
 export async function refreshWandererWorld() {
-  await withRedisLock(
+  await runIfLockAvailable(
     {
       key: 'lock:wanderer:v1:refresh',
       context: 'wanderer-refresh',
       timeoutMs: 30000,
-      retries: 0,
     },
     async (lease) => {
       const appearance = wandererAppearance(Date.now());

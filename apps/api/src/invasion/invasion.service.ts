@@ -34,10 +34,7 @@ import {
   invasionRuns as runs,
   invasionWeeks as weeks,
 } from '@server/lib/drizzle/schema.js';
-import {
-  isRedisLockContention,
-  withRedisLock,
-} from '@server/lib/redis/lock.js';
+import { runIfLockAvailable } from '@server/lib/redis/lock.js';
 import { and, asc, eq, inArray, isNotNull, lte } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { grantPendingInvasionRewards } from './invasion-rewards.js';
@@ -649,105 +646,99 @@ export class InvasionService {
   }
 
   private async launch(id: string, reportConflict = false) {
-    try {
-      await withRedisLock(
-        {
-          key: `lock:invasion:launch:${id}`,
-          context: 'invasion-wave',
-          timeoutMs: 60_000,
-          retries: 0,
-        },
-        async () => {
-          const run = await db.query.invasionRuns.findFirst({
-            where: eq(runs.id, id),
-          });
-          if (!run || run.phase !== 'launching') return;
-          const closesAt = await invasionClosesAt(run.week);
-          let battleId = await arena.source(id, run.launchId);
-          let rejected: ArenaV6Error | undefined;
-          if (
-            !battleId &&
-            Date.now() < closesAt &&
-            (await invasionRosterMatches(run))
-          ) {
-            try {
-              battleId = await createArenaV6(
-                {
-                  roomId: id,
+    await runIfLockAvailable(
+      {
+        key: `lock:invasion:launch:${id}`,
+        context: 'invasion-wave',
+        timeoutMs: 60_000,
+      },
+      async () => {
+        const run = await db.query.invasionRuns.findFirst({
+          where: eq(runs.id, id),
+        });
+        if (!run || run.phase !== 'launching') return;
+        const closesAt = await invasionClosesAt(run.week);
+        let battleId = await arena.source(id, run.launchId);
+        let rejected: ArenaV6Error | undefined;
+        if (
+          !battleId &&
+          Date.now() < closesAt &&
+          (await invasionRosterMatches(run))
+        ) {
+          try {
+            battleId = await createArenaV6(
+              {
+                roomId: id,
+                startRequestId: run.launchId,
+                frozenRoster: {
+                  version: 'arena_frozen_roster_v1',
                   startRequestId: run.launchId,
-                  frozenRoster: {
-                    version: 'arena_frozen_roster_v1',
-                    startRequestId: run.launchId,
-                    frozenAt: run.startedAt,
-                    playerFormation: run.playerFormation ?? undefined,
-                    seats: run.members.map(
-                      ({ userId, cultivatorId, name }, slot) => ({
-                        slot,
-                        userId,
-                        cultivatorId,
-                        displayName: name,
-                        teamId: 'alpha',
-                      }),
-                    ),
-                  },
+                  frozenAt: run.startedAt,
+                  playerFormation: run.playerFormation ?? undefined,
+                  seats: run.members.map(
+                    ({ userId, cultivatorId, name }, slot) => ({
+                      slot,
+                      userId,
+                      cultivatorId,
+                      displayName: name,
+                      teamId: 'alpha',
+                    }),
+                  ),
                 },
-                undefined,
-                {
-                  teamId: id,
-                  wave: run.wave,
-                  endsAt: Math.min(closesAt, Date.now() + 2 * 3_600_000),
-                  realm: run.realm,
-                  week: run.week,
-                  cards: run.selectedCards,
-                },
-              );
-            } catch (error) {
-              battleId = await arena.source(id, run.launchId);
-              if (!battleId && error instanceof ArenaV6Error) rejected = error;
-              else if (!battleId) throw error;
-            }
+              },
+              undefined,
+              {
+                teamId: id,
+                wave: run.wave,
+                endsAt: Math.min(closesAt, Date.now() + 2 * 3_600_000),
+                realm: run.realm,
+                week: run.week,
+                cards: run.selectedCards,
+              },
+            );
+          } catch (error) {
+            battleId = await arena.source(id, run.launchId);
+            if (!battleId && error instanceof ArenaV6Error) rejected = error;
+            else if (!battleId) throw error;
           }
-          const runtime = battleId ? await arena.get(battleId) : null;
-          await db.transaction(async (tx) => {
-            const [current] = await tx
-              .select()
-              .from(runs)
-              .where(eq(runs.id, id))
-              .for('update');
-            if (
-              !current ||
-              current.phase !== 'launching' ||
-              current.launchId !== run.launchId
-            )
-              return;
-            if (!runtime) {
-              if (Object.keys(current.selectedCards).length) {
-                const unspent = await runProgress(id, tx).for('update');
-                await adoptRunSelections(tx, current, unspent);
-              }
-              await finishInvasionRun(tx, id);
-              return;
+        }
+        const runtime = battleId ? await arena.get(battleId) : null;
+        await db.transaction(async (tx) => {
+          const [current] = await tx
+            .select()
+            .from(runs)
+            .where(eq(runs.id, id))
+            .for('update');
+          if (
+            !current ||
+            current.phase !== 'launching' ||
+            current.launchId !== run.launchId
+          )
+            return;
+          if (!runtime) {
+            if (Object.keys(current.selectedCards).length) {
+              const unspent = await runProgress(id, tx).for('update');
+              await adoptRunSelections(tx, current, unspent);
             }
-            const members = await runProgress(id, tx).for('update');
-            await consumeInvasionCards(tx, current, members);
-            await tx
-              .update(runs)
-              .set({
-                phase: 'battle',
-                battleId,
-                selectedCards: {},
-                dueAt: runtime.expiresAt,
-              })
-              .where(eq(runs.id, id));
-          });
-          if (rejected && reportConflict)
-            throw new ConflictException(rejected.message);
-        },
-      );
-    } catch (error) {
-      if (isRedisLockContention(error)) return;
-      throw error;
-    }
+            await finishInvasionRun(tx, id);
+            return;
+          }
+          const members = await runProgress(id, tx).for('update');
+          await consumeInvasionCards(tx, current, members);
+          await tx
+            .update(runs)
+            .set({
+              phase: 'battle',
+              battleId,
+              selectedCards: {},
+              dueAt: runtime.expiresAt,
+            })
+            .where(eq(runs.id, id));
+        });
+        if (rejected && reportConflict)
+          throw new ConflictException(rejected.message);
+      },
+    );
   }
 
   private async tick() {

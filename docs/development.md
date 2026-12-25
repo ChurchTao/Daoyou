@@ -381,6 +381,8 @@ ENV_FILE=/root/daoyou/.env.production \
 
 ### 单体 API 多实例准备与内存排查
 
+周期任务的协调方式、双实例战斗与消息重投记录见[多实例运行核查](multi-instance-runtime.md)。
+
 仍使用一个 API 镜像。每个进程同时运行 HTTP、WebSocket、定时任务与消息消费者。保留单机蓝绿脚本，脚本只切换本机 upstream。每次启动生成独立的 `instanceId`，用于在线状态、广播回声过滤、运行日志和 PostgreSQL 的 `application_name`（`daoyou-api-<UUID>`）。NATS 默认同名，显式设置的非空 `NATS_CLIENT_NAME` 优先。
 
 - 部署前按峰值共存进程数分配 `DB_MAX_CONNECTIONS` 和 `LLM_MAX_CONCURRENT`。例如两实例逐台蓝绿时最多三个进程，若每个进程分别配置 10 和 20，则合计最多 30 个数据库连接、60 个并发模型步骤。另留其他应用和运维连接。进程间不会自动调剂额度。

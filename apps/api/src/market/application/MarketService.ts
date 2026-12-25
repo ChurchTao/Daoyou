@@ -80,9 +80,8 @@ import {
 import { redis } from '@server/lib/redis/index.js';
 import { parseRedisJson } from '@server/lib/redis/json.js';
 import {
-  isRedisLockContention,
   redisLockKeys,
-  withRedisLock,
+  runIfLockAvailable,
 } from '@server/lib/redis/lock.js';
 import { deliverMarketMaterial } from '@server/market/application/MarketInventoryDelivery.js';
 import { SpiritGardenSeedGenerator } from '@server/spirit-field/application/SpiritGardenSeedGenerator.js';
@@ -900,32 +899,25 @@ async function generateAndCache(
   layer: MarketLayer,
   cycle: number,
 ): Promise<CachedMarketData | null> {
-  try {
-    return await withRedisLock(
-      {
-        key: redisLockKeys.marketGeneration(nodeId, layer, String(cycle)),
-        context: 'market-generation',
-        timeoutMs: 120_000,
-        retries: 0,
-      },
-      async (lease) => {
-        const cacheKey = getCacheKey(nodeId, layer, cycle);
-        const existing = parseCachedData(await redis.get(cacheKey));
-        if (existing) return existing;
-        const listings = await generateListings(ai, nodeId, layer);
-        lease.assertHeld();
-        const data: CachedMarketData = { listings, generatedAt: Date.now() };
-        const ttlSec = Math.ceil(getRefreshInterval(layer) / 1000) + 3600;
-        await redis.set(cacheKey, JSON.stringify(data), 'EX', ttlSec);
-        return data;
-      },
-    );
-  } catch (error) {
-    if (isRedisLockContention(error)) {
-      return null;
-    }
-    throw error;
-  }
+  const result = await runIfLockAvailable(
+    {
+      key: redisLockKeys.marketGeneration(nodeId, layer, String(cycle)),
+      context: 'market-generation',
+      timeoutMs: 120_000,
+    },
+    async (lease) => {
+      const cacheKey = getCacheKey(nodeId, layer, cycle);
+      const existing = parseCachedData(await redis.get(cacheKey));
+      if (existing) return existing;
+      const listings = await generateListings(ai, nodeId, layer);
+      lease.assertHeld();
+      const data: CachedMarketData = { listings, generatedAt: Date.now() };
+      const ttlSec = Math.ceil(getRefreshInterval(layer) / 1000) + 3600;
+      await redis.set(cacheKey, JSON.stringify(data), 'EX', ttlSec);
+      return data;
+    },
+  );
+  return result ?? null;
 }
 
 function sleep(ms: number) {

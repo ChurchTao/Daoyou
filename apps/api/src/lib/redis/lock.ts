@@ -185,6 +185,23 @@ export async function withRedisLock<T>(
   }
 }
 
+// Only contention before entering the callback returns undefined.
+// A nested lock failure must reach the caller for retry.
+export async function runIfLockAvailable<T>(
+  options: { key: string; context: string; timeoutMs?: number },
+  task: (lease: RedisLeaseContext) => Promise<T>,
+): Promise<T | undefined> {
+  let acquired = false;
+  try {
+    return await withRedisLock(options, (lease) => {
+      acquired = true;
+      return task(lease);
+    });
+  } catch (error) {
+    if (acquired || !isRedisLockContention(error)) throw error;
+  }
+}
+
 function normalizeLockKeys(options: WithRedisLockOptions): string[] {
   const keys = [...(options.keys ?? []), ...(options.key ? [options.key] : [])]
     .map((key) => key.trim())

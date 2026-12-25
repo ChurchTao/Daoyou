@@ -29,6 +29,7 @@ import {
 import { getJetStreamClient } from '@server/lib/nats/index.js';
 import {
   archiveCombatV6Replay,
+  combatV6ReplayExists,
   CombatV6ReplayConflictError,
 } from '@server/lib/repositories/combatV6ReplayRepository.js';
 import {
@@ -36,9 +37,8 @@ import {
   stopWandererWorld,
 } from '@server/wanderer/application/WandererWorldService.js';
 import {
-  isRedisLockContention,
   redisLockKeys,
-  withRedisLock,
+  runIfLockAvailable,
   type RedisLeaseContext,
 } from '@server/lib/redis/lock.js';
 import { JSONCodec, type ConsumerMessages, type JsMsg } from 'nats';
@@ -54,7 +54,7 @@ let publication: Promise<void> | undefined;
 
 function scheduleOutboxPublish(training: CombatV6TrainingSessionService): void {
   if (publication) return;
-  publication = withRedisLock(
+  publication = runIfLockAvailable(
     {
       key: redisLockKeys.cron('combat-v6-outboxes'),
       context: 'combat-v6-outboxes',
@@ -62,8 +62,7 @@ function scheduleOutboxPublish(training: CombatV6TrainingSessionService): void {
     (lease) => publishOutboxes(training, lease),
   )
     .catch((error) => {
-      if (!isRedisLockContention(error))
-        console.warn('[combat-v6] outbox publish failed', { error });
+      console.warn('[combat-v6] outbox publish failed', { error });
     })
     .finally(() => {
       publication = undefined;
@@ -124,6 +123,13 @@ async function processReplay(message: JsMsg): Promise<void> {
     const wire = CombatV6ReplayArchiveMessageV1Schema.parse(message.json());
     const value = await store.outbox('replay', wire.battleId);
     if (!value) {
+      // A previous consumer may have committed and removed the payload
+      // before its ACK reached JetStream. The archive is the durable receipt.
+      if (await combatV6ReplayExists(wire.battleId)) {
+        if (!(await message.ackAck({ timeout: 5_000 })))
+          throw new Error('combat-v6 replay ACK was not confirmed');
+        return;
+      }
       console.error(
         '[combat-v6-replay] Redis replay payload expired before archival',
         { battleId: wire.battleId },
@@ -132,6 +138,8 @@ async function processReplay(message: JsMsg): Promise<void> {
       return;
     }
     const replay = parseCombatV6Replay(value) as CombatV6ReplayV1;
+    if (replay.battleId !== wire.battleId)
+      throw new Error('combat-v6 replay pointer mismatch');
     await archiveCombatV6Replay(replay);
     await store.acknowledge('replay', wire.battleId);
     if (!(await message.ackAck({ timeout: 5_000 })))

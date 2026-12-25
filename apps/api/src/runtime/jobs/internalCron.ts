@@ -10,15 +10,15 @@ import {
 } from '@server/admin/application/MaterialLibraryService.js';
 import type { AuctionBuyOrderOperations } from '@server/auction/application/AuctionBuyOrderService.js';
 import type { AuctionOperations } from '@server/auction/application/AuctionService.js';
+import { runSocialMaintenance } from '@server/social/social-lifecycle.js';
 import { pruneCapEvents } from '@server/lib/captcha/cap-stats.js';
 import { isBackgroundLlmEnabled } from '@server/lib/config/environment.js';
 import { db, getExecutor } from '@server/lib/drizzle/db.js';
 import { cultivators } from '@server/lib/drizzle/schema.js';
 import { redis } from '@server/lib/redis/index.js';
 import {
-  isRedisLockContention,
   redisLockKeys,
-  withRedisLock,
+  runIfLockAvailable,
   type RedisLeaseContext,
 } from '@server/lib/redis/lock.js';
 import { getTopRankingCultivatorIds } from '@server/lib/redis/rankings.js';
@@ -103,18 +103,16 @@ export async function runSponsorshipReconcileJob(
 }
 
 export async function runSponsorshipCleanupJob(): Promise<CronJobResult> {
-  return withJobLock('sponsorship-cleanup', async () => {
-    const result = await cleanupSponsorshipSensitiveData();
-    return {
-      success: true,
-      processed:
-        result.snapshots +
-        result.orders +
-        result.claims +
-        result.checkoutIntents,
-      skipped: false,
-    };
-  });
+  const result = await cleanupSponsorshipSensitiveData();
+  return {
+    success: true,
+    processed:
+      result.snapshots +
+      result.orders +
+      result.claims +
+      result.checkoutIntents,
+    skipped: false,
+  };
 }
 
 export async function runSponsorshipAdminDigestJob(): Promise<CronJobResult> {
@@ -186,55 +184,30 @@ async function withJobLock<T extends CronJobResult>(
   ttlSeconds: number = LOCK_TTL_SECONDS,
 ): Promise<T | CronJobResult> {
   const startedAt = Date.now();
-  let jobLockAcquired = false;
-
   console.info(`[cron] ${jobName} started`);
-
   try {
-    return await withRedisLock(
+    const result = await runIfLockAvailable(
       {
         key: redisLockKeys.cron(jobName),
         context: `cron:${jobName}`,
         timeoutMs: ttlSeconds * 1000,
-        retries: 0,
       },
-      async (lease) => {
-        jobLockAcquired = true;
-        try {
-          const result = await run(lease);
-          lease.assertHeld();
-          console.info(`[cron] ${jobName} finished`, {
-            processed: result.processed,
-            skipped: result.skipped,
-            reason: result.reason,
-            durationMs: Date.now() - startedAt,
-          });
-          return result;
-        } catch (error) {
-          console.error(
-            `[cron] ${jobName} failed after ${Date.now() - startedAt}ms`,
-            error,
-          );
-          throw error;
-        }
-      },
+      run,
     );
-  } catch (error) {
-    // Contention inside the job must reach the worker so it can retry.
-    if (jobLockAcquired || !isRedisLockContention(error)) {
-      throw error;
+    if (!result) {
+      console.info(`[cron] ${jobName} skipped`, { reason: 'job_in_progress' });
+      return { success: true, processed: 0, skipped: true, reason: 'job_in_progress' };
     }
-    const result: CronJobResult = {
-      success: true,
-      processed: 0,
-      skipped: true,
-      reason: 'job_in_progress',
-    };
-    console.info(`[cron] ${jobName} skipped`, {
+    console.info(`[cron] ${jobName} finished`, {
+      processed: result.processed,
+      skipped: result.skipped,
       reason: result.reason,
       durationMs: Date.now() - startedAt,
     });
     return result;
+  } catch (error) {
+    console.error(`[cron] ${jobName} failed after ${Date.now() - startedAt}ms`, error);
+    throw error;
   }
 }
 
@@ -372,14 +345,12 @@ export async function runRankRewardsJob(
 }
 
 export async function runMarketRefreshCronJob(ai: AiService): Promise<CronJobResult> {
-  return withJobLock('market-refresh', async () => {
-    const result = await runMarketRefreshJob(ai);
-    return {
-      success: true,
-      processed: result.processed,
-      skipped: result.skipped,
-    };
-  });
+  const result = await runMarketRefreshJob(ai);
+  return {
+    success: true,
+    processed: result.processed,
+    skipped: result.skipped,
+  };
 }
 
 export async function runMaterialLibraryDailyGenerationJob(
@@ -424,18 +395,16 @@ export async function runMaterialLibraryDailyGenerationJob(
 }
 
 export async function runResourceReplayCleanupJob(): Promise<CronJobResult> {
-  return withJobLock('resource-replay-cleanup', async () => {
-    const cutoff = new Date(Date.now() - RESOURCE_REPLAY_RETENTION_MS);
-    const [requests, events] = await db.transaction(async (tx) => [
-      await prunePlayerMutationRequestsOlderThan(cutoff, tx),
-      await pruneResourceEventsOlderThan(cutoff, tx),
-    ]);
-    return {
-      success: true,
-      processed: events + requests,
-      skipped: false,
-    };
-  });
+  const cutoff = new Date(Date.now() - RESOURCE_REPLAY_RETENTION_MS);
+  const [requests, events] = await db.transaction(async (tx) => [
+    await prunePlayerMutationRequestsOlderThan(cutoff, tx),
+    await pruneResourceEventsOlderThan(cutoff, tx),
+  ]);
+  return {
+    success: true,
+    processed: events + requests,
+    skipped: false,
+  };
 }
 
 export function runShopAnalyticsJob() {
@@ -453,7 +422,7 @@ export function runShopAnalyticsJob() {
 export async function runExpiredDataCleanupJob(): Promise<
   ExpiredDataCleanupJobResult | CronJobResult
 > {
-  return withJobLock('expired-data-cleanup', async () => {
+  return withJobLock('expired-data-cleanup', async (lease) => {
     const now = Date.now();
     const deleted = await db.transaction(async (tx) => ({
       ...(await pruneExpiredData(
@@ -484,9 +453,11 @@ export async function runExpiredDataCleanupJob(): Promise<
       ...(await pruneShopSales(new Date(now - SHOP_PURCHASE_RETENTION_MS))),
       captchaEvents: await pruneCapEvents(now),
     };
+    lease.assertHeld();
+    const social = await runSocialMaintenance();
     const processed = Object.values(allDeleted).reduce(
       (sum, count) => sum + count,
-      0,
+      social,
     );
 
     return {

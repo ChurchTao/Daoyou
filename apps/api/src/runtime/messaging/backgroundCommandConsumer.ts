@@ -14,6 +14,12 @@ import { JSONCodec, type ConsumerMessages, type JsMsg } from 'nats';
 import type { InternalCronService } from '../internal-cron.service.js';
 
 const MAX_PROCESSING_ATTEMPTS = 10;
+// These scans pick up the remaining rows on the next tick. Other commands
+// may represent a specific settlement date or a daily processing window.
+const COALESCIBLE_SCANS = new Set<BackgroundCommandType>([
+  'auction.expire',
+  'sponsorship.reconcile',
+]);
 const WORKING_INTERVAL_MS = 30_000;
 const CONSUMER_RESTART_DELAYS_MS = [
   1_000, 2_000, 5_000, 10_000, 30_000,
@@ -90,6 +96,7 @@ async function processMessage(
   commandHandlers: BackgroundCommandHandlers,
 ): Promise<void> {
   let command: BackgroundCommandEnvelope | null = null;
+  let validated = false;
   const workingTimer = setInterval(() => {
     try {
       message.working();
@@ -108,7 +115,16 @@ async function processMessage(
         `后台命令 subject 不一致: ${command.subject} != ${message.subject}`,
       );
     }
-    await commandHandlers[command.type](command);
+    validated = true;
+    const result = await commandHandlers[command.type](command);
+    if (
+      result && typeof result === 'object' &&
+      'reason' in result && result.reason === 'job_in_progress' &&
+      !COALESCIBLE_SCANS.has(command.type)
+    ) {
+      // Keep the original requestedAt and time bucket on redelivery.
+      throw new Error(`后台任务仍在执行，需重投: ${command.type}`);
+    }
     const acknowledged = await message.ackAck({ timeout: 5_000 });
     if (!acknowledged) throw new Error('后台命令 JetStream 双向 ACK 未确认');
   } catch (error) {
@@ -119,7 +135,7 @@ async function processMessage(
       streamSequence: message.info.streamSequence,
       error,
     });
-    if (message.info.deliveryCount >= MAX_PROCESSING_ATTEMPTS) {
+    if (!validated || message.info.deliveryCount >= MAX_PROCESSING_ATTEMPTS) {
       try {
         await publishDeadLetter(message, command, error);
         message.term();

@@ -20,7 +20,6 @@ import {
   runSponsorshipReconcileJob,
 } from '@server/runtime/jobs/internalCron.js';
 import { redPacketService } from '@server/social/application/RedPacketService.js';
-import { runSocialMaintenance } from '@server/social/social-lifecycle.js';
 @Injectable()
 export class InternalCronService {
   constructor(
@@ -48,6 +47,7 @@ export class InternalCronService {
     return runAuctionExpireJob(this.auction, this.buyOrders);
   }
   async chatMaintenance() {
+    // Refunds recheck packet status under a row lock. Pruning is a cutoff-based delete.
     const packets = await redPacketService.expireDue();
     const messages = await pruneChatHistory();
     return { success: true, processed: packets + messages, skipped: false };
@@ -64,10 +64,8 @@ export class InternalCronService {
   shopAnalytics() {
     return runShopAnalyticsJob();
   }
-  async expiredDataCleanup() {
-    const result = await runExpiredDataCleanupJob();
-    const social = await runSocialMaintenance();
-    return { ...result, processed: result.processed + social };
+  expiredDataCleanup() {
+    return runExpiredDataCleanupJob();
   }
   materialLibraryGeneration(scheduledAt?: Date) {
     return runMaterialLibraryDailyGenerationJob(this.ai, scheduledAt);

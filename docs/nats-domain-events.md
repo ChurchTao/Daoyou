@@ -4,7 +4,7 @@
 
 - `DAOYOU_DOMAIN_EVENTS` 使用文件持久化和 Limits retention，保存 `daoyou.domain.>` 事件 14 天，最大占用 2.5 GiB。
 - `DAOYOU_DOMAIN_EVENT_DLQ` 保存终止失败消息 30 天，最大占用 768 MiB。
-- `DAOYOU_BACKGROUND_COMMANDS` 使用 WorkQueue retention 保存 `daoyou.command.cron.>`，最大占用 384 MiB；一个 command 只由一个 Worker 实例成功处理。
+- `DAOYOU_BACKGROUND_COMMANDS` 使用 WorkQueue retention 保存 `daoyou.command.cron.>`，最大占用 384 MiB。所有 API 进程共享一个持久拉取消费者，每次投递交给其中一个进程，未确认的任务可能重投。
 - `DAOYOU_BACKGROUND_COMMAND_DLQ` 保存后台 command 的终止失败消息，最大占用 128 MiB。
 - `DAOYOU_COMBAT_V6_REPLAY_ARCHIVES` 使用 WorkQueue retention 保存回放指针（battle ID），最大占用 64 MiB、单条上限 4 KiB；`combat-v6-replay-postgres-archiver-v1` 从 Redis 读取完整回放并归档后 ACK。
 - 五个 Stream 的上限合计约 3.8 GiB；生产 NATS 配置应能容纳这些持久化数据。
@@ -52,18 +52,12 @@ Redis 是当前 V6 战斗运行态和回放 outbox 的权威。`CombatV6RuntimeS
 
 ## 后台 Command
 
-Bun Cron 只负责把以下 command 发布到 WorkQueue Stream，实际 job runner 由 durable consumer `background-command-worker-v1` 执行：
+生产环境的 Nest CronService 根据[任务表](../apps/api/src/runtime/jobs/schedules.ts)发布命令。所有 API 实例共享 `background-command-worker-v1`，合计最多 4 条未确认消息。发布端使用命令类型和时间桶生成 `Nats-Msg-Id`，同一 ID 在 10 分钟窗口内去重。不同时间桶可并行执行。HTTP 手动入口保持同步执行，沿用相同的业务级保护。
 
-- `auction.expire`
-- `ranking.rewards.distribute`
-- `market.refresh`
-- `tower.enemy-sets.refresh`
-- `resource-replay.cleanup`
-- `shop.analytics`（每小时及凌晨错峰消费商店兑换变更并发布后台统计快照）
-- `expired-data.cleanup`
-- `material-library.generate`
-
-调度器按 command 类型和时间槽生成 JetStream `Nats-Msg-Id`。多个应用实例同时注册相同 Cron 时，同一时间槽只保留一个 command；业务 job 原有 Redis 锁和幂等检查继续作为执行层保护。
+- 任务成功、已处理或无需执行时，消费者等待 JetStream 确认 ACK。已提交但未确认的任务仍可能重投，结算要使用业务幂等键。
+- 任务返回 `job_in_progress` 时，拍卖过期和赞助常规对账由后续周期继续扫描，可以确认。其余命令保留原始 `requestedAt` 和时间桶延迟重投。HTTP 调用方仍会收到跳过原因。
+- 执行错误按现有退避策略重试，第 10 次失败写入 `DAOYOU_BACKGROUND_COMMAND_DLQ`。无法解析、版本不匹配或主题不一致的命令首次失败即进入死信。死信发布失败时延迟重投。发布新命令或升级协议前需确保所有在线消费者都能解析。
+- [多实例运行核查](multi-instance-runtime.md)列出每项任务的锁、数据库保护和双实例验证结果。
 
 JetStream 只能保证“已经发布成功”的 command 持久化；如果所有应用实例在 Cron 触发时都处于停机状态，则不会自动补发该时间槽。每日任务需要通过 `/internal/cron/*` 人工补跑，或在需要自动补偿时改由外部持久化调度器发布 command。
 

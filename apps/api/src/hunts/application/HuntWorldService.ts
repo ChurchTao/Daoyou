@@ -1,16 +1,15 @@
 import { createAndPublishWorldChatMessage } from '@server/social/application/chatDelivery.js';
 import { redis } from '@server/lib/redis/index.js';
-import { withRedisLock } from '@server/lib/redis/lock.js';
+import { runIfLockAvailable } from '@server/lib/redis/lock.js';
 import { HUNT_BOSSES } from '@daoyou/game-content/hunts';
 import { huntEventsAt } from '@daoyou/game-rules/hunts';
 import { cleanupHuntTeams } from '@server/hunts/application/HuntTeamService.js';
 export async function refreshHuntWorld() {
-  await withRedisLock(
+  await runIfLockAvailable(
     {
       key: 'lock:hunt:v1:refresh',
       context: 'hunt-refresh',
       timeoutMs: 30000,
-      retries: 0,
     },
     async (lease) => {
       for (const event of huntEventsAt(Date.now())) {
