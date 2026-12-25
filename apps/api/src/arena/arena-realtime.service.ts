@@ -1,6 +1,4 @@
 import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
-import type { ActiveCultivatorRef } from '@server/lib/auth/types.js';
-import { isAllowedRealtimeOrigin } from '@server/lib/http/realtimeOrigin.js';
 import {
   arenaSocketState,
   subscribeArenaSpectators,
@@ -12,15 +10,22 @@ import {
   watchedArenaV6,
 } from '@server/combat/application/CombatV6ArenaService.js';
 import { CombatV6ArenaStore } from '@server/combat/application/CombatV6ArenaStore.js';
+import type { ActiveCultivatorRef } from '@server/lib/auth/types.js';
+import { isAllowedRealtimeOrigin } from '@server/lib/http/realtimeOrigin.js';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { IncomingMessage } from 'node:http';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
 import { SessionService } from '../auth/session.service.js';
 import type { HandshakeError } from '../http/websocket-request.js';
+import {
+  type ConnectionLease,
+  reserveConnection,
+} from '../realtime/infrastructure/connectionLease.js';
 import { arenaSocketRoute } from './arena-socket.js';
 
 type ArenaConnection = {
+  lease: ConnectionLease | null;
   actor: ActiveCultivatorRef;
   battleId: string;
   spectator: boolean;
@@ -29,7 +34,6 @@ type ArenaConnection = {
 @Injectable()
 export class ArenaRealtimeService implements OnModuleDestroy {
   private readonly pending = new WeakMap<IncomingMessage, ArenaConnection>();
-  private readonly counts = new Map<string, number>();
   private readonly connections = new Map<WebSocket, () => void>();
   private readonly work = new Set<Promise<unknown>>();
   private stopping = false;
@@ -90,10 +94,30 @@ export class ArenaRealtimeService implements OnModuleDestroy {
       if (!route)
         return { status: 404, message: '接口不存在', headers: responseHeaders };
       const battleId = z.uuid().parse(route.battleId);
-      await (route.spectator ? watchedArenaV6 : ownedArenaViewV6)(battleId, actor);
+      await (route.spectator ? watchedArenaV6 : ownedArenaViewV6)(
+        battleId,
+        actor,
+      );
       if (this.stopping || request.socket.destroyed)
         return { status: 503, message: 'Connection closed' };
+      const result = await reserveConnection(actor.userId).catch((error) => {
+        console.warn('[arena-v6] admission unavailable', error);
+        return null;
+      });
+      if (!result)
+        return {
+          status: 503,
+          message: 'Arena unavailable',
+          headers: responseHeaders,
+        };
+      const lease = result.kind === 'ok' ? result.lease : null;
+      if (this.stopping || request.socket.destroyed) {
+        lease?.release();
+        return { status: 503, message: 'Connection closed' };
+      }
+      if (lease) request.socket.once('close', lease.release);
       const connection = {
+        lease,
         actor,
         battleId,
         spectator: route.spectator,
@@ -130,12 +154,14 @@ export class ArenaRealtimeService implements OnModuleDestroy {
       return;
     }
     const { actor, battleId: id, spectator } = identity;
-    if ((this.counts.get(actor.userId) ?? 0) >= 4) {
+    // The client stops reconnecting on 1008. A rejected HTTP upgrade hides
+    // the status from browser WebSocket clients and would trigger retries.
+    const lease = identity.lease;
+    if (!lease) {
       socket.close(1008, 'too many connections');
       return;
     }
-    this.counts.set(actor.userId, (this.counts.get(actor.userId) ?? 0) + 1);
-    const connection = crypto.randomUUID();
+    const connection = lease.id;
     const authorize = spectator ? watchedArenaV6 : ownedArenaViewV6;
     let viewerId: string | undefined;
     let dispose: (() => void) | undefined;
@@ -148,9 +174,7 @@ export class ArenaRealtimeService implements OnModuleDestroy {
       if (closed) return;
       closed = true;
       this.connections.delete(socket);
-      const count = (this.counts.get(actor.userId) ?? 1) - 1;
-      if (count) this.counts.set(actor.userId, count);
-      else this.counts.delete(actor.userId);
+      lease.release();
       clearInterval(heartbeat);
       dispose?.();
       if (viewerId && !spectator)
@@ -206,6 +230,8 @@ export class ArenaRealtimeService implements OnModuleDestroy {
       }
     });
     const open = async () => {
+      if (!(await lease.activate()) || closed)
+        return close(1011, 'reconnect');
       const owned = await authorize(id, actor);
       viewerId = owned.participant.unitId;
       if (closed) return;
@@ -236,6 +262,12 @@ export class ArenaRealtimeService implements OnModuleDestroy {
       send(JSON.stringify({ type: 'ready', serverNow: Date.now() }));
       if (closed) return;
       heartbeat = setInterval(() => {
+        void lease
+          .renew()
+          .then((status) => {
+            if (status && !closed) close(1011, 'reconnect');
+          })
+          .catch(() => close(1011, 'reconnect'));
         if (Date.now() - lastPong > 50000) {
           close(4000, 'heartbeat timeout');
           return;

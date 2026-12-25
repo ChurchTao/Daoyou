@@ -8,11 +8,13 @@ type SharedSubscription = {
   subscription?: Subscription;
   closed: boolean;
   healthy: boolean;
+  initialDeadline: number;
   task: Promise<void>;
   cancelRestartWait?: () => void;
   readyWaiters: Set<() => void>;
 };
 
+const SUBSCRIPTION_READY_TIMEOUT_MS = 10_000;
 const codec = StringCodec();
 const subscriptions = new Map<string, SharedSubscription>();
 const SUBSCRIPTION_RESTART_DELAYS_MS = [
@@ -24,6 +26,7 @@ function createSharedSubscription(subject: string): SharedSubscription {
     handlers: new Set(),
     closed: false,
     healthy: false,
+    initialDeadline: Date.now() + SUBSCRIPTION_READY_TIMEOUT_MS,
     task: Promise.resolve(),
     readyWaiters: new Set(),
   };
@@ -32,10 +35,23 @@ function createSharedSubscription(subject: string): SharedSubscription {
   return shared;
 }
 
+// Each live subject retains only a bounded window of recent notifications.
+export function createNotificationWindow() {
+  const recent = new Set<string>();
+  return (id: string) => {
+    if (recent.has(id)) return false;
+    recent.add(id);
+    if (recent.size > 256) recent.delete(recent.values().next().value!);
+    return true;
+  };
+}
+
 async function superviseSubscription(
   subject: string,
   shared: SharedSubscription,
 ): Promise<void> {
+  // A crash between Core flush and the PostgreSQL commit can replay a hint.
+  let accept: ReturnType<typeof createNotificationWindow> | undefined;
   let restartAttempt = 0;
   while (!shared.closed) {
     let subscription: Subscription | undefined;
@@ -45,11 +61,17 @@ async function superviseSubscription(
       subscription = connection.subscribe(subject);
       shared.subscription = subscription;
       await connection.flush();
+      shared.initialDeadline = 0;
       shared.healthy = true;
       for (const ready of shared.readyWaiters) ready();
       shared.readyWaiters.clear();
       restartAttempt = 0;
       for await (const message of subscription) {
+        const id = message.headers?.get('Daoyou-Outbox-Id');
+        if (id) {
+          accept ??= createNotificationWindow();
+          if (!accept(id)) continue;
+        }
         const decoded = codec.decode(message.data);
         for (const handler of shared.handlers) {
           try {
@@ -65,6 +87,7 @@ async function superviseSubscription(
       if (!shared.closed) throw new Error('NATS Core subscription 意外结束');
     } catch (error) {
       subscription?.unsubscribe();
+      shared.initialDeadline = 0;
       shared.healthy = false;
 
       if (!shared.closed) {
@@ -147,15 +170,16 @@ export async function waitForNatsCoreSubjectReady(
   subject: string,
   signal?: AbortSignal,
 ): Promise<void> {
-  const shared =
-    subscriptions.get(subject) ?? createSharedSubscription(subject);
+  const shared = subscriptions.get(subject);
+  // Only a listener owns a subscription. A waiter cannot dispose an orphan.
+  if (!shared) throw new Error('NATS subscription closed');
   const controller = new AbortController();
   const abort = () => controller.abort(signal?.reason);
   signal?.addEventListener('abort', abort, { once: true });
   if (signal?.aborted) abort();
   const timer = setTimeout(
     () => controller.abort(new Error('NATS subscription readiness timed out')),
-    10_000,
+    SUBSCRIPTION_READY_TIMEOUT_MS,
   );
   const cancelled = new Promise<never>((_, reject) => {
     if (controller.signal.aborted) reject(controller.signal.reason);
@@ -180,9 +204,13 @@ export async function waitForNatsCoreSubjectReady(
 }
 
 export function areNatsCoreSubscriptionsHealthy(): boolean {
-  return [...subscriptions.values()].every(
-    (subscription) => subscription.closed || subscription.healthy,
-  );
+  // A new socket needs a NATS round trip. Fail on actual errors or timeout.
+  const now = Date.now();
+  for (const shared of subscriptions.values()) {
+    if (!shared.closed && !shared.healthy && now >= shared.initialDeadline)
+      return false;
+  }
+  return true;
 }
 
 export async function stopNatsCoreSubscriptions(): Promise<void> {

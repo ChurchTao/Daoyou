@@ -36,6 +36,7 @@ export function configureHttp(app: NestExpressApplication): void {
       )
         return;
       const duration = Math.round(performance.now() - startedAt);
+      work.recordResponse(duration, response.statusCode);
       if (response.statusCode >= 400 || duration >= 1_000) {
         console.info(
           `[HTTP] ${request.method.padEnd(7)} ${request.path} → ${response.statusCode} (${duration}ms)`,

@@ -6,7 +6,7 @@ import {
   type JetStreamManager,
   type NatsConnection,
 } from 'nats';
-import { hostname } from 'node:os';
+import { instanceId } from '@server/lib/instance.js';
 
 const NATS_CONNECT_TIMEOUT_MS = 5_000;
 
@@ -31,7 +31,7 @@ async function createNatsConnection(): Promise<NatsConnection> {
   const connection = await connect({
     ...config,
     name:
-      getRuntimeEnvironment().NATS_CLIENT_NAME ?? `daoyou-api-${hostname()}-${process.pid}`,
+      getRuntimeEnvironment().NATS_CLIENT_NAME?.trim() || `daoyou-api-${instanceId}`,
     timeout: NATS_CONNECT_TIMEOUT_MS,
     maxReconnectAttempts: -1,
     reconnectTimeWait: 1_000,

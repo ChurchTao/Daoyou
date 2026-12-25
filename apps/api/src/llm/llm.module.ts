@@ -61,7 +61,10 @@ function retryAfterMs(error: unknown): number | undefined {
         });
         const models: Record<string, AiModelDefinition> = {};
         const modelPrices = new Map<string, ModelPricing>();
-        const bulkhead = new BulkheadPolicy({ maxConcurrent: 64, maxQueue: 0 });
+        const bulkhead = new BulkheadPolicy({
+          maxConcurrent: Number(config.get('LLM_MAX_CONCURRENT')),
+          maxQueue: 0,
+        });
         const registerModel = (name: string, model: LanguageModel) => {
           const price =
             typeof model === 'string'

@@ -1,69 +1,73 @@
 import type { WorldChatMessageDTO } from '@daoyou/contracts/world-chat';
+import { db } from '@server/lib/drizzle/db.js';
 import {
   getJetStreamClient,
   getNatsConnection,
 } from '@server/lib/nats/index.js';
 import { advanceWorldClearSequence } from '@server/lib/redis/worldChatClear.js';
 import {
-  findPendingTransactionalMessage,
-  markTransactionalMessagePublished,
-  recordTransactionalMessagePublishAttempt,
-  recordTransactionalMessagePublishFailure,
+  finishPublishAttempt,
+  lockPendingTransactionalMessage,
 } from '@server/lib/repositories/transactionalMessageRepository.js';
-import { JSONCodec } from 'nats';
+import { deadline, headers, JSONCodec } from 'nats';
 
 const codec = JSONCodec();
 
 export async function publishTransactionalMessage(
   messageId: string,
+  source: 'immediate' | 'relay' = 'immediate',
 ): Promise<void> {
-  const row = await findPendingTransactionalMessage(messageId);
-  if (!row) return;
-
-  await recordTransactionalMessagePublishAttempt(row.id);
-  try {
-    if (
-      row.messageKey === 'world-chat.clear' ||
-      row.messageKey === 'chat.notification' ||
-      row.messageKey === 'social.notification'
-    ) {
-      if (row.messageKey === 'world-chat.clear') {
-        const message = row.payload as WorldChatMessageDTO;
-        const active = await advanceWorldClearSequence(
-          message.sequence,
-          message.createdAt,
-        );
-        if (!active) {
-          await markTransactionalMessagePublished(row.id);
-          return;
-        }
-      }
-      const connection = await getNatsConnection();
-      connection.publish(row.destination, codec.encode(row.payload));
-      await connection.flush();
-      await markTransactionalMessagePublished(row.id);
-      return;
-    }
-    const jetStream = await getJetStreamClient();
-    await jetStream.publish(row.destination, codec.encode(row.payload), {
-      msgID: row.id,
-      timeout: 5_000,
-    });
-    await markTransactionalMessagePublished(row.id);
-  } catch (error) {
-    await recordTransactionalMessagePublishFailure(row.id, error).catch(
-      (recordError) => {
-        console.error(
-          '[transactional-message] failed to record publish error',
-          {
-            messageId: row.id,
-            recordError,
-          },
-        );
-      },
+  // Immediate callers (including world clear) wait for the previous owner.
+  // Relays skip busy rows so they can continue with the rest of the batch.
+  const failure = await db.transaction(async (tx) => {
+    const row = await lockPendingTransactionalMessage(
+      messageId,
+      tx,
+      source === 'relay',
     );
-    throw error;
+    if (!row) return null;
+    let failed = null;
+    try {
+      await deliver(row);
+    } catch (error) {
+      failed = { error };
+    }
+    await finishPublishAttempt(tx, row.id, failed);
+    return failed;
+  });
+  // Commit the attempt and failure before reporting it to the caller.
+  if (failure) throw failure.error;
+}
+
+async function deliver(
+  row: NonNullable<Awaited<ReturnType<typeof lockPendingTransactionalMessage>>>,
+) {
+  if (
+    row.messageKey === 'world-chat.clear' ||
+    row.messageKey === 'chat.notification' ||
+    row.messageKey === 'social.notification'
+  ) {
+    if (row.messageKey === 'world-chat.clear') {
+      const message = row.payload as WorldChatMessageDTO;
+      if (
+        !(await advanceWorldClearSequence(message.sequence, message.createdAt))
+      )
+        return;
+    }
+    const connection = await getNatsConnection();
+    const metadata = headers();
+    metadata.set('Daoyou-Outbox-Id', row.id);
+    connection.publish(row.destination, codec.encode(row.payload), {
+      headers: metadata,
+    });
+    await deadline(connection.flush(), 5_000);
+    return;
   }
+  const jetStream = await getJetStreamClient();
+  await jetStream.publish(row.destination, codec.encode(row.payload), {
+    msgID: row.id,
+    timeout: 5_000,
+  });
 }
 
 export function publishTransactionalMessageBestEffort(

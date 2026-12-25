@@ -113,7 +113,11 @@ Nest `ThrottlerGuard` 只在显式挂载它的路由上检查频率。蓝绿实�
 
 需要按设备区分访问的玩法可调用 `getRequestDeviceType(request)`。服务端使用 UAParser.js v2 解析设备类型。iPad 的桌面模式可能上报 Mac 标识；此时前端 `apiFetch` 将浏览器特征检测补出的 `tablet` 通过通用请求头 `x-daoyou-device-type` 发给本项目 API。服务端仅在识别为 Macintosh 且缺少类型时采纳该提示，各玩法自行决定允许的设备类型。
 
-`/api/auth/*` 走 Better Auth 自己的限流，实时连接配额在 WebSocket 握手服务中检查。通用实时连接按单个 API 实例限制，同一账号或角色最多 3 条，同一 IP 最多 40 条。拒绝握手时记录账号 ID、配额类型、计数和上限。IP 满额优先返回 `REALTIME_IP_FULL`，账号满额返回 `REALTIME_ACCOUNT_FULL`。浏览器通过已登录的 `GET /api/realtime/admission` 查询拒绝原因，名额释放后可自动重连。账号满额时，玩家可点「在此页继续」替换一条连接。服务端优先选择连接最多的登录会话，再选择最早的连接；接管成功后，旧页面暂停自动重连，直至玩家主动重试。
+`/api/auth/*` 走 Better Auth 自己的限流。共享 Redis 的所有新版 API 在 WebSocket 握手时通过同一段 Lua 原子检查配额并预占名额。通用连接每账号、每角色各限 3 条，每 IP 限 40 条。IP 满额优先返回 `REALTIME_IP_FULL`，账号满额返回 `REALTIME_ACCOUNT_FULL`。已登录的 `GET /api/realtime/admission` 查询同一份配额，不占名额。擂台参战和观战共用独立的每账号 4 条上限，保留超额关闭码 1008。
+
+- 玩家选择「在此页继续」时，服务端重新核对当前可替换的连接 ID。优先选择连接最多的登录会话，同数取最早的连接。新连接成功升级并建立替换通知订阅后，才将旧连接移出配额并通过 NATS 通知其关闭。新握手失败不会主动挤掉旧连接。
+- Redis 使用服务端时间。预占有效期 15 秒，激活后有效期 75 秒，每 25 秒心跳续租，断开主动释放。丢失替换通知时，旧连接在下次续租时识别替换标记。实例异常退出后，未释放名额最迟在租约到期后可重新申请。Redis 不可用时拒绝新连接，续租失败会要求重连。依赖同一 Redis 实例执行多键脚本，不支持跨槽 Redis Cluster。
+- 首次升级期间旧版进程仍使用本地配额。先切流、排空旧连接并退出全部旧实例，再启用长期多机分流。
 
 ### 生产 cron 必需
 
@@ -175,7 +179,7 @@ AI 相关功能统一通过原生 `@nestjs/ai` 的 `AiService` 调用，全部�
 
 `LLM_PROVIDER_FACTORIES` 只负责供应商客户端、端点和凭据，模型设置集中在 `LlmModule`。别名由业务代码显式选择，不存在权重分流、用户哈希选路或高级模型自动降级。普通场景使用 `alibaba.fast`；云游剧本的大纲、正文和审校使用 `alibaba.advanced`，执行这些任务前必须配置 `ALIBABA_ADVANCED_MODEL`。切换供应商或档位时修改该业务调用的 `model` 别名。
 
-共享原生 `BulkheadPolicy` 限制最多 64 个并发模型步骤，不排队；各模型组合原生 `RetryPolicy` 和 `TimeoutPolicy`。只有供应商标记可重试的请求错误及尝试超时会重试，最多 3 次；使用指数退避并遵守供应商 Retry-After（超过 30 秒不再重试），不对格式错误重试。快速别名每次尝试上限 120 秒，高级别名 15 分钟。命名模型已配置组合 `resilience`，调用级普通 `timeout/retry` 不再参与策略组装；需要更短的业务总限时，使用 `abortSignal`。`llm/call-options.ts` 的 `aiDeadlineSignal` 只合并原生取消信号与整次调用期限，不包装生成；各业务沿用更短期限，同一业务重试复用总期限。流式消费在 `finally` 调用原生 `abort()`。
+每个进程共享原生 `BulkheadPolicy`，由 `LLM_MAX_CONCURRENT` 限制并发模型步骤数（1～64，默认 64），不排队；各模型组合原生 `RetryPolicy` 和 `TimeoutPolicy`。只有供应商标记可重试的请求错误及尝试超时会重试，最多 3 次；使用指数退避并遵守供应商 Retry-After（超过 30 秒不再重试），不对格式错误重试。快速别名每次尝试上限 120 秒，高级别名 15 分钟。命名模型已配置组合 `resilience`，调用级普通 `timeout/retry` 不再参与策略组装；需要更短的业务总限时，使用 `abortSignal`。`llm/call-options.ts` 的 `aiDeadlineSignal` 只合并原生取消信号与整次调用期限，不包装生成；各业务沿用更短期限，同一业务重试复用总期限。流式消费在 `finally` 调用原生 `abort()`。
 
 默认通过 `providerOptions` 关闭思考；剧本大纲和审校显式开启，Alibaba 思考预算为 4096。长耗时请求使用 provider 层的 `undici` fetch，避免 Node 默认 300 秒响应头等待提前结束，实际期限由取消信号与原生策略负责。
 
@@ -374,6 +378,24 @@ ENV_FILE=/root/daoyou/.env.production \
 - 短暂 drain 后停止旧颜色容器
 
 生产 Compose 只定义 `app-blue` 和 `app-green`；实时战斗与 API 随同一Node/Nest主服务蓝绿发布； `blue-green-app.sh` 通过 Compose 启动闲置 app profile 并切换 OpenResty。React SPA 仍由 Cloudflare Pages 独立部署。
+
+### 单体 API 多实例准备与内存排查
+
+仍使用一个 API 镜像。每个进程同时运行 HTTP、WebSocket、定时任务与消息消费者。保留单机蓝绿脚本，脚本只切换本机 upstream。每次启动生成独立的 `instanceId`，用于在线状态、广播回声过滤、运行日志和 PostgreSQL 的 `application_name`（`daoyou-api-<UUID>`）。NATS 默认同名，显式设置的非空 `NATS_CLIENT_NAME` 优先。
+
+- 部署前按峰值共存进程数分配 `DB_MAX_CONNECTIONS` 和 `LLM_MAX_CONCURRENT`。例如两实例逐台蓝绿时最多三个进程，若每个进程分别配置 10 和 20，则合计最多 30 个数据库连接、60 个并发模型步骤。另留其他应用和运维连接。进程间不会自动调剂额度。
+- 共享同一套数据库、Redis、NATS、认证配置与业务版本。保持时钟同步。Cron 命令沿用时间桶去重，战斗补偿扫描在进程内串行并通过 Redis 续租锁避免跨实例同时扫描。锁释放后其他实例仍可能再次扫描，保留消息去重和业务幂等。旧版本未使用此锁，混跑时仍需观察重投。
+- 新实例通过 `/api/health-check` 后才引流。新订阅首次建立有 10 秒宽限，显式失败立即影响健康检查。摘流后再发 SIGTERM，进入排空时健康检查返回 503。旧实例退出后核对剩余实例、WebSocket 重连和消息积压。
+- 正式双机前仍需演练跨机网络中断、异常退出后的租约回收、战斗结算重试、版本兼容和单机接管容量。不要把单机脚本直接并行执行当作集群切流。
+
+启动时及每分钟输出一条 `[runtime-metrics]` JSON 日志，不写数据库。可用 `docker logs --since 24h daoyou-app-green 2>&1 | grep -F '[runtime-metrics]'` 查看，按实际容器名替换。按实例和运行时长对齐，先看预热后的 24～72 小时，比较流量相似时段的低点。
+
+| 观察项 | 判断方法 |
+| --- | --- |
+| `memoryBytes` | RSS 是进程驻留量。对照 heapUsed、heapTotal、oldSpaceUsed、external 和 arrayBuffers，单位均为字节。arrayBuffers 已含于 external。不要相加估算 RSS。分钟样本可能漏掉瞬时峰值。 |
+| 堆与外部内存 | 堆低点和老生代持续上升时，在隔离环境复现并比较堆快照。仅 external 增长时排查缓冲区和流。堆稳定而 RSS 上升时检查原生分配和内存回收，不直接判为 JS 泄漏。 |
+| `http` 与 `eventLoopP99Ms` | 每个采样窗口统计完成的 API 与内部响应，排除健康检查。延迟按毫秒记录，最小 1 ms。pendingWork 是未完成工作数，含长连接相关工作。事件循环直方图采样分辨率 20 ms。 |
+| `database` 与 `subscriptions` | 比较池等待数、活跃主题、监听器和就绪等待数。断开连接并回到相似在线量后检查是否回落。 |
 
 ## 生产 cron 配置方式
 

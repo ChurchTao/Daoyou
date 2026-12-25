@@ -12,7 +12,9 @@
 - 应用启动时以幂等方式校验并创建 Stream 和 durable consumer。
 - 业务事务将待发布消息写入通用 PostgreSQL 事务消息表 `wanjiedaoyou_transactional_messages`；领域事件只是当前消息类型之一。
 - 事务消息表只保存通用的 `message_key`、`destination`、`payload` 与发布状态，不持有 aggregate、event type 等领域事件专属列。
-- 持久消息收到 JetStream PubAck 后标记 `published_at`；此后消息的持久化、投递状态、重试与消费进度由 JetStream 负责。`chat.notification`、`social.notification` 是例外：事务消息发布器使用 NATS Core，连接 flush 后标记已发布，不代表在线客户端已经收到。
+- 持久消息收到 JetStream PubAck 后标记 `published_at`；此后消息的持久化、投递状态、重试与消费进度由 JetStream 负责。`chat.notification`、`social.notification`、`world-chat.clear` 是例外：事务消息发布器使用 NATS Core，连接 flush 后标记已发布，不代表在线客户端已经收到。
+- 即时发布与后台补发共用 PostgreSQL 行锁。发布器在事务内按 ID 和 `published_at IS NULL` 锁定单行，补发使用 `SKIP LOCKED` 跳过正在处理的消息。确认后在同一事务写入发布状态及尝试次数。发送失败时提交错误并保留待发状态。持锁期间需要一个池连接，Core flush 与 JetStream 发布各设 5 秒等待上限，排查积压时同时看连接池等待。
+- 进程可能在消息发出后、数据库提交前中断。JetStream 沿用事务消息 ID 去重及消费幂等。Core 消息通过 `Daoyou-Outbox-Id` 去重，世界和宗门聊天同时按消息 ID 兼容旧版。每个活跃订阅窗口最多保留最近 256 个 ID，释放订阅或进程退出后不保留。超出窗口或旧版缺少头部时仍可能重复提示，客户端继续以权威数据补读。首次升级应尽快排空旧版发布器。
 - 消费者在同一 PostgreSQL 事务中写入通用消费幂等记录并更新业务数据，提交后才 ACK JetStream。
 - 单条事件处理失败 10 次后转入 DLQ；DLQ 发布失败时继续重试原事件。
 

@@ -36,7 +36,11 @@ export const SendErrors = apiErrorFilter((error) => {
         issue.path[0] === 'maxRealm' ||
         (issue.code === 'unrecognized_keys' && issue.keys.includes('minRealm')),
     );
-    if (!invalidRealm) return undefined;
+    if (!invalidRealm)
+      return Response.json(
+        { success: false, error: '消息参数无效' },
+        { status: 400 },
+      );
     return Response.json(
       { success: false, error: '红包只能按大境界设置上限，最高可选「低于炼虚期」' },
       { status: 400 },

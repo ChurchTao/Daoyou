@@ -35,6 +35,12 @@ import {
   startWandererWorld,
   stopWandererWorld,
 } from '@server/wanderer/application/WandererWorldService.js';
+import {
+  isRedisLockContention,
+  redisLockKeys,
+  withRedisLock,
+  type RedisLeaseContext,
+} from '@server/lib/redis/lock.js';
 import { JSONCodec, type ConsumerMessages, type JsMsg } from 'nats';
 
 const store = new CombatV6RuntimeStore();
@@ -44,27 +50,39 @@ let messages: ConsumerMessages | undefined;
 let consumerTask: Promise<void> | undefined;
 let healthy = false;
 let stopping = false;
-const publications = new Set<Promise<void>>();
+let publication: Promise<void> | undefined;
 
 function scheduleOutboxPublish(training: CombatV6TrainingSessionService): void {
-  const work = publishOutboxes(training)
-    .catch((error) =>
-      console.warn('[combat-v6] outbox publish failed', { error }),
-    )
+  if (publication) return;
+  publication = withRedisLock(
+    {
+      key: redisLockKeys.cron('combat-v6-outboxes'),
+      context: 'combat-v6-outboxes',
+    },
+    (lease) => publishOutboxes(training, lease),
+  )
+    .catch((error) => {
+      if (!isRedisLockContention(error))
+        console.warn('[combat-v6] outbox publish failed', { error });
+    })
     .finally(() => {
-      publications.delete(work);
+      publication = undefined;
     });
-  publications.add(work);
 }
 
 async function publishOutboxes(
   training: CombatV6TrainingSessionService,
+  lease: RedisLeaseContext,
 ): Promise<void> {
   await training.expireDue();
+  lease.assertHeld();
   await wildSessions.expireDue();
+  lease.assertHeld();
   await retryCombatV6Settlements();
+  lease.assertHeld();
   const jetStream = await getJetStreamClient();
   for (const battleId of await store.pending('terminal')) {
+    lease.assertHeld();
     const value = await store.outbox('terminal', battleId);
     if (!value) {
       await store.acknowledge('terminal', battleId);
@@ -81,6 +99,7 @@ async function publishOutboxes(
     await store.markTerminalPublished(battleId);
   }
   for (const battleId of await store.pending('replay')) {
+    lease.assertHeld();
     const value = await store.outbox('replay', battleId);
     if (!value) {
       await store.acknowledge('replay', battleId);
@@ -183,7 +202,7 @@ export async function stopCombatV6Messaging(): Promise<void> {
   await stopHuntWorld();
   await stopWandererWorld();
   await stopArenaV6Coordinator();
-  await Promise.all([...publications]);
+  await publication;
   stopping = true;
   messages?.stop();
   await consumerTask;

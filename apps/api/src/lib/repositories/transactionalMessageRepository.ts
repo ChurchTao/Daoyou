@@ -28,9 +28,10 @@ export async function createTransactionalMessage(
   return row;
 }
 
-export async function findPendingTransactionalMessage(
+export async function lockPendingTransactionalMessage(
   messageId: string,
-  q: DbExecutor | DbTransaction = getExecutor(),
+  q: DbTransaction,
+  skipLocked: boolean,
 ) {
   const [row] = await q
     .select()
@@ -41,7 +42,8 @@ export async function findPendingTransactionalMessage(
         isNull(transactionalMessages.publishedAt),
       ),
     )
-    .limit(1);
+    .limit(1)
+    .for('update', skipLocked ? { skipLocked: true } : {});
   return row ?? null;
 }
 
@@ -50,50 +52,34 @@ export function listPendingTransactionalMessages(
   q: DbExecutor | DbTransaction = getExecutor(),
 ) {
   return q
-    .select()
+    .select({
+      id: transactionalMessages.id,
+      messageKey: transactionalMessages.messageKey,
+    })
     .from(transactionalMessages)
     .where(isNull(transactionalMessages.publishedAt))
     .orderBy(asc(transactionalMessages.createdAt))
     .limit(limit);
 }
 
-export async function recordTransactionalMessagePublishAttempt(
+export async function finishPublishAttempt(
+  tx: DbTransaction,
   messageId: string,
-  q: DbExecutor | DbTransaction = getExecutor(),
+  failure: { error: unknown } | null,
 ): Promise<void> {
-  await q
+  const error = failure?.error;
+  await tx
     .update(transactionalMessages)
     .set({
       publishAttempts: sql`${transactionalMessages.publishAttempts} + 1`,
-      lastPublishError: null,
+      publishedAt: failure ? null : new Date(),
+      lastPublishError: failure
+        ? (error instanceof Error ? error.message : String(error)).slice(
+            0,
+            2_000,
+          )
+        : null,
     })
-    .where(eq(transactionalMessages.id, messageId));
-}
-
-export async function markTransactionalMessagePublished(
-  messageId: string,
-  q: DbExecutor | DbTransaction = getExecutor(),
-): Promise<void> {
-  await q
-    .update(transactionalMessages)
-    .set({ publishedAt: new Date(), lastPublishError: null })
-    .where(
-      and(
-        eq(transactionalMessages.id, messageId),
-        isNull(transactionalMessages.publishedAt),
-      ),
-    );
-}
-
-export async function recordTransactionalMessagePublishFailure(
-  messageId: string,
-  error: unknown,
-  q: DbExecutor | DbTransaction = getExecutor(),
-): Promise<void> {
-  const message = error instanceof Error ? error.message : String(error);
-  await q
-    .update(transactionalMessages)
-    .set({ lastPublishError: message.slice(0, 2_000) })
     .where(eq(transactionalMessages.id, messageId));
 }
 

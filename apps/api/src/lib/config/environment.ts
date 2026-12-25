@@ -27,6 +27,7 @@ const environmentSchema = z
         'must be a PostgreSQL URL',
       ),
     DB_MAX_CONNECTIONS: positiveInteger('20'),
+    LLM_MAX_CONCURRENT: positiveInteger('64', 64),
     BETTER_AUTH_SECRET: z.string().min(32),
     BETTER_AUTH_URL: z.url(),
     BETTER_AUTH_ALLOWED_HOSTS: z.string().optional(),

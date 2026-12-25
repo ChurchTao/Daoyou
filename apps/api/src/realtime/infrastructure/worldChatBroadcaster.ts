@@ -1,4 +1,5 @@
 import {
+  createNotificationWindow,
   publishNatsCoreMessage,
   subscribeNatsCoreSubject,
 } from '@server/realtime/infrastructure/natsCorePubSub.js';
@@ -31,9 +32,10 @@ function ensureNatsSubscription() {
     return;
   }
 
+  const accept = createNotificationWindow();
   unsubscribeNats = subscribeNatsCoreSubject(WORLD_CHAT_SUBJECT, (raw) => {
     const message = parseMessage(raw);
-    if (message) {
+    if (message && accept(message.id)) {
       notifyLocalWorldChatListeners(message);
     }
   });

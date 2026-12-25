@@ -1,6 +1,4 @@
-import { randomUUID } from 'crypto';
-
-const instanceId = randomUUID();
+import { instanceId } from '@server/lib/instance.js';
 
 export type PubSubEnvelope<T> = {
   sourceInstanceId: string;
