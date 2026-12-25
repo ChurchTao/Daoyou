@@ -14,12 +14,14 @@ export function EquipmentComparisonPreview({
   pending,
   level,
   actions,
+  headerAction,
 }: {
   item: Item;
   equipped: Item[];
   pending: boolean;
   level?: number;
   actions: ReactNode;
+  headerAction: ReactNode;
 }) {
   const equipment = InventoryEquipmentSchema.parse(
     item.instanceData,
@@ -60,6 +62,7 @@ export function EquipmentComparisonPreview({
       <ItemPreviewView
         model={model}
         context={context}
+        headerAction={headerAction}
         actions={actions}
       />
     </div>

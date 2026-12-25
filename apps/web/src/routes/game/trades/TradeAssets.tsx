@@ -139,7 +139,7 @@ export function TradeAssets({
           bag.data && (
             <InventoryItems
               className="w-full grid-cols-5 gap-1.5 sm:grid-cols-5 md:grid-cols-4 md:@min-[23rem]:grid-cols-5"
-              items={bag.data.items}
+              items={bag.data.items.filter((item) => !item.isLocked)}
               slotProps={(item) => {
                 if (!item) return {};
                 const selected = offer.items.find((i) => i.id === item.id);

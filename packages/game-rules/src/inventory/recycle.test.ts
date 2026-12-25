@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { auctionBlockReason } from '../auction/items.js';
+import { tradeItemBlockReason } from './trade.js';
 import { generateForgedEquipment } from '../equipment/forging.js';
 import { recycleBlockingReason } from './recycle.js';
 import {
@@ -35,7 +37,10 @@ describe('回收边界', () => {
       location: 'bag' as const,
       instanceData: generated.instance,
     };
-    expect(recycleBlockingReason(equipment)).toBeNull();
+    for (const reason of [recycleBlockingReason, auctionBlockReason, tradeItemBlockReason]) {
+      expect(reason({ ...equipment, isLocked: true })).toContain('锁定');
+      expect(reason(equipment)).toBeNull();
+    }
     expect(equipmentRecycleUnitPrice({ equipmentLevel: 10 })).toBe(3_570);
     expect(equipmentRecycleUnitPrice(generated.instance)).toBe(3_570);
     expect(

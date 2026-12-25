@@ -1,0 +1,1 @@
+ALTER TABLE "wanjiedaoyou_inventory_items" ADD COLUMN "is_locked" boolean DEFAULT false NOT NULL;

@@ -146,12 +146,14 @@ function PreviewHeaderEntry({ entry }: { entry: HeaderEntry }) {
   );
 }
 type PreviewChrome = {
+  headerAction?: ReactNode;
   actions?: ReactNode;
   context?: string;
 };
 /** 纯渲染层：不读取物品定义，不决定类型特有的字段。 */
 export function ItemPreviewView({
   model,
+  headerAction,
   actions,
   context,
 }: { model: ItemPreviewModel } & PreviewChrome) {
@@ -179,6 +181,7 @@ export function ItemPreviewView({
             ))}
           </div>
         </div>
+        {headerAction}
       </header>
       {context ? <p className="text-ink-secondary">{context}</p> : null}
       <ItemPreviewSections sections={model.sections} />

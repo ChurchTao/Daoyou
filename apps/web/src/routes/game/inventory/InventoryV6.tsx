@@ -24,6 +24,7 @@ import {
 } from '@app/components/feature/items/inventoryFilterModel';
 import { InventoryFilters } from '@app/components/feature/items/InventoryFilters';
 import { BagInventoryItems } from '@app/components/feature/items/InventoryItems';
+import { GameIcon } from '@app/components/ui/GameIcon';
 import { GameSceneFrame } from '@app/components/game-shell/GameSceneFrame';
 
 import { apiFetch } from '@app/lib/api/fetch';
@@ -64,6 +65,8 @@ type BagAction =
   | { action: 'use'; id: string; revision: number; quantity?: number };
 
 function inventoryActionMessage(action: BagAction) {
+  if (action.action === 'set_lock')
+    return action.isLocked ? '道装已锁定。' : '道装已解锁。';
   if (action.action === 'discard_many')
     return `已丢弃 ${action.items.length} 件物品。`;
   if (action.action === 'discard') return '物品已丢弃。';
@@ -288,7 +291,9 @@ export default function InventoryV6() {
       return next;
     });
   }
-  function confirmDiscard(items: Item[]) {
+  function confirmDiscard(selection: Item[]) {
+    const items = selection.filter((item) => !item.isLocked);
+    const skipped = selection.length - items.length;
     if (!items.length || pending) return;
     const only = items.length === 1 ? items[0] : undefined;
     confirmationDialog.openWithPayload(
@@ -343,6 +348,9 @@ export default function InventoryV6() {
             </span>{' '}
             件物品。
           </p>
+        )}
+        {skipped > 0 && (
+          <p>已跳过 <span className="font-mono">{skipped}</span> 件锁定道装。</p>
         )}
         <p className="text-crimson mt-2">丢弃后无法找回。</p>
       </AlertDialog.Surface>,
@@ -407,6 +415,27 @@ export default function InventoryV6() {
       </AlertDialog.Surface>,
     );
   }
+  function renderLock(item: Item) {
+    return (
+      <Button
+        variant="icon"
+        className="size-10 shrink-0 text-lg"
+        disabled={unavailable}
+        aria-label={item.isLocked ? '解锁道装' : '锁定道装'}
+        title={item.isLocked ? '解锁道装' : '锁定后不可丢弃、回收、寄售或交易'}
+        onClick={() =>
+          void act({
+            action: 'set_lock',
+            id: item.id,
+            revision: item.revision,
+            isLocked: !item.isLocked,
+          })
+        }
+      >
+        <GameIcon value={item.isLocked ? '🔒' : '🔓'} />
+      </Button>
+    );
+  }
   function renderActions(entry: Item, close: () => void) {
     return (
       <ItemActions
@@ -455,6 +484,7 @@ export default function InventoryV6() {
             gender={character?.gender}
             level={level}
             pending={unavailable}
+            renderLock={renderLock}
             onUnequip={(item) =>
               act({
                 action: 'equip',
@@ -541,7 +571,9 @@ export default function InventoryV6() {
                   </Toolbar.Button>
                   <Toolbar.Button
                     render={<Button />}
-                    disabled={unavailable || !selectedItems.length}
+                    disabled={
+                      unavailable || !selectedItems.some((item) => !item.isLocked)
+                    }
                     onClick={() => confirmDiscard(selectedItems)}
                   >
                     丢弃
@@ -688,6 +720,10 @@ export default function InventoryV6() {
                       ? () => toggleSelection(entry.id)
                       : undefined,
                   quickOnTouch: selecting,
+                  headerAction:
+                    entry && !selecting && entry.definitionId === 'equipment.v6'
+                      ? renderLock(entry)
+                      : undefined,
                   renderItemPreview:
                     entry &&
                     !selecting &&
@@ -701,6 +737,7 @@ export default function InventoryV6() {
                             equipped={equipped}
                             level={level}
                             pending={unavailable}
+                            headerAction={renderLock(entry)}
                             actions={renderActions(entry, close)}
                           />
                         )
@@ -834,9 +871,11 @@ function ItemActions({
       >
         {item.location === 'bag' ? '存入' : '取出'}
       </Button>
-      <Button disabled={pending || item.equipped} onClick={onDiscard}>
-        丢弃
-      </Button>
+      {!item.isLocked && (
+        <Button disabled={pending || item.equipped} onClick={onDiscard}>
+          丢弃
+        </Button>
+      )}
     </div>
   );
 }

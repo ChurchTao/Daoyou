@@ -19,9 +19,11 @@ export function remainingActiveTrades(
 export function tradeItemBlockReason(item: {
   location: string;
   equipped?: boolean;
+  isLocked?: boolean;
   definitionId: string;
   instanceData: unknown;
 }) {
+  if (item.isLocked) return '道装已锁定，请先解锁';
   if (item.location !== 'bag' || item.equipped)
     return '只能交易随身未穿戴的物品';
   const definition = findItemDefinition(item.definitionId);

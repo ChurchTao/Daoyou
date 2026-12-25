@@ -806,6 +806,13 @@
       "when": 1797923772817,
       "tag": "0115_assistant_directory",
       "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1798192465027,
+      "tag": "0116_equipment_lock",
+      "breakpoints": true
     }
   ]
 }

@@ -1025,6 +1025,7 @@ export const inventoryItems = pgTable(
       .notNull(),
     slotIndex: integer('slot_index'),
     definitionId: varchar('definition_id', { length: 160 }).notNull(),
+    isLocked: boolean('is_locked').notNull().default(false),
     stackKey: varchar('stack_key', { length: 200 }),
     quantity: integer('quantity').notNull(),
     instanceData: jsonb('instance_data'),

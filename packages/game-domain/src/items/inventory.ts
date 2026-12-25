@@ -23,6 +23,7 @@ export const InventoryItemStructureSchema = z
     definitionId: z.string().min(1).max(160),
     quantity: z.number().int().positive().max(2147483647),
     instanceData: z.unknown().nullable(),
+    isLocked: z.boolean().optional(),
     stackKey: z.string().nullable(),
     revision: z.number().int().nonnegative(),
   })
@@ -50,6 +51,8 @@ export function createInventorySchemas({
         return;
       }
       const definition = itemDefinition(item.definitionId);
+      if (item.isLocked && definition.kind !== 'equipment')
+        ctx.addIssue({ code: 'custom', message: '仅道装可以锁定' });
       if (item.location === 'equipped' && definition.kind !== 'equipment')
         ctx.addIssue({ code: 'custom', message: '仅道装可以处于穿戴位置' });
       if (item.quantity > definition.stackLimit)

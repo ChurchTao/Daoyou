@@ -96,6 +96,7 @@ export function inventoryItemOf(
     quantity: row.quantity,
     instanceData: row.instanceData,
     stackKey: row.stackKey,
+    isLocked: row.isLocked,
     revision: row.revision,
   });
   if (item.definitionId === 'seed.v1')
@@ -228,6 +229,7 @@ export async function readInventory(
             ),
           )
         : undefined,
+    query.recycleCategory ? eq(inventoryItems.isLocked, false) : undefined,
     query.recycleCategory &&
       (query.recycleMinQuality || query.recycleMaxQuality)
       ? inArray(recycleQuality, recycleRanks)
@@ -341,6 +343,8 @@ export async function saveInventoryPlan(
   for (const old of before) {
     const next = after.find((i) => i.id === old.id);
     if (next && JSON.stringify(next) === JSON.stringify(old)) continue;
+    if (old.isLocked && (!next || next.quantity < old.quantity))
+      throw new InventoryError('道装已锁定，请先解锁');
     const filter = and(
       eq(inventoryItems.id, old.id),
       eq(inventoryItems.cultivatorId, owner),
@@ -830,7 +834,12 @@ export async function mutateInventory(
             .select()
             .from(cultivatorEquipmentSlots)
             .where(eq(cultivatorEquipmentSlots.equipmentInstanceId, item.id));
-          if (input.action === 'transfer') {
+          if (input.action === 'set_lock') {
+            if (item.definitionId !== 'equipment.v6')
+              throw new InventoryError('仅道装可以锁定');
+            item.isLocked = input.isLocked;
+            item.revision++;
+          } else if (input.action === 'transfer') {
             if (equipped.length) throw new InventoryError('请先卸下装备');
             next = transferInventoryItem(next, item, input.location);
           } else if (input.action === 'move') {

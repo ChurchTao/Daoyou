@@ -10,9 +10,10 @@ import type { InventoryItem } from '@daoyou/game-domain/inventory';
 export function recycleBlockingReason(
   item: Pick<
     InventoryItem,
-    'id' | 'location' | 'definitionId' | 'instanceData'
+    'id' | 'location' | 'definitionId' | 'instanceData' | 'isLocked'
   >,
 ): string | null {
+  if (item.isLocked) return '道装已锁定，请先解锁';
   if (item.location === 'equipped') return '请先卸下道装。';
   const definition = findItemDefinition(item.definitionId);
   if (definition?.kind === 'material') return null;
