@@ -6,13 +6,12 @@ import { AvatarLikeControl } from '@app/components/feature/avatar/AvatarLikeCont
 import {
   AvatarArtwork,
   CultivatorAvatar,
-  RoundCultivatorAvatar,
 } from '@app/components/feature/cultivator/CultivatorAvatar';
 import type { CharacterCard } from '@daoyou/contracts/player/card';
 import { useState } from 'react';
 import { MeritStamp } from '../merit/MeritStamp';
-import { CharacterCardDialog } from './CharacterCardDialog';
 import { CardPageContent } from './CharacterCardPages';
+import { ZoomableAvatar } from './ZoomableAvatar';
 
 const pages = ['基本', '装备', '功法', '炼体', '根基'] as const;
 export type CardPage = (typeof pages)[number];
@@ -27,22 +26,37 @@ export function CharacterCardView({
   onAvatarStale?: (message: string) => void;
 }) {
   const [page, setPage] = useState<CardPage>('基本');
-  const [portraitOpen, setPortraitOpen] = useState(false);
   return (
     <article className="text-ink text-sm">
       <header className="character-card-summary">
-        <RoundCultivatorAvatar
-          avatarId={card.avatarId}
-          gender={card.gender}
+        <ZoomableAvatar
           name={card.name}
-          size="96"
-          action={{
-            kind: 'zoom',
-            label: `查看${card.name}的头像大图`,
-            onClick: () => setPortraitOpen(true),
-          }}
+          closeLabel="返回名片"
           className="size-[4.5rem] sm:size-[5.25rem]"
-        />
+          thumbnail={
+            <CultivatorAvatar
+              avatarId={card.avatarId}
+              gender={card.gender}
+              name={card.name}
+              size="96"
+              decorative
+            />
+          }
+        >
+          {card.avatarId ? (
+            <AvatarArtwork
+              id={card.avatarId}
+              size="384"
+              alt={`${card.name}的墨像`}
+              className="mx-auto aspect-square w-full max-w-96"
+            />
+          ) : (
+            <CultivatorAvatar
+              {...card}
+              className="mx-auto flex aspect-square w-full max-w-96"
+            />
+          )}
+        </ZoomableAvatar>
         <div className="character-card-identity">
           <div className="flex items-end gap-1.5 md:gap-2.5">
             <h3>{card.name}</h3>
@@ -102,27 +116,6 @@ export function CharacterCardView({
           </Tabs.Panel>
         ))}
       </Tabs.Root>
-      {portraitOpen ? (
-        <CharacterCardDialog
-          title={`${card.name}的头像`}
-          closeLabel="返回名片"
-          onClose={() => setPortraitOpen(false)}
-        >
-          {card.avatarId ? (
-            <AvatarArtwork
-              id={card.avatarId}
-              size="384"
-              alt={`${card.name}的墨像`}
-              className="mx-auto aspect-square w-full max-w-96"
-            />
-          ) : (
-            <CultivatorAvatar
-              {...card}
-              className="mx-auto flex aspect-square w-full max-w-96"
-            />
-          )}
-        </CharacterCardDialog>
-      ) : null}
     </article>
   );
 }

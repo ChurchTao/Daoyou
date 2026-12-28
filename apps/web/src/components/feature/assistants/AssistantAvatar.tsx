@@ -1,5 +1,5 @@
+import { ZoomableAvatar } from '@app/components/feature/character-card/ZoomableAvatar';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { cn } from '@app/lib/cn';
 import type { Companion } from './AssistantRoster';
 
 export function AssistantAvatar({
@@ -9,10 +9,20 @@ export function AssistantAvatar({
   person: Companion;
   large?: boolean;
 }) {
+  if (!large) return <GameIcon value={person.avatarIcon} className="size-12" />;
   return (
-    <GameIcon
-      value={person.avatarIcon}
-      className={cn(large ? 'size-24 sm:size-32' : 'size-12')}
-    />
+    <ZoomableAvatar
+      name={person.name}
+      closeLabel="返回详情"
+      className="size-24 sm:size-32"
+      thumbnail={<GameIcon value={person.avatarIcon} className="size-full" />}
+    >
+      <GameIcon
+        value={`${person.avatarIcon}-large`}
+        purpose="artwork"
+        label={`${person.name}的墨像`}
+        className="mx-auto flex aspect-square h-auto w-full max-w-96"
+      />
+    </ZoomableAvatar>
   );
 }

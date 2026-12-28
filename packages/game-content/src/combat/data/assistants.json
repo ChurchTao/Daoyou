@@ -1,6 +1,6 @@
 {
   "formatVersion": 2,
-  "revision": "roster-3",
+  "revision": "roster-4",
   "weekly": {
     "size": 8,
     "pinned": [],
@@ -19,7 +19,7 @@
     {
       "id": "assistant.sumuzhe",
       "personId": "sumuzhe",
-      "avatarIcon": "icon:cultivator-male-avatar",
+      "avatarIcon": "icon:assistant-sumuzhe",
       "name": "苏幕遮",
       "identity": "村长",
       "role": "physical",
@@ -136,7 +136,7 @@
     {
       "id": "assistant.xuanyuan_jingcheng",
       "personId": "xuanyuan_jingcheng",
-      "avatarIcon": "icon:cultivator-male-avatar",
+      "avatarIcon": "icon:assistant-xuanyuan-jingcheng",
       "name": "轩辕敬城",
       "identity": "徽山读书人",
       "role": "physical",
@@ -226,7 +226,7 @@
     {
       "id": "assistant.nvzhanshen",
       "personId": "nvzhanshen",
-      "avatarIcon": "icon:cultivator-female-avatar",
+      "avatarIcon": "icon:assistant-nvzhanshen",
       "name": "女战神",
       "identity": "逐鹿书院传人",
       "role": "physical",
@@ -302,7 +302,7 @@
     {
       "id": "assistant.aliang",
       "personId": "aliang",
-      "avatarIcon": "icon:cultivator-male-avatar",
+      "avatarIcon": "icon:assistant-aliang",
       "name": "阿良",
       "identity": "戴斗笠的剑客",
       "role": "physical",
@@ -389,7 +389,7 @@
     {
       "id": "assistant.xuangu",
       "personId": "xuangu",
-      "avatarIcon": "icon:cultivator-male-avatar",
+      "avatarIcon": "icon:assistant-xuangu",
       "name": "玄骨上人",
       "identity": "萧诧",
       "role": "magical",
@@ -476,7 +476,7 @@
     {
       "id": "assistant.huolinger",
       "personId": "huolinger",
-      "avatarIcon": "icon:cultivator-female-avatar",
+      "avatarIcon": "icon:assistant-huolinger",
       "name": "火灵儿",
       "identity": "火国公主",
       "role": "magical",
@@ -566,7 +566,7 @@
     {
       "id": "assistant.bingfeng",
       "personId": "bingfeng",
-      "avatarIcon": "icon:cultivator-female-avatar",
+      "avatarIcon": "icon:assistant-bingfeng",
       "name": "冰凤",
       "identity": "凤仙子",
       "role": "magical",
@@ -653,7 +653,7 @@
     {
       "id": "assistant.qingshui",
       "personId": "qingshui",
-      "avatarIcon": "icon:cultivator-male-avatar",
+      "avatarIcon": "icon:assistant-qingshui",
       "name": "清水",
       "identity": "仙君",
       "role": "magical",
@@ -743,7 +743,7 @@
     {
       "id": "assistant.yaoshi",
       "personId": "yaoshi",
-      "avatarIcon": "icon:cultivator-male-avatar",
+      "avatarIcon": "icon:assistant-yaoshi",
       "name": "药师",
       "identity": "玉面毒王",
       "role": "healer",
@@ -868,7 +868,7 @@
     {
       "id": "assistant.xiaoyixian",
       "personId": "xiaoyixian",
-      "avatarIcon": "icon:cultivator-female-avatar",
+      "avatarIcon": "icon:assistant-xiaoyixian",
       "name": "小医仙",
       "identity": "青山镇医师",
       "role": "healer",
@@ -971,7 +971,7 @@
     {
       "id": "assistant.yuanyao",
       "personId": "yuanyao",
-      "avatarIcon": "icon:cultivator-female-avatar",
+      "avatarIcon": "icon:assistant-yuanyao",
       "name": "元瑶",
       "identity": "为故人还魂",
       "role": "healer",
@@ -1069,7 +1069,7 @@
     {
       "id": "assistant.sipopo",
       "personId": "sipopo",
-      "avatarIcon": "icon:cultivator-female-avatar",
+      "avatarIcon": "icon:assistant-sipopo",
       "name": "司婆婆",
       "identity": "残老村的裁缝",
       "role": "control",
@@ -1145,7 +1145,7 @@
     {
       "id": "assistant.qingyi_yuechan",
       "personId": "qingyi_yuechan",
-      "avatarIcon": "icon:cultivator-female-avatar",
+      "avatarIcon": "icon:assistant-qingyi-yuechan",
       "name": "清漪与月婵",
       "identity": "同源双身",
       "role": "control",
@@ -1221,7 +1221,7 @@
     {
       "id": "assistant.longzi",
       "personId": "longzi",
-      "avatarIcon": "icon:cultivator-male-avatar",
+      "avatarIcon": "icon:assistant-longzi",
       "name": "聋子",
       "identity": "天图太子",
       "role": "control",
@@ -1297,7 +1297,7 @@
     {
       "id": "assistant.dayan",
       "personId": "dayan",
-      "avatarIcon": "icon:cultivator-male-avatar",
+      "avatarIcon": "icon:assistant-dayan",
       "name": "大衍神君",
       "identity": "千竹教祖师",
       "role": "support",
@@ -1373,7 +1373,7 @@
     {
       "id": "assistant.gaijiuyou",
       "personId": "gaijiuyou",
-      "avatarIcon": "icon:cultivator-male-avatar",
+      "avatarIcon": "icon:assistant-gaijiuyou",
       "name": "盖九幽",
       "identity": "病老人",
       "role": "support",
@@ -1449,7 +1449,7 @@
     {
       "id": "assistant.maye",
       "personId": "maye",
-      "avatarIcon": "icon:cultivator-male-avatar",
+      "avatarIcon": "icon:assistant-maye",
       "name": "马爷",
       "identity": "独臂传拳人",
       "role": "defender",
@@ -1534,7 +1534,7 @@
     {
       "id": "assistant.jiangtaixu",
       "personId": "jiangtaixu",
-      "avatarIcon": "icon:cultivator-male-avatar",
+      "avatarIcon": "icon:assistant-jiangtaixu",
       "name": "姜太虚",
       "identity": "白衣神王",
       "role": "defender",

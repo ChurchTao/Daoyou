@@ -1,3 +1,27 @@
+const assistantIcons = [
+  'assistant-sumuzhe',
+  'assistant-xuanyuan-jingcheng',
+  'assistant-nvzhanshen',
+  'assistant-aliang',
+  'assistant-xuangu',
+  'assistant-huolinger',
+  'assistant-bingfeng',
+  'assistant-qingshui',
+  'assistant-yaoshi',
+  'assistant-xiaoyixian',
+  'assistant-yuanyao',
+  'assistant-sipopo',
+  'assistant-qingyi-yuechan',
+  'assistant-longzi',
+  'assistant-dayan',
+  'assistant-gaijiuyou',
+  'assistant-maye',
+  'assistant-jiangtaixu',
+].flatMap((key): [string, string][] => [
+  [key, `/assets/icons/${key}.webp`],
+  [`${key}-large`, `/assets/icons/${key}-large.webp`],
+]);
+
 /** GameIcon alone resolves these names; all icon files live in public/assets/icons. */
 export const iconRegistry: ReadonlyMap<string, string> = new Map([
   ['equipment-lock-shackle', '/assets/icons/equipment-lock-shackle.svg'],
@@ -274,6 +298,7 @@ export const iconRegistry: ReadonlyMap<string, string> = new Map([
     '/assets/icons/beast-skill-eightfold-flame-totem-v1.webp',
   ],
 
+  ...assistantIcons,
   ['cultivator-male-avatar', '/assets/icons/cultivator-male-avatar.png'],
   ['cultivator-female-avatar', '/assets/icons/cultivator-female-avatar.png'],
   ['avatar-heart-outline', '/assets/icons/avatar-heart-outline.svg'],
