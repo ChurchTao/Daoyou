@@ -16,7 +16,7 @@ import { planFormation } from './formations.js';
 
 const setup = { realm: '筑基', tier: 'normal' } as const;
 const sizes = [1, 2, 3, 4];
-const party = ['assistant.qingfeng', 'assistant.jiyun', 'assistant.yanzhi'];
+const party = ['assistant.sumuzhe', 'assistant.huolinger', 'assistant.sipopo'];
 
 describe('按实际参战修士分档', () => {
   it('拒绝未知曲线、人数跳档、核心缺失和非法规模', () => {

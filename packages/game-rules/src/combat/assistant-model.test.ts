@@ -27,6 +27,7 @@ function fixture() {
       id: `assistant.test${i}`,
       personId: `test${i}`,
       name: `测试${i}`,
+      avatarIcon: 'icon:cultivator-male-avatar',
       identity: '游修',
       role,
       profile: 'physical',
@@ -98,6 +99,22 @@ describe('独立助战面板', () => {
     expect(assistantPanel(10, 'magical').attrs.sealResist).toBe(8);
     for (const n of [0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1])
       expect(() => assistantPanel(n, 'control')).toThrow();
+  });
+  it('人物小传和图标仅用于展示，战斗定义不携带图标', () => {
+    const { roster, library, first, attack, passive } = fixture();
+    Object.assign(first, { biography: '  云游四方。  ' });
+    Object.assign(attack, { icon: '🗡️' });
+    const model = compileAssistantModel(roster, library);
+    expect(model.characters[0].biography).toBe('云游四方。');
+    expect(model.characters[1].biography).toBeUndefined();
+    expect(model.skillIcons[attack.id]).toBe('🗡️');
+    expect(model.skillIcons[passive.id]).toBe('✨');
+    expect(model.skills.every((s) => !('icon' in s))).toBe(true);
+    Object.assign(attack, { icon: ' ' });
+    expect(() => compileAssistantModel(roster, library)).toThrow();
+    Object.assign(attack, { icon: '🗡️' });
+    Object.assign(first, { biography: '字'.repeat(501) });
+    expect(() => compileAssistantModel(roster, library)).toThrow();
   });
   it('验证独立策略与定义，职责和成长档可不同', () => {
     const { roster, library } = fixture();

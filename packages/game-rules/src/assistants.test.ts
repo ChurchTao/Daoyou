@@ -35,24 +35,28 @@ describe('道友录', () => {
   it('换周先保留合法席位，失效席位只临时补同职责，缺人留空', () => {
     const catalog = ASSISTANT_PACK.characters.map((c) => ({
       ...c,
-      available: ['assistant.qingfeng', 'assistant.xunshan'].includes(c.id),
+      available: ['assistant.sumuzhe', 'assistant.aliang'].includes(c.id),
       owned: false,
     }));
     const slots = emptyAssistantBook().presets[0].slots;
-    slots[0] = 'assistant.chiyue';
-    slots[2] = 'assistant.qingfeng';
+    slots[0] = 'assistant.xuanyuan_jingcheng';
+    slots[2] = 'assistant.sumuzhe';
     expect(resolveAssistantSlots(slots, catalog)).toEqual([
-      'assistant.xunshan',
+      'assistant.aliang',
       null,
-      'assistant.qingfeng',
+      'assistant.sumuzhe',
     ]);
-    expect(slots[0]).toBe('assistant.chiyue');
+    expect(slots[0]).toBe('assistant.xuanyuan_jingcheng');
     expect(
       resolveAssistantSlots(
-        ['assistant.jiyun', 'assistant.chiyue', 'assistant.yanlie'],
+        [
+          'assistant.huolinger',
+          'assistant.xuanyuan_jingcheng',
+          'assistant.nvzhanshen',
+        ],
         catalog,
       ),
-    ).toEqual([null, 'assistant.qingfeng', 'assistant.xunshan']);
+    ).toEqual([null, 'assistant.sumuzhe', 'assistant.aliang']);
   });
   it('跨周按新名单补位，已结识者继续出战，原预设和上一场选人不变', () => {
     const last = weeklyAssistants('2026-12-28', []);
@@ -88,10 +92,10 @@ describe('道友录', () => {
   });
   it('周免在满足职责但缺少复活时回溯，保留上周未入选的治疗', () => {
     const previous = ASSISTANT_PACK.characters
-      .filter((c) => ['huideng', 'jinghe'].includes(c.personId))
+      .filter((c) => ['yaoshi', 'yuanyao'].includes(c.personId))
       .map((c) => c.id);
     const current = weeklyAssistants('2026-12-28', previous);
-    expect(current).toContain('assistant.jinglu');
+    expect(current).toContain('assistant.xiaoyixian');
     expect(current.some((id) => previous.includes(id))).toBe(true);
     expect(current).toHaveLength(8);
   });
@@ -102,7 +106,7 @@ describe('道友录', () => {
         assistantAbilities(projectAssistant, c.id),
       ]),
     );
-    expect(coverage.get('assistant.jinglu')).not.toContain('revive');
+    expect(coverage.get('assistant.xiaoyixian')).not.toContain('revive');
     expect(
       coversAssistantNeeds(
         coverage,
@@ -196,7 +200,7 @@ describe('道友录', () => {
         expect(
           allies.some((skill) => skill.revive && skill.downed),
           id,
-        ).toBe(id !== 'assistant.jinglu');
+        ).toBe(id !== 'assistant.xiaoyixian');
       }
     }
   });
@@ -282,15 +286,15 @@ describe('道友录', () => {
 it('推荐按宗门补位，跳过不可用者，优先已结识，同一人物只占一席', () => {
   const pool = ASSISTANT_PACK.characters.map((c) => ({
     ...c,
-    available: c.id !== 'assistant.jiyun',
-    owned: c.id === 'assistant.xunshan',
+    available: c.id !== 'assistant.huolinger',
+    owned: c.id === 'assistant.aliang',
   }));
   const team = recommendAssistants(pool, 'daleiyin');
   expect(team.map((c) => c.role)).toEqual(['physical', 'magical', 'control']);
   expect(team.map((c) => c.id)).toEqual([
-    'assistant.xunshan',
-    'assistant.zhaolei',
-    'assistant.yanzhi',
+    'assistant.aliang',
+    'assistant.xuangu',
+    'assistant.sipopo',
   ]);
   expect(recommendAssistants(pool, 'bailu').map((c) => c.role)).toEqual([
     'physical',

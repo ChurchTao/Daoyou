@@ -16,7 +16,7 @@ import { assistantAbilities } from './assistant-coverage.js';
 import { projectAssistant, withAssistants } from './assistants.js';
 import { createDungeonHost, DungeonHost } from './dungeon/host.js';
 
-const three = ['assistant.qingfeng', 'assistant.huideng', 'assistant.mingjing'];
+const three = ['assistant.sumuzhe', 'assistant.yaoshi', 'assistant.maye'];
 function encounter() {
   const player = towerReferenceBuild('daleiyin', '筑基', '中期');
   return createDungeonHost(
@@ -61,7 +61,7 @@ describe('云游助战', () => {
     for (const ids of [
       [three[0], three[0]],
       ['missing'],
-      [...three, 'assistant.jiyun'],
+      [...three, 'assistant.huolinger'],
     ])
       expect(() => withAssistants(input, ids)).toThrow();
     expect(() => withAssistants(withAssistants(input, three), three)).toThrow();
@@ -179,7 +179,7 @@ describe('云游助战', () => {
       { realm: '筑基', stage: '中期', template: 'boss', tier: 'normal' },
       17,
     ).runtimeSnapshot();
-    const input = withAssistants(source.input, ['assistant.huideng']);
+    const input = withAssistants(source.input, ['assistant.yaoshi']);
     const checkpoint = new DungeonHost({ ...source, input }).runtimeSnapshot();
     const actor = checkpoint.state.units.find((u) => u.id === source.playerId)!;
     actor.attrs.hp = 0;
@@ -188,10 +188,10 @@ describe('云游助战', () => {
     host.resolveRound();
     expect(host.trace().rounds[0].commands).toContainEqual(
       expect.objectContaining({
-        unitId: 'assistant.huideng',
+        unitId: 'assistant.yaoshi',
         command: expect.objectContaining({
           type: 'skill',
-          skillId: 'assistant.skill.revive',
+          skillId: 'assistant.skill.rescue',
           targets: [actor.id],
         }),
       }),
@@ -276,12 +276,12 @@ it.each(['search', 'rest'] as const)(
     const battle = createExorcismHost(player, setup, next, 73, [
       three[0],
       null,
-      'assistant.jiyun',
+      'assistant.huolinger',
     ]);
     const allies = battle.state.units.filter((u) =>
       u.id.startsWith('assistant.'),
     );
-    expect(allies.map((u) => u.id)).toEqual([three[0], 'assistant.jiyun']);
+    expect(allies.map((u) => u.id)).toEqual([three[0], 'assistant.huolinger']);
     for (const u of allies) {
       expect(u.attrs.hp).toBe(u.attrs.maxHp);
       expect(u.attrs.mp).toBe(u.attrs.maxMp);
@@ -294,21 +294,19 @@ it.each(['search', 'rest'] as const)(
 );
 it('开场自选技能使用冻结的 JSON 优先规则', () => {
   const source = encounter();
-  const input = withAssistants(source.input, ['assistant.qingyin']);
+  const input = withAssistants(source.input, ['assistant.dayan']);
   const host = new DungeonHost({ ...source, input });
   defend(host);
   expect(
-    host
-      .trace()
-      .rounds[0].commands.find((c) => c.unitId === 'assistant.qingyin')
+    host.trace().rounds[0].commands.find((c) => c.unitId === 'assistant.dayan')
       ?.command,
-  ).toMatchObject({ type: 'skill', skillId: 'assistant.skill.break' });
+  ).toMatchObject({ type: 'skill', skillId: 'assistant.skill.joint' });
 });
 
 it.each([
-  ['jinglu', 'assistant.skill.heal'],
-  ['puzhao', 'assistant.skill.shield'],
-  ['shuyan', 'assistant.skill.disarm'],
+  ['xiaoyixian', 'assistant.skill.valley'],
+  ['jiangtaixu', 'assistant.skill.pure_land'],
+  ['longzi', 'assistant.skill.hell_scroll'],
 ] as const)('首发道友 %s 在满足条件时落实个人策略', (key, skillId) => {
   const source = encounter();
   const id = `assistant.${key}`;
@@ -383,4 +381,66 @@ it('正式名册逐人验证最低境界出手与每项保底能力的实际结�
     expect(used.size, id).toBeGreaterThan(0);
   }
   expect(builds.size).toBe(ASSISTANT_PACK.characters.length);
+});
+
+it('轩辕敬城仅在自身低于三成时引雷，后续出手不再增伤', () => {
+  function damage(ratio: number, passive: boolean) {
+    const input = withAssistants(trial([]), ['assistant.xuanyuan_jingcheng']);
+    const scholar = input.units.at(-1)!;
+
+    if (!passive) scholar.passives = [];
+    const snap = hostFor(input).runtimeSnapshot();
+    const actor = snap.state.units.find((u) => u.id === scholar.id)!;
+    actor.attrs.hp = Math.floor(actor.attrs.maxHp * ratio);
+    const host = new DungeonHost(snap, snap);
+    const hp = () => host.state.units.find((u) => u.id === 'foe0')!.attrs.hp;
+    return [1, 2].map(() => {
+      const before = hp();
+      defend(host);
+      return before - hp();
+    });
+  }
+  const base = damage(0.2, false);
+  const thunder = damage(0.2, true);
+  expect(thunder[0]).toBeGreaterThan(base[0]);
+  expect(thunder[1]).toBe(base[1]);
+  expect(damage(0.5, true)).toEqual(damage(0.5, false));
+});
+
+it('元瑶还魂支付自身气血，气血不足时不能强行施法', () => {
+  for (const hp of [50, 51]) {
+    const input = withAssistants(trial([]), ['assistant.yuanyao']);
+    const snap = hostFor(input).runtimeSnapshot();
+    snap.state.units.find((u) => u.id === 'assistant.yuanyao')!.attrs.hp = hp;
+    const leader = snap.state.units.find((u) => u.id === 'leader')!;
+    leader.attrs.hp = 0;
+    leader.flags.downed = true;
+    const host = new DungeonHost(snap, snap);
+    host.resolveRound();
+    const units = host.state.units;
+    expect(units.find((u) => u.id === 'leader')!.attrs.hp).toBe(
+      hp > 50 ? 400 : 0,
+    );
+    const caster = units.find((u) => u.id === 'assistant.yuanyao')!;
+    if (hp > 50) expect(caster.attrs.hp).toBe(1);
+    else expect(caster.attrs.hp).toBeGreaterThanOrEqual(hp);
+  }
+});
+
+it('玄骨的圣火需足额支付气血，不足时退回阴火', () => {
+  for (const hp of [25, 26]) {
+    const id = 'assistant.xuangu';
+    const input = withAssistants(trial([], 2), [id]);
+    input.units.at(-1)!.attrs.hp = hp;
+    const host = hostFor(input);
+    defend(host);
+    expect(
+      host.trace().rounds[0].commands.find((c) => c.unitId === id)?.command,
+    ).toMatchObject({
+      skillId: hp > 25 ? 'assistant.skill.asura' : 'assistant.skill.soul_fire',
+    });
+    expect(host.state.units.find((u) => u.id === id)!.attrs.hp).toBe(
+      hp > 25 ? 1 : hp,
+    );
+  }
 });

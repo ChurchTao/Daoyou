@@ -267,7 +267,11 @@ it.each([
   (realm, mode) => {
     const rows = [];
     const setup = { realm, tier: 'normal' } as const;
-    const slots = ['assistant.qingfeng', 'assistant.jiyun', 'assistant.yanzhi'];
+    const slots = [
+      'assistant.sumuzhe',
+      'assistant.huolinger',
+      'assistant.sipopo',
+    ];
     for (const seed of [17, 73]) {
       let experience;
       for (let n = 1; n <= 4; n++) {
@@ -581,10 +585,10 @@ it.each([
 
 it('极端阵容与金丹对照：战局可结束，三治疗不能无限拖延', () => {
   const teams = {
-    三输出: ['qingfeng', 'jiyun', 'yanlie'],
-    三治疗: ['huideng', 'jinghe', 'jinglu'],
-    三封印: ['yanzhi', 'qiumo', 'shuyan'],
-    基础队: ['qingfeng', 'jiyun', 'yanzhi'],
+    三输出: ['sumuzhe', 'huolinger', 'nvzhanshen'],
+    三治疗: ['yaoshi', 'yuanyao', 'xiaoyixian'],
+    三封印: ['sipopo', 'qingyi_yuechan', 'longzi'],
+    基础队: ['sumuzhe', 'huolinger', 'sipopo'],
   };
   const rows = [];
   for (const realm of ['炼气', '筑基', '金丹'] as const)

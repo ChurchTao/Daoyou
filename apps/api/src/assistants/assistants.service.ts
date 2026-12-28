@@ -149,6 +149,7 @@ export class AssistantsService {
           name: c.name,
           role: c.role,
           behavior: c.behavior,
+          avatarIcon: c.avatarIcon,
           identity: c.identity,
           ...assistantAccess(c, ids, owned),
         })),
@@ -182,6 +183,7 @@ export class AssistantsService {
       realm,
       realmStage,
       level,
+      biography: entry.biography,
       stats: {
         maxHp,
         maxMp,
@@ -199,6 +201,7 @@ export class AssistantsService {
           const skill = unit.skillOverrides!.find((s) => s.id === skillId)!;
           const summary = {
             id: skill.id,
+            icon: ASSISTANT_PACK.skillIcons[skillId],
             name: skill.name,
             description: skill.description ?? '',
           };

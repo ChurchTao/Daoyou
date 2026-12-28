@@ -1,40 +1,44 @@
 {
   "formatVersion": 2,
-  "revision": "roster-2",
+  "revision": "roster-3",
   "weekly": {
     "size": 8,
     "pinned": [],
     "fallback": [
-      "assistant.qingfeng",
-      "assistant.jiyun",
-      "assistant.huideng",
-      "assistant.yanzhi",
-      "assistant.qingyin",
-      "assistant.mingjing",
-      "assistant.xunshan",
-      "assistant.zhaolei"
+      "assistant.sumuzhe",
+      "assistant.huolinger",
+      "assistant.yaoshi",
+      "assistant.sipopo",
+      "assistant.dayan",
+      "assistant.maye",
+      "assistant.aliang",
+      "assistant.xuangu"
     ]
   },
   "characters": [
     {
-      "id": "assistant.qingfeng",
-      "personId": "qingfeng",
-      "name": "陆清锋",
-      "identity": "红尘剑宗剑修",
+      "id": "assistant.sumuzhe",
+      "personId": "sumuzhe",
+      "avatarIcon": "icon:cultivator-male-avatar",
+      "name": "苏幕遮",
+      "identity": "村长",
       "role": "physical",
       "profile": "physical",
       "status": "active",
       "price": 50,
-      "behavior": "敌人落单或气血低于四成时，以重斩收尾。",
-      "activeSkillIds": ["assistant.skill.finish", "assistant.skill.cut"],
-      "passiveSkillIds": ["assistant.passive.opening"],
+      "behavior": "敌人落单或气血低于四成时展开剑图，平时以元气运剑。",
+      "activeSkillIds": [
+        "assistant.skill.mountains",
+        "assistant.skill.qi_sword"
+      ],
+      "passiveSkillIds": ["assistant.passive.sword_chart"],
       "rules": [
         {
-          "id": "finish",
+          "id": "mountains",
           "enabled": true,
           "action": {
             "type": "skill",
-            "skillId": "assistant.skill.finish"
+            "skillId": "assistant.skill.mountains"
           },
           "target": {
             "scope": {
@@ -102,11 +106,11 @@
           }
         },
         {
-          "id": "cut",
+          "id": "qi_sword",
           "enabled": true,
           "action": {
             "type": "skill",
-            "skillId": "assistant.skill.cut"
+            "skillId": "assistant.skill.qi_sword"
           },
           "target": {
             "scope": {
@@ -126,27 +130,32 @@
             "always": true
           }
         }
-      ]
+      ],
+      "biography": "残老村里，许多事情要等村长拿主意。看见秦牧没有显出众人熟悉的灵体资质，他先担心的是，大人们会不会从此认定这孩子无路可走。他提出“霸体”的说法，先替孩子争来一个肯下苦功、也有人肯教的明天。到了真正教剑时，他又严苛得近乎不通人情。"
     },
     {
-      "id": "assistant.jiyun",
-      "personId": "jiyun",
-      "name": "季云",
-      "identity": "九劫天宫术士",
-      "role": "magical",
-      "profile": "magical",
+      "id": "assistant.xuanyuan_jingcheng",
+      "personId": "xuanyuan_jingcheng",
+      "avatarIcon": "icon:cultivator-male-avatar",
+      "name": "轩辕敬城",
+      "identity": "徽山读书人",
+      "role": "physical",
+      "profile": "physical",
       "status": "active",
-      "price": 50,
-      "behavior": "遇群敌施展涌潮，独敌时以凝露节省法力。",
-      "activeSkillIds": ["assistant.skill.wave", "assistant.skill.drop"],
-      "passiveSkillIds": ["assistant.passive.thrift"],
+      "price": 100,
+      "behavior": "面对多人牵动风雨，独敌以袖迎击。重伤后仅一次引雷。",
+      "activeSkillIds": [
+        "assistant.skill.weather",
+        "assistant.skill.snow_peak"
+      ],
+      "passiveSkillIds": ["assistant.passive.last_thunder"],
       "rules": [
         {
-          "id": "wave",
+          "id": "weather",
           "enabled": true,
           "action": {
             "type": "skill",
-            "skillId": "assistant.skill.wave"
+            "skillId": "assistant.skill.weather"
           },
           "target": {
             "scope": {
@@ -187,11 +196,11 @@
           }
         },
         {
-          "id": "drop",
+          "id": "snow_peak",
           "enabled": true,
           "action": {
             "type": "skill",
-            "skillId": "assistant.skill.drop"
+            "skillId": "assistant.skill.snow_peak"
           },
           "target": {
             "scope": {
@@ -211,27 +220,546 @@
             "always": true
           }
         }
-      ]
+      ],
+      "biography": "家中长辈嫌他无用，妻子怨他，女儿也难以理解他的退让。他明白家里每个人怎么看自己，很少辩解。他最大的矛盾在于，自己可以忍受的屈辱，女儿凭什么还得再受一次？"
     },
     {
-      "id": "assistant.huideng",
-      "personId": "huideng",
-      "name": "慧灯",
-      "identity": "大雷音宗医僧",
+      "id": "assistant.nvzhanshen",
+      "personId": "nvzhanshen",
+      "avatarIcon": "icon:cultivator-female-avatar",
+      "name": "女战神",
+      "identity": "逐鹿书院传人",
+      "role": "physical",
+      "profile": "physical",
+      "status": "active",
+      "price": 100,
+      "behavior": "先撞开高血敌人的护甲，没有新目标时追击两敌。",
+      "activeSkillIds": ["assistant.skill.knock", "assistant.skill.chase"],
+      "passiveSkillIds": ["assistant.passive.gold_armor"],
+      "rules": [
+        {
+          "id": "knock",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.knock"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "status",
+                "status": {
+                  "by": "kind",
+                  "kind": "assistant_sunder"
+                },
+                "present": false
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "desc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        },
+        {
+          "id": "chase",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.chase"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        }
+      ],
+      "biography": "别人还在猜虚神界那个孩子究竟是谁，她已代表书院赶来争人。她习惯在人群中直截了当地说明来意，也有与好友说笑、被石昊气得亲自追人的一面。"
+    },
+    {
+      "id": "assistant.aliang",
+      "personId": "aliang",
+      "avatarIcon": "icon:cultivator-male-avatar",
+      "name": "阿良",
+      "identity": "戴斗笠的剑客",
+      "role": "physical",
+      "profile": "physical",
+      "status": "active",
+      "price": 100,
+      "behavior": "多人时以竹刀掠阵，独敌时以飞剑饮者迎战。",
+      "activeSkillIds": ["assistant.skill.bamboo", "assistant.skill.drinker"],
+      "passiveSkillIds": ["assistant.passive.intent"],
+      "rules": [
+        {
+          "id": "bamboo",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.bamboo"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "enemy",
+                      "kind": "any",
+                      "life": "standing"
+                    },
+                    "where": [],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 2
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "drinker",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.drinker"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        }
+      ],
+      "biography": "阿良很乐意让新认识的人觉得他没什么了不起。他爱说大话、开玩笑，肯花半天陪孩子们绕弯子。可他对谁在仗势欺人、谁被迫让步看得极清楚。比起旁人怎样评价他，他更在意年轻人吃过亏之后，还能不能自己辨认对错。"
+    },
+    {
+      "id": "assistant.xuangu",
+      "personId": "xuangu",
+      "avatarIcon": "icon:cultivator-male-avatar",
+      "name": "玄骨上人",
+      "identity": "萧诧",
+      "role": "magical",
+      "profile": "magical",
+      "status": "active",
+      "price": 100,
+      "behavior": "多敌时冒险驱使圣火，独敌则以阴火慢慢侵蚀。",
+      "activeSkillIds": ["assistant.skill.asura", "assistant.skill.soul_fire"],
+      "passiveSkillIds": ["assistant.passive.ghost"],
+      "rules": [
+        {
+          "id": "asura",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.asura"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "enemy",
+                      "kind": "any",
+                      "life": "standing"
+                    },
+                    "where": [],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 2
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "soul_fire",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.soul_fire"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        }
+      ],
+      "biography": "极擅长在别人最缺一样东西时开价。九曲灵参的下落、对弟子的了解、取宝所需的手段，都是他留在谈判桌上的筹码。他尤其懂得提防徒弟和临时盟友，却很难承认自己控制不了刚刚到手的力量。"
+    },
+    {
+      "id": "assistant.huolinger",
+      "personId": "huolinger",
+      "avatarIcon": "icon:cultivator-female-avatar",
+      "name": "火灵儿",
+      "identity": "火国公主",
+      "role": "magical",
+      "profile": "magical",
+      "status": "active",
+      "price": 50,
+      "behavior": "两敌以上铺开朱雀真火，落单则聚火于一点。",
+      "activeSkillIds": [
+        "assistant.skill.vermilion",
+        "assistant.skill.fire_seed"
+      ],
+      "passiveSkillIds": ["assistant.passive.emperor"],
+      "rules": [
+        {
+          "id": "vermilion",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.vermilion"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "enemy",
+                      "kind": "any",
+                      "life": "standing"
+                    },
+                    "where": [],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 2
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "fire_seed",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.fire_seed"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        }
+      ],
+      "biography": "出身皇族，熟悉被人礼让的滋味，偏偏遇上一个从来不肯照规矩称呼她的石昊。她会生气，会还嘴，也愿意把重要的机缘与信得过的人分享。身为火皇之女，祖地的传承让她第一次清楚地看见自己有能力承接什么。"
+    },
+    {
+      "id": "assistant.bingfeng",
+      "personId": "bingfeng",
+      "avatarIcon": "icon:cultivator-female-avatar",
+      "name": "冰凤",
+      "identity": "凤仙子",
+      "role": "magical",
+      "profile": "magical",
+      "status": "active",
+      "price": 100,
+      "behavior": "多人时以寒气拖慢敌阵，独敌则裂空突袭。",
+      "activeSkillIds": ["assistant.skill.winter", "assistant.skill.rift"],
+      "passiveSkillIds": ["assistant.passive.phoenix"],
+      "rules": [
+        {
+          "id": "winter",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.winter"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "enemy",
+                      "kind": "any",
+                      "life": "standing"
+                    },
+                    "where": [],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 2
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "rift",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.rift"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        }
+      ],
+      "biography": "有自己的族群、寿元和飞升打算。旁人看中她的空间天赋，她也会反过来衡量，这场合作能不能让自己更接近灵界。她高傲，肯把条件讲得很明白。形势变化时，她能与刚交过手的对方坐下来重新谈判。"
+    },
+    {
+      "id": "assistant.qingshui",
+      "personId": "qingshui",
+      "avatarIcon": "icon:cultivator-male-avatar",
+      "name": "清水",
+      "identity": "仙君",
+      "role": "magical",
+      "profile": "magical",
+      "status": "active",
+      "price": 100,
+      "behavior": "群敌当前以黑风卷阵，独敌则凝龙攻其一点。",
+      "activeSkillIds": [
+        "assistant.skill.black_wind",
+        "assistant.skill.dragon"
+      ],
+      "passiveSkillIds": ["assistant.passive.extreme"],
+      "rules": [
+        {
+          "id": "black_wind",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.black_wind"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "enemy",
+                      "kind": "any",
+                      "life": "standing"
+                    },
+                    "where": [],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 2
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "dragon",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.dragon"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        }
+      ],
+      "biography": "清水对师门有近乎苛刻的认定。只要确认是白凡的传人，纵使此人犯错，该由谁教、谁罚，在他心里都有分寸。往日失控杀戮的阴影与此时维护师弟的坚决，共同构成他的性情。"
+    },
+    {
+      "id": "assistant.yaoshi",
+      "personId": "yaoshi",
+      "avatarIcon": "icon:cultivator-male-avatar",
+      "name": "药师",
+      "identity": "玉面毒王",
       "role": "healer",
       "profile": "healer",
       "status": "active",
       "price": 50,
-      "behavior": "先救倒地修士，再为重伤或多名受伤同伴疗伤。",
-      "activeSkillIds": ["assistant.skill.revive", "assistant.skill.heal"],
-      "passiveSkillIds": ["assistant.passive.breathe"],
+      "behavior": "先救倒地修士。一人气血低于六成或两人受伤时，施药解毒。",
+      "activeSkillIds": ["assistant.skill.rescue", "assistant.skill.remedy"],
+      "passiveSkillIds": ["assistant.passive.dosage"],
       "rules": [
         {
-          "id": "revive",
+          "id": "rescue",
           "enabled": true,
           "action": {
             "type": "skill",
-            "skillId": "assistant.skill.revive"
+            "skillId": "assistant.skill.rescue"
           },
           "target": {
             "scope": {
@@ -247,11 +775,11 @@
           }
         },
         {
-          "id": "heal",
+          "id": "remedy",
           "enabled": true,
           "action": {
             "type": "skill",
-            "skillId": "assistant.skill.heal"
+            "skillId": "assistant.skill.remedy"
           },
           "target": {
             "scope": {
@@ -334,962 +862,29 @@
             ]
           }
         }
-      ]
+      ],
+      "biography": "孩子眼里的药师爷爷耐心、亲切，外面认识毒王的人却会先检查自己碰过什么。他看重药性、分量与施用的时机，也很清楚一味药下错了地方，会让一个人付出什么代价。教秦牧时，他愿意把这份判断力一并教出去。"
     },
     {
-      "id": "assistant.yanzhi",
-      "personId": "yanzhi",
-      "name": "言之",
-      "identity": "白鹿书院学子",
-      "role": "control",
-      "profile": "control",
-      "status": "active",
-      "price": 50,
-      "behavior": "先封住气血比例最高的敌人，再以飞星追击。",
-      "activeSkillIds": ["assistant.skill.seal", "assistant.skill.spark"],
-      "passiveSkillIds": ["assistant.passive.focus"],
-      "rules": [
-        {
-          "id": "seal",
-          "enabled": true,
-          "action": {
-            "type": "skill",
-            "skillId": "assistant.skill.seal"
-          },
-          "target": {
-            "scope": {
-              "relation": "enemy",
-              "kind": "any",
-              "life": "standing"
-            },
-            "where": [
-              {
-                "type": "status",
-                "status": {
-                  "by": "category",
-                  "category": "seal"
-                },
-                "present": false
-              }
-            ],
-            "order": [
-              {
-                "key": "hpRatio",
-                "direction": "desc"
-              }
-            ]
-          },
-          "when": {
-            "always": true
-          }
-        },
-        {
-          "id": "spark",
-          "enabled": true,
-          "action": {
-            "type": "skill",
-            "skillId": "assistant.skill.spark"
-          },
-          "target": {
-            "scope": {
-              "relation": "enemy",
-              "kind": "any",
-              "life": "standing"
-            },
-            "where": [],
-            "order": [
-              {
-                "key": "hpRatio",
-                "direction": "desc"
-              }
-            ]
-          },
-          "when": {
-            "always": true
-          }
-        }
-      ]
-    },
-    {
-      "id": "assistant.qingyin",
-      "personId": "qingyin",
-      "name": "清音",
-      "identity": "万窍山乐师",
-      "role": "support",
-      "profile": "support",
-      "status": "active",
-      "price": 50,
-      "behavior": "先削弱气血比例最高者的物防，再以回风压阵。",
-      "activeSkillIds": ["assistant.skill.break", "assistant.skill.gust"],
-      "passiveSkillIds": ["assistant.passive.calm"],
-      "rules": [
-        {
-          "id": "break",
-          "enabled": true,
-          "action": {
-            "type": "skill",
-            "skillId": "assistant.skill.break"
-          },
-          "target": {
-            "scope": {
-              "relation": "enemy",
-              "kind": "any",
-              "life": "standing"
-            },
-            "where": [
-              {
-                "type": "status",
-                "status": {
-                  "by": "kind",
-                  "kind": "assistant_sunder"
-                },
-                "present": false
-              }
-            ],
-            "order": [
-              {
-                "key": "hpRatio",
-                "direction": "desc"
-              }
-            ]
-          },
-          "when": {
-            "always": true
-          }
-        },
-        {
-          "id": "gust",
-          "enabled": true,
-          "action": {
-            "type": "skill",
-            "skillId": "assistant.skill.gust"
-          },
-          "target": {
-            "scope": {
-              "relation": "enemy",
-              "kind": "any",
-              "life": "standing"
-            },
-            "where": [],
-            "order": [
-              {
-                "key": "hpRatio",
-                "direction": "asc"
-              }
-            ]
-          },
-          "when": {
-            "always": true
-          }
-        }
-      ]
-    },
-    {
-      "id": "assistant.mingjing",
-      "personId": "mingjing",
-      "name": "明净",
-      "identity": "大雷音宗护法",
-      "role": "defender",
-      "profile": "defender",
-      "status": "active",
-      "price": 50,
-      "behavior": "同伴气血不高于五成半时加盾，否则以折锋削弱敌人。",
-      "activeSkillIds": ["assistant.skill.shield", "assistant.skill.blunt"],
-      "passiveSkillIds": ["assistant.passive.brace"],
-      "rules": [
-        {
-          "id": "shield",
-          "enabled": true,
-          "action": {
-            "type": "skill",
-            "skillId": "assistant.skill.shield"
-          },
-          "target": {
-            "scope": {
-              "relation": "otherAlly",
-              "kind": "any",
-              "life": "standing"
-            },
-            "where": [
-              {
-                "type": "hpRatio",
-                "test": {
-                  "op": "lte",
-                  "value": 55
-                }
-              },
-              {
-                "type": "barrier",
-                "test": {
-                  "op": "eq",
-                  "value": 0
-                }
-              }
-            ],
-            "order": [
-              {
-                "key": "hpRatio",
-                "direction": "asc"
-              }
-            ]
-          },
-          "when": {
-            "always": true
-          }
-        },
-        {
-          "id": "blunt",
-          "enabled": true,
-          "action": {
-            "type": "skill",
-            "skillId": "assistant.skill.blunt"
-          },
-          "target": {
-            "scope": {
-              "relation": "enemy",
-              "kind": "any",
-              "life": "standing"
-            },
-            "where": [],
-            "order": [
-              {
-                "key": "hpRatio",
-                "direction": "asc"
-              }
-            ]
-          },
-          "when": {
-            "always": true
-          }
-        }
-      ]
-    },
-    {
-      "id": "assistant.xunshan",
-      "personId": "xunshan",
-      "name": "寻山",
-      "identity": "红尘剑宗守山人",
-      "role": "physical",
-      "profile": "physical",
-      "status": "active",
-      "price": 100,
-      "behavior": "群敌当前用横扫，落单时以平斩迎敌。",
-      "activeSkillIds": ["assistant.skill.sweep", "assistant.skill.cut"],
-      "passiveSkillIds": ["assistant.passive.brace"],
-      "rules": [
-        {
-          "id": "sweep",
-          "enabled": true,
-          "action": {
-            "type": "skill",
-            "skillId": "assistant.skill.sweep"
-          },
-          "target": {
-            "scope": {
-              "relation": "enemy",
-              "kind": "any",
-              "life": "standing"
-            },
-            "where": [],
-            "order": [
-              {
-                "key": "hpRatio",
-                "direction": "asc"
-              }
-            ]
-          },
-          "when": {
-            "any": [
-              {
-                "all": [
-                  {
-                    "type": "units",
-                    "scope": {
-                      "relation": "enemy",
-                      "kind": "any",
-                      "life": "standing"
-                    },
-                    "where": [],
-                    "quantifier": {
-                      "count": {
-                        "op": "gte",
-                        "value": 2
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "id": "cut",
-          "enabled": true,
-          "action": {
-            "type": "skill",
-            "skillId": "assistant.skill.cut"
-          },
-          "target": {
-            "scope": {
-              "relation": "enemy",
-              "kind": "any",
-              "life": "standing"
-            },
-            "where": [],
-            "order": [
-              {
-                "key": "hpRatio",
-                "direction": "asc"
-              }
-            ]
-          },
-          "when": {
-            "always": true
-          }
-        }
-      ]
-    },
-    {
-      "id": "assistant.zhaolei",
-      "personId": "zhaolei",
-      "name": "昭雷",
-      "identity": "九劫天宫雷修",
-      "role": "magical",
-      "profile": "magical",
-      "status": "active",
-      "price": 100,
-      "behavior": "敌众时使奔雷，独敌时以飞星追击。",
-      "activeSkillIds": ["assistant.skill.storm", "assistant.skill.spark"],
-      "passiveSkillIds": ["assistant.passive.breathe"],
-      "rules": [
-        {
-          "id": "storm",
-          "enabled": true,
-          "action": {
-            "type": "skill",
-            "skillId": "assistant.skill.storm"
-          },
-          "target": {
-            "scope": {
-              "relation": "enemy",
-              "kind": "any",
-              "life": "standing"
-            },
-            "where": [],
-            "order": [
-              {
-                "key": "hpRatio",
-                "direction": "asc"
-              }
-            ]
-          },
-          "when": {
-            "any": [
-              {
-                "all": [
-                  {
-                    "type": "units",
-                    "scope": {
-                      "relation": "enemy",
-                      "kind": "any",
-                      "life": "standing"
-                    },
-                    "where": [],
-                    "quantifier": {
-                      "count": {
-                        "op": "gte",
-                        "value": 2
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "id": "spark",
-          "enabled": true,
-          "action": {
-            "type": "skill",
-            "skillId": "assistant.skill.spark"
-          },
-          "target": {
-            "scope": {
-              "relation": "enemy",
-              "kind": "any",
-              "life": "standing"
-            },
-            "where": [],
-            "order": [
-              {
-                "key": "hpRatio",
-                "direction": "asc"
-              }
-            ]
-          },
-          "when": {
-            "always": true
-          }
-        }
-      ]
-    },
-    {
-      "id": "assistant.jinghe",
-      "personId": "jinghe",
-      "name": "静和",
-      "identity": "大雷音宗行医者",
+      "id": "assistant.xiaoyixian",
+      "personId": "xiaoyixian",
+      "avatarIcon": "icon:cultivator-female-avatar",
+      "name": "小医仙",
+      "identity": "青山镇医师",
       "role": "healer",
       "profile": "healer",
       "status": "active",
       "price": 100,
-      "behavior": "先救倒地修士，同伴气血低于六成时集中救治一人。",
-      "activeSkillIds": ["assistant.skill.revive", "assistant.skill.spring"],
-      "passiveSkillIds": ["assistant.passive.focus"],
+      "behavior": "同伴气血不高于六成时敷药，平时撒毒粉。不能复活。",
+      "activeSkillIds": ["assistant.skill.valley", "assistant.skill.powder"],
+      "passiveSkillIds": ["assistant.passive.poison_body"],
       "rules": [
         {
-          "id": "revive",
+          "id": "valley",
           "enabled": true,
           "action": {
             "type": "skill",
-            "skillId": "assistant.skill.revive"
-          },
-          "target": {
-            "scope": {
-              "relation": "ally",
-              "kind": "player",
-              "life": "downed"
-            },
-            "where": [],
-            "order": []
-          },
-          "when": {
-            "always": true
-          }
-        },
-        {
-          "id": "spring",
-          "enabled": true,
-          "action": {
-            "type": "skill",
-            "skillId": "assistant.skill.spring"
-          },
-          "target": {
-            "scope": {
-              "relation": "ally",
-              "kind": "any",
-              "life": "standing"
-            },
-            "where": [
-              {
-                "type": "hpRatio",
-                "test": {
-                  "op": "lt",
-                  "value": 100
-                }
-              }
-            ],
-            "order": [
-              {
-                "key": "hpRatio",
-                "direction": "asc"
-              }
-            ]
-          },
-          "when": {
-            "any": [
-              {
-                "all": [
-                  {
-                    "type": "units",
-                    "scope": {
-                      "relation": "ally",
-                      "kind": "any",
-                      "life": "standing"
-                    },
-                    "where": [
-                      {
-                        "type": "hpRatio",
-                        "test": {
-                          "op": "lt",
-                          "value": 60
-                        }
-                      }
-                    ],
-                    "quantifier": {
-                      "count": {
-                        "op": "gte",
-                        "value": 1
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "id": "assistant.qiumo",
-      "personId": "qiumo",
-      "name": "秋墨",
-      "identity": "白鹿书院执笔人",
-      "role": "control",
-      "profile": "control",
-      "status": "active",
-      "price": 100,
-      "behavior": "优先封住残敌的神通，间以凝露追击。",
-      "activeSkillIds": ["assistant.skill.seal", "assistant.skill.drop"],
-      "passiveSkillIds": ["assistant.passive.thrift"],
-      "rules": [
-        {
-          "id": "seal",
-          "enabled": true,
-          "action": {
-            "type": "skill",
-            "skillId": "assistant.skill.seal"
-          },
-          "target": {
-            "scope": {
-              "relation": "enemy",
-              "kind": "any",
-              "life": "standing"
-            },
-            "where": [
-              {
-                "type": "status",
-                "status": {
-                  "by": "category",
-                  "category": "seal"
-                },
-                "present": false
-              }
-            ],
-            "order": [
-              {
-                "key": "hpRatio",
-                "direction": "asc"
-              }
-            ]
-          },
-          "when": {
-            "always": true
-          }
-        },
-        {
-          "id": "drop",
-          "enabled": true,
-          "action": {
-            "type": "skill",
-            "skillId": "assistant.skill.drop"
-          },
-          "target": {
-            "scope": {
-              "relation": "enemy",
-              "kind": "any",
-              "life": "standing"
-            },
-            "where": [],
-            "order": [
-              {
-                "key": "hpRatio",
-                "direction": "asc"
-              }
-            ]
-          },
-          "when": {
-            "always": true
-          }
-        }
-      ]
-    },
-    {
-      "id": "assistant.chiyue",
-      "personId": "chiyue",
-      "name": "池月",
-      "identity": "广寒宫刀客",
-      "role": "physical",
-      "profile": "physical",
-      "status": "active",
-      "price": 100,
-      "behavior": "群敌当前用横扫，落单时以折锋削弱物攻。",
-      "activeSkillIds": ["assistant.skill.sweep", "assistant.skill.blunt"],
-      "passiveSkillIds": ["assistant.passive.opening"],
-      "rules": [
-        {
-          "id": "sweep",
-          "enabled": true,
-          "action": {
-            "type": "skill",
-            "skillId": "assistant.skill.sweep"
-          },
-          "target": {
-            "scope": {
-              "relation": "enemy",
-              "kind": "any",
-              "life": "standing"
-            },
-            "where": [],
-            "order": [
-              {
-                "key": "hpRatio",
-                "direction": "asc"
-              }
-            ]
-          },
-          "when": {
-            "any": [
-              {
-                "all": [
-                  {
-                    "type": "units",
-                    "scope": {
-                      "relation": "enemy",
-                      "kind": "any",
-                      "life": "standing"
-                    },
-                    "where": [],
-                    "quantifier": {
-                      "count": {
-                        "op": "gte",
-                        "value": 2
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "id": "blunt",
-          "enabled": true,
-          "action": {
-            "type": "skill",
-            "skillId": "assistant.skill.blunt"
-          },
-          "target": {
-            "scope": {
-              "relation": "enemy",
-              "kind": "any",
-              "life": "standing"
-            },
-            "where": [],
-            "order": [
-              {
-                "key": "hpRatio",
-                "direction": "asc"
-              }
-            ]
-          },
-          "when": {
-            "always": true
-          }
-        }
-      ]
-    },
-    {
-      "id": "assistant.yanlie",
-      "personId": "yanlie",
-      "name": "燕烈",
-      "identity": "百兽崖武修",
-      "role": "physical",
-      "profile": "physical",
-      "status": "active",
-      "price": 100,
-      "behavior": "敌人落单或气血低于四成时重击，平时以折锋削弱物攻。",
-      "activeSkillIds": ["assistant.skill.finish", "assistant.skill.blunt"],
-      "passiveSkillIds": ["assistant.passive.focus"],
-      "rules": [
-        {
-          "id": "finish",
-          "enabled": true,
-          "action": {
-            "type": "skill",
-            "skillId": "assistant.skill.finish"
-          },
-          "target": {
-            "scope": {
-              "relation": "enemy",
-              "kind": "any",
-              "life": "standing"
-            },
-            "where": [],
-            "order": [
-              {
-                "key": "hpRatio",
-                "direction": "asc"
-              }
-            ]
-          },
-          "when": {
-            "any": [
-              {
-                "all": [
-                  {
-                    "type": "units",
-                    "scope": {
-                      "relation": "enemy",
-                      "kind": "any",
-                      "life": "standing"
-                    },
-                    "where": [
-                      {
-                        "type": "hpRatio",
-                        "test": {
-                          "op": "lt",
-                          "value": 40
-                        }
-                      }
-                    ],
-                    "quantifier": {
-                      "count": {
-                        "op": "gte",
-                        "value": 1
-                      }
-                    }
-                  }
-                ]
-              },
-              {
-                "all": [
-                  {
-                    "type": "units",
-                    "scope": {
-                      "relation": "enemy",
-                      "kind": "any",
-                      "life": "standing"
-                    },
-                    "where": [],
-                    "quantifier": {
-                      "count": {
-                        "op": "eq",
-                        "value": 1
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "id": "blunt",
-          "enabled": true,
-          "action": {
-            "type": "skill",
-            "skillId": "assistant.skill.blunt"
-          },
-          "target": {
-            "scope": {
-              "relation": "enemy",
-              "kind": "any",
-              "life": "standing"
-            },
-            "where": [],
-            "order": [
-              {
-                "key": "hpRatio",
-                "direction": "asc"
-              }
-            ]
-          },
-          "when": {
-            "always": true
-          }
-        }
-      ]
-    },
-    {
-      "id": "assistant.luoheng",
-      "personId": "luoheng",
-      "name": "罗衡",
-      "identity": "天衍圣地术士",
-      "role": "magical",
-      "profile": "magical",
-      "status": "active",
-      "price": 100,
-      "behavior": "以涌潮压制群敌，落单时以飞星追击。",
-      "activeSkillIds": ["assistant.skill.wave", "assistant.skill.spark"],
-      "passiveSkillIds": ["assistant.passive.calm"],
-      "rules": [
-        {
-          "id": "wave",
-          "enabled": true,
-          "action": {
-            "type": "skill",
-            "skillId": "assistant.skill.wave"
-          },
-          "target": {
-            "scope": {
-              "relation": "enemy",
-              "kind": "any",
-              "life": "standing"
-            },
-            "where": [],
-            "order": [
-              {
-                "key": "hpRatio",
-                "direction": "asc"
-              }
-            ]
-          },
-          "when": {
-            "any": [
-              {
-                "all": [
-                  {
-                    "type": "units",
-                    "scope": {
-                      "relation": "enemy",
-                      "kind": "any",
-                      "life": "standing"
-                    },
-                    "where": [],
-                    "quantifier": {
-                      "count": {
-                        "op": "gte",
-                        "value": 2
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "id": "spark",
-          "enabled": true,
-          "action": {
-            "type": "skill",
-            "skillId": "assistant.skill.spark"
-          },
-          "target": {
-            "scope": {
-              "relation": "enemy",
-              "kind": "any",
-              "life": "standing"
-            },
-            "where": [],
-            "order": [
-              {
-                "key": "hpRatio",
-                "direction": "asc"
-              }
-            ]
-          },
-          "when": {
-            "always": true
-          }
-        }
-      ]
-    },
-    {
-      "id": "assistant.wuzhao",
-      "personId": "wuzhao",
-      "name": "悟照",
-      "identity": "无相禅宗行者",
-      "role": "magical",
-      "profile": "magical",
-      "status": "active",
-      "price": 100,
-      "behavior": "敌众时使奔雷，独敌时以凝露攻击。",
-      "activeSkillIds": ["assistant.skill.storm", "assistant.skill.drop"],
-      "passiveSkillIds": ["assistant.passive.focus"],
-      "rules": [
-        {
-          "id": "storm",
-          "enabled": true,
-          "action": {
-            "type": "skill",
-            "skillId": "assistant.skill.storm"
-          },
-          "target": {
-            "scope": {
-              "relation": "enemy",
-              "kind": "any",
-              "life": "standing"
-            },
-            "where": [],
-            "order": [
-              {
-                "key": "hpRatio",
-                "direction": "asc"
-              }
-            ]
-          },
-          "when": {
-            "any": [
-              {
-                "all": [
-                  {
-                    "type": "units",
-                    "scope": {
-                      "relation": "enemy",
-                      "kind": "any",
-                      "life": "standing"
-                    },
-                    "where": [],
-                    "quantifier": {
-                      "count": {
-                        "op": "gte",
-                        "value": 2
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "id": "drop",
-          "enabled": true,
-          "action": {
-            "type": "skill",
-            "skillId": "assistant.skill.drop"
-          },
-          "target": {
-            "scope": {
-              "relation": "enemy",
-              "kind": "any",
-              "life": "standing"
-            },
-            "where": [],
-            "order": [
-              {
-                "key": "hpRatio",
-                "direction": "asc"
-              }
-            ]
-          },
-          "when": {
-            "always": true
-          }
-        }
-      ]
-    },
-    {
-      "id": "assistant.jinglu",
-      "personId": "jinglu",
-      "name": "净露",
-      "identity": "大雷音宗药师",
-      "role": "healer",
-      "profile": "healer",
-      "status": "active",
-      "price": 100,
-      "behavior": "优先为气血不高于六成的同伴疗伤，无需治疗时用飞星。",
-      "activeSkillIds": ["assistant.skill.heal", "assistant.skill.spark"],
-      "passiveSkillIds": ["assistant.passive.thrift"],
-      "rules": [
-        {
-          "id": "heal",
-          "enabled": true,
-          "action": {
-            "type": "skill",
-            "skillId": "assistant.skill.heal"
+            "skillId": "assistant.skill.valley"
           },
           "target": {
             "scope": {
@@ -1346,11 +941,11 @@
           }
         },
         {
-          "id": "spark",
+          "id": "powder",
           "enabled": true,
           "action": {
             "type": "skill",
-            "skillId": "assistant.skill.spark"
+            "skillId": "assistant.skill.powder"
           },
           "target": {
             "scope": {
@@ -1370,27 +965,203 @@
             "always": true
           }
         }
-      ]
+      ],
+      "biography": "她很容易赢得病人的信任，却很难把自己的身体状况告诉别人。精通伤药和解药的姑娘，偏偏要靠服毒迅速增长实力。在山谷里，她最珍惜的是有人知道这个秘密之后，仍肯吃她亲手做的饭。"
     },
     {
-      "id": "assistant.shuyan",
-      "personId": "shuyan",
-      "name": "舒砚",
-      "identity": "白鹿书院戒律使",
+      "id": "assistant.yuanyao",
+      "personId": "yuanyao",
+      "avatarIcon": "icon:cultivator-female-avatar",
+      "name": "元瑶",
+      "identity": "为故人还魂",
+      "role": "healer",
+      "profile": "healer",
+      "status": "active",
+      "price": 100,
+      "behavior": "优先耗血还魂，否则集中温养气血低于六成的同伴。",
+      "activeSkillIds": ["assistant.skill.recall", "assistant.skill.soul_wood"],
+      "passiveSkillIds": ["assistant.passive.cloak"],
+      "rules": [
+        {
+          "id": "recall",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.recall"
+          },
+          "target": {
+            "scope": {
+              "relation": "ally",
+              "kind": "player",
+              "life": "downed"
+            },
+            "where": [],
+            "order": []
+          },
+          "when": {
+            "always": true
+          }
+        },
+        {
+          "id": "soul_wood",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.soul_wood"
+          },
+          "target": {
+            "scope": {
+              "relation": "ally",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "hpRatio",
+                "test": {
+                  "op": "lt",
+                  "value": 100
+                }
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "ally",
+                      "kind": "any",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "hpRatio",
+                        "test": {
+                          "op": "lt",
+                          "value": 60
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "biography": "元瑶很懂得独自在强者之间求生。她会隐去身份、留好退路，也懂得求人之前先把自己的诚意摆出来。只有一件事，她始终不肯照修仙界惯常的利害去算。师姐妍丽当初为她所受的苦，她不能当成一件已经过去的事。"
+    },
+    {
+      "id": "assistant.sipopo",
+      "personId": "sipopo",
+      "avatarIcon": "icon:cultivator-female-avatar",
+      "name": "司婆婆",
+      "identity": "残老村的裁缝",
+      "role": "control",
+      "profile": "control",
+      "status": "active",
+      "price": 50,
+      "behavior": "先给气血比例高的敌人定魂，趁封印间隙以银线伤敌。",
+      "activeSkillIds": ["assistant.skill.needle", "assistant.skill.thread"],
+      "passiveSkillIds": ["assistant.passive.disguise"],
+      "rules": [
+        {
+          "id": "needle",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.needle"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "status",
+                "status": {
+                  "by": "category",
+                  "category": "seal"
+                },
+                "present": false
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "desc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        },
+        {
+          "id": "thread",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.thread"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "desc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        }
+      ],
+      "biography": "司婆婆听见黑暗里有婴儿哭，第一反应是去找。她能在村中把一个孩子护得周全，也能若无其事地把旁人听来匪夷所思的变化之法，当作谋生的手艺教出去。她最清楚外貌会怎样改变别人对一个人的态度，索性自己决定旁人能看见什么。"
+    },
+    {
+      "id": "assistant.qingyi_yuechan",
+      "personId": "qingyi_yuechan",
+      "avatarIcon": "icon:cultivator-female-avatar",
+      "name": "清漪与月婵",
+      "identity": "同源双身",
       "role": "control",
       "profile": "control",
       "status": "active",
       "price": 100,
-      "behavior": "优先束缚残敌的普攻和神通，间以飞星追击。",
-      "activeSkillIds": ["assistant.skill.disarm", "assistant.skill.spark"],
-      "passiveSkillIds": ["assistant.passive.focus"],
+      "behavior": "月婵先以镜像封术，清漪随后以青月焰削弱法防。",
+      "activeSkillIds": ["assistant.skill.reflection", "assistant.skill.azure"],
+      "passiveSkillIds": ["assistant.passive.twins"],
       "rules": [
         {
-          "id": "disarm",
+          "id": "reflection",
           "enabled": true,
           "action": {
             "type": "skill",
-            "skillId": "assistant.skill.disarm"
+            "skillId": "assistant.skill.reflection"
           },
           "target": {
             "scope": {
@@ -1420,11 +1191,11 @@
           }
         },
         {
-          "id": "spark",
+          "id": "azure",
           "enabled": true,
           "action": {
             "type": "skill",
-            "skillId": "assistant.skill.spark"
+            "skillId": "assistant.skill.azure"
           },
           "target": {
             "scope": {
@@ -1444,27 +1215,105 @@
             "always": true
           }
         }
-      ]
+      ],
+      "biography": "月婵与清漪出自同一次修行分化。两人可以拥有同一张脸，记得同一段往事，却对今后应当由谁作主给出完全不同的回答。"
     },
     {
-      "id": "assistant.moyin",
-      "personId": "moyin",
-      "name": "墨隐",
-      "identity": "幽都咒师",
-      "role": "support",
-      "profile": "support",
+      "id": "assistant.longzi",
+      "personId": "longzi",
+      "avatarIcon": "icon:cultivator-male-avatar",
+      "name": "聋子",
+      "identity": "天图太子",
+      "role": "control",
+      "profile": "control",
       "status": "active",
       "price": 100,
-      "behavior": "先削弱残敌物防，随后以回风压阵。",
-      "activeSkillIds": ["assistant.skill.break", "assistant.skill.gust"],
-      "passiveSkillIds": ["assistant.passive.breathe"],
+      "behavior": "优先困住气血比例低的敌人，收卷后泼墨攻两敌。",
+      "activeSkillIds": ["assistant.skill.hell_scroll", "assistant.skill.ink"],
+      "passiveSkillIds": ["assistant.passive.iron_ear"],
       "rules": [
         {
-          "id": "break",
+          "id": "hell_scroll",
           "enabled": true,
           "action": {
             "type": "skill",
-            "skillId": "assistant.skill.break"
+            "skillId": "assistant.skill.hell_scroll"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "status",
+                "status": {
+                  "by": "category",
+                  "category": "seal"
+                },
+                "present": false
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        },
+        {
+          "id": "ink",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.ink"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        }
+      ],
+      "biography": "他能把自己看过的山川城郭存入笔下，却无法把故国的那一天重新画过。教孩子识字作画时，他对一处笔势极其认真。越了解他的来历，越能明白在这个人手中，画面里多出一笔究竟可能意味着什么。"
+    },
+    {
+      "id": "assistant.dayan",
+      "personId": "dayan",
+      "avatarIcon": "icon:cultivator-male-avatar",
+      "name": "大衍神君",
+      "identity": "千竹教祖师",
+      "role": "support",
+      "profile": "support",
+      "status": "active",
+      "price": 50,
+      "behavior": "先标出高血敌人的甲隙，敌人都已破甲时分心操傀。",
+      "activeSkillIds": ["assistant.skill.joint", "assistant.skill.puppets"],
+      "passiveSkillIds": ["assistant.passive.dayan_art"],
+      "rules": [
+        {
+          "id": "joint",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.joint"
           },
           "target": {
             "scope": {
@@ -1485,7 +1334,7 @@
             "order": [
               {
                 "key": "hpRatio",
-                "direction": "asc"
+                "direction": "desc"
               }
             ]
           },
@@ -1494,11 +1343,11 @@
           }
         },
         {
-          "id": "gust",
+          "id": "puppets",
           "enabled": true,
           "action": {
             "type": "skill",
-            "skillId": "assistant.skill.gust"
+            "skillId": "assistant.skill.puppets"
           },
           "target": {
             "scope": {
@@ -1518,27 +1367,193 @@
             "always": true
           }
         }
-      ]
+      ],
+      "biography": "才情极高，眼界也高，论及自己的得意处颇不肯让人。与韩立相处日久，两人的关系逐渐从各取所需变成可以相托后事。他挂念两件事，先要亲眼看见自己构想的傀儡究竟能做到什么，再要确定自己走后还有人能读懂留下的东西。"
     },
     {
-      "id": "assistant.puzhao",
-      "personId": "puzhao",
-      "name": "普照",
-      "identity": "大雷音宗守殿人",
+      "id": "assistant.gaijiuyou",
+      "personId": "gaijiuyou",
+      "avatarIcon": "icon:cultivator-male-avatar",
+      "name": "盖九幽",
+      "identity": "病老人",
+      "role": "support",
+      "profile": "support",
+      "status": "active",
+      "price": 100,
+      "behavior": "以兵字诀干扰高血敌人，转奏仙曲压低敌方法攻。",
+      "activeSkillIds": ["assistant.skill.weapon", "assistant.skill.crossing"],
+      "passiveSkillIds": ["assistant.passive.old_sage"],
+      "rules": [
+        {
+          "id": "weapon",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.weapon"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "status",
+                "status": {
+                  "by": "kind",
+                  "kind": "assistant_weaken"
+                },
+                "present": false
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "desc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        },
+        {
+          "id": "crossing",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.crossing"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        }
+      ],
+      "biography": "生在青帝大道影响尚未消散的年代，曾走到极接近成道的地方。到了晚年，他比谁都清楚身体还容得下多少次全力出手。平日里并不抢着站到最前面，真正需要有人承担代价时，却能极快看明白局势，知道该由自己出手了。"
+    },
+    {
+      "id": "assistant.maye",
+      "personId": "maye",
+      "avatarIcon": "icon:cultivator-male-avatar",
+      "name": "马爷",
+      "identity": "独臂传拳人",
+      "role": "defender",
+      "profile": "defender",
+      "status": "active",
+      "price": 50,
+      "behavior": "同伴气血不高于五成半且无盾时挺身护住，平时以拳压敌。",
+      "activeSkillIds": [
+        "assistant.skill.nine_dragons",
+        "assistant.skill.thunder_fist"
+      ],
+      "passiveSkillIds": ["assistant.passive.mahayana"],
+      "rules": [
+        {
+          "id": "nine_dragons",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.nine_dragons"
+          },
+          "target": {
+            "scope": {
+              "relation": "otherAlly",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "hpRatio",
+                "test": {
+                  "op": "lte",
+                  "value": 55
+                }
+              },
+              {
+                "type": "barrier",
+                "test": {
+                  "op": "eq",
+                  "value": 0
+                }
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        },
+        {
+          "id": "thunder_fist",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.thunder_fist"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        }
+      ],
+      "biography": "不轻易解释自己的旧事，也不肯把旧事的分量压在孩子肩上。他曾在寺门规矩与家人之间作过选择，后来教秦牧拳法，又必须面对另一道相似的问题。寺里来人要问传承的来路，马爷愿意自己接下这桩事。"
+    },
+    {
+      "id": "assistant.jiangtaixu",
+      "personId": "jiangtaixu",
+      "avatarIcon": "icon:cultivator-male-avatar",
+      "name": "姜太虚",
+      "identity": "白衣神王",
       "role": "defender",
       "profile": "defender",
       "status": "active",
       "price": 100,
-      "behavior": "同伴气血不高于七成时加盾，否则以平斩迎敌。",
-      "activeSkillIds": ["assistant.skill.shield", "assistant.skill.cut"],
-      "passiveSkillIds": ["assistant.passive.calm"],
+      "behavior": "同伴气血不高于七成且无盾时展开净土，间隙以斗字秘反击。",
+      "activeSkillIds": [
+        "assistant.skill.pure_land",
+        "assistant.skill.battle_art"
+      ],
+      "passiveSkillIds": ["assistant.passive.white_king"],
       "rules": [
         {
-          "id": "shield",
+          "id": "pure_land",
           "enabled": true,
           "action": {
             "type": "skill",
-            "skillId": "assistant.skill.shield"
+            "skillId": "assistant.skill.pure_land"
           },
           "target": {
             "scope": {
@@ -1574,11 +1589,11 @@
           }
         },
         {
-          "id": "cut",
+          "id": "battle_art",
           "enabled": true,
           "action": {
             "type": "skill",
-            "skillId": "assistant.skill.cut"
+            "skillId": "assistant.skill.battle_art"
           },
           "target": {
             "scope": {
@@ -1598,7 +1613,8 @@
             "always": true
           }
         }
-      ]
+      ],
+      "biography": "他在自身生死未卜时仍愿意传法，重见天日后也记得是谁冒险来救自己。对叶凡有授业和护道之恩，对彩云仙子却背负着再也无法偿还的遗憾。神王最难得的从容，在于经历过漫长的无能为力以后，重新有了力量，仍清楚该用它护住谁。"
     }
   ]
 }

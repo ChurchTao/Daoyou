@@ -8,6 +8,10 @@ import {
   DialogDismiss,
 } from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
 import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import {
   SelectField,
@@ -43,31 +47,6 @@ const stats = {
   healPower: '治疗强度',
   sealHit: '封印命中',
   sealResist: '封印抵抗',
-};
-// 首版神通占位图。相同神通在不同道友处使用相同图标。
-const icons: Record<string, string> = {
-  'assistant.skill.finish': '⚔️',
-  'assistant.skill.cut': '🗡️',
-  'assistant.skill.wave': '🌊',
-  'assistant.skill.drop': '💧',
-  'assistant.skill.revive': '🪷',
-  'assistant.skill.heal': '🌿',
-  'assistant.skill.seal': '📜',
-  'assistant.skill.spark': '✨',
-  'assistant.skill.break': '🔨',
-  'assistant.skill.gust': '🌪️',
-  'assistant.skill.shield': '🛡️',
-  'assistant.skill.blunt': '🪓',
-  'assistant.skill.sweep': '🌙',
-  'assistant.skill.storm': '⚡',
-  'assistant.skill.spring': '⛲',
-  'assistant.skill.disarm': '⛓️',
-  'assistant.passive.opening': '🎯',
-  'assistant.passive.thrift': '🔮',
-  'assistant.passive.breathe': '🍃',
-  'assistant.passive.focus': '🧿',
-  'assistant.passive.calm': '🕯️',
-  'assistant.passive.brace': '🪨',
 };
 function Details({ person }: { person: Companion }) {
   const { id } = person;
@@ -127,7 +106,7 @@ function Details({ person }: { person: Companion }) {
                 aria-label={`${s.kind === 'passive' ? '被动' : '主动'} · ${s.name}`}
                 title={s.name}
               >
-                <GameIcon className="text-xl" value={icons[s.id] ?? '✨'} />
+                <GameIcon className="text-xl" value={s.icon} />
               </ChoiceButton>
             ))}
           </div>
@@ -168,6 +147,14 @@ function Details({ person }: { person: Companion }) {
           </div>
           <p>{skill.description}</p>
         </section>
+      )}
+      {info.biography && (
+        <Disclosure>
+          <DisclosureSummary>人物小传</DisclosureSummary>
+          <p className="mt-2 break-words whitespace-pre-line">
+            {info.biography}
+          </p>
+        </Disclosure>
       )}
     </div>
   );

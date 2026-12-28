@@ -30,7 +30,9 @@ const character = z.strictObject({
   id: assistantId.max(160),
   personId: z.string().regex(/^[a-z][a-z0-9_]*$/),
   name: z.string().trim().min(1).max(20),
+  avatarIcon: z.string().trim().min(1).max(64),
   identity: z.string().trim().min(1),
+  biography: z.string().trim().min(1).max(500).optional(),
   role,
   profile: role,
   status: z.enum(['active', 'unlisted', 'disabled']),
@@ -87,6 +89,7 @@ const skillShape = combatSkillShape
     tags: true,
     targeting: true,
     cooldownRounds: true,
+    requireFullHpCost: true,
     initialCooldownRounds: true,
     sealBase: true,
     splash: true,
@@ -98,6 +101,7 @@ const skillShape = combatSkillShape
   })
   .extend({
     id: z.union([activeId, passiveId]),
+    icon: z.string().trim().min(1).max(64).default('✨'),
     costHp: z.int().nonnegative().optional(),
     costMp: z.int().nonnegative().optional(),
   });
@@ -148,6 +152,7 @@ function validateSkill(skill: SkillDef) {
 }
 function loadLibrary(input: unknown): {
   skills: SkillDef[];
+  skillIcons: Record<string, string>;
   statuses: StatusDef[];
 } {
   const pack = libraryShape.parse(input);
@@ -209,8 +214,14 @@ function loadLibrary(input: unknown): {
         throw new Error(`不支持的表达式 ${name}`);
     },
   );
+  const skillIcons: Record<string, string> = {};
+  const definitions = pack.skills.map(({ icon, ...skill }) => {
+    skillIcons[skill.id] = icon;
+    return prepareBattleDefinition(skill);
+  });
   return {
-    skills: pack.skills.map(prepareBattleDefinition),
+    skillIcons,
+    skills: definitions,
     statuses: pack.statuses.map(prepareBattleDefinition),
   };
 }

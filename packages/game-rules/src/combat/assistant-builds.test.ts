@@ -138,7 +138,7 @@ function incoming(
     kind === 'seal'
       ? {
           ...project(15, 'assistant.control').unit.skillOverrides!.find(
-            (s) => s.id === 'assistant.skill.seal',
+            (s) => s.id === 'assistant.skill.needle',
           )!,
           id,
           cooldownRounds: undefined,
@@ -166,7 +166,7 @@ function incoming(
 }
 
 describe('独立助战实际回合', () => {
-  it('定神只减法伤，招架只减首次物理伤害', () => {
+  it('大衍诀只减法伤，招架只减首次物理伤害', () => {
     for (const role of ['support', 'defender'] as const) {
       const id = `assistant.${role}`;
       const kind = role === 'support' ? 'spell' : 'physical';
@@ -185,7 +185,7 @@ describe('独立助战实际回合', () => {
       );
     }
   });
-  it('守心降低受封概率，禁术中退回普攻', () => {
+  it('天魔造化功降低受封概率，禁术中退回普攻', () => {
     const sealed = (host: DungeonHost) =>
       statusesOf(unit(host, 'assistant.control')).some(
         (s) => s.id === 'assistant.status.silence',
@@ -207,14 +207,14 @@ describe('独立助战实际回合', () => {
     round(host);
     expect(command(host, 'physical')).toMatchObject({ type: 'attack' });
   });
-  it('乘隙只在四成以下增伤，同种子同一重斩对比', () => {
+  it('剑图只在四成以下增伤，同种子同一剑履山河对比', () => {
     function damage(hp: number, passive: boolean) {
       const input = trial(['physical']);
       input.units[1].attrs.hp = hp;
       if (!passive) input.units.at(-1)!.passives = [];
       const host = hostFor(input);
       round(host);
-      expect(command(host, 'physical')).toEqual(cast('finish'));
+      expect(command(host, 'physical')).toEqual(cast('mountains'));
       return hp - unit(host, 'foe0').attrs.hp;
     }
     expect(damage(399, true)).toBeGreaterThan(damage(399, false));
@@ -257,9 +257,9 @@ describe('独立助战实际回合', () => {
   });
   it('39.9% 重击，40% 平斩，独敌直接重击，冷却降级，无蓝普攻', () => {
     for (const [hp, n, expected] of [
-      [399, 2, 'finish'],
-      [400, 2, 'cut'],
-      [1000, 1, 'finish'],
+      [399, 2, 'mountains'],
+      [400, 2, 'qi_sword'],
+      [1000, 1, 'mountains'],
     ] as const) {
       const input = trial(['physical'], n);
       input.units[1].attrs.hp = hp;
@@ -269,7 +269,7 @@ describe('独立助战实际回合', () => {
       expect(unit(host, 'foe0').attrs.hp).toBeLessThan(hp);
       if (n === 1) {
         round(host);
-        expect(command(host, 'physical')).toEqual(cast('cut'));
+        expect(command(host, 'physical')).toEqual(cast('qi_sword'));
       }
     }
     const input = trial(['physical']);
@@ -278,11 +278,13 @@ describe('独立助战实际回合', () => {
     round(host);
     expect(command(host, 'physical')).toMatchObject({ type: 'attack' });
   });
-  it('法攻按敌人数切换，群攻最多三人，节流实际减少一成耗蓝', () => {
+  it('法攻按敌人数切换，群攻最多三人，圣皇经实际减少一成耗蓝', () => {
     for (const n of [1, 2, 4]) {
       const host = hostFor(trial(['magical'], n));
       round(host);
-      expect(command(host, 'magical')).toEqual(cast(n === 1 ? 'drop' : 'wave'));
+      expect(command(host, 'magical')).toEqual(
+        cast(n === 1 ? 'fire_seed' : 'vermilion'),
+      );
       expect(
         host.state.units.filter((u) => u.side === 1 && u.attrs.hp < 1000),
       ).toHaveLength(Math.min(n, 3));
@@ -315,7 +317,7 @@ describe('独立助战实际回合', () => {
     const host = new DungeonHost(snap, snap);
     host.resolveRound();
     expect(command(host, 'healer')).toMatchObject({
-      skillId: 'assistant.skill.revive',
+      skillId: 'assistant.skill.rescue',
       targets: ['leader'],
     });
     expect(unit(host, 'leader').attrs.hp).toBe(300);
@@ -323,7 +325,7 @@ describe('独立助战实际回合', () => {
       'leader',
     ]);
     round(host);
-    expect(command(host, 'healer')).toEqual(cast('heal'));
+    expect(command(host, 'healer')).toEqual(cast('remedy'));
   });
   it('倒地优先复活，获救助战下一轮恢复自动行动', () => {
     const snap = hostFor(trial(['physical', 'healer'])).runtimeSnapshot();
@@ -332,22 +334,22 @@ describe('独立助战实际回合', () => {
     down.flags.downed = true;
     const host = new DungeonHost(snap, snap);
     round(host);
-    expect(command(host, 'healer')).toEqual(cast('revive'));
+    expect(command(host, 'healer')).toEqual(cast('rescue'));
     expect(unit(host, down.id).attrs.hp).toBeGreaterThan(0);
     round(host);
-    expect(command(host, 'physical')).toEqual(cast('finish'));
+    expect(command(host, 'physical')).toEqual(cast('mountains'));
   });
   it('单封后改用低耗攻击', () => {
     const host = hostFor(trial(['control']));
     round(host);
-    expect(command(host, 'control')).toEqual(cast('seal'));
+    expect(command(host, 'control')).toEqual(cast('needle'));
     expect(
       statusesOf(unit(host, 'foe0')).some(
         (s) => s.id === 'assistant.status.silence',
       ),
     ).toBe(true);
     round(host);
-    expect(command(host, 'control')).toEqual(cast('spark'));
+    expect(command(host, 'control')).toEqual(cast('thread'));
   });
   it('先削弱高血敌人物防，已覆盖时改用群攻', () => {
     const input = trial(['support'], 2);
@@ -359,16 +361,16 @@ describe('独立助战实际回合', () => {
     round(host);
     expect(effectiveAttrs(unit(host, 'foe0')).physicalDef).toBe(35);
     round(host);
-    expect(command(host, 'support')).toEqual(cast('gust'));
+    expect(command(host, 'support')).toEqual(cast('puppets'));
   });
-  it('保护五成半血的队友，不重复加盾，转为折锋降攻', () => {
+  it('保护五成半血的队友，不重复加盾，转为雷音八式降攻', () => {
     const input = trial(['defender']);
     input.units[0].attrs.hp = 550;
     const host = hostFor(input);
     round(host);
     expect(barriersOf(unit(host, 'leader'))).toHaveLength(1);
     round(host);
-    expect(command(host, 'defender')).toEqual(cast('blunt'));
+    expect(command(host, 'defender')).toEqual(cast('thunder_fist'));
     expect(effectiveAttrs(unit(host, 'foe0')).physicalAtk).toBe(95);
   });
 });
