@@ -1,4 +1,3 @@
-import { StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
 import { ChoiceButton } from '@app/components/design-system/choices';
 import {
@@ -6,330 +5,210 @@ import {
   DialogActions,
   DialogDismiss,
 } from '@app/components/design-system/dialog';
+import { Drawer } from '@app/components/design-system/drawer';
 import { Input } from '@app/components/design-system/input';
-import { OptionStrip } from '@app/components/design-system/tabs';
 import { Toast } from '@app/components/design-system/toast';
 import {
   AssistantRoster,
   type Companion,
 } from '@app/components/feature/assistants/AssistantRoster';
-import { roles } from '@app/components/feature/assistants/roles';
-import { cn } from '@app/lib/cn';
-import { useSectCombatState } from '@app/lib/resources/player';
+import { GameIcon } from '@app/components/ui/GameIcon';
+import { useDesktopLayout } from '@app/lib/hooks/useDesktopLayout';
 import type { AssistantPreset } from '@daoyou/game-domain/assistants';
-import {
-  recommendAssistants,
-  resolveAssistantSlots,
-} from '@daoyou/game-rules/assistants/recommend';
-import { useState } from 'react';
-import { AssistantAvatar } from './AssistantAvatar';
+import { resolveAssistantSlots } from '@daoyou/game-rules/assistants/recommend';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { AssistantPresetCard, AssistantSeats } from './AssistantPresetCard';
 import {
   type AssistantActionProps,
   useAssistantActions,
 } from './useAssistantActions';
 
-type Panel =
-  | { kind: 'rename'; name: string }
-  | { kind: 'recommend'; slots: AssistantPreset['slots'] }
-  | { kind: 'replace'; person: Companion };
-
 export function AssistantEditor(props: AssistantActionProps) {
+  const desktop = useDesktopLayout();
+  const [editing, setEditing] = useState<number | null>(null);
   const { directory, stale } = props;
   const { book, characters } = directory;
   const { save, busy } = useAssistantActions(props);
   const { add } = Toast.useToastManager();
-  const sect = useSectCombatState();
-  const [index, setIndex] = useState(book.active ?? 0);
-  const [seat, setSeat] = useState<number | null>(null);
-  const [panel, setPanel] = useState<Panel>();
-  const [revision, setRevision] = useState(book.revision);
-  // 切回窗口时目录可能已被另一端修改，不能沿用旧的选席或覆盖确认。
-  if (revision !== book.revision) {
-    setRevision(book.revision);
-    setPanel(undefined);
-    setSeat(null);
-  }
+  const [rename, setRename] = useState<{
+    index: number;
+    name: string;
+    revision: number;
+  }>();
+  // 另一端更新阵容后，关闭旧的改名草稿。
+  if (rename && rename.revision !== book.revision) setRename(undefined);
   const disabled = busy || stale;
-  const preset = book.presets[index];
-  const find = (id: string | null) => characters.find((c) => c.id === id);
-  const selected = seat === null ? null : preset.slots[seat];
-  function select(i: number, j: number | null = null) {
-    setIndex(i);
-    setSeat(j);
-    setPanel(undefined);
+  const index = book.active;
+  if (editing !== null && (desktop || editing !== index)) setEditing(null);
+  const preset = index === null ? null : book.presets[index];
+  const actual: AssistantPreset['slots'] = preset
+    ? resolveAssistantSlots(preset.slots, characters)
+    : [null, null, null];
+  const workspace = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!desktop) return;
+    const node = workspace.current;
+    if (!node) return;
+    const measure = () => {
+      let top = 0;
+      for (
+        let el: HTMLElement | null = node;
+        el;
+        el = el.offsetParent instanceof HTMLElement ? el.offsetParent : null
+      )
+        top += el.offsetTop;
+      node.style.setProperty('--assistant-top', `${top}px`);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    for (let parent = node.parentElement; parent; parent = parent.parentElement)
+      observer.observe(parent);
+    return () => observer.disconnect();
+  }, [desktop]);
+  function renameButton(i: number) {
+    const name = book.presets[i].name;
+    return (
+      <Button
+        variant="icon"
+        className="text-ink-secondary relative size-11 shrink-0 p-0"
+        disabled={disabled}
+        aria-label={`修改${name}名称`}
+        title="阵容改名"
+        onClick={() => setRename({ index: i, name, revision: book.revision })}
+      >
+        <GameIcon value="icon:ink-brush" monochrome className="size-5" />
+      </Button>
+    );
   }
-  function replace(j: number, person?: Companion) {
+  function updateSlot(j: number, person?: Companion) {
+    if (index === null || !preset) {
+      add({ type: 'info', title: '请先选择阵容' });
+      return;
+    }
     const slots: AssistantPreset['slots'] = [...preset.slots];
     slots[j] = person?.id ?? null;
     void save({ index, preset: { ...preset, slots } });
   }
   function invite(person: Companion) {
-    const target = seat ?? preset.slots.indexOf(null);
-    if (target === -1) setPanel({ kind: 'replace', person });
-    else replace(target, person);
+    const empty = actual.indexOf(null);
+    if (empty >= 0) updateSlot(empty, person);
+    else add({ type: 'info', title: '阵容已满，点击阵中道友头像可移出' });
   }
-  function recommendFor(i: number) {
-    const target = book.presets[i];
-    const [a, b, c] = recommendAssistants(characters, sect.data?.sectId);
-    if (!c) return add({ type: 'info', title: '可用道友不足三位' });
-    const slots: AssistantPreset['slots'] = [a.id, b.id, c.id];
-    if (slots.every((id, i) => id === target.slots[i]))
-      return add({ type: 'info', title: '已是推荐阵容' });
-    if (target.slots.some(Boolean)) setPanel({ kind: 'recommend', slots });
-    else void save({ index: i, preset: { ...target, slots } });
+  async function edit(i: number) {
+    if (index === i || (await save({ active: i }))) setEditing(i);
   }
+  const roster = (
+    <AssistantRoster
+      directory={directory}
+      slots={actual}
+      busy={disabled}
+      onSelect={invite}
+      onRemove={updateSlot}
+    />
+  );
   return (
-    <div className="grid min-w-0 gap-4 lg:grid-cols-2 lg:gap-6">
+    <div
+      ref={workspace}
+      className="min-w-0 md:grid md:grid-cols-[minmax(0,1fr)_clamp(19rem,calc((100svh-var(--assistant-top)-var(--game-bottom-offset)-15rem)*4/3),47%)] md:gap-5"
+    >
       <section
         aria-label="助阵阵容"
-        className="min-w-0 lg:col-start-2 lg:row-start-1"
+        className="min-w-0 md:col-start-2 md:row-start-1"
       >
-        <OptionStrip
-          className="lg:hidden"
-          label="编辑阵容"
-          value={String(index)}
-          disabled={busy}
-          onValueChange={(v) => select(Number(v))}
-          options={book.presets.map((p, i) => ({
-            value: String(i),
-            label: (
-              <span className="max-w-24 truncate">
-                {i === book.active ? '✓ ' : ''}
-                {p.name}
-              </span>
-            ),
-          }))}
-        />
-        {book.presets.map((p, i) => {
-          const actual = resolveAssistantSlots(p.slots, characters);
-          return (
-            <div
+        <div className="space-y-2">
+          {book.presets.map((_, i) => (
+            <AssistantPresetCard
               key={i}
-              className={cn(
-                'space-y-1 py-1 lg:block lg:py-2',
-                i !== index && 'hidden',
-                i > 0 && 'lg:border-ink/15 lg:border-t',
-              )}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-x-1">
-                <div className="hidden min-w-0 items-center lg:flex">
-                  <Button
-                    variant="icon"
-                    disabled={busy}
-                    aria-pressed={i === index}
-                    onClick={() => select(i)}
-                  >
-                    <span
-                      className={cn(
-                        'max-w-40 truncate',
-                        i === index && 'text-crimson font-semibold',
-                      )}
-                    >
-                      {p.name}
-                    </span>
-                  </Button>
-                </div>
-                <div className="flex flex-wrap items-center">
-                  <Button
-                    variant="secondary"
-                    disabled={disabled}
-                    onClick={() => {
-                      select(i);
-                      setPanel({ kind: 'rename', name: p.name });
-                    }}
-                  >
-                    改名
-                  </Button>
-                  <Button
-                    disabled={disabled || (!sect.data && !sect.error)}
-                    onClick={() => {
-                      select(i);
-                      recommendFor(i);
-                    }}
-                  >
-                    推荐搭配
-                  </Button>
-                  {book.active === i ? (
-                    <StatusLabel tone="good">使用中</StatusLabel>
-                  ) : (
-                    <Button
-                      variant="primary"
-                      disabled={disabled}
-                      aria-label={`启用${p.name}`}
-                      onClick={async () => {
-                        if (await save({ active: i })) select(i);
-                      }}
-                    >
-                      启用
-                    </Button>
-                  )}
-                </div>
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                {p.slots.map((id, j) => {
-                  const original = find(id),
-                    person = find(actual[j]);
-                  const expired = id !== actual[j];
-                  const pressed = index === i && seat === j;
-                  return (
-                    <ChoiceButton
-                      key={j}
-                      disabled={busy}
-                      className="flex min-w-0 flex-col items-center justify-center px-1"
-                      pressed={pressed}
-                      aria-label={`${p.name}第${'一二三'[j]}席 ${original?.name ?? '空席'}${expired ? `，替补${person?.name ?? '空缺'}` : ''}`}
-                      onPressedChange={() => select(i, pressed ? null : j)}
-                    >
-                      {person ? (
-                        <>
-                          <AssistantAvatar person={person} />
-                          <span className="truncate">
-                            {person.name} ·{' '}
-                            {expired ? '替补' : roles[person.role]}
-                          </span>
-                        </>
-                      ) : (
-                        <span className="flex h-16 items-center text-2xl">
-                          ＋
-                        </span>
-                      )}
-                      {expired && (
-                        <span className="text-crimson">
-                          {original?.name ?? '原道友'}已失效
-                        </span>
-                      )}
-                    </ChoiceButton>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
-        <div className="flex flex-wrap items-center justify-between gap-x-1">
-          {seat !== null ? (
-            <>
-              <span>
-                第{'一二三'[seat]}席 ·{' '}
-                {selected ? (find(selected)?.name ?? '已失效') : '空席'}
-              </span>
-              <div>
-                {selected && (
-                  <Button disabled={disabled} onClick={() => replace(seat)}>
-                    撤下
-                  </Button>
-                )}
-                <Button
-                  variant="secondary"
-                  disabled={busy}
-                  onClick={() => setSeat(null)}
-                >
-                  取消
-                </Button>
-              </div>
-            </>
-          ) : book.active === null ? (
-            <StatusLabel>未启用助阵</StatusLabel>
-          ) : (
-            <Button
+              directory={directory}
+              index={i}
               disabled={disabled}
-              variant="secondary"
-              onClick={async () => {
-                if (await save({ active: null })) select(index);
-              }}
-            >
-              不启用助阵
-            </Button>
-          )}
+              onSelect={() => void save({ active: i })}
+              renameButton={renameButton(i)}
+              onEdit={desktop ? undefined : () => void edit(i)}
+              onRemove={desktop ? updateSlot : undefined}
+            />
+          ))}
+        </div>
+        <div className="flex min-h-11 items-center justify-end">
+          <ChoiceButton
+            pressed={index === null}
+            disabled={disabled}
+            className="border-0 px-2"
+            onPressedChange={(pressed) => {
+              if (pressed) void save({ active: null });
+            }}
+          >
+            {index === null && <span aria-hidden>✓ </span>}不启用助阵
+          </ChoiceButton>
         </div>
       </section>
-      <AssistantRoster
-        directory={directory}
-        slots={preset.slots}
-        swapping={!!selected}
-        busy={disabled}
-        onSelect={invite}
-        onRemove={replace}
-      />
+      {desktop ? (
+        roster
+      ) : (
+        <Drawer.Root
+          open={editing !== null}
+          busy={busy}
+          onOpenChange={(open) => {
+            if (!open) setEditing(null);
+          }}
+        >
+          <Drawer.Surface
+            title={preset?.name ?? '编辑阵容'}
+            layout="workspace"
+            bodyLayout="contained"
+            closeLabel="完成"
+          >
+            {index !== null && (
+              <div className="mx-auto mb-3 w-full max-w-80 shrink-0">
+                <AssistantSeats
+                  directory={directory}
+                  index={index}
+                  disabled={disabled}
+                  onRemove={updateSlot}
+                />
+              </div>
+            )}
+            {roster}
+          </Drawer.Surface>
+        </Drawer.Root>
+      )}
       <Dialog.Root
-        open={!!panel}
+        open={!!rename}
         onOpenChange={(open) => {
-          if (!open && !busy) setPanel(undefined);
+          if (!open && !busy) setRename(undefined);
         }}
       >
-        {panel && (
+        {rename && (
           <Dialog.Surface
-            title={
-              panel.kind === 'rename'
-                ? '阵容改名'
-                : panel.kind === 'recommend'
-                  ? `推荐搭配 · ${preset.name}`
-                  : `换上${panel.person.name} · ${preset.name}`
-            }
+            title="阵容改名"
             footer={
-              panel.kind === 'replace' ? undefined : (
-                <DialogActions>
-                  <DialogDismiss />
-                  <Button
-                    variant="primary"
-                    disabled={
-                      disabled ||
-                      (panel.kind === 'rename' && !panel.name.trim())
-                    }
-                    onClick={() =>
-                      void save({
-                        index,
-                        preset:
-                          panel.kind === 'rename'
-                            ? { ...preset, name: panel.name.trim() }
-                            : { ...preset, slots: panel.slots },
-                      })
-                    }
-                  >
-                    {panel.kind === 'rename' ? '保存' : '采用推荐'}
-                  </Button>
-                </DialogActions>
-              )
+              <DialogActions>
+                <DialogDismiss />
+                <Button
+                  variant="primary"
+                  disabled={disabled || !rename.name.trim()}
+                  onClick={() =>
+                    void save({
+                      index: rename.index,
+                      preset: {
+                        ...book.presets[rename.index],
+                        name: rename.name.trim(),
+                      },
+                    })
+                  }
+                >
+                  保存
+                </Button>
+              </DialogActions>
             }
           >
-            {panel.kind === 'rename' ? (
-              <Input
-                aria-label="阵容名称"
-                value={panel.name}
-                disabled={busy}
-                maxLength={12}
-                onChange={(e) => setPanel({ ...panel, name: e.target.value })}
-              />
-            ) : (
-              preset.slots.map((id, j) => {
-                const next =
-                  panel.kind === 'recommend' ? find(panel.slots[j]) : undefined;
-                return (
-                  <div
-                    key={j}
-                    className="flex items-center justify-between gap-2 py-2"
-                  >
-                    <span>{find(id)?.name ?? (id ? '已失效' : '空席')}</span>
-                    {next ? (
-                      <>
-                        <span>→</span>
-                        <span>
-                          {next.name} · {roles[next.role]}
-                        </span>
-                      </>
-                    ) : (
-                      panel.kind === 'replace' && (
-                        <Button
-                          disabled={disabled}
-                          onClick={() => replace(j, panel.person)}
-                        >
-                          替换
-                        </Button>
-                      )
-                    )}
-                  </div>
-                );
-              })
-            )}
+            <Input
+              aria-label="阵容名称"
+              value={rename.name}
+              disabled={busy}
+              maxLength={12}
+              onChange={(e) => setRename({ ...rename, name: e.target.value })}
+            />
           </Dialog.Surface>
         )}
       </Dialog.Root>

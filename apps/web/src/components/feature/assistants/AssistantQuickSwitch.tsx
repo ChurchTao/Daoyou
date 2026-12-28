@@ -1,10 +1,10 @@
 import { StatusLabel } from '@app/components/design-system/badge';
-import { Button } from '@app/components/design-system/button';
+import { Button, ButtonLink } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
 import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
-import { resolveAssistantSlots } from '@daoyou/game-rules/assistants/recommend';
-import { AssistantAvatar } from './AssistantAvatar';
+import { useNavigate } from 'react-router';
+import { AssistantPresetCard } from './AssistantPresetCard';
 import {
   useAssistantActions,
   type AssistantActionProps,
@@ -35,65 +35,41 @@ export function AssistantQuickSwitch() {
 }
 
 function Presets(props: AssistantActionProps) {
-  const { book, characters } = props.directory;
+  const navigate = useNavigate();
+  const { book } = props.directory;
   const { busy, save } = useAssistantActions(props);
   return (
-    <VerticalScroll className="flex-1" label="助阵预设" aria-busy={busy}>
-      <ul className="divide-ink-border divide-y">
-        {book.presets.map((preset, index) => {
-          const slots = resolveAssistantSlots(preset.slots, characters);
-          return (
-            <li key={index} className="space-y-1 py-2">
-              <div className="flex min-h-11 items-center justify-between gap-2">
-                <strong className="min-w-0 wrap-anywhere">{preset.name}</strong>
-                {book.active === index ? (
-                  <StatusLabel className="shrink-0" tone="good">
-                    使用中
-                  </StatusLabel>
-                ) : (
-                  <Button
-                    variant="primary"
-                    className="min-h-11 shrink-0"
-                    aria-label={`启用${preset.name}`}
-                    disabled={busy}
-                    onClick={() => void save({ active: index })}
-                  >
-                    启用
-                  </Button>
-                )}
-              </div>
-              <div className="grid grid-cols-3 gap-1 text-center text-sm">
-                {slots.map((id, j) => {
-                  const person = characters.find((c) => c.id === id);
-                  return (
-                    <div
-                      key={j}
-                      className="flex min-w-0 flex-col items-center justify-center"
-                    >
-                      {person ? (
-                        <>
-                          <AssistantAvatar person={person} />
-                          <span>
-                            {person.name}
-                            {id !== preset.slots[j] && (
-                              <StatusLabel tone="info"> · 替补</StatusLabel>
-                            )}
-                          </span>
-                        </>
-                      ) : (
-                        <span className="text-ink-secondary">
-                          {preset.slots[j] ? '暂无替补' : '空席'}
-                        </span>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
+    <>
+      <VerticalScroll
+        className="min-h-0 flex-1"
+        label="助阵预设"
+        aria-busy={busy}
+      >
+        <ul className="space-y-2 py-1">
+          {book.presets.map((_, index) => (
+            <li key={index}>
+              <AssistantPresetCard
+                directory={props.directory}
+                index={index}
+                onConfigure={async () => {
+                  if (book.active === index || (await save({ active: index })))
+                    void navigate('/game/assistants');
+                }}
+                disabled={busy}
+                onSelect={() => void save({ active: index })}
+              />
             </li>
-          );
-        })}
-      </ul>
-      <div className="border-ink-border flex min-h-11 items-center justify-end border-t">
+          ))}
+        </ul>
+      </VerticalScroll>
+      <div className="border-ink-border flex min-h-11 items-center justify-between border-t">
+        <ButtonLink
+          href="/game/assistants"
+          variant="primary"
+          className="min-h-11"
+        >
+          前往道友录
+        </ButtonLink>
         {book.active === null ? (
           <StatusLabel>未启用助阵</StatusLabel>
         ) : (
@@ -107,6 +83,6 @@ function Presets(props: AssistantActionProps) {
           </Button>
         )}
       </div>
-    </VerticalScroll>
+    </>
   );
 }

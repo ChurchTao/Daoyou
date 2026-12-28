@@ -7,26 +7,26 @@ import {
   DialogActions,
   DialogDismiss,
 } from '@app/components/design-system/dialog';
+import { InfoPopover } from '@app/components/design-system/popover';
 import {
-  Disclosure,
-  DisclosureSummary,
-} from '@app/components/design-system/disclosure';
-import { VerticalScroll } from '@app/components/design-system/scroll-area';
-import {
-  SelectField,
-  SelectOption,
-} from '@app/components/design-system/select';
-import { OptionStrip } from '@app/components/design-system/tabs';
+  HorizontalScroll,
+  VerticalScroll,
+} from '@app/components/design-system/scroll-area';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { apiFetch } from '@app/lib/api/fetch';
+import { cn } from '@app/lib/cn';
 import type {
   AssistantDirectory,
   AssistantInfo,
 } from '@daoyou/contracts/assistants';
-import type { AssistantPreset } from '@daoyou/game-domain/assistants';
+import {
+  ASSISTANT_ROLES,
+  type AssistantPreset,
+} from '@daoyou/game-domain/assistants';
 import { useEffect, useState } from 'react';
 import { describeCost } from '../skills/describeCost';
 import { AssistantAvatar } from './AssistantAvatar';
+import { combatProfiles } from './combatProfiles';
 import { roles } from './roles';
 
 export type Companion = AssistantDirectory['characters'][number];
@@ -48,7 +48,7 @@ const stats = {
 };
 function Details({ person }: { person: Companion }) {
   const { id } = person;
-  const [index, setIndex] = useState(0);
+  const profile = combatProfiles[id];
   const [info, setInfo] = useState<AssistantInfo>();
   const [error, setError] = useState(false);
   useEffect(() => {
@@ -69,119 +69,183 @@ function Details({ person }: { person: Companion }) {
       <ContentState kind="error">暂时无法查阅神通，请稍后重试。</ContentState>
     );
   if (!info) return <p>正在查阅神通……</p>;
-  const skill = info.skills[index];
   return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-3">
+    <div className="space-y-3 text-sm leading-5">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 sm:gap-5">
         <AssistantAvatar person={person} large />
-        <div>
-          <p>{person.identity}</p>
-          <p>
-            {info.realm}
-            {info.realmStage} · <span className="font-mono">{info.level}</span>{' '}
-            级
-          </p>
-          <p className="text-ink-secondary">{info.behavior}</p>
-        </div>
-      </div>
-      <dl className="grid grid-cols-2 gap-x-5 gap-y-1">
-        {(Object.keys(stats) as (keyof typeof stats)[]).map((k) => (
-          <div key={k} className="flex items-baseline justify-between">
-            <dt className="text-ink-secondary">{stats[k]}</dt>
-            <dd className="font-mono">{info.stats[k] ?? '—'}</dd>
-          </div>
-        ))}
-      </dl>
-      {skill && (
-        <section className="border-ink/15 space-y-2 border-t pt-3">
-          <div className="flex flex-wrap gap-1">
-            {info.skills.map((s, i) => (
-              <ChoiceButton
-                key={s.id}
-                className="px-2"
-                pressed={i === index}
-                onPressedChange={() => setIndex(i)}
-                aria-label={`${s.kind === 'passive' ? '被动' : '主动'} · ${s.name}`}
-                title={s.name}
-              >
-                <GameIcon className="text-xl" value={s.icon} />
-              </ChoiceButton>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-baseline gap-x-3">
-            <strong>{skill.name}</strong>
-            <span className="text-ink-secondary">
-              {skill.kind === 'passive' ? '被动' : '主动'}
+        <div className="min-w-0">
+          <div className="mb-1 flex flex-wrap items-baseline gap-x-3">
+            <span className="font-heading text-[1.375rem] leading-[1.35]">
+              {person.name}
             </span>
-            {skill.kind === 'active' && (
-              <>
-                <span className="text-ink-secondary">
-                  基础消耗{' '}
-                  {[
-                    describeCost(skill.costMp, '法力'),
-                    describeCost(skill.costHp, '气血'),
-                  ]
-                    .filter(Boolean)
-                    .join('，')}
-                </span>
-                {!!skill.cooldownRounds && (
-                  <span>
-                    冷却{' '}
-                    <span className="font-mono">{skill.cooldownRounds}</span>{' '}
-                    回合
-                  </span>
-                )}
-                {!!skill.initialCooldownRounds && (
-                  <span>
-                    初始冷却{' '}
-                    <span className="font-mono">
-                      {skill.initialCooldownRounds}
-                    </span>{' '}
-                    回合
-                  </span>
-                )}
-              </>
+            <span className="text-ink-secondary whitespace-nowrap">
+              {info.realm}
+              {info.realmStage} ·{' '}
+              <span className="font-mono">{info.level}</span> 级
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-3">
+            <span className="text-ink-secondary inline-flex items-center gap-1">
+              <GameIcon value={roleIcons[person.role]} className="size-5" />
+              {roles[person.role]}型
+            </span>
+            {profile && (
+              <strong className="text-crimson font-medium">
+                {profile.specialty}
+              </strong>
             )}
           </div>
-          <p>{skill.description}</p>
+          {profile && <p className="mt-1">{profile.summary}</p>}
+          <div className="flex flex-wrap items-center gap-x-3">
+            {info.biography && (
+              <InfoPopover
+                label="人物小传"
+                title={person.name + ' · 人物小传'}
+                trigger={
+                  <Button
+                    variant="secondary"
+                    className="min-h-11 px-0 text-sm tracking-normal"
+                  >
+                    人物小传
+                  </Button>
+                }
+              >
+                <p className="whitespace-pre-line">{info.biography}</p>
+              </InfoPopover>
+            )}
+            <InfoPopover
+              label="出招策略"
+              title={person.name + ' · 出招策略'}
+              trigger={
+                <Button
+                  variant="secondary"
+                  className="min-h-11 px-0 text-sm tracking-normal"
+                >
+                  出招策略
+                </Button>
+              }
+            >
+              <p>{info.behavior}</p>
+            </InfoPopover>
+          </div>
+        </div>
+      </div>
+      <div className="border-ink/15 grid gap-3 border-t pt-3 sm:grid-cols-2 sm:items-center sm:gap-5">
+        <dl
+          aria-label="属性"
+          className="grid grid-cols-2 gap-x-5 gap-y-1 sm:gap-y-2"
+        >
+          {(Object.keys(stats) as (keyof typeof stats)[]).map((k) => (
+            <div key={k} className="flex items-baseline justify-between">
+              <dt className="text-ink-secondary">{stats[k]}</dt>
+              <dd className="font-mono font-semibold tracking-tight">
+                {info.stats[k] ?? '—'}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <section
+          aria-label="神通"
+          className="border-ink/15 grid gap-2 max-sm:border-t max-sm:pt-3 sm:border-l sm:pl-4"
+        >
+          {(['active', 'passive'] as const).map((kind) => (
+            <div
+              key={kind}
+              className="grid grid-cols-[2rem_repeat(3,minmax(0,4.5rem))] items-center gap-1.5"
+            >
+              <span className="text-ink-secondary">
+                {kind === 'active' ? '主动' : '被动'}
+              </span>
+              {info.skills
+                .filter((skill) => skill.kind === kind)
+                .map((skill) => (
+                  <AssistantSkillTile key={skill.id} skill={skill} />
+                ))}
+            </div>
+          ))}
         </section>
-      )}
-      {info.biography && (
-        <Disclosure>
-          <DisclosureSummary>人物小传</DisclosureSummary>
-          <p className="mt-2 break-words whitespace-pre-line">
-            {info.biography}
-          </p>
-        </Disclosure>
-      )}
+      </div>
     </div>
   );
 }
-const dateFormat = new Intl.DateTimeFormat('zh-CN', {
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  timeZone: 'Asia/Shanghai',
-  hourCycle: 'h23',
-});
+function AssistantSkillTile({
+  skill,
+}: {
+  skill: AssistantInfo['skills'][number];
+}) {
+  const cost = [
+    describeCost(skill.costMp, '法力'),
+    describeCost(skill.costHp, '气血'),
+  ]
+    .filter(Boolean)
+    .join('，');
+  return (
+    <InfoPopover
+      label={`查看${skill.name}说明`}
+      title={`${skill.name} · ${skill.kind === 'active' ? '主动' : '被动'}`}
+      trigger={
+        <Button
+          variant="icon"
+          className="border-ink/20 bg-bgpaper text-ink hover:border-ink/40 data-popup-open:border-crimson data-popup-open:text-crimson focus-visible:outline-teal [container-type:inline-size] flex aspect-square w-full min-w-0 flex-col items-center justify-center gap-1 rounded-xs border p-0 tracking-normal whitespace-normal transition-colors"
+        >
+          <GameIcon
+            value={skill.icon}
+            className={
+              skill.name.length > 5
+                ? 'text-[min(30px,44cqw)] leading-none'
+                : 'text-[min(36px,52cqw)] leading-none'
+            }
+          />
+          <span className="max-w-full px-1 text-center text-xs leading-[1.15] text-balance">
+            {skill.name}
+          </span>
+        </Button>
+      }
+    >
+      {skill.kind === 'active' && (
+        <div className="text-ink-secondary flex flex-wrap gap-x-3">
+          {cost && <span>基础消耗 {cost}</span>}
+          {!!skill.cooldownRounds && (
+            <span>
+              冷却 <span className="font-mono">{skill.cooldownRounds}</span>{' '}
+              回合
+            </span>
+          )}
+          {!!skill.initialCooldownRounds && (
+            <span>
+              初始冷却{' '}
+              <span className="font-mono">{skill.initialCooldownRounds}</span>{' '}
+              回合
+            </span>
+          )}
+        </div>
+      )}
+      <p className="whitespace-pre-line">{skill.description}</p>
+    </InfoPopover>
+  );
+}
 
+const roleIcons = {
+  physical: 'icon:invasion-assault',
+  magical: 'icon:invasion-focus',
+  healer: 'icon:invasion-healing',
+  control: 'icon:invasion-guard',
+  support: 'icon:invasion-haste',
+  defender: 'icon:invasion-shield',
+};
 export function AssistantRoster({
   directory,
   slots,
-  swapping,
   onRemove,
   onSelect,
   busy,
 }: {
   directory: AssistantDirectory;
   slots: AssistantPreset['slots'];
-  swapping: boolean;
   onRemove: (index: number) => void;
   onSelect: (c: Companion) => void;
   busy: boolean;
 }) {
-  const [scope, setScope] = useState('all');
   const [filter, setFilter] = useState('all');
   const [detail, setDetail] = useState<string>();
   const { characters } = directory;
@@ -192,115 +256,106 @@ export function AssistantRoster({
         characters.find((other) => other.id === id)?.personId === c.personId,
     );
   const candidates = characters
-    .filter(
-      (c) =>
-        (filter === 'all' || filter === c.role) &&
-        (scope === 'all' || c.weekly),
-    )
+    .filter((c) => filter === 'all' || filter === c.role)
     .sort((a, b) => Number(b.available) - Number(a.available));
-  const at = candidates.findIndex((c) => c.id === detail);
   const open = (c: Companion) => setDetail(c.id);
-  function invite(c: Companion) {
-    const action = swapping ? '换上' : '上阵';
-    return (
-      <Button
-        disabled={busy}
-        aria-label={`${action}${c.name}`}
-        onClick={() => {
-          setDetail(undefined);
-          onSelect(c);
-        }}
-      >
-        {action}
-      </Button>
-    );
+  function toggle(c: Companion) {
+    const current = position(c);
+    if (current >= 0) onRemove(current);
+    else if (c.available) onSelect(c);
+    else open(c);
   }
   return (
     <section
       aria-label="道友名册"
-      className="min-w-0 space-y-1 lg:col-start-1 lg:row-start-1 lg:flex lg:min-h-0 lg:flex-col lg:[contain:size]"
+      className="flex min-h-0 min-w-0 flex-1 flex-col md:col-start-1 md:row-start-1 md:[contain:size]"
     >
-      <OptionStrip
-        label="周免状态"
-        value={scope}
-        onValueChange={setScope}
-        options={[
-          { value: 'all', label: '全部' },
-          { value: 'weekly', label: '本周免费' },
-        ]}
-      />
-      <div className="flex flex-wrap items-center gap-2">
-        <SelectField
-          size="sm"
-          aria-label="职责"
-          value={filter}
-          onValueChange={setFilter}
-        >
-          <SelectOption value="all">全部职责</SelectOption>
-          {Object.entries(roles).map(([value, label]) => (
-            <SelectOption key={value} value={value}>
-              {label}
-            </SelectOption>
-          ))}
-        </SelectField>
-        {scope === 'weekly' && (
-          <span className="text-ink-secondary text-sm">
-            <span className="font-mono">
-              {dateFormat.format(new Date(directory.expiresAt))}
-            </span>{' '}
-            换周
-          </span>
-        )}
-      </div>
-      <VerticalScroll
-        key={scope + filter}
-        label="道友列表"
-        className="max-h-[55dvh] lg:h-0 lg:max-h-none lg:flex-1"
-      >
-        <ul className="divide-ink/10 divide-y">
-          {candidates.map((c) => (
-            <li
-              key={c.id}
-              className="flex items-center gap-1 py-1 pr-14 sm:pr-2"
-            >
-              <Button
-                variant="icon"
-                className="min-w-0 flex-1 justify-start gap-1 px-0 sm:gap-3"
-                aria-label={`查看${c.name}`}
-                onClick={() => open(c)}
+      <VerticalScroll key={filter} label="道友列表" className="flex-1">
+        <ul className="space-y-1.5 pr-1">
+          {candidates.map((c) => {
+            const selected = position(c) >= 0;
+            return (
+              <li
+                key={c.id}
+                className={cn(
+                  'flex items-center border',
+                  selected
+                    ? 'border-crimson/60 bg-crimson/5'
+                    : 'border-ink/15 hover:border-ink/40',
+                )}
               >
-                <AssistantAvatar person={c} />
-                <span className="min-w-0 truncate text-left">
-                  {c.name}
-                  <span className="text-ink-secondary block text-sm">
-                    {roles[c.role]}
-                  </span>
-                </span>
-              </Button>
-              <span className="text-center">
-                <StatusLabel tone={c.available ? 'good' : 'neutral'}>
-                  {c.available && !c.owned ? '周免' : availability(c)}
-                </StatusLabel>
-              </span>
-              {position(c) >= 0 ? (
                 <Button
-                  variant="secondary"
+                  variant="icon"
                   disabled={busy}
-                  aria-label={`撤下${c.name}`}
-                  onClick={() => onRemove(position(c))}
+                  aria-label={`${selected ? '撤下' : c.available ? '上阵' : '查看'}${c.name}`}
+                  aria-pressed={selected}
+                  className="min-w-0 flex-1 justify-start gap-2 px-1.5 py-1.5 text-left tracking-normal md:gap-3"
+                  onClick={() => toggle(c)}
                 >
-                  下阵
+                  <span className="border-ink/20 relative flex shrink-0 border">
+                    <AssistantAvatar person={c} />
+                    {selected && (
+                      <span className="bg-crimson text-paper absolute -top-1 -left-1 px-1 text-xs leading-5">
+                        战
+                      </span>
+                    )}
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col lg:flex-row lg:items-center lg:gap-3">
+                    <strong className="truncate">{c.name}</strong>
+                    <span className="text-ink-secondary flex shrink-0 items-center gap-1 text-sm lg:mr-4 lg:ml-auto">
+                      <GameIcon value={roleIcons[c.role]} className="size-5" />
+                      {roles[c.role]}型
+                    </span>
+                  </span>
+                  <StatusLabel
+                    tone={c.weekly ? 'good' : c.owned ? 'info' : 'neutral'}
+                    className={cn('shrink-0 px-1', c.weekly && 'bg-teal/10')}
+                  >
+                    {c.weekly ? '本周免费' : availability(c)}
+                  </StatusLabel>
                 </Button>
-              ) : c.available ? (
-                invite(c)
-              ) : null}
-            </li>
-          ))}
+                <Button
+                  variant="icon"
+                  aria-label={`查看${c.name}详情`}
+                  className="text-ink-secondary size-11 shrink-0"
+                  onClick={() => open(c)}
+                >
+                  详情
+                </Button>
+              </li>
+            );
+          })}
         </ul>
         {!candidates.length && (
           <ContentState kind="no-results">暂无符合条件的道友。</ContentState>
         )}
       </VerticalScroll>
+      <nav
+        aria-label="道友职责"
+        className="border-ink/15 mt-1 shrink-0 border-t pt-1"
+      >
+        <HorizontalScroll ariaLabel="职责分类" contentClassName="gap-1">
+          <ChoiceButton
+            pressed={filter === 'all'}
+            onClick={() => setFilter('all')}
+            className="min-w-11 flex-1 px-1"
+          >
+            全部
+          </ChoiceButton>
+          {ASSISTANT_ROLES.map((value) => (
+            <ChoiceButton
+              key={value}
+              pressed={filter === value}
+              onClick={() => setFilter(value)}
+              aria-label={roles[value]}
+              className="flex min-w-11 flex-1 flex-col items-center justify-center gap-0.5 p-0"
+            >
+              <GameIcon value={roleIcons[value]} className="size-6" />
+              <span className="text-xs">{roles[value]}</span>
+            </ChoiceButton>
+          ))}
+        </HorizontalScroll>
+      </nav>
       <Dialog.Root
         open={!!person}
         onOpenChange={(open) => {
@@ -312,60 +367,25 @@ export function AssistantRoster({
         {person && (
           <Dialog.Surface
             size="wide"
-            title={`${person.name} · ${roles[person.role]}`}
-            description={availability(person)}
-            headerAction={
-              at >= 0 && candidates.length > 1 ? (
-                <div className="flex">
-                  <Button
-                    variant="icon"
-                    className="size-11"
-                    aria-label="上一位"
-                    onClick={() =>
-                      open(
-                        candidates[
-                          (at + candidates.length - 1) % candidates.length
-                        ],
-                      )
-                    }
-                  >
-                    ‹
-                  </Button>
-                  <Button
-                    variant="icon"
-                    className="size-11"
-                    aria-label="下一位"
-                    onClick={() =>
-                      open(candidates[(at + 1) % candidates.length])
-                    }
-                  >
-                    ›
-                  </Button>
-                </div>
-              ) : undefined
-            }
+            title={<span className="sr-only">{person.name}</span>}
             footer={
               <DialogActions>
                 <DialogDismiss />
-                {position(person) >= 0 ? (
+                {(person.available || position(person) >= 0) && (
                   <Button
                     disabled={busy}
                     onClick={() => {
                       setDetail(undefined);
-                      onRemove(position(person));
+                      toggle(person);
                     }}
                   >
-                    下阵
+                    {position(person) >= 0 ? '下阵' : '上阵'}
                   </Button>
-                ) : (
-                  person.available && invite(person)
                 )}
               </DialogActions>
             }
           >
-            <div className="space-y-3 text-sm leading-6">
-              <Details key={person.id} person={person} />
-            </div>
+            <Details key={person.id} person={person} />
           </Dialog.Surface>
         )}
       </Dialog.Root>
