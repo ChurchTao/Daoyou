@@ -169,6 +169,7 @@ export function WorldChatFeedProvider({ children }: { children: ReactNode }) {
     (sectId ?? '');
   const identityRef = useRef(identity);
   const identityEpoch = useRef(0);
+  const readEpoch = useRef(0);
   const previousIdentity = useRef(identity);
   const isWorldChatRoute = location.pathname === '/game/world-chat';
   const [activeChannel, changeChannel] = useState<WorldChatChannel>(() =>
@@ -197,6 +198,7 @@ export function WorldChatFeedProvider({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     if (identityRef.current !== identity) {
       identityEpoch.current += 1;
+      readEpoch.current += 1;
       feedsRef.current = emptyFeeds();
     } else feedsRef.current = feeds;
     identityRef.current = identity;
@@ -326,7 +328,7 @@ export function WorldChatFeedProvider({ children }: { children: ReactNode }) {
     (channel: WorldChatChannel, mode: ReadMode, cursor?: string) => {
       if (channel === 'sect' && !sectId) return Promise.resolve(null);
       const requestedIdentity = identity;
-      const requestedEpoch = identityEpoch.current;
+      const requestedEpoch = readEpoch.current;
       const key =
         requestedIdentity +
         ':' +
@@ -378,7 +380,7 @@ export function WorldChatFeedProvider({ children }: { children: ReactNode }) {
             throw new Error(payload.error || '获取传音失败');
           if (
             identityRef.current !== requestedIdentity ||
-            identityEpoch.current !== requestedEpoch
+            readEpoch.current !== requestedEpoch
           )
             return null;
           const visible = reconcilePage(payload, requestedRevision);
@@ -471,7 +473,7 @@ export function WorldChatFeedProvider({ children }: { children: ReactNode }) {
         } catch (error) {
           if (
             identityRef.current !== requestedIdentity ||
-            identityEpoch.current !== requestedEpoch ||
+            readEpoch.current !== requestedEpoch ||
             (mode !== 'sync' &&
               windowEpoch.current[channel] !== requestedWindow)
           )
@@ -546,6 +548,7 @@ export function WorldChatFeedProvider({ children }: { children: ReactNode }) {
 
   const refreshPreview = useCallback(async () => {
     const requestedIdentity = identity;
+    const requestedEpoch = readEpoch.current;
     const requestedRevision = boundaryRevision.current;
     try {
       const response = await apiFetch(
@@ -556,7 +559,8 @@ export function WorldChatFeedProvider({ children }: { children: ReactNode }) {
       if (
         !response.ok ||
         !payload.success ||
-        identityRef.current !== requestedIdentity
+        identityRef.current !== requestedIdentity ||
+        readEpoch.current !== requestedEpoch
       )
         return;
       const visible = reconcilePage(payload, requestedRevision);
@@ -586,6 +590,23 @@ export function WorldChatFeedProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!isWorldChatRoute) void refreshPreview();
   }, [isWorldChatRoute, refreshPreview]);
+
+  const resetVisibility = useCallback(() => {
+    // Drop old pages and any in-flight reads before reloading the new audience.
+    readEpoch.current += 1;
+    feedsRef.current = emptyFeeds();
+    setFeeds(feedsRef.current);
+    setPreviewMessages([]);
+    void (isWorldChatRoute ? synchronize() : refreshPreview());
+  }, [isWorldChatRoute, refreshPreview, synchronize]);
+
+  useEffect(
+    () =>
+      realtimeClient.subscribe('social.changed', ({ payload }) => {
+        if (payload.kind === 'visibility') resetVisibility();
+      }),
+    [resetVisibility],
+  );
 
   useEffect(() => {
     realtimeClient.enableChannel('world-chat');
@@ -687,22 +708,19 @@ export function WorldChatFeedProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let lastConnectedAt: number | null = null;
-    let restoring = false;
     return realtimeClient.subscribeStatus((status) => {
       const chat = status.channels['world-chat'];
       if (chat.state !== 'online' || chat.lastConnectedAt === lastConnectedAt)
         return;
-      if (!restoring) {
-        restoring = true;
-        void (isWorldChatRoute ? synchronize() : refreshPreview()).finally(
-          () => {
-            restoring = false;
-          },
-        );
+      if (lastConnectedAt !== null) {
+        // Visibility may have changed while this client was disconnected.
+        resetVisibility();
+      } else {
+        void (isWorldChatRoute ? synchronize() : refreshPreview());
       }
       lastConnectedAt = chat.lastConnectedAt;
     });
-  }, [isWorldChatRoute, refreshPreview, synchronize]);
+  }, [isWorldChatRoute, refreshPreview, resetVisibility, synchronize]);
 
   const markVisible = useCallback(
     (id: string) => {

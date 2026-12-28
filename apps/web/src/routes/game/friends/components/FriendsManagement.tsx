@@ -5,6 +5,7 @@ import { InputField } from '@app/components/design-system/input';
 import { Tabs, TabStrip } from '@app/components/design-system/tabs';
 import { Toast } from '@app/components/design-system/toast';
 import { FriendTargetModal } from '@app/components/feature/friends';
+import { BlacklistDialog } from '@app/components/feature/friends/BlacklistDialog';
 import {
   socialRequest,
   useSocialQuery,
@@ -16,10 +17,13 @@ import type {
   FriendRequestDTO,
   FriendSearchResponse,
 } from '@daoyou/contracts/friends';
-import type { SocialBlockDTO } from '@daoyou/contracts/social';
+import type {
+  SocialBlacklistEntryDTO,
+  SocialBlockDTO,
+} from '@daoyou/contracts/social';
 import { useState } from 'react';
 
-export type FriendsManagementTab = 'find' | 'requests' | 'blocks';
+export type FriendsManagementTab = 'find' | 'requests' | 'blocks' | 'blacklist';
 export function FriendsManagement({
   tab,
   onTabChange,
@@ -39,6 +43,13 @@ export function FriendsManagement({
   const blocks = useSocialQuery<{ blocks: SocialBlockDTO[] }>(
     tab === 'blocks' ? '/api/social/blocks' : null,
   );
+  const blacklist = useSocialQuery<{ entries: SocialBlacklistEntryDTO[] }>(
+    tab === 'blacklist' ? '/api/social/blacklist' : null,
+  );
+  const [blacklistTarget, setBlacklistTarget] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
   const [search, setSearch] = useState('');
   const [results, setResults] = useState<
     FriendSearchResponse['results'] | null
@@ -58,7 +69,8 @@ export function FriendsManagement({
       (request) =>
         request.status === 'pending' && request.direction === 'outgoing',
     ) ?? [];
-  const error = requests.error || blocks.error;
+  const error =
+    tab === 'blacklist' ? blacklist.error : requests.error || blocks.error;
   async function action(
     key: string,
     run: () => Promise<unknown>,
@@ -205,14 +217,25 @@ export function FriendsManagement({
             <TabStrip
               label="道友管理"
               options={[
-                { value: 'find', label: '结识道友' },
+                {
+                  value: 'find',
+                  label: (
+                    <span>
+                      结识<span className="max-sm:hidden">道友</span>
+                    </span>
+                  ),
+                },
                 {
                   value: 'requests',
-                  label: incoming.length
-                    ? `结缘申请 · ${incoming.length}`
-                    : '结缘申请',
+                  label: (
+                    <span>
+                      <span className="max-sm:hidden">结缘</span>申请
+                      {incoming.length ? ` · ${incoming.length}` : ''}
+                    </span>
+                  ),
                 },
                 { value: 'blocks', label: '屏蔽管理' },
+                { value: 'blacklist', label: '断缘录' },
               ]}
             />
             <Tabs.Panel value={tab}>
@@ -222,6 +245,7 @@ export function FriendsManagement({
                   action={
                     <Button
                       onClick={() => {
+                        if (tab === 'blacklist') return void blacklist.reload();
                         void requests.reload();
                         void blocks.reload();
                       }}
@@ -273,15 +297,29 @@ export function FriendsManagement({
                                 </span>
                               </p>
                             </div>
-                            <Button onClick={() => setTargetId(result.id)}>
-                              {result.isFriend
-                                ? '查看好友'
-                                : result.relationship === 'outgoing'
-                                  ? '已发申请'
-                                  : result.relationship === 'incoming'
-                                    ? '收到申请'
-                                    : '结缘'}
-                            </Button>
+                            <div className="ml-auto flex items-center gap-1">
+                              {result.blacklistedByMe ? (
+                                <span className="text-ink-secondary text-sm">
+                                  已断绝
+                                </span>
+                              ) : (
+                                <Button
+                                  variant="primary"
+                                  onClick={() => setBlacklistTarget(result)}
+                                >
+                                  断绝
+                                </Button>
+                              )}
+                              <Button onClick={() => setTargetId(result.id)}>
+                                {result.isFriend
+                                  ? '查看好友'
+                                  : result.relationship === 'outgoing'
+                                    ? '已发申请'
+                                    : result.relationship === 'incoming'
+                                      ? '收到申请'
+                                      : '结缘'}
+                              </Button>
+                            </div>
                           </div>
                         ))
                       ) : (
@@ -330,6 +368,54 @@ export function FriendsManagement({
                     )}
                   </section>
                 </div>
+              ) : tab === 'blacklist' ? (
+                <div className="pt-3">
+                  <p className="text-ink-secondary mb-2 text-sm">
+                    录中道友无法查看你的世界与宗门发言、组队招募及灵石红包。
+                  </p>
+                  {blacklist.loading && !blacklist.data && (
+                    <GameLoadingState
+                      message="正在读取断缘录……"
+                      variant="inline"
+                    />
+                  )}
+                  {blacklist.data?.entries.length === 0 && (
+                    <ContentState kind="empty">断缘录中尚无道友。</ContentState>
+                  )}
+                  {blacklist.data?.entries.map((entry) => (
+                    <div
+                      key={entry.id}
+                      className="border-ink/10 border-b border-dashed py-3"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="min-w-0 break-all">{entry.name}</span>
+                        <Button
+                          loading={busy === entry.id}
+                          disabled={!!busy}
+                          onClick={() =>
+                            void action(
+                              entry.id,
+                              async () => {
+                                await socialRequest(
+                                  `/api/social/blacklist/${entry.id}`,
+                                  undefined,
+                                  'DELETE',
+                                );
+                                setResults(null);
+                              },
+                              '已解除断绝',
+                            )
+                          }
+                        >
+                          解除断绝
+                        </Button>
+                      </div>
+                      <p className="text-ink-secondary text-sm break-all whitespace-pre-wrap">
+                        恶行记录：{entry.reason || '未填写'}
+                      </p>
+                    </div>
+                  ))}
+                </div>
               ) : (
                 <div>
                   <p className="text-ink-secondary mb-3 text-sm">
@@ -376,6 +462,17 @@ export function FriendsManagement({
           </Tabs.Root>
         </Dialog.Surface>
       </Dialog.Root>
+      {blacklistTarget && (
+        <BlacklistDialog
+          target={blacklistTarget}
+          onClose={() => setBlacklistTarget(null)}
+          onBlocked={() => {
+            setBlacklistTarget(null);
+            setResults(null);
+            onTabChange('blacklist');
+          }}
+        />
+      )}
       <FriendTargetModal
         targetId={targetId}
         onClose={() => setTargetId(null)}

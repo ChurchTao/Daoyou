@@ -6,6 +6,7 @@ import {
   SelectOption,
 } from '@app/components/design-system/select';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
+import { realtimeClient } from '@app/lib/realtime/realtimeClient';
 import {
   PARTY_APPLICATION_LIMIT,
   PARTY_CAPACITY,
@@ -54,6 +55,16 @@ export function PartyRecruitmentBoard({
   const params = new URLSearchParams();
   if (kind) params.set('kind', kind);
   const path = invite ?? `/recruitments?${params}`;
+
+  useEffect(
+    () =>
+      realtimeClient.subscribe('social.changed', ({ payload }) => {
+        if (payload.kind !== 'visibility') return;
+        setLoad(undefined);
+        setRetry((count) => count + 1);
+      }),
+    [],
+  );
 
   useEffect(() => {
     if (applications) return;

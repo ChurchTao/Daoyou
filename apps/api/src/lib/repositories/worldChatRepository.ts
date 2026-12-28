@@ -36,6 +36,7 @@ export async function createMessage(
 }
 
 export async function listMessages(options: {
+  viewerId?: string;
   channel: WorldChatListChannel;
   page?: number;
   pageSize: number;

@@ -1,3 +1,4 @@
+import { hasBlacklisted } from '@server/social/application/socialVisibility.js';
 import type { RealmStage, RealmType } from '@daoyou/constants/realms';
 import type { AchievementView } from '@daoyou/contracts/achievements';
 import {
@@ -187,6 +188,8 @@ export class CharacterCardService {
       gender: row.gender,
       avatarId: row.avatarId,
       avatarLikes,
+      blacklistedByMe:
+        viewerId !== row.userId && (await hasBlacklisted(q, viewerId, row.userId)),
       realm: row.realm as RealmType,
       realmStage: row.realmStage as RealmStage,
       sectName: membership

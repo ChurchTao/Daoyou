@@ -43,6 +43,7 @@ import { toPlayerStateMutationResponse } from '@server/player/application/state/
 import { and, desc, eq, lte, sql } from 'drizzle-orm';
 import { randomInt, randomUUID } from 'node:crypto';
 import { ChatError, chatRequestFingerprint } from './chatError.js';
+import { hasBlacklisted } from './socialVisibility.js';
 import { chatTextFilter } from './textFilter.js';
 
 type PacketRow = typeof chatRedPackets.$inferSelect;
@@ -87,9 +88,14 @@ async function requireActiveActor(
 
 async function requirePacketAccess(
   actor: ActiveCultivatorRef,
-  scope: PacketScope,
+  scope: PacketScope & { senderUserId?: string },
   tx: DbTransaction,
 ) {
+  if (
+    scope.senderUserId &&
+    (await hasBlacklisted(tx, scope.senderUserId, actor.userId))
+  )
+    throw new ChatError('红包不存在或已失效', 404);
   if (scope.channel !== 'sect') return;
   const [membership] = await tx
     .select({ id: sectMemberships.id })

@@ -210,6 +210,19 @@ function WorldChatChannelBody({
       ),
     [],
   );
+  useEffect(
+    () =>
+      realtimeClient.subscribe('social.changed', ({ payload }) => {
+        if (payload.kind !== 'visibility') return;
+        setPacketId(null);
+        setViews((current) => ({
+          ...current,
+          world: { ...current.world, reply: null },
+          sect: { ...current.sect, reply: null },
+        }));
+      }),
+    [],
+  );
   useEffect(() => {
     if (!highlight) return;
     const timer = window.setTimeout(() => setHighlight(null), 2_000);

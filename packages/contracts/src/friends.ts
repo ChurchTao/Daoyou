@@ -33,6 +33,7 @@ export interface FriendTargetResponse {
 }
 
 export interface FriendSearchResult extends FriendCultivatorSummary {
+  blacklistedByMe?: boolean;
   relationship: FriendRelationship;
   isFriend: boolean;
   request?: FriendRequestDTO;

@@ -18,6 +18,7 @@ export async function createSectChatMessage(
 }
 
 export async function listSectChatMessages(options: {
+  viewerId: string;
   sectId: string;
   page?: number;
   pageSize: number;

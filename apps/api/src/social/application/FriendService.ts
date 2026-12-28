@@ -113,13 +113,21 @@ export async function listFriends(
 
 export async function searchActiveCultivatorsByExactName(
   currentCultivatorId: string,
+  userId: string,
   name: string,
   executor?: DbExecutor | DbTransaction,
 ): Promise<FriendSearchResult[]> {
   const q = executor ?? getExecutor();
   const candidates = await q
-    .select(friendFields)
+    .select({ ...friendFields, blacklistId: schema.socialBlacklist.id })
     .from(schema.cultivators)
+    .leftJoin(
+      schema.socialBlacklist,
+      and(
+        eq(schema.socialBlacklist.userId, userId),
+        eq(schema.socialBlacklist.blockedUserId, schema.cultivators.userId),
+      ),
+    )
     .where(
       and(
         eq(schema.cultivators.name, name),
@@ -150,6 +158,7 @@ export async function searchActiveCultivatorsByExactName(
     const isFriend = friendIds.has(target.id);
     return {
       ...target,
+      blacklistedByMe: candidate.blacklistId !== null,
       relationship: isFriend ? 'friend' : 'none',
       isFriend,
     };

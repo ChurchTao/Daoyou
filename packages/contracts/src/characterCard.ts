@@ -36,6 +36,7 @@ export type CharacterCardEquipment = Pick<
 export type CharacterCardBeast = BeastTradePreview & { id: string };
 
 export type CharacterCard = {
+  blacklistedByMe?: boolean;
   id: string;
   avatarId?: string | null;
   name: string;

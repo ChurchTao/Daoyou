@@ -1,3 +1,5 @@
+import type { WorldChatMessageDTO } from '@daoyou/contracts/world-chat';
+import { visibleChatEvent, type ChatEvent } from './infrastructure/chatVisibility.js';
 import {
   REALTIME_CHANNELS,
   REALTIME_LIMIT_MESSAGES,
@@ -420,26 +422,33 @@ export class RealtimeService {
         );
       }
       if (channels.includes('world-chat')) {
+        const deliver = (event: ChatEvent) => {
+          if (
+            event.payload.channel === 'sect' &&
+            event.payload.sectId !== reservation.sectId
+          )
+            return;
+          void visibleChatEvent(this.database, reservation.userId, event)
+            .then((visible) => {
+              if (!visible) return;
+              if (visible.payload.channel === 'sect') sendSectEvent(visible);
+              else send(visible);
+            })
+            .catch(() => close(1011, 'chat visibility check failed'));
+        };
+        const messageListener = (payload: WorldChatMessageDTO) =>
+          deliver({ type: 'world-chat.message', payload });
         unsubscribers.push(
-          subscribeWorldChatMessages((message) =>
-            send({ type: 'world-chat.message', payload: message }),
+          subscribeWorldChatMessages(messageListener),
+          subscribeRedPacketUpdates((payload) =>
+            deliver({ type: 'world-chat.red-packet', payload }),
           ),
         );
         if (reservation.sectId) {
           unsubscribers.push(
-            subscribeSectChatMessages(reservation.sectId, (message) =>
-              sendSectEvent({ type: 'world-chat.message', payload: message }),
-            ),
+            subscribeSectChatMessages(reservation.sectId, messageListener),
           );
         }
-        unsubscribers.push(
-          subscribeRedPacketUpdates((payload) => {
-            if (payload.channel === 'world')
-              send({ type: 'world-chat.red-packet', payload });
-            else if (payload.sectId === reservation.sectId)
-              sendSectEvent({ type: 'world-chat.red-packet', payload });
-          }),
-        );
       }
       if (channels.includes('arena-room')) {
         unsubscribers.push(

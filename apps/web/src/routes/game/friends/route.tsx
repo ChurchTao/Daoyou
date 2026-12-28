@@ -85,7 +85,7 @@ function FriendsWorkspace({ identity }: { identity: string }) {
     ...(directConversationId ? [directConversationId] : []),
   ];
   const managementValue = params.get('manage') ?? params.get('tab');
-  const management = ['find', 'requests', 'blocks'].includes(
+  const management = ['find', 'requests', 'blocks', 'blacklist'].includes(
     managementValue ?? '',
   )
     ? (managementValue as FriendsManagementTab)
@@ -463,8 +463,8 @@ function FriendsWorkspace({ identity }: { identity: string }) {
                 </div>
               ) : null}
             </VerticalScroll>
-            <div className="border-ink/15 flex shrink-0 items-center justify-between border-t border-dashed pt-1">
-              <span className="text-ink-secondary text-xs">
+            <div className="border-ink/15 flex shrink-0 flex-wrap items-center justify-between border-t border-dashed pt-1">
+              <span className="text-ink-secondary text-xs md:basis-full">
                 私聊记录保留 30 天
               </span>
               <Button
@@ -473,6 +473,13 @@ function FriendsWorkspace({ identity }: { identity: string }) {
                 onClick={() => manage('blocks')}
               >
                 屏蔽管理
+              </Button>
+              <Button
+                variant="secondary"
+                className="min-h-11"
+                onClick={() => manage('blacklist')}
+              >
+                断缘录
               </Button>
             </div>
           </aside>
