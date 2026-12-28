@@ -165,6 +165,14 @@ async function eraseSocialAccount(
       ),
     );
   await tx
+    .delete(s.socialBlacklist)
+    .where(
+      or(
+        eq(s.socialBlacklist.userId, userId),
+        eq(s.socialBlacklist.blockedUserId, userId),
+      ),
+    );
+  await tx
     .delete(s.mentorshipRequests)
     .where(
       or(

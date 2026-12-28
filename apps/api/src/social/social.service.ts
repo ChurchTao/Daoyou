@@ -1,5 +1,8 @@
-import { cancelCharacterTrades } from '@server/trades/trade-lifecycle.js';
-import type { SocialBlockDTO, SocialSummary } from '@daoyou/contracts/social';
+import type {
+  SocialBlacklistEntryDTO,
+  SocialBlockDTO,
+  SocialSummary,
+} from '@daoyou/contracts/social';
 import { Inject, Injectable } from '@nestjs/common';
 import { db } from '@server/lib/drizzle/db.js';
 import {
@@ -8,9 +11,11 @@ import {
   friendRequests,
   mentorshipRelations,
   mentorshipRequests,
+  socialBlacklist,
   socialBlocks,
 } from '@server/lib/drizzle/schema.js';
 import { getMentorshipSummary } from '@server/mentorship/application/MentorshipQueries.js';
+import { cancelCharacterTrades } from '@server/trades/trade-lifecycle.js';
 import { and, desc, eq, gt, inArray, or, sql } from 'drizzle-orm';
 import {
   assertSocialAccountsAvailable,
@@ -193,5 +198,71 @@ export class SocialService {
       });
     });
     return { message: '已解除屏蔽，好友关系需重新申请' };
+  }
+
+  async blacklist(
+    userId: string,
+  ): Promise<{ entries: SocialBlacklistEntryDTO[] }> {
+    const rows = await db
+      .select()
+      .from(socialBlacklist)
+      .where(eq(socialBlacklist.userId, userId))
+      .orderBy(desc(socialBlacklist.createdAt));
+    return {
+      entries: rows.map(({ id, targetName, reason, createdAt }) => ({
+        id,
+        name: targetName,
+        reason,
+        createdAt: createdAt.toISOString(),
+      })),
+    };
+  }
+
+  async addToBlacklist(actor: SocialActor, targetId: string, reason?: string) {
+    const peer = await readSocialActor(db, targetId);
+    if (!peer) socialError('未找到该道友', 404);
+    if (peer.userId === actor.userId) socialError('不能将自己记入断缘录');
+    await db.transaction(async (tx) => {
+      const pair = [actor.userId, peer.userId];
+      await lockSocialAccounts(tx, pair);
+      await assertSocialAccountsAvailable(tx, pair);
+      const [added] = await tx
+        .insert(socialBlacklist)
+        .values({
+          userId: actor.userId,
+          blockedUserId: peer.userId,
+          targetName: peer.name,
+          reason: reason || null,
+        })
+        .onConflictDoNothing()
+        .returning({ id: socialBlacklist.id });
+      if (added)
+        await enqueueSocialNotification(tx, peer.userId, {
+          cultivatorId: null,
+          kind: 'visibility',
+        });
+    });
+    return { message: '已记入断缘录' };
+  }
+
+  async removeFromBlacklist(userId: string, entryId: string) {
+    await db.transaction(async (tx) => {
+      await lockSocialAccounts(tx, [userId]);
+      const [removed] = await tx
+        .delete(socialBlacklist)
+        .where(
+          and(
+            eq(socialBlacklist.id, entryId),
+            eq(socialBlacklist.userId, userId),
+          ),
+        )
+        .returning({ viewerId: socialBlacklist.blockedUserId });
+      if (removed)
+        await enqueueSocialNotification(tx, removed.viewerId, {
+          cultivatorId: null,
+          kind: 'visibility',
+        });
+    });
+    return { message: '已解除断绝' };
   }
 }

@@ -41,6 +41,7 @@ export function subscribeSocialNotifications(
       if (
         ![
           'friends',
+          'visibility',
           'direct-chat',
           'mentorship',
           'achievements',

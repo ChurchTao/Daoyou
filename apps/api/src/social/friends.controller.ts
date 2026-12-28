@@ -108,7 +108,7 @@ export class FriendsController {
     @CurrentCultivator() actor: ActiveCultivatorRef,
     @FirstQuery(new ZodPipe(SearchSchema)) query: z.infer<typeof SearchSchema>,
   ) {
-    return this.friends.search(actor.cultivatorId, query.name);
+    return this.friends.search(actor, query.name);
   }
 
   @Get('invite/:cultivatorId')

@@ -2854,6 +2854,24 @@ export const socialBlocks = pgTable(
   (t) => [uniqueIndex('social_blocks_pair_uidx').on(t.userId, t.blockedUserId)],
 );
 
+export const socialBlacklist = pgTable(
+  'wanjiedaoyou_social_blacklist',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull(),
+    blockedUserId: uuid('blocked_user_id').notNull(),
+    reason: varchar('reason', { length: 200 }),
+    targetName: varchar('target_name', { length: 100 }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('social_blacklist_pair_uidx').on(t.userId, t.blockedUserId),
+    index('social_blacklist_viewer_idx').on(t.blockedUserId),
+  ],
+);
+
 export const directConversations = pgTable(
   'wanjiedaoyou_direct_conversations',
   {

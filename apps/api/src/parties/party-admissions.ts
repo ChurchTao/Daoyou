@@ -14,6 +14,10 @@ import {
 import { invasionRecruitmentFor } from '@server/invasion/invasion.service.js';
 import { db, type DbTransaction } from '@server/lib/drizzle/db.js';
 import {
+  hasBlacklisted,
+  hiddenAuthors,
+} from '@server/social/application/socialVisibility.js';
+import {
   listRecruitmentNotices,
   readPartyRecruitment,
 } from './party-recruitments.js';
@@ -49,6 +53,7 @@ export async function validatePartyRecruitment(
   applicant: Applicant,
   tx: DbTransaction | typeof db = db,
 ): Promise<RecruitmentDetails | null> {
+  if (await hasBlacklisted(tx, party.leaderId, applicant.userId)) return null;
   if (source.kind === 'invite') return { label: '自由结伴' };
   if (source.kind === 'public') {
     const notice = await readPartyRecruitment(party.id);
@@ -74,7 +79,10 @@ export function withPartyRecruitment<T>(
   return source.kind === 'hunt' ? withHuntRecruitment(task) : task();
 }
 
-export async function listPartyRecruitments(intent?: PartyRecruitmentIntent) {
+export async function listPartyRecruitments(
+  viewerId: string,
+  intent?: PartyRecruitmentIntent,
+) {
   const notices = await listRecruitmentNotices(intent);
   const parties = new Map(
     (await readParties(notices.map(({ partyId }) => partyId))).map((party) => [
@@ -82,10 +90,20 @@ export async function listPartyRecruitments(intent?: PartyRecruitmentIntent) {
       party,
     ]),
   );
+  const hidden = await hiddenAuthors(
+    db,
+    viewerId,
+    [...parties.values()].map((party) => party.leaderId),
+  );
   return notices
     .flatMap((notice) => {
       const party = parties.get(notice.partyId);
-      if (!party || party.members.length >= PARTY_CAPACITY) return [];
+      if (
+        !party ||
+        hidden.has(party.leaderId) ||
+        party.members.length >= PARTY_CAPACITY
+      )
+        return [];
       return [
         describePartyRecruitment(
           party,

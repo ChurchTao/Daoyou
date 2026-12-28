@@ -1,4 +1,8 @@
 import {
+  SocialBlacklistSchema,
+  type SocialBlacklistInput,
+} from '@daoyou/contracts/social';
+import {
   Controller,
   Delete,
   Get,
@@ -12,6 +16,7 @@ import {
 import type { ActiveCultivatorRef, AuthUser } from '@server/lib/auth/types.js';
 import { z } from 'zod';
 import { Access, CurrentCultivator, CurrentUser } from '../auth/access.js';
+import { JsonBody } from '../http/json-body.js';
 import { ZodPipe } from '../http/zod.pipe.js';
 import { socialErrors } from './social-errors.js';
 import { SocialService } from './social.service.js';
@@ -48,5 +53,37 @@ export class SocialController {
     params: { blockId: string },
   ) {
     return this.social.unblock(user.id, params.blockId);
+  }
+
+  @Get('blacklist')
+  @Header('Cache-Control', 'private, no-store')
+  blacklist(@CurrentUser() user: AuthUser) {
+    return this.social.blacklist(user.id);
+  }
+
+  @Post('blacklist/:targetCultivatorId')
+  @Access('active')
+  @HttpCode(200)
+  addToBlacklist(
+    @CurrentCultivator() actor: ActiveCultivatorRef,
+    @Param(new ZodPipe(z.object({ targetCultivatorId: z.string().uuid() })))
+    params: { targetCultivatorId: string },
+    @JsonBody({ emptyFallback: {} }, new ZodPipe(SocialBlacklistSchema))
+    body: SocialBlacklistInput,
+  ) {
+    return this.social.addToBlacklist(
+      actor,
+      params.targetCultivatorId,
+      body.reason,
+    );
+  }
+
+  @Delete('blacklist/:entryId')
+  removeFromBlacklist(
+    @CurrentUser() user: AuthUser,
+    @Param(new ZodPipe(z.object({ entryId: z.string().uuid() })))
+    params: { entryId: string },
+  ) {
+    return this.social.removeFromBlacklist(user.id, params.entryId);
   }
 }

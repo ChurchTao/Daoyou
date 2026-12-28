@@ -45,7 +45,7 @@ export class FriendsService {
     };
   }
 
-  async search(cultivatorId: string, name: string) {
+  async search({ cultivatorId, userId }: ActiveCultivatorRef, name: string) {
     const cooldown = await acquireRedisCooldown({
       key: `friends:search:cooldown:${cultivatorId}`,
       cooldownSeconds: FRIEND_SEARCH_COOLDOWN_SECONDS,
@@ -58,6 +58,7 @@ export class FriendsService {
       );
     const results = await searchActiveCultivatorsByExactName(
       cultivatorId,
+      userId,
       name,
     );
     for (const target of results) {

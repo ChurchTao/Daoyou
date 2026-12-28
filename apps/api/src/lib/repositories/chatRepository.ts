@@ -17,9 +17,10 @@ import {
   cultivators,
 } from '@server/lib/drizzle/schema.js';
 import { encodeNatsSubjectToken } from '@server/realtime/infrastructure/natsCorePubSub.js';
+import { hiddenAuthors } from '@server/social/application/socialVisibility.js';
 import { ChatError } from '@server/social/application/chatError.js';
 import { publicCultivatorPortrait } from '@server/cultivator/facts.js';
-import { and, asc, desc, eq, gt, gte, inArray, lt, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, lt, ne, notInArray, or, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { createTransactionalMessage } from './transactionalMessageRepository.js';
 import { assertWorldChatCanSend } from '@server/lib/redis/worldChatModeration.js';
@@ -135,7 +136,17 @@ export async function findChatMessageRequest(
     .limit(1);
   if (row && row.requestFingerprint !== fingerprint)
     throw new ChatError('同一发送标识不能用于不同消息', 409);
-  return row ? toChatMessage(row, q) : undefined;
+  if (!row) return undefined;
+  if (row.reply) {
+    const [message] = await hydrateMessages(
+      [row],
+      q,
+      row.channel === 'world' ? await readWorldClearSequence() : 0,
+      await hiddenAuthors(q, userId),
+    );
+    return message;
+  }
+  return toChatMessage(row, q);
 }
 
 function replySummary(message: MessageRow): string {
@@ -153,6 +164,7 @@ function replySummary(message: MessageRow): string {
 async function createReply(
   id: string | undefined,
   scope: ChatScope,
+  viewerId: string,
   tx: DbTransaction,
 ): Promise<WorldChatReply | null> {
   if (!id) return null;
@@ -174,7 +186,8 @@ async function createReply(
   if (
     !target ||
     target.channel === 'system' ||
-    isModerationMessage(target.messageType)
+    isModerationMessage(target.messageType) ||
+    (await hiddenAuthors(tx, viewerId)).has(target.senderUserId)
   )
     throw new ChatError('原消息已过期或无权回复', 404);
   return {
@@ -256,6 +269,7 @@ export async function insertChatMessage(
   const reply = await createReply(
     input.replyToMessageId,
     { channel: input.channel, sectId: input.sectId },
+    input.senderUserId,
     tx,
   );
   if (input.channel === 'world' && !isModerationMessage(input.messageType))
@@ -298,7 +312,12 @@ export async function insertChatMessage(
   return { message, outboxId: outbox.id };
 }
 
-async function hydrateMessages(rows: MessageRow[], q: DbExecutor, worldClearSequence: number) {
+async function hydrateMessages(
+  rows: MessageRow[],
+  q: DbExecutor,
+  worldClearSequence: number,
+  hidden: Set<string>,
+) {
   const senders = await readChatSenders(
     rows.map((row) => row.senderCultivatorId),
     q,
@@ -311,6 +330,7 @@ async function hydrateMessages(rows: MessageRow[], q: DbExecutor, worldClearSequ
         .select({
           id: chatMessages.id,
           sequence: chatMessages.sequence,
+          senderUserId: chatMessages.senderUserId,
           status: chatMessages.status,
           createdAt: chatMessages.createdAt,
         })
@@ -336,16 +356,17 @@ async function hydrateMessages(rows: MessageRow[], q: DbExecutor, worldClearSequ
     );
     if (message.reply) {
       const target = targetById.get(message.reply.messageId);
-      if (target && (
+      if (!target || hidden.has(target.senderUserId)) message.reply = null;
+      else if (
         target.status !== 'active' ||
         (row.channel === 'world' && target.sequence < worldClearSequence)
-      ))
+      )
         message.reply = {
           ...message.reply,
           summary: '原消息不可见',
           availability: 'hidden',
         };
-      else if (!target || target.createdAt < cutoff())
+      else if (target.createdAt < cutoff())
         message.reply = { ...message.reply, availability: 'expired' };
     }
     if (message.messageType === 'red_packet') {
@@ -377,6 +398,7 @@ export function redPacketSummary(row: typeof chatRedPackets.$inferSelect) {
 
 export async function listChatMessages(
   options: ChatScope & {
+    viewerId?: string;
     includeCleared?: boolean;
     pageSize: number;
     beforeCursor?: string;
@@ -393,8 +415,17 @@ export async function listChatMessages(
     (options.channel === 'world' || options.channel === 'all');
   const worldClearSequence = publicWorld ? await readWorldClearSequence() : 0;
   const sinceClear = gte(chatMessages.sequence, worldClearSequence);
+  const hidden = options.viewerId
+    ? await hiddenAuthors(q, options.viewerId)
+    : new Set<string>();
   const base = and(
     chatScopePredicate(options),
+    hidden.size
+      ? or(
+          inArray(chatMessages.messageType, ['system_notice', 'world_clear']),
+          notInArray(chatMessages.senderUserId, [...hidden]),
+        )
+      : undefined,
     worldClearSequence
       ? options.channel === 'all'
         ? or(ne(chatMessages.channel, 'world'), sinceClear)
@@ -459,7 +490,7 @@ export async function listChatMessages(
     if (forward) rows.reverse();
   }
   return {
-    messages: await hydrateMessages(rows, q, worldClearSequence),
+    messages: await hydrateMessages(rows, q, worldClearSequence, hidden),
     pagination: {
       ...(publicWorld ? { worldClearSequence } : {}),
       beforeCursor: rows.at(-1)?.sequence.toString() ?? null,

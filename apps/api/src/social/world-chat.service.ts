@@ -22,9 +22,14 @@ export class WorldChatService {
   constructor(@Inject(DRIZZLE_DATABASE) private readonly database: DbClient) {
     this.packets = new RedPacketService(database);
   }
-  async list(query: WorldChatListQuery, actor?: ActiveCultivatorRef | null) {
+  async list(
+    query: WorldChatListQuery,
+    actor: ActiveCultivatorRef | null,
+    viewerId: string,
+  ) {
     const result = await listMessages({
       ...query,
+      viewerId,
       pageSize: query.limit ?? query.pageSize,
     });
     return {

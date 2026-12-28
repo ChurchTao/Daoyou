@@ -11,15 +11,11 @@ import {
   HttpCode,
   Inject,
   Post,
-  Req,
-  Res,
   UseFilters,
 } from '@nestjs/common';
-import type { ActiveCultivatorRef } from '@server/lib/auth/types.js';
-import { fromNodeHeaders } from 'better-auth/node';
-import type { Response as ExpressResponse, Request } from 'express';
+import type { ActiveCultivatorRef, AuthUser } from '@server/lib/auth/types.js';
 import { ZodError } from 'zod';
-import { Access, CurrentCultivator } from '../auth/access.js';
+import { Access, CurrentCultivator, CurrentUser } from '../auth/access.js';
 import { SessionService } from '../auth/session.service.js';
 import { apiErrorFilter } from '../http/error-filter.js';
 import { FirstQuery } from '../http/first-query.js';
@@ -88,28 +84,15 @@ export class WorldChatController {
 
   @Get('messages')
   @Header('Cache-Control', 'private, no-store')
-  @Access('public')
+  @Access('user')
   @UseFilters(ReadErrors)
   async list(
     @FirstQuery(new ZodPipe(WorldChatListQuerySchema))
     query: WorldChatListQuery,
-    @Req() request: Request,
-    @Res({ passthrough: true }) response: ExpressResponse,
+    @CurrentUser() user: AuthUser,
   ) {
-    let actor: ActiveCultivatorRef | null = null;
-    if (request.headers.cookie) {
-      const session = await this.sessions.getSession(
-        fromNodeHeaders(request.headers),
-      );
-      session.headers?.forEach((value, key) => {
-        if (key.toLowerCase() !== 'set-cookie') response.setHeader(key, value);
-      });
-      for (const cookie of session.headers?.getSetCookie() ?? [])
-        response.append('Set-Cookie', cookie);
-      if (session.response?.user)
-        actor = await this.sessions.getActiveCultivator(session.response.user);
-    }
-    return this.chat.list(query, actor);
+    const actor = await this.sessions.getActiveCultivator(user);
+    return this.chat.list(query, actor, user.id);
   }
 
   @Post('messages')

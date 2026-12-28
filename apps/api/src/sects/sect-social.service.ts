@@ -41,6 +41,7 @@ export class SectSocialService {
   async list(actor: ActiveCultivatorRef, query: SectChatListQuery) {
     const membership = await this.membership(actor);
     const result = await listSectChatMessages({
+      viewerId: actor.userId,
       sectId: membership.sectId,
       page: query.page,
       pageSize: query.pageSize,

@@ -114,10 +114,11 @@ class PartiesController {
   @Get('recruitments')
   @Header('Cache-Control', 'private, no-store')
   async recruitments(
+    @CurrentCultivator() actor: ActiveCultivatorRef,
     @FirstQuery('kind', new ZodPipe(PartyRecruitmentIntentSchema.optional()))
     intent?: PartyRecruitmentIntent,
   ) {
-    return { items: await listPartyRecruitments(intent) };
+    return { items: await listPartyRecruitments(actor.userId, intent) };
   }
 
   @Get(':partyId/preview')

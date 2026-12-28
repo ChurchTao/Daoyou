@@ -1,5 +1,6 @@
 import { Button } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
+import { BlacklistDialog } from '@app/components/feature/friends/BlacklistDialog';
 import { useSocialQuery } from '@app/components/feature/friends/socialApi';
 import { TradeCardAction } from '@app/components/feature/trades/TradeInvite';
 
@@ -47,6 +48,7 @@ export function PublicCharacterCardDialog({
   }>();
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [blocking, setBlocking] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -94,6 +96,26 @@ export function PublicCharacterCardDialog({
           {loaded && liveFriend?.status === 'active' && (
             <TradeCardAction key={liveFriend.id} friend={liveFriend} />
           )}
+          {loaded &&
+            onSelectFriend &&
+            ownerId &&
+            loaded.card.id !== ownerId &&
+            (loaded.card.blacklistedByMe ? (
+              <span className="text-ink-secondary text-sm">已断绝</span>
+            ) : (
+              <>
+                <Button variant="primary" onClick={() => setBlocking(true)}>
+                  断绝
+                </Button>
+                {blocking && (
+                  <BlacklistDialog
+                    target={loaded.card}
+                    onClose={() => setBlocking(false)}
+                    onBlocked={onClose}
+                  />
+                )}
+              </>
+            ))}
           {loaded && onSelectFriend && (
             <Button
               onClick={() => {
