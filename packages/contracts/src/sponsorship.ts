@@ -63,3 +63,30 @@ export type SubscriptionCalendar = {
   }[];
   grantDates: string[];
 };
+
+export const SubscriptionGiftSchema = z.strictObject({
+  giftId: z.uuid(),
+  cultivatorId: z.uuid(),
+  planId: z.string().min(1).max(64),
+  days: z.number().int().min(1).max(3650),
+  reason: z.string().trim().min(1).max(200),
+  sendMail: z.boolean(),
+  expectedEndsAt: z.iso.datetime(),
+});
+
+export type SubscriptionGift = z.infer<typeof SubscriptionGiftSchema>;
+
+export type SubscriptionGiftOverview = {
+  cultivatorId: string;
+  name: string;
+  plans: { id: string; name: string; endsAt: string | null | undefined }[];
+  gifts: {
+    giftId: string;
+    planName: string;
+    days: number;
+    reason: string;
+    giftedBy: string;
+    effectiveAt: string;
+    revokedAt: string | null;
+  }[];
+};

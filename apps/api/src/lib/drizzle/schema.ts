@@ -1948,11 +1948,14 @@ export const sponsorshipSubscriptionGrants = pgTable(
   'wanjiedaoyou_sponsorship_subscription_grants',
   {
     id: bigserial('id', { mode: 'bigint' }).primaryKey(),
-    orderId: uuid('order_id').notNull().references(() => sponsorshipOrders.id).unique(),
+    orderId: uuid('order_id').references(() => sponsorshipOrders.id).unique(),
+    giftId: uuid('gift_id').unique(),
+    giftedBy: uuid('gifted_by'),
+    giftReason: varchar('gift_reason', { length: 200 }),
     termId: uuid('term_id').notNull().references(() => sponsorshipSubscriptionTerms.id),
     cultivatorId: uuid('cultivator_id').notNull(),
     planKey: varchar('plan_key', { length: 64 }).notNull(),
-    months: integer('months').notNull(),
+    months: integer('months'),
     days: integer('days').notNull(),
     effectiveAt: timestamp('effective_at').notNull(),
     previousEndsAt: timestamp('previous_ends_at'),
@@ -1960,6 +1963,10 @@ export const sponsorshipSubscriptionGrants = pgTable(
     revokedAt: timestamp('revoked_at'),
   },
   (table) => [
+    check('sponsorship_grant_source', sql`
+      (${table.orderId} is not null and ${table.months} is not null and ${table.giftId} is null and ${table.giftedBy} is null and ${table.giftReason} is null)
+      or (${table.orderId} is null and ${table.months} is null and ${table.giftId} is not null and ${table.giftedBy} is not null and ${table.giftReason} is not null and ${table.days} between 1 and 3650)
+    `),
     index('sponsorship_grants_term_idx').on(table.termId, table.id),
   ],
 );

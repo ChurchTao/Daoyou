@@ -1,4 +1,8 @@
-import type { SubscriptionCalendar } from '@daoyou/contracts/sponsorship';
+import type {
+  SubscriptionCalendar,
+  SubscriptionGift,
+  SubscriptionGiftOverview,
+} from '@daoyou/contracts/sponsorship';
 import {
   SPONSORSHIP_TIER_IDS,
   type AfdianSponsorshipConfig,
@@ -8,7 +12,8 @@ import {
   rewardAttachments,
 } from '@daoyou/game-rules/rewards/materials';
 import {
-  applySubscriptionMonths,
+  applySubscriptionDays,
+  replaySubscriptionGrants,
   readSubscriptionRewards,
   selectActiveSubscriptionPlan,
   sponsorshipCalendarDate,
@@ -34,6 +39,7 @@ import {
   eq,
   gte,
   inArray,
+  isNotNull,
   isNull,
   lte,
   or,
@@ -81,6 +87,40 @@ export async function grantSubscriptionOrder(
   config: AfdianSponsorshipConfig,
   effectiveAt: Date,
 ) {
+  const months = order.month!;
+  const days = subscriptionDays(months);
+  if (!days) throw new SubscriptionPassError('赞助月份无效');
+  return extendSubscription(tx, cultivatorId, plan, config, effectiveAt, {
+    orderId: order.id,
+    months,
+    days,
+    provider: order.provider,
+    afdianPlanId: order.planId!,
+  });
+}
+
+async function extendSubscription(
+  tx: DbTransaction,
+  cultivatorId: string,
+  plan: AfdianSponsorshipConfig['subscriptionPlans'][number],
+  config: AfdianSponsorshipConfig,
+  effectiveAt: Date,
+  source:
+    | {
+        orderId: string;
+        months: number;
+        days: number;
+        provider: string;
+        afdianPlanId: string;
+      }
+    | {
+        giftId: string;
+        giftedBy: string;
+        giftReason: string;
+        days: number;
+        expectedEndsAt: string;
+      },
+) {
   const [current] = await tx
     .select()
     .from(sponsorshipSubscriptionTerms)
@@ -91,14 +131,33 @@ export async function grantSubscriptionOrder(
       ),
     )
     .for('update');
-  const months = order.month!;
-  const period = applySubscriptionMonths(current ?? null, effectiveAt, months);
+  const period = applySubscriptionDays(
+    current ?? null,
+    effectiveAt,
+    source.days,
+  );
+  if (
+    'giftId' in source &&
+    period.endsAt?.toISOString() !== source.expectedEndsAt
+  ) {
+    throw new SubscriptionPassError(
+      '订阅期限已变化或为永久订阅，请重新查询',
+      409,
+    );
+  }
   const values = {
     startsAt: period.startsAt,
     endsAt: period.endsAt,
-    sourceOrderId: order.id,
+    sourceOrderId:
+      'orderId' in source ? source.orderId : current?.sourceOrderId,
     updatedAt: effectiveAt,
-    level: plan.level,
+    level:
+      'giftId' in source &&
+      current &&
+      current.endsAt &&
+      current.endsAt > effectiveAt
+        ? current.level
+        : plan.level,
     provisional: false,
   };
   const [term] = current
@@ -113,17 +172,23 @@ export async function grantSubscriptionOrder(
           ...values,
           cultivatorId,
           planKey: plan.id,
-          provider: order.provider,
-          afdianPlanId: order.planId!,
+          provider: 'orderId' in source ? source.provider : 'afdian',
+          afdianPlanId:
+            'orderId' in source ? source.afdianPlanId : plan.afdianPlanId,
         })
         .returning();
   await tx.insert(sponsorshipSubscriptionGrants).values({
     termId: term.id,
-    orderId: order.id,
+    ...('orderId' in source
+      ? { orderId: source.orderId, months: source.months }
+      : {
+          giftId: source.giftId,
+          giftedBy: source.giftedBy,
+          giftReason: source.giftReason,
+        }),
     cultivatorId,
     planKey: plan.id,
-    months,
-    days: subscriptionDays(months)!,
+    days: source.days,
     effectiveAt,
     previousEndsAt: current?.endsAt,
     newEndsAt: period.endsAt,
@@ -419,27 +484,39 @@ export async function releaseSubscriptionTermForRevokedOrder(
     .where(eq(grants.orderId, orderId));
   // Legacy orders are already included in a frozen balance, never subtract them.
   if (!grant || grant.revokedAt) return null;
+  return revokeGrant(tx, grant);
+}
+
+async function revokeGrant(
+  tx: DbTransaction,
+  grant: typeof sponsorshipSubscriptionGrants.$inferSelect,
+  expectedCultivatorId?: string,
+) {
+  const grants = sponsorshipSubscriptionGrants;
   const [term] = await tx
     .select()
     .from(sponsorshipSubscriptionTerms)
     .where(eq(sponsorshipSubscriptionTerms.id, grant.termId))
     .for('update');
+  if (expectedCultivatorId && term.cultivatorId !== expectedCultivatorId) {
+    throw new SubscriptionPassError('订阅归属已变化，请重新查询', 409);
+  }
   const now = new Date();
-  await tx
+  const [changed] = await tx
     .update(grants)
     .set({ revokedAt: now })
-    .where(eq(grants.id, grant.id));
+    .where(and(eq(grants.id, grant.id), isNull(grants.revokedAt)))
+    .returning({ id: grants.id });
+  if (!changed) return null;
   const remaining = await tx
     .select()
     .from(grants)
     .where(and(eq(grants.termId, term.id), isNull(grants.revokedAt)))
     .orderBy(asc(grants.id));
-  let period = term.baselineStartsAt
+  const baseline = term.baselineStartsAt
     ? { startsAt: term.baselineStartsAt, endsAt: term.baselineEndsAt }
     : null;
-  for (const row of remaining) {
-    period = applySubscriptionMonths(period, row.effectiveAt, row.months);
-  }
+  const period = replaySubscriptionGrants(baseline, remaining);
   const endsAt = period ? period.endsAt : term.startsAt;
   await tx
     .update(sponsorshipSubscriptionTerms)
@@ -447,7 +524,9 @@ export async function releaseSubscriptionTermForRevokedOrder(
       startsAt: period?.startsAt ?? term.startsAt,
       endsAt,
       updatedAt: now,
-      sourceOrderId: remaining.at(-1)?.orderId ?? null,
+      sourceOrderId: grant.orderId
+        ? (remaining.findLast((row) => row.orderId !== null)?.orderId ?? null)
+        : term.sourceOrderId,
     })
     .where(eq(sponsorshipSubscriptionTerms.id, term.id));
   return {
@@ -456,4 +535,141 @@ export async function releaseSubscriptionTermForRevokedOrder(
     previousEndsAt: term.endsAt,
     endsAt,
   };
+}
+
+export async function subscriptionGiftOverview(
+  cultivatorId: string,
+): Promise<SubscriptionGiftOverview> {
+  const [role] = await db
+    .select({ name: cultivators.name })
+    .from(cultivators)
+    .where(
+      and(eq(cultivators.id, cultivatorId), eq(cultivators.status, 'active')),
+    );
+  if (!role)
+    throw new SubscriptionPassError('目标角色不存在或已非活跃角色', 404);
+  const config = await getAfdianSponsorshipConfig();
+  const terms = sponsorshipSubscriptionTerms;
+  const grants = sponsorshipSubscriptionGrants;
+  const current = await db
+    .select({ planId: terms.planKey, endsAt: terms.endsAt })
+    .from(terms)
+    .where(eq(terms.cultivatorId, cultivatorId));
+  const rows = await db
+    .select({
+      giftId: grants.giftId,
+      giftedBy: grants.giftedBy,
+      reason: grants.giftReason,
+      planId: grants.planKey,
+      days: grants.days,
+      effectiveAt: grants.effectiveAt,
+      revokedAt: grants.revokedAt,
+    })
+    .from(grants)
+    .innerJoin(terms, eq(terms.id, grants.termId))
+    .where(and(eq(terms.cultivatorId, cultivatorId), isNotNull(grants.giftId)))
+    .orderBy(desc(grants.id));
+  return {
+    cultivatorId,
+    name: role.name,
+    plans: config.subscriptionPlans
+      .filter((p) => p.enabled)
+      .map(({ id, name }) => {
+        const term = current.find((t) => t.planId === id);
+        return {
+          id,
+          name,
+          endsAt: term ? (term.endsAt?.toISOString() ?? null) : undefined,
+        };
+      }),
+    gifts: rows.map((row) => ({
+      giftId: row.giftId!,
+      giftedBy: row.giftedBy!,
+      reason: row.reason!,
+      days: row.days,
+      planName:
+        config.subscriptionPlans.find((p) => p.id === row.planId)?.name ??
+        row.planId,
+      effectiveAt: row.effectiveAt.toISOString(),
+      revokedAt: row.revokedAt?.toISOString() ?? null,
+    })),
+  };
+}
+
+export async function grantSubscriptionGift(
+  adminUserId: string,
+  input: SubscriptionGift,
+) {
+  return db.transaction(async (tx) => {
+    const [role] = await tx
+      .select({ id: cultivators.id })
+      .from(cultivators)
+      .where(
+        and(
+          eq(cultivators.id, input.cultivatorId),
+          eq(cultivators.status, 'active'),
+        ),
+      )
+      .for('update');
+    if (!role)
+      throw new SubscriptionPassError('目标角色不存在或已非活跃角色', 404);
+    const config = await getAfdianSponsorshipConfig(tx);
+    const plan = config.subscriptionPlans.find(
+      (p) => p.id === input.planId && p.enabled,
+    );
+    if (!plan) throw new SubscriptionPassError('订阅方案不存在或已停用', 409);
+    const existing = await tx.query.sponsorshipSubscriptionGrants.findFirst({
+      where: eq(sponsorshipSubscriptionGrants.giftId, input.giftId),
+    });
+    if (existing)
+      throw new SubscriptionPassError('该赠送已处理，请重新查询', 409);
+    const period = await extendSubscription(
+      tx,
+      role.id,
+      plan,
+      config,
+      new Date(),
+      {
+        giftId: input.giftId,
+        giftedBy: adminUserId,
+        giftReason: input.reason,
+        days: input.days,
+        expectedEndsAt: input.expectedEndsAt,
+      },
+    );
+    if (input.sendMail)
+      await MailService.sendMail(
+        role.id,
+        '【订阅赠送】' + plan.name,
+        `已为道友赠送「${plan.name}」订阅 ${input.days} 天，至北京时间 ${sponsorshipCalendarDate(period.endsAt!)} 零时到期。`,
+        [],
+        'system',
+        tx,
+      );
+    await tx
+      .insert(sponsorshipAdminActions)
+      .values({ adminUserId, action: 'gift_subscription', metadata: input });
+    return period;
+  });
+}
+
+export async function revokeSubscriptionGift(
+  adminUserId: string,
+  giftId: string,
+  cultivatorId: string,
+) {
+  return db.transaction(async (tx) => {
+    const grant = await tx.query.sponsorshipSubscriptionGrants.findFirst({
+      where: eq(sponsorshipSubscriptionGrants.giftId, giftId),
+    });
+    if (!grant) throw new SubscriptionPassError('赠送记录不存在', 404);
+    const result = await revokeGrant(tx, grant, cultivatorId);
+    if (!result) throw new SubscriptionPassError('赠送已撤销，请重新查询', 409);
+    await tx.insert(sponsorshipAdminActions).values({
+      adminUserId,
+      action: 'revoke_subscription_gift',
+      metadata: { giftId, ...result },
+    });
+    return result;
+  });
 }

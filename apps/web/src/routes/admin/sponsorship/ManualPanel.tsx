@@ -17,6 +17,7 @@ import {
   type SponsorshipTierId,
 } from '@daoyou/game-domain/sponsorship';
 import { useEffect, useState } from 'react';
+import { SubscriptionGifts } from './SubscriptionGifts';
 import { sponsorshipRequest } from './sponsorshipAdmin';
 
 export function ManualPanel({
@@ -24,6 +25,7 @@ export function ManualPanel({
 }: {
   onNotice: (message: string) => void;
 }) {
+  const [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState(false);
   const [confirmation, setConfirmation] = useState<'transfer' | 'grant' | null>(
     null,
@@ -64,7 +66,7 @@ export function ManualPanel({
     return () => {
       cancelled = true;
     };
-  }, [onNotice]);
+  }, [onNotice, revision]);
 
   const inspect = async () => {
     setBusy(true);
@@ -154,7 +156,8 @@ export function ManualPanel({
 
   return (
     <div className="divide-ink/10 divide-y">
-      <section className="pb-6">
+      <SubscriptionGifts onChange={() => setRevision((v) => v + 1)} />
+      <section className="py-6">
         <Button disabled={busy} onClick={() => void inspect()}>
           核查订阅订单与流水
         </Button>

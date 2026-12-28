@@ -88,6 +88,8 @@ export function highestSponsorshipTier(
 
 
 export {
+  applySubscriptionDays,
+  replaySubscriptionGrants,
   applySubscriptionMonths,
   subscriptionDays,
   findSubscriptionPlan,

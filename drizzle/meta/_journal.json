@@ -813,6 +813,13 @@
       "when": 1798192465027,
       "tag": "0116_equipment_lock",
       "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1798423282549,
+      "tag": "0117_subscription_gifts",
+      "breakpoints": true
     }
   ]
 }
