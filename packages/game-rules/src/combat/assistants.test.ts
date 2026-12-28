@@ -432,7 +432,7 @@ it('元瑶还魂支付自身气血，气血不足时不能强行施法', () => {
 });
 
 it('玄骨的圣火需足额支付气血，不足时退回阴火', () => {
-  for (const hp of [25, 26]) {
+  for (const hp of [379, 380]) {
     const id = 'assistant.xuangu';
     const input = withAssistants(trial([], 2), [id]);
     input.units.at(-1)!.attrs.hp = hp;
@@ -441,10 +441,10 @@ it('玄骨的圣火需足额支付气血，不足时退回阴火', () => {
     expect(
       host.trace().rounds[0].commands.find((c) => c.unitId === id)?.command,
     ).toMatchObject({
-      skillId: hp > 25 ? 'assistant.skill.asura' : 'assistant.skill.soul_fire',
+      skillId: hp > 379 ? 'assistant.skill.asura' : 'assistant.skill.soul_fire',
     });
     expect(host.state.units.find((u) => u.id === id)!.attrs.hp).toBe(
-      hp > 25 ? 1 : hp,
+      hp > 379 ? hp - 90 : hp,
     );
   }
 });
@@ -532,7 +532,7 @@ it('全员法力耗尽且允许普攻时仍攻击站立敌人', () => {
 
 it.each(['yaoshi', 'yuanyao'])('%s 补攻预留一次复活费用', (key) => {
   const id = `assistant.${key}`;
-  for (const mp of [49, 50]) {
+  for (const mp of [199, 200]) {
     const input = withAssistants(trial([]), [id]);
     input.units.at(-1)!.attrs.mp = mp;
     const host = hostFor(input);
@@ -540,9 +540,9 @@ it.each(['yaoshi', 'yuanyao'])('%s 补攻预留一次复活费用', (key) => {
     expect(
       host.trace().rounds[0].commands.find((c) => c.unitId === id)?.command
         ?.type,
-    ).toBe(mp === 49 ? 'attack' : 'skill');
-    expect(
-      host.state.units.find((u) => u.id === id)!.attrs.mp,
-    ).toBeGreaterThanOrEqual(45);
+    ).toBe(mp === 199 ? 'attack' : 'skill');
+    expect(host.state.units.find((u) => u.id === id)!.attrs.mp).toBe(
+      mp === 199 ? 199 : 150,
+    );
   }
 });

@@ -29,7 +29,6 @@ export type AssistantDirectory = {
     personId: string;
     name: string;
     role: (typeof ASSISTANT_ROLES)[number];
-    behavior: string;
     avatarIcon: string;
     identity: string;
     owned: boolean;
@@ -39,6 +38,7 @@ export type AssistantDirectory = {
 };
 
 export type AssistantInfo = {
+  behavior: string;
   biography?: string;
   realm: string;
   realmStage: string;

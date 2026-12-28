@@ -1,4 +1,4 @@
-import { createBattle } from '@daoyou/combat-core';
+import { createBattle, effectTargetCount } from '@daoyou/combat-core';
 import type { LineupUnit } from '@daoyou/combat-core/types';
 import { COMBAT_V6_CHARACTER_BUILD_VERSIONS } from '@daoyou/game-domain/combat';
 import { LEVELS_PER_REALM_STAGE } from '@daoyou/game-domain/progression';
@@ -79,9 +79,14 @@ export function assistantAbilities(
       );
     if (target.side !== 'enemy' || !effects.some((e) => e.type === 'strike'))
       return false;
-    const count = target.count ?? 1;
+    const source = state.units.find((u) => u.id === id)!;
+    const count = effectTargetCount(target, {
+      source,
+      skillLevel: level,
+      targets: action.targets.length,
+    });
     return need === 'group'
-      ? target.mode === 'fill' && typeof count === 'number' && count >= 2
+      ? target.mode === 'fill' && count >= 2
       : count === 1 && target.mode !== 'all';
   });
 }

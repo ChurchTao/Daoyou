@@ -81,7 +81,7 @@ function Details({ person }: { person: Companion }) {
             {info.realmStage} · <span className="font-mono">{info.level}</span>{' '}
             级
           </p>
-          <p className="text-ink-secondary">{person.behavior}</p>
+          <p className="text-ink-secondary">{info.behavior}</p>
         </div>
       </div>
       <dl className="grid grid-cols-2 gap-x-5 gap-y-1">
@@ -116,7 +116,7 @@ function Details({ person }: { person: Companion }) {
             {skill.kind === 'active' && (
               <>
                 <span className="text-ink-secondary">
-                  基础消耗
+                  基础消耗{' '}
                   {[
                     describeCost(skill.costMp, '法力'),
                     describeCost(skill.costHp, '气血'),

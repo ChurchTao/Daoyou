@@ -199,6 +199,11 @@ export function validateAutoPolicyV2(
       action.type === 'skill' ? skills.get(action.skillId) : undefined;
     const { scope, order, where } = target;
     checkGroup(scope, where, path);
+    if (
+      target.reserveForRevive &&
+      (!skill || !checkSkill(target.reserveForRevive, path)?.revive)
+    )
+      fail(path, '法力预留须指定复活技能');
     const side =
       skill?.side ??
       (action.type === 'attack' ||

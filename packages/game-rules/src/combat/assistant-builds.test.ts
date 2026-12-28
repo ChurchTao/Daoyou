@@ -39,7 +39,11 @@ describe('独立助战入场与恢复', () => {
         expect(u.tags).toBeUndefined();
         expect(u.resources).toBeUndefined();
         expect(u.skills).toEqual(
-          ASSISTANT_PACK.characters.find((c) => c.id === id)!.activeSkillIds,
+          ASSISTANT_PACK.characters
+            .find((c) => c.id === id)!
+            .activeSkillIds.filter(
+              (key) => (ASSISTANT_PACK.growth[key]?.unlockLevel ?? 0) <= level,
+            ),
         );
         expect(u.passives).toHaveLength(1);
         const ids = [...u.skills!, ...u.passives!];
@@ -57,7 +61,7 @@ describe('独立助战入场与恢复', () => {
         });
       }
       const input = trial([null, null, role], 2, 5);
-      input.units[0].attrs.hp = 450;
+      input.units[0].attrs.hp = 400;
       const host = hostFor(input);
       round(host);
       expect(command(host, role)?.type, role).toBe('skill');
@@ -277,7 +281,7 @@ describe('独立助战实际回合', () => {
     round(host);
     expect(command(host, 'physical')).toMatchObject({ type: 'attack' });
   });
-  it('法攻按敌人数切换，群攻最多三人，圣皇经实际减少一成耗蓝', () => {
+  it('炼气群攻最多 2 人，按实际选中人数付费', () => {
     for (const n of [1, 2, 4]) {
       const host = hostFor(trial(['magical'], n));
       round(host);
@@ -286,16 +290,17 @@ describe('独立助战实际回合', () => {
       );
       expect(
         host.state.units.filter((u) => u.side === 1 && u.attrs.hp < 1000),
-      ).toHaveLength(Math.min(n, 3));
+      ).toHaveLength(Math.min(n, 2));
       const mage = unit(host, samples.magical);
-      expect(mage.attrs.maxMp - mage.attrs.mp).toBe(n === 1 ? 9 : 27);
+      expect(mage.attrs.maxMp - mage.attrs.mp).toBe(50 * Math.min(n, 2));
     }
   });
-  it('低于六成或有两人受伤时治疗，轮末回复五点法力', () => {
+  it('药师按 60% 单救、80% 双救，按实际人数扣费', () => {
     for (const [hp, self, heal] of [
       [599, 829, true],
-      [600, 829, false],
-      [800, 800, true],
+      [600, 829, true],
+      [601, 829, false],
+      [800, 650, true],
     ] as const) {
       const input = trial(['healer']);
       input.units[0].attrs.hp = hp;
@@ -303,7 +308,9 @@ describe('独立助战实际回合', () => {
       const host = hostFor(input);
       round(host);
       const medic = unit(host, samples.healer);
-      expect(medic.attrs.maxMp - medic.attrs.mp).toBe(heal ? 15 : 0);
+      expect(medic.attrs.maxMp - medic.attrs.mp).toBe(
+        heal ? (self < 829 ? 200 : 100) : 50,
+      );
       expect(unit(host, 'leader').attrs.hp > hp).toBe(heal);
       if (self < 829) expect(medic.attrs.hp).toBeGreaterThan(self);
     }
@@ -362,9 +369,9 @@ describe('独立助战实际回合', () => {
     round(host);
     expect(command(host, 'support')).toEqual(cast('puppets'));
   });
-  it('保护五成半血的队友，不重复加盾，转为雷音八式降攻', () => {
+  it('保护 40% 气血的队友，不重复加盾，转为雷音八式降攻', () => {
     const input = trial(['defender']);
-    input.units[0].attrs.hp = 550;
+    input.units[0].attrs.hp = 400;
     const host = hostFor(input);
     round(host);
     expect(barriersOf(unit(host, 'leader'))).toHaveLength(1);
@@ -372,4 +379,192 @@ describe('独立助战实际回合', () => {
     expect(command(host, 'defender')).toEqual(cast('thunder_fist'));
     expect(effectiveAttrs(unit(host, 'foe0')).physicalAtk).toBe(95);
   });
+});
+
+describe('分境神通与救援预算', () => {
+  it.each([
+    [5, 2, 72],
+    [40, 2, 72],
+    [45, 3, 60],
+    [65, 4, 51],
+    [85, 5, 46],
+    [105, 6, 42],
+    [180, 6, 42],
+  ])('等级 %i 的朱雀真火人数、威力与实扣一致', (level, count, power) => {
+    const input = trial(['magical'], 6, level);
+    const mage = input.units.at(-1)!;
+    const skill = mage.skillOverrides!.find(
+      (s) => s.id === 'assistant.skill.vermilion',
+    )!;
+    expect(skill.description).toContain(`至多 ${count} 个`);
+    expect(skill.description).toContain(`${power}%`);
+    expect(skill.effects[0]).toMatchObject({ coeff: power / 100 });
+    const host = hostFor(input);
+    round(host);
+    expect(
+      host.state.units.filter((u) => u.side === 1 && u.attrs.hp < 1000),
+    ).toHaveLength(count);
+    const a = unit(host, samples.magical).attrs;
+    expect(a.maxMp - a.mp).toBe(50 * count);
+  });
+  it('朱雀真火按可支付范围缩小，低于门槛改用单攻，圣皇经只增强首轮', () => {
+    for (const [mp, spent] of [
+      [199, 50],
+      [200, 200],
+      [249, 200],
+      [250, 250],
+    ]) {
+      const input = trial(['magical'], 5, 85);
+      input.units.at(-1)!.attrs.mp = mp;
+      const host = hostFor(input);
+      round(host);
+      expect(unit(host, samples.magical).attrs.mp).toBe(mp - spent);
+    }
+    function attacks(passive: boolean) {
+      const input = trial(['magical']);
+      if (!passive) input.units.at(-1)!.passives = [];
+      const host = hostFor(input);
+      round(host);
+      const after = unit(host, 'foe0').attrs.hp;
+      round(host);
+      return [1000 - after, after - unit(host, 'foe0').attrs.hp];
+    }
+    const boosted = attacks(true),
+      normal = attacks(false);
+    expect(boosted[0]).toBeGreaterThan(normal[0]);
+    expect(boosted[1]).toBe(normal[1]);
+  });
+  it('药师限制治疗人数保留复活法力，危急时释放预留且只为危急目标追加治疗', () => {
+    for (const [hp, mp, spent, healed] of [
+      [300, 200, 200, 129],
+      [301, 249, 50, 0],
+      [301, 250, 100, 99],
+      [400, 350, 200, 99],
+    ]) {
+      const input = trial(['healer']);
+      input.units[0].attrs.hp = hp;
+      Object.assign(input.units.at(-1)!.attrs, { hp: 600, mp });
+      const host = hostFor(input);
+      round(host);
+      const medic = unit(host, samples.healer);
+      expect(medic.attrs.mp).toBe(mp - spent);
+      expect(unit(host, 'leader').attrs.hp).toBe(hp + healed);
+      expect(medic.attrs.hp).toBe(spent === 200 ? 699 : 600);
+    }
+  });
+  it.each([
+    ['xiaoyixian', 40, 'valley', 2],
+    ['xiaoyixian', 45, 'valley', 3],
+    ['xiaoyixian', 65, 'spring', 4],
+    ['maye', 45, 'thunder_guard', 3],
+    ['jiangtaixu', 40, 'pure_land', 2],
+    ['jiangtaixu', 45, 'bloom', 3],
+    ['jiangtaixu', 65, 'bloom', 4],
+  ] as const)('%s 等级 %i 依境界群救', (key, level, skill, count) => {
+    const id = `assistant.${key}`;
+    const input = withAssistants(trial([], 1, level), [
+      id,
+      samples.physical,
+      samples.control,
+    ]);
+    for (const u of input.units)
+      if (u.side === 0) u.attrs.hp = Math.floor(u.attrs.maxHp! * 0.5);
+    const host = hostFor(input);
+    round(host);
+    expect(
+      host.trace().rounds[0].commands.find((c) => c.unitId === id)?.command,
+    ).toMatchObject({ skillId: `assistant.skill.${skill}` });
+    const caster = unit(host, id).attrs;
+    expect(caster.maxMp - caster.mp).toBe(count * 100);
+    expect(
+      host.state.units.filter(
+        (u) =>
+          u.side === 0 &&
+          (key === 'xiaoyixian'
+            ? u.attrs.hp > u.attrs.maxHp * 0.5
+            : barriersOf(u).length),
+      ),
+    ).toHaveLength(count);
+  });
+  it('聋子以泼墨成军攻击 2 个目标时分别施加凝霜', () => {
+    const id = 'assistant.longzi';
+    const input = withAssistants(trial([], 2), [id]);
+    const snapshot = hostFor(input).runtimeSnapshot();
+    snapshot.state.units.find((u) => u.id === id)!.cooldowns = {
+      'assistant.skill.hell_scroll': 3,
+    };
+    const host = new DungeonHost(snapshot, snapshot);
+    round(host);
+    for (const foe of host.state.units.filter((u) => u.side === 1))
+      expect(effectiveAttrs(foe).speed).toBeLessThan(foe.attrs.speed);
+  });
+});
+
+it('同回合先加的单盾不会被后手群盾重复覆盖或收费', () => {
+  const input = withAssistants(trial([], 1, 65), [
+    'assistant.maye',
+    'assistant.jiangtaixu',
+    samples.physical,
+  ]);
+  for (const u of input.units)
+    if (u.side === 0)
+      u.attrs.hp = Math.floor(u.attrs.maxHp! * (u.id === 'leader' ? 0.3 : 0.6));
+  input.units.find((u) => u.id === 'assistant.maye')!.attrs.speed = 999;
+  const host = hostFor(input);
+  round(host);
+  expect(barriersOf(unit(host, 'leader')).map((b) => b.id)).toEqual([
+    'assistant.barrier.dragons',
+  ]);
+  const attrs = unit(host, 'assistant.jiangtaixu').attrs;
+  expect(attrs.maxMp - attrs.mp).toBe(300);
+});
+it('全员各阶段展示与实装一致，未到境界的神通仅供预览', () => {
+  for (const c of ASSISTANT_PACK.characters)
+    for (let level = 5; level <= 180; level += 5) {
+      const { unit, behavior, previews } = projectAssistant(level, c.id);
+      expect(behavior).not.toMatch(/[{}]/);
+      expect([...unit.skills!, ...previews.map((s) => s.id)].sort()).toEqual(
+        [...c.activeSkillIds].sort(),
+      );
+      for (const s of [...unit.skillOverrides!, ...previews])
+        expect(s.description).not.toMatch(/[{}]|NaN|百分点|HP|MP/);
+      for (const s of previews)
+        expect(s.description).toMatch(/^(金丹|元婴)期可用/);
+    }
+});
+
+it('玄骨选中圣火后先受击跌破一半气血，出手时不再支付圣火费用', () => {
+  const id = 'assistant.xuangu';
+  const input = withAssistants(trial([], 2), [id]);
+  input.units.at(-1)!.attrs.hp = 380;
+  const foe = input.units[1];
+  foe.attrs.speed = 999;
+  foe.skills = ['test.hit'];
+  foe.skillLevels = { 'test.hit': 15 };
+  input.skills!.push({
+    id: 'test.hit',
+    name: '试击',
+    tags: ['spell'],
+    targeting: { side: 'enemy', count: 1 },
+    effects: [{ type: 'strike', kind: 'fixed', power: 50 }],
+  });
+  input.enemyPlans!.foe0 = {
+    version: 1,
+    bindings: { victim: id },
+    actions: [
+      {
+        priority: 1,
+        skill: 'test.hit',
+        target: { side: 'enemy', binding: 'victim' },
+      },
+    ],
+  };
+  const host = hostFor(input);
+  round(host);
+  expect(
+    host.trace().rounds[0].commands.find((c) => c.unitId === id)?.command,
+  ).toEqual(cast('asura'));
+  const { attrs } = unit(host, id);
+  expect(attrs.hp).toBe(330);
+  expect(attrs.mp).toBe(attrs.maxMp);
 });

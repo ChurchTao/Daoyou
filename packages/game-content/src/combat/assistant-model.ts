@@ -37,6 +37,7 @@ const character = z.strictObject({
   profile: role,
   status: z.enum(['active', 'unlisted', 'disabled']),
   price: z.int().positive().max(1000000),
+  earlyBehavior: z.string().trim().min(1).max(80).optional(),
   behavior: z.string().trim().min(1).max(80),
   activeSkillIds: z.array(activeId).min(2).max(3),
   passiveSkillIds: z.tuple([passiveId]),
@@ -80,7 +81,7 @@ function validateRoster({ characters, weekly }: z.infer<typeof rosterShape>) {
     throw new Error('助战周免保底阵容无效');
 }
 
-// 只开放首版需要的内核字段。费用固定，效果仍使用原有表达式及其时机约束。
+// 仅开放固定费用、按目标计费与足额气血比例费用。
 const skillShape = combatSkillShape
   .pick({
     id: true,
@@ -90,6 +91,7 @@ const skillShape = combatSkillShape
     targeting: true,
     cooldownRounds: true,
     requireFullHpCost: true,
+    requireHpAboveRatio: true,
     initialCooldownRounds: true,
     sealBase: true,
     splash: true,
@@ -102,8 +104,31 @@ const skillShape = combatSkillShape
   .extend({
     id: z.union([activeId, passiveId]),
     icon: z.string().trim().min(1).max(64).default('✨'),
-    costHp: z.int().nonnegative().optional(),
-    costMp: z.int().nonnegative().optional(),
+    targeting: combatSkillShape.shape.targeting.extend({
+      maxHpRatio: z.number().min(0).max(1).optional(),
+      excludeBarrier: z.boolean().optional(),
+    }),
+    costHp: z
+      .union([z.int().nonnegative(), z.literal('floor(maxHp * 0.12)')])
+      .optional(),
+    costMp: z
+      .union([
+        z.int().nonnegative(),
+        z.enum(['50 * targets', '100 * targets', '80 * targets']),
+      ])
+      .optional(),
+    growth: z
+      .strictObject({
+        unlockLevel: z.union([z.literal(45), z.literal(65)]).optional(),
+        // 从 2 个目标起，每多覆盖 1 个目标对应的直击系数。
+        coefficients: z
+          .array(z.number().positive().max(2))
+          .min(1)
+          .max(5)
+          .optional(),
+        minEnemies: z.int().min(2).max(6).optional(),
+      })
+      .optional(),
   });
 const libraryShape = combatDefinitionsShape.extend({
   skills: z.array(skillShape).min(1),
@@ -152,6 +177,7 @@ function validateSkill(skill: SkillDef) {
 }
 function loadLibrary(input: unknown): {
   skills: SkillDef[];
+  growth: Record<string, NonNullable<z.infer<typeof skillShape>['growth']>>;
   skillIcons: Record<string, string>;
   statuses: StatusDef[];
 } {
@@ -215,12 +241,44 @@ function loadLibrary(input: unknown): {
     },
   );
   const skillIcons: Record<string, string> = {};
-  const definitions = pack.skills.map(({ icon, ...skill }) => {
-    skillIcons[skill.id] = icon;
-    return prepareBattleDefinition(skill);
-  });
+  const growth: Record<
+    string,
+    NonNullable<z.infer<typeof skillShape>['growth']>
+  > = {};
+  const definitions = pack.skills.map(
+    ({ icon, growth: progression, ...skill }) => {
+      const count = skill.targeting.count ?? 1;
+      if (
+        typeof count !== 'number' ||
+        !Number.isInteger(count) ||
+        count < 1 ||
+        count > (skill.targeting.side === 'enemy' ? 6 : 4)
+      )
+        throw new Error(`${skill.id} 助战目标上限无效`);
+      if (typeof skill.costHp === 'string' && !skill.requireFullHpCost)
+        throw new Error(`${skill.id} 必须足额支付气血`);
+      if (progression) {
+        const { coefficients, minEnemies } = progression;
+        if (
+          coefficients &&
+          (coefficients.length !== count - 1 ||
+            skill.effects[0]?.type !== 'strike')
+        )
+          throw new Error(`${skill.id} 威力档位无效`);
+        if (
+          minEnemies &&
+          (skill.targeting.side !== 'enemy' || minEnemies > count)
+        )
+          throw new Error(`${skill.id} 群攻门槛无效`);
+        growth[skill.id] = progression;
+      }
+      skillIcons[skill.id] = icon;
+      return prepareBattleDefinition(skill);
+    },
+  );
   return {
     skillIcons,
+    growth,
     skills: definitions,
     statuses: pack.statuses.map(prepareBattleDefinition),
   };

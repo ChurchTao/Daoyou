@@ -467,6 +467,8 @@ export type LineupUnit = {
 };
 
 export type SkillTargeting = {
+  maxHpRatio?: number;
+  excludeBarrier?: boolean;
   fillPriority?: 'speed' | 'recoverableHp' | 'playerThenRecoverableHp';
   /** Fill available slots on targets that lack this status before refreshing it. */
   fillWithoutStatusKind?: string;

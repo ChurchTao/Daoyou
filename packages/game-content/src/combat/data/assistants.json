@@ -1,6 +1,6 @@
 {
   "formatVersion": 2,
-  "revision": "roster-5",
+  "revision": "roster-6",
   "weekly": {
     "size": 8,
     "pinned": [],
@@ -26,7 +26,7 @@
       "profile": "physical",
       "status": "active",
       "price": 300,
-      "behavior": "敌人落单或气血低于四成时展开剑图，平时以元气运剑。",
+      "behavior": "只剩 1 个敌人或有敌人气血低于 40% 时，优先施展剑履山河。平时以元气运剑追击气血比例最低的敌人。",
       "activeSkillIds": [
         "assistant.skill.mountains",
         "assistant.skill.qi_sword"
@@ -143,7 +143,7 @@
       "profile": "physical",
       "status": "active",
       "price": 300,
-      "behavior": "面对多人牵动风雨，独敌以袖迎击。重伤后仅一次引雷。",
+      "behavior": "面对至少 2 个敌人时引动天象，落单时以登坪问战迎敌。",
       "activeSkillIds": [
         "assistant.skill.weather",
         "assistant.skill.snow_peak"
@@ -172,27 +172,7 @@
             ]
           },
           "when": {
-            "any": [
-              {
-                "all": [
-                  {
-                    "type": "units",
-                    "scope": {
-                      "relation": "enemy",
-                      "kind": "any",
-                      "life": "standing"
-                    },
-                    "where": [],
-                    "quantifier": {
-                      "count": {
-                        "op": "gte",
-                        "value": 2
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
+            "always": true
           }
         },
         {
@@ -233,7 +213,7 @@
       "profile": "physical",
       "status": "active",
       "price": 300,
-      "behavior": "先撞开高血敌人的护甲，没有新目标时追击两敌。",
+      "behavior": "优先对尚未破甲且气血比例最高的敌人施展叩关，再以逐鹿追锋追击。",
       "activeSkillIds": ["assistant.skill.knock", "assistant.skill.chase"],
       "passiveSkillIds": ["assistant.passive.gold_armor"],
       "rules": [
@@ -309,7 +289,7 @@
       "profile": "physical",
       "status": "active",
       "price": 300,
-      "behavior": "多人时以竹刀掠阵，独敌时以飞剑饮者迎战。",
+      "behavior": "面对至少 2 个敌人时以竹刀横扫，独敌时御剑直取。",
       "activeSkillIds": ["assistant.skill.bamboo", "assistant.skill.drinker"],
       "passiveSkillIds": ["assistant.passive.intent"],
       "rules": [
@@ -335,27 +315,7 @@
             ]
           },
           "when": {
-            "any": [
-              {
-                "all": [
-                  {
-                    "type": "units",
-                    "scope": {
-                      "relation": "enemy",
-                      "kind": "any",
-                      "life": "standing"
-                    },
-                    "where": [],
-                    "quantifier": {
-                      "count": {
-                        "op": "gte",
-                        "value": 2
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
+            "always": true
           }
         },
         {
@@ -396,7 +356,7 @@
       "profile": "magical",
       "status": "active",
       "price": 300,
-      "behavior": "多敌时冒险驱使圣火，独敌则以阴火慢慢侵蚀。",
+      "behavior": "自身气血高于 50% 且面对至少 2 个敌人时优先施展修罗圣火，间隙以玄魂阴火灼敌。",
       "activeSkillIds": ["assistant.skill.asura", "assistant.skill.soul_fire"],
       "passiveSkillIds": ["assistant.passive.ghost"],
       "rules": [
@@ -422,27 +382,7 @@
             ]
           },
           "when": {
-            "any": [
-              {
-                "all": [
-                  {
-                    "type": "units",
-                    "scope": {
-                      "relation": "enemy",
-                      "kind": "any",
-                      "life": "standing"
-                    },
-                    "where": [],
-                    "quantifier": {
-                      "count": {
-                        "op": "gte",
-                        "value": 2
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
+            "always": true
           }
         },
         {
@@ -483,7 +423,7 @@
       "profile": "magical",
       "status": "active",
       "price": 300,
-      "behavior": "两敌以上铺开朱雀真火，落单则聚火于一点。",
+      "behavior": "能覆盖至少 {min} 个敌人时施展朱雀真火，平时凝火追击。",
       "activeSkillIds": [
         "assistant.skill.vermilion",
         "assistant.skill.fire_seed"
@@ -512,27 +452,7 @@
             ]
           },
           "when": {
-            "any": [
-              {
-                "all": [
-                  {
-                    "type": "units",
-                    "scope": {
-                      "relation": "enemy",
-                      "kind": "any",
-                      "life": "standing"
-                    },
-                    "where": [],
-                    "quantifier": {
-                      "count": {
-                        "op": "gte",
-                        "value": 2
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
+            "always": true
           }
         },
         {
@@ -573,7 +493,7 @@
       "profile": "magical",
       "status": "active",
       "price": 300,
-      "behavior": "多人时以寒气拖慢敌阵，独敌则裂空突袭。",
+      "behavior": "能覆盖至少 {min} 个敌人时施展冰海凝霜，间隙撕破空间突袭。",
       "activeSkillIds": ["assistant.skill.winter", "assistant.skill.rift"],
       "passiveSkillIds": ["assistant.passive.phoenix"],
       "rules": [
@@ -599,27 +519,7 @@
             ]
           },
           "when": {
-            "any": [
-              {
-                "all": [
-                  {
-                    "type": "units",
-                    "scope": {
-                      "relation": "enemy",
-                      "kind": "any",
-                      "life": "standing"
-                    },
-                    "where": [],
-                    "quantifier": {
-                      "count": {
-                        "op": "gte",
-                        "value": 2
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
+            "always": true
           }
         },
         {
@@ -660,7 +560,7 @@
       "profile": "magical",
       "status": "active",
       "price": 300,
-      "behavior": "群敌当前以黑风卷阵，独敌则凝龙攻其一点。",
+      "behavior": "能覆盖至少 {min} 个敌人时呼风压阵，间隙以黑龙噬追击。",
       "activeSkillIds": [
         "assistant.skill.black_wind",
         "assistant.skill.dragon"
@@ -689,27 +589,7 @@
             ]
           },
           "when": {
-            "any": [
-              {
-                "all": [
-                  {
-                    "type": "units",
-                    "scope": {
-                      "relation": "enemy",
-                      "kind": "any",
-                      "life": "standing"
-                    },
-                    "where": [],
-                    "quantifier": {
-                      "count": {
-                        "op": "gte",
-                        "value": 2
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
+            "always": true
           }
         },
         {
@@ -750,7 +630,7 @@
       "profile": "healer",
       "status": "active",
       "price": 300,
-      "behavior": "先救倒地修士。一人气血低于六成或两人受伤时，施药解毒。空闲时以淬药飞针补攻，预留45点法力。",
+      "behavior": "先救起倒地修士。有人气血不高于 60% 或至少 2 人气血不高于 80% 时施药，空闲时以飞针补攻。",
       "activeSkillIds": [
         "assistant.skill.rescue",
         "assistant.skill.remedy",
@@ -795,8 +675,8 @@
               {
                 "type": "hpRatio",
                 "test": {
-                  "op": "lt",
-                  "value": 100
+                  "op": "lte",
+                  "value": 80
                 }
               }
             ],
@@ -805,7 +685,8 @@
                 "key": "hpRatio",
                 "direction": "asc"
               }
-            ]
+            ],
+            "reserveForRevive": "assistant.skill.rescue"
           },
           "when": {
             "any": [
@@ -822,7 +703,7 @@
                       {
                         "type": "hpRatio",
                         "test": {
-                          "op": "lt",
+                          "op": "lte",
                           "value": 60
                         }
                       }
@@ -849,8 +730,8 @@
                       {
                         "type": "hpRatio",
                         "test": {
-                          "op": "lt",
-                          "value": 100
+                          "op": "lte",
+                          "value": 80
                         }
                       }
                     ],
@@ -885,38 +766,11 @@
                 "key": "hpRatio",
                 "direction": "asc"
               }
-            ]
+            ],
+            "reserveForRevive": "assistant.skill.rescue"
           },
           "when": {
-            "any": [
-              {
-                "all": [
-                  {
-                    "type": "units",
-                    "scope": {
-                      "relation": "self",
-                      "kind": "player",
-                      "life": "standing"
-                    },
-                    "where": [
-                      {
-                        "type": "mp",
-                        "test": {
-                          "op": "gte",
-                          "value": 50
-                        }
-                      }
-                    ],
-                    "quantifier": {
-                      "count": {
-                        "op": "gte",
-                        "value": 1
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
+            "always": true
           }
         }
       ],
@@ -932,10 +786,102 @@
       "profile": "healer",
       "status": "active",
       "price": 300,
-      "behavior": "同伴气血不高于六成时敷药，平时撒毒粉。不能复活。",
-      "activeSkillIds": ["assistant.skill.valley", "assistant.skill.powder"],
+      "behavior": "有人气血不高于 60% 时敷药，至少 4 人同时告急时优先施展万药回春，空闲时撒毒粉。",
+      "activeSkillIds": [
+        "assistant.skill.spring",
+        "assistant.skill.valley",
+        "assistant.skill.powder"
+      ],
       "passiveSkillIds": ["assistant.passive.poison_body"],
       "rules": [
+        {
+          "id": "spring",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.spring"
+          },
+          "target": {
+            "scope": {
+              "relation": "ally",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "hpRatio",
+                "test": {
+                  "op": "lte",
+                  "value": 60
+                }
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "ally",
+                      "kind": "any",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "hpRatio",
+                        "test": {
+                          "op": "lte",
+                          "value": 60
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 4
+                      }
+                    },
+                    "eligible": {
+                      "type": "skill",
+                      "skillId": "assistant.skill.spring"
+                    }
+                  },
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "self",
+                      "kind": "player",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "mp",
+                        "test": {
+                          "op": "gte",
+                          "value": 400
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
         {
           "id": "valley",
           "enabled": true,
@@ -953,8 +899,8 @@
               {
                 "type": "hpRatio",
                 "test": {
-                  "op": "lt",
-                  "value": 100
+                  "op": "lte",
+                  "value": 80
                 }
               }
             ],
@@ -1019,11 +965,40 @@
             ]
           },
           "when": {
-            "always": true
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "self",
+                      "kind": "player",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "mp",
+                        "test": {
+                          "op": "gte",
+                          "value": 150
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
           }
         }
       ],
-      "biography": "她很容易赢得病人的信任，却很难把自己的身体状况告诉别人。精通伤药和解药的姑娘，偏偏要靠服毒迅速增长实力。在山谷里，她最珍惜的是有人知道这个秘密之后，仍肯吃她亲手做的饭。"
+      "biography": "她很容易赢得病人的信任，却很难把自己的身体状况告诉别人。精通伤药和解药的姑娘，偏偏要靠服毒迅速增长实力。在山谷里，她最珍惜的是有人知道这个秘密之后，仍肯吃她亲手做的饭。",
+      "earlyBehavior": "友方气血不高于 60% 时敷药，空闲时撒毒粉。"
     },
     {
       "id": "assistant.yuanyao",
@@ -1035,7 +1010,7 @@
       "profile": "healer",
       "status": "active",
       "price": 300,
-      "behavior": "优先耗血还魂，否则集中温养气血低于六成的同伴。空闲时以幽火引补攻，预留45点法力。",
+      "behavior": "优先耗血还魂，再以养魂木救治气血不高于 60% 的同伴，空闲时引幽火补攻。",
       "activeSkillIds": [
         "assistant.skill.recall",
         "assistant.skill.soul_wood",
@@ -1080,8 +1055,8 @@
               {
                 "type": "hpRatio",
                 "test": {
-                  "op": "lt",
-                  "value": 100
+                  "op": "lte",
+                  "value": 60
                 }
               }
             ],
@@ -1090,7 +1065,8 @@
                 "key": "hpRatio",
                 "direction": "asc"
               }
-            ]
+            ],
+            "reserveForRevive": "assistant.skill.recall"
           },
           "when": {
             "any": [
@@ -1107,7 +1083,7 @@
                       {
                         "type": "hpRatio",
                         "test": {
-                          "op": "lt",
+                          "op": "lte",
                           "value": 60
                         }
                       }
@@ -1143,38 +1119,11 @@
                 "key": "hpRatio",
                 "direction": "asc"
               }
-            ]
+            ],
+            "reserveForRevive": "assistant.skill.recall"
           },
           "when": {
-            "any": [
-              {
-                "all": [
-                  {
-                    "type": "units",
-                    "scope": {
-                      "relation": "self",
-                      "kind": "player",
-                      "life": "standing"
-                    },
-                    "where": [
-                      {
-                        "type": "mp",
-                        "test": {
-                          "op": "gte",
-                          "value": 50
-                        }
-                      }
-                    ],
-                    "quantifier": {
-                      "count": {
-                        "op": "gte",
-                        "value": 1
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
+            "always": true
           }
         }
       ],
@@ -1190,7 +1139,7 @@
       "profile": "control",
       "status": "active",
       "price": 300,
-      "behavior": "优先封住气血比例高的对手。无可封目标或银针冷却时，以银线伤敌。",
+      "behavior": "优先封住气血比例最高的敌人，间隙以银线攻敌。",
       "activeSkillIds": ["assistant.skill.needle", "assistant.skill.thread"],
       "passiveSkillIds": ["assistant.passive.disguise"],
       "rules": [
@@ -1274,7 +1223,7 @@
       "profile": "control",
       "status": "active",
       "price": 300,
-      "behavior": "月婵先以镜像封术，无可封目标或镜像冷却时，清漪以青月焰削弱法防。",
+      "behavior": "月婵优先封住气血比例最低的敌人，清漪以青月焰削弱法防。",
       "activeSkillIds": ["assistant.skill.reflection", "assistant.skill.azure"],
       "passiveSkillIds": ["assistant.passive.twins"],
       "rules": [
@@ -1358,7 +1307,7 @@
       "profile": "control",
       "status": "active",
       "price": 300,
-      "behavior": "优先困住气血比例低的敌人。无可封目标或画卷冷却时，泼墨攻两敌。",
+      "behavior": "优先困住气血比例最低的敌人，间隙泼墨成军拖慢敌阵。",
       "activeSkillIds": ["assistant.skill.hell_scroll", "assistant.skill.ink"],
       "passiveSkillIds": ["assistant.passive.iron_ear"],
       "rules": [
@@ -1442,7 +1391,7 @@
       "profile": "support",
       "status": "active",
       "price": 300,
-      "behavior": "先标出高血敌人的甲隙，敌人都已破甲时分心操傀。",
+      "behavior": "优先给气血比例最高的敌人破甲，再驱使傀儡攻敌。",
       "activeSkillIds": ["assistant.skill.joint", "assistant.skill.puppets"],
       "passiveSkillIds": ["assistant.passive.dayan_art"],
       "rules": [
@@ -1518,7 +1467,7 @@
       "profile": "support",
       "status": "active",
       "price": 300,
-      "behavior": "以兵字诀干扰高血敌人，转奏仙曲压低敌方法攻。",
+      "behavior": "先以兵字诀压低敌人物攻，再奏渡劫仙曲削弱法攻。",
       "activeSkillIds": ["assistant.skill.weapon", "assistant.skill.crossing"],
       "passiveSkillIds": ["assistant.passive.old_sage"],
       "rules": [
@@ -1594,9 +1543,10 @@
       "profile": "defender",
       "status": "active",
       "price": 300,
-      "behavior": "同伴气血不高于五成半且无盾时挺身护住，平时以拳压敌。",
+      "behavior": "优先护住气血不高于 40% 的同伴，至少 3 人气血不高于 70% 时以雷音护阵，间隙出拳。",
       "activeSkillIds": [
         "assistant.skill.nine_dragons",
+        "assistant.skill.thunder_guard",
         "assistant.skill.thunder_fist"
       ],
       "passiveSkillIds": ["assistant.passive.mahayana"],
@@ -1619,7 +1569,7 @@
                 "type": "hpRatio",
                 "test": {
                   "op": "lte",
-                  "value": 55
+                  "value": 40
                 }
               },
               {
@@ -1639,6 +1589,108 @@
           },
           "when": {
             "always": true
+          }
+        },
+        {
+          "id": "thunder_guard",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.thunder_guard"
+          },
+          "target": {
+            "scope": {
+              "relation": "ally",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "hpRatio",
+                "test": {
+                  "op": "lte",
+                  "value": 70
+                }
+              },
+              {
+                "type": "barrier",
+                "test": {
+                  "op": "eq",
+                  "value": 0
+                }
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "ally",
+                      "kind": "any",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "hpRatio",
+                        "test": {
+                          "op": "lte",
+                          "value": 70
+                        }
+                      },
+                      {
+                        "type": "barrier",
+                        "test": {
+                          "op": "eq",
+                          "value": 0
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 3
+                      }
+                    },
+                    "eligible": {
+                      "type": "skill",
+                      "skillId": "assistant.skill.thunder_guard"
+                    }
+                  },
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "self",
+                      "kind": "player",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "mp",
+                        "test": {
+                          "op": "gte",
+                          "value": 300
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
           }
         },
         {
@@ -1663,11 +1715,40 @@
             ]
           },
           "when": {
-            "always": true
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "self",
+                      "kind": "player",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "mp",
+                        "test": {
+                          "op": "gte",
+                          "value": 150
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
           }
         }
       ],
-      "biography": "不轻易解释自己的旧事，也不肯把旧事的分量压在孩子肩上。他曾在寺门规矩与家人之间作过选择，后来教秦牧拳法，又必须面对另一道相似的问题。寺里来人要问传承的来路，马爷愿意自己接下这桩事。"
+      "biography": "不轻易解释自己的旧事，也不肯把旧事的分量压在孩子肩上。他曾在寺门规矩与家人之间作过选择，后来教秦牧拳法，又必须面对另一道相似的问题。寺里来人要问传承的来路，马爷愿意自己接下这桩事。",
+      "earlyBehavior": "优先护住气血不高于 40% 的同伴，间隙出拳。"
     },
     {
       "id": "assistant.jiangtaixu",
@@ -1679,13 +1760,116 @@
       "profile": "defender",
       "status": "active",
       "price": 300,
-      "behavior": "同伴气血不高于七成且无盾时展开净土，间隙以斗字秘反击。",
+      "behavior": "至少 3 人气血不高于 70% 时优先施展神王花开，平时以神王净土保护伤者，间隙施展斗字秘。",
       "activeSkillIds": [
+        "assistant.skill.bloom",
         "assistant.skill.pure_land",
         "assistant.skill.battle_art"
       ],
       "passiveSkillIds": ["assistant.passive.white_king"],
       "rules": [
+        {
+          "id": "bloom",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.bloom"
+          },
+          "target": {
+            "scope": {
+              "relation": "ally",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "hpRatio",
+                "test": {
+                  "op": "lte",
+                  "value": 70
+                }
+              },
+              {
+                "type": "barrier",
+                "test": {
+                  "op": "eq",
+                  "value": 0
+                }
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "ally",
+                      "kind": "any",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "hpRatio",
+                        "test": {
+                          "op": "lte",
+                          "value": 70
+                        }
+                      },
+                      {
+                        "type": "barrier",
+                        "test": {
+                          "op": "eq",
+                          "value": 0
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 3
+                      }
+                    },
+                    "eligible": {
+                      "type": "skill",
+                      "skillId": "assistant.skill.bloom"
+                    }
+                  },
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "self",
+                      "kind": "player",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "mp",
+                        "test": {
+                          "op": "gte",
+                          "value": 300
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
         {
           "id": "pure_land",
           "enabled": true,
@@ -1748,11 +1932,40 @@
             ]
           },
           "when": {
-            "always": true
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "self",
+                      "kind": "player",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "mp",
+                        "test": {
+                          "op": "gte",
+                          "value": 150
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
           }
         }
       ],
-      "biography": "他在自身生死未卜时仍愿意传法，重见天日后也记得是谁冒险来救自己。对叶凡有授业和护道之恩，对彩云仙子却背负着再也无法偿还的遗憾。神王最难得的从容，在于经历过漫长的无能为力以后，重新有了力量，仍清楚该用它护住谁。"
+      "biography": "他在自身生死未卜时仍愿意传法，重见天日后也记得是谁冒险来救自己。对叶凡有授业和护道之恩，对彩云仙子却背负着再也无法偿还的遗憾。神王最难得的从容，在于经历过漫长的无能为力以后，重新有了力量，仍清楚该用它护住谁。",
+      "earlyBehavior": "同伴气血不高于 70% 且无盾时施展神王净土，间隙施展斗字秘。"
     }
   ]
 }

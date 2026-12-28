@@ -145,7 +145,6 @@ export class AssistantsService {
           personId: c.personId,
           name: c.name,
           role: c.role,
-          behavior: c.behavior,
           avatarIcon: c.avatarIcon,
           identity: c.identity,
           ...assistantAccess(c, ids, owned),
@@ -163,7 +162,7 @@ export class AssistantsService {
       return readCultivatorRealm(actor.cultivatorId, tx);
     });
     const level = getRealmStageLevel(realm, realmStage);
-    const { unit } = projectAssistant(level, id);
+    const { unit, behavior, previews } = projectAssistant(level, id);
     const {
       maxHp,
       maxMp,
@@ -180,6 +179,7 @@ export class AssistantsService {
       realm,
       realmStage,
       level,
+      behavior,
       biography: entry.biography,
       stats: {
         maxHp,
@@ -193,27 +193,31 @@ export class AssistantsService {
         sealHit,
         sealResist,
       },
-      skills: [...entry.activeSkillIds, ...entry.passiveSkillIds].map(
-        (skillId) => {
-          const skill = unit.skillOverrides!.find((s) => s.id === skillId)!;
-          const summary = {
-            id: skill.id,
-            icon: ASSISTANT_PACK.skillIcons[skillId],
-            name: skill.name,
-            description: skill.description ?? '',
-          };
-          if (entry.passiveSkillIds.includes(skillId))
-            return { ...summary, kind: 'passive' as const };
-          return {
-            ...summary,
-            kind: 'active' as const,
-            costMp: skill.costMp,
-            costHp: skill.costHp,
-            cooldownRounds: skill.cooldownRounds,
-            initialCooldownRounds: skill.initialCooldownRounds,
-          };
-        },
-      ),
+      skills: [
+        ...unit.skills!,
+        ...previews.map((s) => s.id),
+        ...entry.passiveSkillIds,
+      ].map((skillId) => {
+        const skill =
+          unit.skillOverrides!.find((s) => s.id === skillId) ??
+          previews.find((s) => s.id === skillId)!;
+        const summary = {
+          id: skill.id,
+          icon: ASSISTANT_PACK.skillIcons[skillId],
+          name: skill.name,
+          description: skill.description ?? '',
+        };
+        if (entry.passiveSkillIds.includes(skillId))
+          return { ...summary, kind: 'passive' as const };
+        return {
+          ...summary,
+          kind: 'active' as const,
+          costMp: skill.costMp,
+          costHp: skill.costHp,
+          cooldownRounds: skill.cooldownRounds,
+          initialCooldownRounds: skill.initialCooldownRounds,
+        };
+      }),
     };
   }
   async save(actor: ActiveCultivatorRef, input: AssistantSave) {

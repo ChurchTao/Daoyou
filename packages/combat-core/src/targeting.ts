@@ -1,5 +1,5 @@
 import { targetCooldownRemaining } from './cooldown.js';
-import { statusesOf } from './effect-instances.js';
+import { barriersOf, statusesOf } from './effect-instances.js';
 import { combatModifiers, modifierValue, isReviveBlocked } from './modifiers.js';
 import { DEFAULT_TARGET_COUNT } from './constants.js';
 import type { BattleContext, BattleReadContext } from './context.js';
@@ -56,6 +56,8 @@ function canSelect(
   mode: CommandQueryMode = 'current',
   blocked?: Map<string, number>,
 ): boolean {
+  if (skill.targeting.maxHpRatio !== undefined && target.attrs.hp > target.attrs.maxHp * skill.targeting.maxHpRatio) return false;
+  if (skill.targeting.excludeBarrier && barriersOf(target).some(b => b.current > 0)) return false;
   if (skill.targeting.excludeSelf && source.id === target.id) return false;
   if (statusesOf(target).some(status => skill.targeting.excludeStatusKinds?.includes(status.kind))) return false;
   if (statusesOf(target).some(status => status.sourceId === source.id && skill.targeting.excludeOwnedStatusKinds?.includes(status.kind))) return false;
