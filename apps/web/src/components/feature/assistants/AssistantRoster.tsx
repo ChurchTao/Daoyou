@@ -26,7 +26,6 @@ import {
 import { useEffect, useState } from 'react';
 import { describeCost } from '../skills/describeCost';
 import { AssistantAvatar } from './AssistantAvatar';
-import { combatProfiles } from './combatProfiles';
 import { roles } from './roles';
 
 export type Companion = AssistantDirectory['characters'][number];
@@ -48,7 +47,6 @@ const stats = {
 };
 function Details({ person }: { person: Companion }) {
   const { id } = person;
-  const profile = combatProfiles[id];
   const [info, setInfo] = useState<AssistantInfo>();
   const [error, setError] = useState(false);
   useEffect(() => {
@@ -89,45 +87,25 @@ function Details({ person }: { person: Companion }) {
               <GameIcon value={roleIcons[person.role]} className="size-5" />
               {roles[person.role]}型
             </span>
-            {profile && (
-              <strong className="text-crimson font-medium">
-                {profile.specialty}
-              </strong>
-            )}
+            <strong className="text-crimson font-medium">
+              {info.specialty}
+            </strong>
           </div>
-          {profile && <p className="mt-1">{profile.summary}</p>}
-          <div className="flex flex-wrap items-center gap-x-3">
-            {info.biography && (
-              <InfoPopover
-                label="人物小传"
-                title={person.name + ' · 人物小传'}
-                trigger={
-                  <Button
-                    variant="secondary"
-                    className="min-h-11 px-0 text-sm tracking-normal"
-                  >
-                    人物小传
-                  </Button>
-                }
+          <p className="mt-1">{info.summary}</p>
+          <InfoPopover
+            label="出招策略"
+            title={person.name + ' · 出招策略'}
+            trigger={
+              <Button
+                variant="secondary"
+                className="min-h-11 px-0 text-sm tracking-normal"
               >
-                <p className="whitespace-pre-line">{info.biography}</p>
-              </InfoPopover>
-            )}
-            <InfoPopover
-              label="出招策略"
-              title={person.name + ' · 出招策略'}
-              trigger={
-                <Button
-                  variant="secondary"
-                  className="min-h-11 px-0 text-sm tracking-normal"
-                >
-                  出招策略
-                </Button>
-              }
-            >
-              <p>{info.behavior}</p>
-            </InfoPopover>
-          </div>
+                出招策略
+              </Button>
+            }
+          >
+            <p>{info.behavior}</p>
+          </InfoPopover>
         </div>
       </div>
       <div className="border-ink/15 grid gap-3 border-t pt-3 sm:grid-cols-2 sm:items-center sm:gap-5">

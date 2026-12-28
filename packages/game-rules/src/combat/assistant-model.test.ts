@@ -28,7 +28,8 @@ function fixture() {
       personId: `test${i}`,
       name: `测试${i}`,
       avatarIcon: 'icon:cultivator-male-avatar',
-      identity: '游修',
+      specialty: '单体强攻',
+      summary: '集中攻击一人。',
       role,
       profile: 'physical',
       status: 'active',
@@ -100,20 +101,20 @@ describe('独立助战面板', () => {
     for (const n of [0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1])
       expect(() => assistantPanel(n, 'control')).toThrow();
   });
-  it('人物小传和图标仅用于展示，战斗定义不携带图标', () => {
+  it('战斗定位和图标仅用于展示，战斗定义不携带图标', () => {
     const { roster, library, first, attack, passive } = fixture();
-    Object.assign(first, { biography: '  云游四方。  ' });
+    Object.assign(first, { summary: '  集中攻击一人。  ' });
     Object.assign(attack, { icon: '🗡️' });
     const model = compileAssistantModel(roster, library);
-    expect(model.characters[0].biography).toBe('云游四方。');
-    expect(model.characters[1].biography).toBeUndefined();
+    expect(model.characters[0].summary).toBe('集中攻击一人。');
+    expect(model.characters[0].specialty).toBe('单体强攻');
     expect(model.skillIcons[attack.id]).toBe('🗡️');
     expect(model.skillIcons[passive.id]).toBe('✨');
     expect(model.skills.every((s) => !('icon' in s))).toBe(true);
     Object.assign(attack, { icon: ' ' });
     expect(() => compileAssistantModel(roster, library)).toThrow();
     Object.assign(attack, { icon: '🗡️' });
-    Object.assign(first, { biography: '字'.repeat(501) });
+    first.specialty = '单体·强攻';
     expect(() => compileAssistantModel(roster, library)).toThrow();
   });
   it('验证独立策略与定义，职责和成长档可不同', () => {

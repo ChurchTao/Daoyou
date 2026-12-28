@@ -20,8 +20,9 @@
       "id": "assistant.sumuzhe",
       "personId": "sumuzhe",
       "avatarIcon": "icon:assistant-sumuzhe",
-      "name": "苏幕遮",
-      "identity": "村长",
+      "name": "老剑神",
+      "specialty": "追斩残敌",
+      "summary": "专攻伤重之敌，敌方气血低于四成时剑伤更高。",
       "role": "physical",
       "profile": "physical",
       "status": "active",
@@ -130,15 +131,15 @@
             "always": true
           }
         }
-      ],
-      "biography": "残老村里，许多事情要等村长拿主意。看见秦牧没有显出众人熟悉的灵体资质，他先担心的是，大人们会不会从此认定这孩子无路可走。他提出“霸体”的说法，先替孩子争来一个肯下苦功、也有人肯教的明天。到了真正教剑时，他又严苛得近乎不通人情。"
+      ]
     },
     {
       "id": "assistant.xuanyuan_jingcheng",
       "personId": "xuanyuan_jingcheng",
       "avatarIcon": "icon:assistant-xuanyuan-jingcheng",
-      "name": "轩辕敬城",
-      "identity": "徽山读书人",
+      "name": "风雨书生",
+      "specialty": "绝境一击",
+      "summary": "引风雨攻群敌，自身气血低于三成时首击更猛。",
       "role": "physical",
       "profile": "physical",
       "status": "active",
@@ -200,15 +201,15 @@
             "always": true
           }
         }
-      ],
-      "biography": "家中长辈嫌他无用，妻子怨他，女儿也难以理解他的退让。他明白家里每个人怎么看自己，很少辩解。他最大的矛盾在于，自己可以忍受的屈辱，女儿凭什么还得再受一次？"
+      ]
     },
     {
       "id": "assistant.nvzhanshen",
       "personId": "nvzhanshen",
       "avatarIcon": "icon:assistant-nvzhanshen",
       "name": "女战神",
-      "identity": "逐鹿书院传人",
+      "specialty": "破甲追击",
+      "summary": "优先撞破强敌护甲，助同伴打出更高物伤。",
       "role": "physical",
       "profile": "physical",
       "status": "active",
@@ -276,15 +277,15 @@
             "always": true
           }
         }
-      ],
-      "biography": "别人还在猜虚神界那个孩子究竟是谁，她已代表书院赶来争人。她习惯在人群中直截了当地说明来意，也有与好友说笑、被石昊气得亲自追人的一面。"
+      ]
     },
     {
       "id": "assistant.aliang",
       "personId": "aliang",
       "avatarIcon": "icon:assistant-aliang",
-      "name": "阿良",
-      "identity": "戴斗笠的剑客",
+      "name": "竹刀客",
+      "specialty": "先声夺人",
+      "summary": "首击更强，群敌用刀横扫，独敌用剑直取。",
       "role": "physical",
       "profile": "physical",
       "status": "active",
@@ -343,15 +344,15 @@
             "always": true
           }
         }
-      ],
-      "biography": "阿良很乐意让新认识的人觉得他没什么了不起。他爱说大话、开玩笑，肯花半天陪孩子们绕弯子。可他对谁在仗势欺人、谁被迫让步看得极清楚。比起旁人怎样评价他，他更在意年轻人吃过亏之后，还能不能自己辨认对错。"
+      ]
     },
     {
       "id": "assistant.xuangu",
       "personId": "xuangu",
       "avatarIcon": "icon:assistant-xuangu",
-      "name": "玄骨上人",
-      "identity": "萧诧",
+      "name": "极阴祖师",
+      "specialty": "燃血焚敌",
+      "summary": "耗血引圣火焚阵，也能以阴火持续灼伤一人。",
       "role": "magical",
       "profile": "magical",
       "status": "active",
@@ -410,15 +411,15 @@
             "always": true
           }
         }
-      ],
-      "biography": "极擅长在别人最缺一样东西时开价。九曲灵参的下落、对弟子的了解、取宝所需的手段，都是他留在谈判桌上的筹码。他尤其懂得提防徒弟和临时盟友，却很难承认自己控制不了刚刚到手的力量。"
+      ]
     },
     {
       "id": "assistant.huolinger",
       "personId": "huolinger",
       "avatarIcon": "icon:assistant-huolinger",
-      "name": "火灵儿",
-      "identity": "火国公主",
+      "name": "火灵仙子",
+      "specialty": "烈焰开场",
+      "summary": "首回合法术更强，敌众时以真火焚阵。",
       "role": "magical",
       "profile": "magical",
       "status": "active",
@@ -480,15 +481,15 @@
             "always": true
           }
         }
-      ],
-      "biography": "出身皇族，熟悉被人礼让的滋味，偏偏遇上一个从来不肯照规矩称呼她的石昊。她会生气，会还嘴，也愿意把重要的机缘与信得过的人分享。身为火皇之女，祖地的传承让她第一次清楚地看见自己有能力承接什么。"
+      ]
     },
     {
       "id": "assistant.bingfeng",
       "personId": "bingfeng",
       "avatarIcon": "icon:assistant-bingfeng",
       "name": "冰凤",
-      "identity": "凤仙子",
+      "specialty": "寒霜减速",
+      "summary": "寒霜群攻兼减速，助同伴抢占先机。",
       "role": "magical",
       "profile": "magical",
       "status": "active",
@@ -547,15 +548,15 @@
             "always": true
           }
         }
-      ],
-      "biography": "有自己的族群、寿元和飞升打算。旁人看中她的空间天赋，她也会反过来衡量，这场合作能不能让自己更接近灵界。她高傲，肯把条件讲得很明白。形势变化时，她能与刚交过手的对方坐下来重新谈判。"
+      ]
     },
     {
       "id": "assistant.qingshui",
       "personId": "qingshui",
       "avatarIcon": "icon:assistant-qingshui",
-      "name": "清水",
-      "identity": "仙君",
+      "name": "黑风仙君",
+      "specialty": "黑风追魂",
+      "summary": "黑风席卷群敌，对气血低于三成者伤害更高。",
       "role": "magical",
       "profile": "magical",
       "status": "active",
@@ -617,15 +618,15 @@
             "always": true
           }
         }
-      ],
-      "biography": "清水对师门有近乎苛刻的认定。只要确认是白凡的传人，纵使此人犯错，该由谁教、谁罚，在他心里都有分寸。往日失控杀戮的阴影与此时维护师弟的坚决，共同构成他的性情。"
+      ]
     },
     {
       "id": "assistant.yaoshi",
       "personId": "yaoshi",
       "avatarIcon": "icon:assistant-yaoshi",
-      "name": "药师",
-      "identity": "玉面毒王",
+      "name": "老药师",
+      "specialty": "回生解毒",
+      "summary": "先救倒地修士，再为伤者疗伤、驱散持续伤害。",
       "role": "healer",
       "profile": "healer",
       "status": "active",
@@ -773,15 +774,15 @@
             "always": true
           }
         }
-      ],
-      "biography": "孩子眼里的药师爷爷耐心、亲切，外面认识毒王的人却会先检查自己碰过什么。他看重药性、分量与施用的时机，也很清楚一味药下错了地方，会让一个人付出什么代价。教秦牧时，他愿意把这份判断力一并教出去。"
+      ]
     },
     {
       "id": "assistant.xiaoyixian",
       "personId": "xiaoyixian",
       "avatarIcon": "icon:assistant-xiaoyixian",
       "name": "小医仙",
-      "identity": "青山镇医师",
+      "specialty": "医毒兼施",
+      "summary": "先为伤者敷药，得闲便撒毒粉持续伤敌。",
       "role": "healer",
       "profile": "healer",
       "status": "active",
@@ -997,15 +998,15 @@
           }
         }
       ],
-      "biography": "她很容易赢得病人的信任，却很难把自己的身体状况告诉别人。精通伤药和解药的姑娘，偏偏要靠服毒迅速增长实力。在山谷里，她最珍惜的是有人知道这个秘密之后，仍肯吃她亲手做的饭。",
       "earlyBehavior": "友方气血不高于 60% 时敷药，空闲时撒毒粉。"
     },
     {
       "id": "assistant.yuanyao",
       "personId": "yuanyao",
       "avatarIcon": "icon:assistant-yuanyao",
-      "name": "元瑶",
-      "identity": "为故人还魂",
+      "name": "瑶瑶",
+      "specialty": "舍血还魂",
+      "summary": "耗血救起倒地修士，以养魂木为一人疗伤。",
       "role": "healer",
       "profile": "healer",
       "status": "active",
@@ -1126,15 +1127,15 @@
             "always": true
           }
         }
-      ],
-      "biography": "元瑶很懂得独自在强者之间求生。她会隐去身份、留好退路，也懂得求人之前先把自己的诚意摆出来。只有一件事，她始终不肯照修仙界惯常的利害去算。师姐妍丽当初为她所受的苦，她不能当成一件已经过去的事。"
+      ]
     },
     {
       "id": "assistant.sipopo",
       "personId": "sipopo",
       "avatarIcon": "icon:assistant-sipopo",
-      "name": "司婆婆",
-      "identity": "残老村的裁缝",
+      "name": "天魔婆婆",
+      "specialty": "银针封术",
+      "summary": "优先封印气血充沛的敌人，自身也较难被封。",
       "role": "control",
       "profile": "control",
       "status": "active",
@@ -1210,20 +1211,20 @@
             "always": true
           }
         }
-      ],
-      "biography": "司婆婆听见黑暗里有婴儿哭，第一反应是去找。她能在村中把一个孩子护得周全，也能若无其事地把旁人听来匪夷所思的变化之法，当作谋生的手艺教出去。她最清楚外貌会怎样改变别人对一个人的态度，索性自己决定旁人能看见什么。"
+      ]
     },
     {
       "id": "assistant.qingyi_yuechan",
       "personId": "qingyi_yuechan",
       "avatarIcon": "icon:assistant-qingyi-yuechan",
-      "name": "清漪与月婵",
-      "identity": "同源双身",
+      "name": "广寒仙子",
+      "specialty": "封术破法",
+      "summary": "封印伤重之敌，以青焰削弱法防。",
       "role": "control",
       "profile": "control",
       "status": "active",
       "price": 300,
-      "behavior": "月婵优先封住气血比例最低的敌人，清漪以青月焰削弱法防。",
+      "behavior": "优先封住气血比例最低的敌人，再以青月焰削弱法防。",
       "activeSkillIds": ["assistant.skill.reflection", "assistant.skill.azure"],
       "passiveSkillIds": ["assistant.passive.twins"],
       "rules": [
@@ -1294,15 +1295,15 @@
             "always": true
           }
         }
-      ],
-      "biography": "月婵与清漪出自同一次修行分化。两人可以拥有同一张脸，记得同一段往事，却对今后应当由谁作主给出完全不同的回答。"
+      ]
     },
     {
       "id": "assistant.longzi",
       "personId": "longzi",
       "avatarIcon": "icon:assistant-longzi",
-      "name": "聋子",
-      "identity": "天图太子",
+      "name": "老聋子",
+      "specialty": "画卷双封",
+      "summary": "画卷可封普攻与神通，墨兵还能拖慢敌阵。",
       "role": "control",
       "profile": "control",
       "status": "active",
@@ -1378,15 +1379,15 @@
             "always": true
           }
         }
-      ],
-      "biography": "他能把自己看过的山川城郭存入笔下，却无法把故国的那一天重新画过。教孩子识字作画时，他对一处笔势极其认真。越了解他的来历，越能明白在这个人手中，画面里多出一笔究竟可能意味着什么。"
+      ]
     },
     {
       "id": "assistant.dayan",
       "personId": "dayan",
       "avatarIcon": "icon:assistant-dayan",
-      "name": "大衍神君",
-      "identity": "千竹教祖师",
+      "name": "大衍祖师",
+      "specialty": "御傀破甲",
+      "summary": "破甲持续三回合，间隙驱使傀儡群攻。",
       "role": "support",
       "profile": "support",
       "status": "active",
@@ -1454,15 +1455,15 @@
             "always": true
           }
         }
-      ],
-      "biography": "才情极高，眼界也高，论及自己的得意处颇不肯让人。与韩立相处日久，两人的关系逐渐从各取所需变成可以相托后事。他挂念两件事，先要亲眼看见自己构想的傀儡究竟能做到什么，再要确定自己走后还有人能读懂留下的东西。"
+      ]
     },
     {
       "id": "assistant.gaijiuyou",
       "personId": "gaijiuyou",
       "avatarIcon": "icon:assistant-gaijiuyou",
-      "name": "盖九幽",
-      "identity": "病老人",
+      "name": "病老人",
+      "specialty": "削弱双攻",
+      "summary": "先降一敌物攻，再以仙曲削弱群敌法攻。",
       "role": "support",
       "profile": "support",
       "status": "active",
@@ -1530,15 +1531,15 @@
             "always": true
           }
         }
-      ],
-      "biography": "生在青帝大道影响尚未消散的年代，曾走到极接近成道的地方。到了晚年，他比谁都清楚身体还容得下多少次全力出手。平日里并不抢着站到最前面，真正需要有人承担代价时，却能极快看明白局势，知道该由自己出手了。"
+      ]
     },
     {
       "id": "assistant.maye",
       "personId": "maye",
       "avatarIcon": "icon:assistant-maye",
-      "name": "马爷",
-      "identity": "独臂传拳人",
+      "name": "马王爷",
+      "specialty": "厚盾救急",
+      "summary": "优先为重伤同伴加盾，出拳还能削弱物攻。",
       "role": "defender",
       "profile": "defender",
       "status": "active",
@@ -1747,15 +1748,15 @@
           }
         }
       ],
-      "biography": "不轻易解释自己的旧事，也不肯把旧事的分量压在孩子肩上。他曾在寺门规矩与家人之间作过选择，后来教秦牧拳法，又必须面对另一道相似的问题。寺里来人要问传承的来路，马爷愿意自己接下这桩事。",
       "earlyBehavior": "优先护住气血不高于 40% 的同伴，间隙出拳。"
     },
     {
       "id": "assistant.jiangtaixu",
       "personId": "jiangtaixu",
       "avatarIcon": "icon:assistant-jiangtaixu",
-      "name": "姜太虚",
-      "identity": "白衣神王",
+      "name": "白衣神王",
+      "specialty": "净土护阵",
+      "summary": "同伴气血降至七成时，为无盾者撑开净土。",
       "role": "defender",
       "profile": "defender",
       "status": "active",
@@ -1964,7 +1965,6 @@
           }
         }
       ],
-      "biography": "他在自身生死未卜时仍愿意传法，重见天日后也记得是谁冒险来救自己。对叶凡有授业和护道之恩，对彩云仙子却背负着再也无法偿还的遗憾。神王最难得的从容，在于经历过漫长的无能为力以后，重新有了力量，仍清楚该用它护住谁。",
       "earlyBehavior": "同伴气血不高于 70% 且无盾时施展神王净土，间隙施展斗字秘。"
     }
   ]

@@ -31,8 +31,11 @@ const character = z.strictObject({
   personId: z.string().regex(/^[a-z][a-z0-9_]*$/),
   name: z.string().trim().min(1).max(20),
   avatarIcon: z.string().trim().min(1).max(64),
-  identity: z.string().trim().min(1),
-  biography: z.string().trim().min(1).max(500).optional(),
+  specialty: z
+    .string()
+    .trim()
+    .regex(/^[\p{Script=Han}]{4}$/u),
+  summary: z.string().trim().min(1).max(80),
   role,
   profile: role,
   status: z.enum(['active', 'unlisted', 'disabled']),

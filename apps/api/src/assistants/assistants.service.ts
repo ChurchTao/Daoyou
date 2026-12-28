@@ -146,7 +146,6 @@ export class AssistantsService {
           name: c.name,
           role: c.role,
           avatarIcon: c.avatarIcon,
-          identity: c.identity,
           ...assistantAccess(c, ids, owned),
         })),
       };
@@ -180,7 +179,8 @@ export class AssistantsService {
       realmStage,
       level,
       behavior,
-      biography: entry.biography,
+      specialty: entry.specialty,
+      summary: entry.summary,
       stats: {
         maxHp,
         maxMp,
