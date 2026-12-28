@@ -10,6 +10,8 @@ import {
   type GrowthSnapshot,
 } from '@daoyou/contracts/admin/growth';
 import { useState, type ReactNode } from 'react';
+import { AdminMetric, AdminMetrics } from '../_components/AdminMetrics';
+import styles from '../_components/trend.module.css';
 
 export type Snapshot = GrowthSnapshot;
 type Props = { data: Snapshot };
@@ -39,13 +41,21 @@ function Table({
   rows: ReactNode[][];
 }) {
   return (
-    <HorizontalScroll indicator="scrollbar" ariaLabel={title}>
+    <HorizontalScroll
+      indicator="scrollbar"
+      ariaLabel={title}
+      className="border-ink/15 rounded-lg border"
+    >
       <table className="w-full text-right text-sm whitespace-nowrap [&_td]:px-3 [&_td]:py-3 [&_th]:px-3 [&_th]:py-3">
         <caption className="sr-only">{title}</caption>
-        <thead className="bg-ink/5 text-ink-secondary">
+        <thead className="bg-paper-2 text-ink-secondary">
           <tr>
             {head.map((h) => (
-              <th scope="col" className="font-medium first:text-left" key={h}>
+              <th
+                scope="col"
+                className="first:bg-paper-2 font-medium first:sticky first:left-0 first:text-left"
+                key={h}
+              >
                 {h}
               </th>
             ))}
@@ -57,7 +67,10 @@ function Table({
               key={String(label)}
               className="border-ink/10 hover:bg-ink/5 border-b"
             >
-              <th scope="row" className="text-left font-medium">
+              <th
+                scope="row"
+                className="bg-paper sticky left-0 text-left font-medium"
+              >
                 {label}
               </th>
               {cells.map((c, i) => (
@@ -72,21 +85,21 @@ function Table({
     </HorizontalScroll>
   );
 }
-function Stats({ items }: { items: [string, ReactNode][] }) {
+function Stats({
+  label,
+  items,
+}: {
+  label: string;
+  items: [string, ReactNode][];
+}) {
   return (
-    <dl className="border-ink/15 bg-paper-2 grid grid-cols-2 gap-y-5 border-y py-5 sm:grid-cols-4">
+    <AdminMetrics label={label} className="grid-cols-2 sm:grid-cols-4">
       {items.map(([name, value]) => (
-        <div
-          key={name}
-          className="border-ink/15 border-l px-4 odd:border-l-0 sm:first:border-l-0 sm:odd:border-l sm:[&:nth-child(5)]:border-l-0"
-        >
-          <dt className="text-ink-secondary text-sm">{name}</dt>
-          <dd className="mt-1 font-mono text-xl font-semibold tracking-tight sm:text-2xl">
-            {value}
-          </dd>
-        </div>
+        <AdminMetric label={name} key={name}>
+          <div className="font-mono">{value}</div>
+        </AdminMetric>
       ))}
-    </dl>
+    </AdminMetrics>
   );
 }
 const metrics = [
@@ -106,9 +119,9 @@ function Trend({ data }: { data: Snapshot }) {
   const current =
     points[hover ?? points.length - 1] ?? points[points.length - 1];
   return (
-    <section className="space-y-3">
+    <section className={`${styles.plot} space-y-3`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-semibold">每日趋势</h3>
+        <h3 className="text-lg font-semibold">每日趋势</h3>
         <OptionStrip
           value={metric}
           onValueChange={setMetric}
@@ -123,27 +136,42 @@ function Trend({ data }: { data: Snapshot }) {
         </span>
       </div>
       <div className="flex gap-2">
-        <div className="text-ink-secondary flex flex-col justify-between text-right font-mono text-xs">
+        <div className="text-ink-secondary flex h-48 flex-col justify-between text-right font-mono text-xs">
           <span>{fmt(max)}</span>
           <span>0</span>
         </div>
         <div className="min-w-0 flex-1">
           <div
             aria-hidden
-            className="border-ink/15 relative flex h-40 touch-pan-y items-end border-y"
-            onPointerLeave={() => setHover(null)}
+            className="border-ink/15 relative flex h-48 touch-pan-y items-end border-y"
+            onPointerLeave={(e) => {
+              if (e.pointerType === 'mouse') setHover(null);
+            }}
+            onPointerMove={(e) => {
+              const box = e.currentTarget.getBoundingClientRect();
+              setHover(
+                Math.min(
+                  points.length - 1,
+                  Math.max(
+                    0,
+                    Math.floor(
+                      ((e.clientX - box.left) / box.width) * points.length,
+                    ),
+                  ),
+                ),
+              );
+            }}
           >
             <div className="border-ink/15 absolute inset-x-0 top-1/2 border-t border-dashed" />
             {points.map(({ day, values }, i) => (
               <div
                 key={day}
-                onPointerMove={() => setHover(i)}
                 onPointerDown={() => setHover(i)}
-                className={`relative flex h-full flex-1 items-end justify-center ${current.day === day ? 'bg-ink/10' : ''}`}
+                className={`relative flex h-full min-w-0 flex-1 items-end justify-center ${current.day === day ? 'bg-ink/10' : ''}`}
               >
                 {values ? (
                   <div
-                    className="w-[72%] max-w-12 bg-[#007f61] dark:bg-[#26b481]"
+                    className="w-[calc(100%-2px)] max-w-8 rounded-t bg-(--series-primary)"
                     style={{ height: `${(100 * values[metric]) / max}%` }}
                   />
                 ) : (
@@ -189,6 +217,20 @@ export function Overview({ data }: Props) {
   const delta = retained != null && prior != null ? retained - prior : null;
   return (
     <div className="space-y-6">
+      <Stats
+        label="活跃与新增"
+        items={[
+          ['今日有效活跃', fmt(today?.active)],
+          ['7 日活跃', fmt(data.wau)],
+          ['30 日活跃', fmt(data.mau)],
+          ['当前在线角色', fmt(data.online)],
+          ['今日注册', fmt(today?.registered)],
+          ['今日激活', fmt(today?.activated)],
+          ['今日回流', fmt(today?.returned)],
+          ['今日注销', fmt(today?.deleted)],
+        ]}
+      />
+      <Trend key={data.from} data={data} />
       <section className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="font-semibold">最近完整激活周 · 第 7 天回玩账号</h3>
@@ -208,21 +250,9 @@ export function Overview({ data }: Props) {
           )}
         </strong>
       </section>
+      <h3 className="text-lg font-semibold">区间转化与留存</h3>
       <Stats
-        items={[
-          ['今日有效活跃', fmt(today?.active)],
-          ['7 日活跃', fmt(data.wau)],
-          ['30 日活跃', fmt(data.mau)],
-          ['当前在线角色', fmt(data.online)],
-          ['今日注册', fmt(today?.registered)],
-          ['今日激活', fmt(today?.activated)],
-          ['今日回流', fmt(today?.returned)],
-          ['今日注销', fmt(today?.deleted)],
-        ]}
-      />
-      <Trend key={data.from} data={data} />
-      <h3 className="font-semibold">区间转化与留存</h3>
-      <Stats
+        label="区间转化与留存"
         items={[
           ['注册 24h 激活', <Ratio value={data.conversions[1]} />],
           ['激活 D1', <Ratio value={data.retention.activated[0]} />],

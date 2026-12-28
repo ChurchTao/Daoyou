@@ -1,14 +1,19 @@
 import { Badge, StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
 import { Switch } from '@app/components/design-system/choices';
+import { ContentState } from '@app/components/design-system/content-state';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Notice } from '@app/components/design-system/notice';
-import { Pagination } from '@app/components/design-system/pagination';
 import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
 import { Tabs, TabStrip } from '@app/components/design-system/tabs';
+import { AdminList } from '../_components/AdminList';
 
 import { apiFetch } from '@app/lib/api/fetch';
 import type {
@@ -20,7 +25,7 @@ import type {
   AdminDungeonScenarioList,
   AdminDungeonSlotsView,
 } from '@daoyou/contracts/admin/dungeon-scenarios';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AdminPageHeader } from '../_components/AdminPage';
 
 type Tab = 'slots' | 'library' | 'jobs';
@@ -74,27 +79,31 @@ export default function DungeonScenariosRoute() {
   const [error, setError] = useState('');
   const [refresh, setRefresh] = useState(0);
   const [detailId, setDetailId] = useState<string | null>(null);
-
-  const run = useCallback(async (action: () => Promise<string>) => {
-    setError('');
-    setMessage('');
-    try {
-      setMessage(await action());
-      setRefresh((n) => n + 1);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '操作失败');
-    }
-  }, []);
+  const [confirmation, setConfirmation] = useState<{
+    title: string;
+    description: string;
+    action: () => Promise<string>;
+  } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const confirm: Confirm = (title, description, action) =>
+    setConfirmation({ title, description, action });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <AdminPageHeader
         title="云游剧本管理"
-        description="解谜副本剧本库的库存、剧本与生成任务。停用只是不再被选中，不删除。"
+        description="解谜副本剧本库的库存、剧本与生成任务。停用后保留记录，后续选取会跳过该剧本。"
         actions={<Button onClick={() => setRefresh((n) => n + 1)}>刷新</Button>}
       />
-      <GenerationControl refresh={refresh} run={run} onError={setError} />
-      <Tabs.Root value={tab} onValueChange={(value) => setTab(value as Tab)}>
+      <GenerationControl refresh={refresh} confirm={confirm} />
+      <Tabs.Root
+        value={tab}
+        onValueChange={(value) => {
+          setTab(value as Tab);
+          setMessage('');
+          setError('');
+        }}
+      >
         <TabStrip
           label="秘境剧本"
           options={[
@@ -103,85 +112,144 @@ export default function DungeonScenariosRoute() {
             { value: 'jobs', label: '生成任务' },
           ]}
         />
-        <Tabs.Panel value={tab}>
+        <Tabs.Panel value={tab} className="space-y-4 pt-4">
           {message ? <Notice tone="info">{message}</Notice> : null}
-          {error ? <Notice tone="danger">{error}</Notice> : null}
 
           {tab === 'slots' ? (
-            <SlotsTab refresh={refresh} run={run} onError={setError} />
+            <SlotsTab refresh={refresh} confirm={confirm} />
           ) : tab === 'library' ? (
-            <LibraryTab
-              refresh={refresh}
-              onOpen={setDetailId}
-              onError={setError}
-            />
+            <LibraryTab refresh={refresh} onOpen={setDetailId} />
           ) : (
-            <JobsTab refresh={refresh} run={run} onError={setError} />
+            <JobsTab refresh={refresh} confirm={confirm} />
           )}
 
           <ScenarioDetail
             id={detailId}
             refresh={refresh}
             onClose={() => setDetailId(null)}
-            run={run}
-            onError={setError}
+            confirm={confirm}
           />
         </Tabs.Panel>
       </Tabs.Root>
+      <AlertDialog.Root
+        open={!!confirmation}
+        busy={busy}
+        onOpenChange={(open) => {
+          if (!open) {
+            setConfirmation(null);
+            setError('');
+          }
+        }}
+      >
+        <AlertDialog.Surface
+          title={confirmation?.title ?? '确认操作'}
+          footer={
+            <DialogActions>
+              <AlertDialog.Close render={<Button variant="secondary" />}>
+                取消
+              </AlertDialog.Close>
+              <Button
+                variant="primary"
+                loading={busy}
+                onClick={async () => {
+                  if (!confirmation || busy) return;
+                  setBusy(true);
+                  try {
+                    setError('');
+                    setMessage('');
+                    setMessage(await confirmation.action());
+                    setRefresh((v) => v + 1);
+                    setConfirmation(null);
+                  } catch (cause) {
+                    setError(
+                      cause instanceof Error ? cause.message : '操作失败',
+                    );
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                确认
+              </Button>
+            </DialogActions>
+          }
+        >
+          <p>{confirmation?.description}</p>
+          {error && (
+            <p role="alert" className="text-crimson mt-2 text-sm">
+              {error}
+            </p>
+          )}
+        </AlertDialog.Surface>
+      </AlertDialog.Root>
     </div>
   );
 }
 
-type Run = (action: () => Promise<string>) => Promise<void>;
-
-function useLoad<T>(
-  path: string | null,
-  refresh: number,
-  onError: (message: string) => void,
-) {
-  const key = path ? `${path}#${refresh}` : null;
-  // 记下已加载完成的请求键；与当前键不同即在加载中。
-  const [state, setState] = useState<{ key: string | null; data: T | null }>({
-    key: null,
-    data: null,
-  });
+type Confirm = (
+  title: string,
+  description: string,
+  action: () => Promise<string>,
+) => void;
+function useLoad<T>(path: string | null, refresh: number) {
+  const [revision, reload] = useState(0);
+  const key = path ? `${path}#${refresh}:${revision}` : null;
+  const [state, setState] = useState<{
+    key: string;
+    data?: T;
+    error?: string;
+  }>();
   useEffect(() => {
-    if (!path || !key) return;
-    let cancelled = false;
-    request<T>(path)
-      .then((data) => !cancelled && setState({ key, data }))
-      .catch((cause: unknown) => {
-        if (cancelled) return;
-        setState((prev) => ({ ...prev, key }));
-        onError(cause instanceof Error ? cause.message : '加载失败');
+    if (!key || !path) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    void request<T>(path, { signal })
+      .then((data) => {
+        if (!signal.aborted) setState({ key, data });
+      })
+      .catch((cause) => {
+        if (!signal.aborted)
+          setState({
+            key,
+            error: cause instanceof Error ? cause.message : '加载失败',
+          });
       });
-    return () => {
-      cancelled = true;
-    };
-  }, [path, key, onError]);
-  return { data: state.data, loading: key !== null && state.key !== key };
+    return () => controller.abort();
+  }, [key, path]);
+  const current = state?.key === key ? state : undefined;
+  return {
+    data: current?.data,
+    loading: !!key && !current,
+    error: current?.error,
+    retry: () => reload((v) => v + 1),
+  };
 }
-
 function GenerationControl({
   refresh,
-  run,
-  onError,
+  confirm,
 }: {
   refresh: number;
-  run: Run;
-  onError: (message: string) => void;
+  confirm: Confirm;
 }) {
-  const { data, loading } = useLoad<AdminDungeonGenerationView>(
+  const { data, loading, error, retry } = useLoad<AdminDungeonGenerationView>(
     '/api/admin/dungeon-scenarios/generation-settings',
     refresh,
-    onError,
   );
-  const [saving, setSaving] = useState(false);
-
-  const update = async (enabled: boolean) => {
-    setSaving(true);
-    try {
-      await run(async () => {
+  if (error)
+    return (
+      <ContentState kind="error" action={<Button onClick={retry}>重试</Button>}>
+        {error}
+      </ContentState>
+    );
+  const update = (enabled: boolean) =>
+    confirm(
+      enabled ? '开启剧本生成？' : '暂停剧本生成？',
+      enabled
+        ? data?.backgroundGeneration
+          ? '将继续处理排队任务，可能产生模型费用。'
+          : '本环境未开启后台生成，任务仍只排队。'
+        : '暂停后保留排队任务，正在生成的剧本会继续完成。',
+      async () => {
         const result = await request<AdminDungeonGenerationView>(
           '/api/admin/dungeon-scenarios/generation-settings',
           { method: 'PUT', body: JSON.stringify({ enabled }) },
@@ -191,35 +259,23 @@ function GenerationControl({
             ? '已开启剧本生成，继续处理排队任务。'
             : '已保存开启状态；本环境未开启后台生成，任务仍只排队。'
           : '已暂停剧本生成，排队任务保留，正在生成的剧本会继续完成。';
-      });
-    } finally {
-      setSaving(false);
-    }
-  };
+      },
+    );
 
   return (
-    <section className="border-ink/15 space-y-2 border-b pb-4">
+    <section className="border-ink/15 bg-paper-2 space-y-2 rounded-lg border p-3">
       <div className="flex items-center gap-3">
-        <h2 className="font-semibold">剧本生成</h2>
+        <h3 className="font-semibold">剧本生成</h3>
         <Switch
           aria-label="开启剧本生成"
           checked={data?.enabled ?? false}
-          disabled={!data || loading || saving}
+          disabled={!data || loading}
           onCheckedChange={(enabled) => void update(enabled)}
         />
         <span role="status" className="text-ink-secondary text-sm">
-          {saving
-            ? '保存中……'
-            : !data
-              ? '加载中……'
-              : data.enabled
-                ? '已开启'
-                : '已暂停'}
+          {loading ? '加载中…' : data?.enabled ? '已开启' : '已暂停'}
         </span>
       </div>
-      <p className="text-ink-secondary text-sm">
-        暂停后保留排队任务，正在生成的剧本会继续完成；开启后继续处理队列。
-      </p>
       {data && !data.backgroundGeneration ? (
         <p role="status" className="text-crimson text-sm">
           本环境未开启后台生成：开启此开关后，补一本、预热和重试仍只会排队，不会执行。
@@ -229,53 +285,20 @@ function GenerationControl({
   );
 }
 
-/** 列表分页：只有一页时不显示。 */
-function Pager({
-  page,
-  total,
-  pageSize,
-  onChange,
-}: {
-  page: number;
-  total: number;
-  pageSize: number;
-  onChange: (page: number) => void;
-}) {
-  const pages = Math.max(1, Math.ceil(total / pageSize));
-  if (pages <= 1) return null;
-  return (
-    <Pagination.Root>
-      <Pagination.Previous
-        disabled={page <= 1}
-        onClick={() => onChange(page - 1)}
-      />
-      <Pagination.Count>
-        {page} / {pages}
-      </Pagination.Count>
-      <Pagination.Next
-        disabled={page >= pages}
-        onClick={() => onChange(page + 1)}
-      />
-    </Pagination.Root>
-  );
-}
-
-function SlotsTab({
-  refresh,
-  run,
-  onError,
-}: {
-  refresh: number;
-  run: Run;
-  onError: (message: string) => void;
-}) {
+function SlotsTab({ refresh, confirm }: { refresh: number; confirm: Confirm }) {
   const [page, setPage] = useState(1);
-  const { data, loading } = useLoad<AdminDungeonSlotsView>(
+  const { data, loading, error, retry } = useLoad<AdminDungeonSlotsView>(
     `/api/admin/dungeon-scenarios/slots?page=${page}`,
     refresh,
-    onError,
   );
-  if (!data) return <p className="text-ink-secondary text-sm">加载中……</p>;
+  if (!data)
+    return error ? (
+      <ContentState kind="error" action={<Button onClick={retry}>重试</Button>}>
+        {error}
+      </ContentState>
+    ) : (
+      <p role="status">正在读取库存…</p>
+    );
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
@@ -292,94 +315,96 @@ function SlotsTab({
           variant="primary"
           disabled={loading}
           onClick={() =>
-            void run(async () =>
-              enqueueMessage(
-                await request<AdminDungeonEnqueueResult>(
-                  '/api/admin/dungeon-scenarios/warmup',
-                  {
-                    method: 'POST',
-                    body: JSON.stringify({ perSlot: data.warmupPerSlot }),
-                  },
+            confirm(
+              '预热全部库存位？',
+              `将所有库存位补至 ${data.warmupPerSlot} 本。任务执行时可能产生模型费用。`,
+              async () =>
+                enqueueMessage(
+                  await request<AdminDungeonEnqueueResult>(
+                    '/api/admin/dungeon-scenarios/warmup',
+                    {
+                      method: 'POST',
+                      body: JSON.stringify({ perSlot: data.warmupPerSlot }),
+                    },
+                  ),
                 ),
-              ),
             )
           }
         >
           全部预热到 {data.warmupPerSlot} 本
         </Button>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] text-left text-sm">
-          <thead className="text-ink-secondary border-ink/15 border-b">
-            <tr>
-              <th className="py-2 pr-3 font-normal">节点</th>
-              <th className="py-2 pr-3 font-normal">案型</th>
-              <th className="py-2 pr-3 font-normal">在用</th>
-              <th className="py-2 pr-3 font-normal">排队／生成中</th>
-              <th className="py-2 pr-3 font-normal">最近失败</th>
-              <th className="py-2 font-normal" />
-            </tr>
-          </thead>
-          <tbody>
-            {data.slots.map((slot) => (
-              <tr
-                key={`${slot.mapNodeId}|${slot.templateId}`}
-                className="border-ink/10 border-b"
-              >
-                <td className="py-2 pr-3">{slot.nodeName}</td>
-                <td className="py-2 pr-3">{slot.templateName}</td>
-                <td
-                  className={`py-2 pr-3 font-mono ${
-                    slot.active < data.warmupPerSlot ? 'text-crimson' : ''
-                  }`}
-                >
-                  {slot.active}
-                </td>
-                <td className="py-2 pr-3 font-mono">
-                  {slot.queued} / {slot.running}
-                </td>
-                <td
-                  className="text-ink-secondary max-w-[240px] truncate py-2 pr-3"
-                  title={slot.lastFailure?.error ?? undefined}
-                >
-                  {slot.lastFailure
-                    ? `${day(slot.lastFailure.at)} ${slot.lastFailure.error ?? ''}`
-                    : '—'}
-                </td>
-                <td className="py-2 text-right">
-                  <Button
-                    variant="ghost"
-                    onClick={() =>
-                      void run(async () =>
-                        enqueueMessage(
-                          await request<AdminDungeonEnqueueResult>(
-                            '/api/admin/dungeon-scenarios/restock',
-                            {
-                              method: 'POST',
-                              body: JSON.stringify({
-                                mapNodeId: slot.mapNodeId,
-                                templateId: slot.templateId,
-                              }),
-                            },
-                          ),
-                        ),
-                      )
-                    }
-                  >
-                    补一本
-                  </Button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <Pager
+      <AdminList
+        label="库存位"
+        loading={loading}
         page={data.page}
         total={data.total}
-        pageSize={data.pageSize}
-        onChange={setPage}
-      />
+        pages={Math.max(1, Math.ceil(data.total / data.pageSize))}
+        onPageChange={setPage}
+        headings={
+          <>
+            <th>节点 / 案型</th>
+            <th className="w-24">在用</th>
+            <th className="w-36">排队 / 生成中</th>
+            <th>最近失败</th>
+            <th className="w-28 text-right">操作</th>
+          </>
+        }
+      >
+        {data.slots.map((slot) => (
+          <tr
+            key={`${slot.mapNodeId}|${slot.templateId}`}
+            className="wrap-anywhere max-md:grid-cols-[1fr_auto]"
+          >
+            <td className="max-md:col-span-full">
+              <strong>{slot.nodeName}</strong>
+              <p className="text-ink-secondary">{slot.templateName}</p>
+            </td>
+            <td
+              className={slot.active < data.warmupPerSlot ? 'text-crimson' : ''}
+            >
+              <span className="md:hidden">在用 </span>
+              <span className="font-mono">{slot.active}</span>
+            </td>
+            <td>
+              <span className="md:hidden">排队 / 生成中 </span>
+              <span className="font-mono">
+                {slot.queued} / {slot.running}
+              </span>
+            </td>
+            <td className="text-ink-secondary text-xs">
+              {slot.lastFailure
+                ? `${day(slot.lastFailure.at)} ${slot.lastFailure.error ?? ''}`
+                : '—'}
+            </td>
+            <td className="text-right">
+              <Button
+                onClick={() =>
+                  confirm(
+                    '补充一本剧本？',
+                    `${slot.nodeName} · ${slot.templateName} 将新增一项生成任务，执行时可能产生模型费用。`,
+                    async () =>
+                      enqueueMessage(
+                        await request<AdminDungeonEnqueueResult>(
+                          '/api/admin/dungeon-scenarios/restock',
+                          {
+                            method: 'POST',
+                            body: JSON.stringify({
+                              mapNodeId: slot.mapNodeId,
+                              templateId: slot.templateId,
+                            }),
+                          },
+                        ),
+                      ),
+                  )
+                }
+              >
+                补一本
+              </Button>
+            </td>
+          </tr>
+        ))}
+      </AdminList>
     </section>
   );
 }
@@ -387,11 +412,9 @@ function SlotsTab({
 function LibraryTab({
   refresh,
   onOpen,
-  onError,
 }: {
   refresh: number;
   onOpen: (id: string) => void;
-  onError: (message: string) => void;
 }) {
   const [filters, setFilters] = useState({
     templateId: '',
@@ -400,10 +423,13 @@ function LibraryTab({
     page: 1,
   });
   // 只取筛选项：节点与案型取自全部库存位，与页码无关。
-  const { data: slots } = useLoad<AdminDungeonSlotsView>(
+  const {
+    data: slots,
+    error: slotError,
+    retry: retrySlots,
+  } = useLoad<AdminDungeonSlotsView>(
     '/api/admin/dungeon-scenarios/slots?page=1',
-    0,
-    onError,
+    refresh,
   );
   const [mapNodeId, setMapNodeId] = useState('');
   const query = new URLSearchParams(
@@ -411,17 +437,24 @@ function LibraryTab({
       .filter(([, value]) => value !== '')
       .map(([key, value]) => [key, String(value)]),
   );
-  const { data, loading } = useLoad<AdminDungeonScenarioList>(
+  const { data, loading, error, retry } = useLoad<AdminDungeonScenarioList>(
     `/api/admin/dungeon-scenarios?${query}`,
     refresh,
-    onError,
   );
   const set = (patch: Partial<typeof filters>) =>
     setFilters((prev) => ({ ...prev, page: 1, ...patch }));
 
   return (
     <section className="space-y-4">
-      <div className="grid gap-3 md:grid-cols-4">
+      {slotError && (
+        <ContentState
+          kind="error"
+          action={<Button onClick={retrySlots}>重试</Button>}
+        >
+          {slotError}
+        </ContentState>
+      )}
+      <div className="grid grid-cols-2 items-end gap-3 md:grid-cols-5">
         <SelectField
           label="节点"
           value={mapNodeId}
@@ -467,95 +500,96 @@ function LibraryTab({
           <SelectOption value="generated">生成</SelectOption>
           <SelectOption value="seed">保底</SelectOption>
         </SelectField>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setMapNodeId('');
+            set({ templateId: '', source: '', status: 'active' });
+          }}
+        >
+          重置
+        </Button>
       </div>
-      <p className="text-ink-secondary text-sm">
-        共 <span className="font-mono">{data?.total ?? 0}</span> 本
-        {loading ? '，加载中……' : ''}
-      </p>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[860px] text-left text-sm">
-          <thead className="text-ink-secondary border-ink/15 border-b">
-            <tr>
-              <th className="py-2 pr-3 font-normal">标题</th>
-              <th className="py-2 pr-3 font-normal">节点·案型</th>
-              <th className="py-2 pr-3 font-normal">变体</th>
-              <th className="py-2 pr-3 font-normal">版本</th>
-              <th className="py-2 pr-3 font-normal">审校</th>
-              <th className="py-2 pr-3 font-normal">游玩／完成</th>
-              <th className="py-2 pr-3 font-normal">均分</th>
-              <th className="py-2 pr-3 font-normal">创建</th>
-              <th className="py-2 font-normal" />
-            </tr>
-          </thead>
-          <tbody>
-            {(data?.rows ?? []).map((row) => (
-              <tr key={row.id} className="border-ink/10 border-b">
-                <td className="py-2 pr-3">
-                  {row.title}
-                  {row.status === 'retired' ? (
-                    <StatusLabel className="ml-2">停用</StatusLabel>
-                  ) : null}
-                  {row.source === 'seed' ? (
-                    <Badge className="ml-2" tone="neutral">
-                      保底
-                    </Badge>
-                  ) : null}
-                </td>
-                <td className="text-ink-secondary py-2 pr-3">
-                  {row.nodeName}·{row.templateName}
-                </td>
-                <td className="py-2 pr-3 font-mono">{row.variant}</td>
-                <td className="py-2 pr-3 font-mono">{row.generatorVersion}</td>
-                <td className="py-2 pr-3 font-mono">{row.reviewIssueCount}</td>
-                <td className="py-2 pr-3 font-mono">
-                  {row.playCount} / {row.completionCount}
-                </td>
-                <td className="py-2 pr-3 font-mono">
-                  {row.averageScore ?? '—'}
-                </td>
-                <td className="text-ink-secondary py-2 pr-3">
-                  {day(row.createdAt)}
-                </td>
-                <td className="py-2 text-right">
-                  <Button variant="ghost" onClick={() => onOpen(row.id)}>
-                    详情
-                  </Button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {data ? (
-        <Pager
-          page={filters.page}
-          total={data.total}
-          pageSize={data.pageSize}
-          onChange={(page) => setFilters((p) => ({ ...p, page }))}
-        />
-      ) : null}
+      <AdminList
+        label="剧本"
+        loading={loading}
+        error={error}
+        retry={retry}
+        page={data?.page ?? filters.page}
+        pages={data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1}
+        total={data?.total ?? 0}
+        onPageChange={(page) => set({ page })}
+        reset={
+          filters.status || filters.templateId || filters.source || mapNodeId
+            ? () => {
+                setMapNodeId('');
+                set({ templateId: '', source: '', status: '' });
+              }
+            : undefined
+        }
+        headings={
+          <>
+            <th>剧本 / 节点</th>
+            <th>变体 / 版本</th>
+            <th className="w-32">审校 / 均分</th>
+            <th className="w-32">游玩 / 完成</th>
+            <th className="w-36">创建时间</th>
+            <th className="w-20 text-right">操作</th>
+          </>
+        }
+      >
+        {data?.rows.map((row) => (
+          <tr key={row.id} className="wrap-anywhere max-md:grid-cols-2">
+            <td className="max-md:col-span-full">
+              <strong>{row.title}</strong>
+              {row.status === 'retired' ? (
+                <StatusLabel className="ml-2">停用</StatusLabel>
+              ) : null}
+              {row.source === 'seed' ? (
+                <Badge className="ml-2" tone="neutral">
+                  保底
+                </Badge>
+              ) : null}
+              <p className="text-ink-secondary text-xs">
+                {row.nodeName} · {row.templateName}
+              </p>
+            </td>
+            <td className="font-mono text-xs max-md:col-span-full">
+              <span className="md:hidden">变体 / 版本 </span>
+              {row.variant} / {row.generatorVersion}
+            </td>
+            <td>
+              <span className="md:hidden">审校 / 均分 </span>
+              <span className="font-mono">
+                {row.reviewIssueCount} / {row.averageScore ?? '—'}
+              </span>
+            </td>
+            <td>
+              <span className="md:hidden">游玩 / 完成 </span>
+              <span className="font-mono">
+                {row.playCount} / {row.completionCount}
+              </span>
+            </td>
+            <td className="font-mono text-xs">{day(row.createdAt)}</td>
+            <td className="text-right">
+              <Button onClick={() => onOpen(row.id)}>详情</Button>
+            </td>
+          </tr>
+        ))}
+      </AdminList>
     </section>
   );
 }
 
-function JobsTab({
-  refresh,
-  run,
-  onError,
-}: {
-  refresh: number;
-  run: Run;
-  onError: (message: string) => void;
-}) {
+function JobsTab({ refresh, confirm }: { refresh: number; confirm: Confirm }) {
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
-  const { data, loading } = useLoad<AdminDungeonJobList>(
+  const { data, loading, error, retry } = useLoad<AdminDungeonJobList>(
     `/api/admin/dungeon-scenarios/jobs?${new URLSearchParams({
       page: String(page),
       ...(status ? { status } : {}),
     })}`,
     refresh,
-    onError,
   );
   const duration = (job: AdminDungeonJob) =>
     job.startedAt && job.finishedAt
@@ -582,82 +616,75 @@ function JobsTab({
           ))}
         </SelectField>
       </div>
-      <p className="text-ink-secondary text-sm">
-        共 <span className="font-mono">{data?.total ?? 0}</span> 条
-        {loading ? '，加载中……' : ''}
-      </p>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[860px] text-left text-sm">
-          <thead className="text-ink-secondary border-ink/15 border-b">
-            <tr>
-              <th className="py-2 pr-3 font-normal">节点·案型</th>
-              <th className="py-2 pr-3 font-normal">原因</th>
-              <th className="py-2 pr-3 font-normal">状态</th>
-              <th className="py-2 pr-3 font-normal">尝试</th>
-              <th className="py-2 pr-3 font-normal">耗时</th>
-              <th className="py-2 pr-3 font-normal">创建</th>
-              <th className="py-2 pr-3 font-normal">报错</th>
-              <th className="py-2 font-normal" />
-            </tr>
-          </thead>
-          <tbody>
-            {(data?.rows ?? []).map((job) => (
-              <tr key={job.id} className="border-ink/10 border-b">
-                <td className="py-2 pr-3">
-                  {job.nodeName}·{job.templateName}
-                </td>
-                <td className="text-ink-secondary py-2 pr-3">
-                  {JOB_REASON[job.reason] ?? job.reason}
-                </td>
-                <td
-                  className={`py-2 pr-3 ${
-                    job.status === 'failed' ? 'text-crimson' : ''
-                  }`}
+      <AdminList
+        label="生成任务"
+        loading={loading}
+        error={error}
+        retry={retry}
+        page={data?.page ?? page}
+        pages={data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1}
+        total={data?.total ?? 0}
+        onPageChange={setPage}
+        reset={
+          status
+            ? () => {
+                setStatus('');
+                setPage(1);
+              }
+            : undefined
+        }
+        headings={
+          <>
+            <th>节点 / 案型</th>
+            <th className="w-32">状态 / 原因</th>
+            <th className="w-32">尝试 / 耗时</th>
+            <th className="w-32">创建时间</th>
+            <th>报错</th>
+            <th className="w-20 text-right">操作</th>
+          </>
+        }
+      >
+        {data?.rows.map((job) => (
+          <tr key={job.id} className="wrap-anywhere max-md:grid-cols-2">
+            <td>
+              <strong>{job.nodeName}</strong>
+              <p>{job.templateName}</p>
+            </td>
+            <td>
+              <StatusLabel tone={job.status === 'failed' ? 'bad' : 'neutral'}>
+                {JOB_STATUS[job.status]}
+              </StatusLabel>
+              <p>{JOB_REASON[job.reason] ?? job.reason}</p>
+            </td>
+            <td className="font-mono">
+              {job.attempts} 次 / {duration(job)}
+            </td>
+            <td className="font-mono text-xs">{day(job.createdAt)}</td>
+            <td className="text-ink-secondary text-xs">{job.error ?? '—'}</td>
+            <td className="text-right">
+              {job.status === 'failed' && (
+                <Button
+                  onClick={() =>
+                    confirm(
+                      '重新排队？',
+                      `${job.nodeName} · ${job.templateName} 的任务将重新排队，执行时可能产生模型费用。`,
+                      async () => {
+                        await request(
+                          `/api/admin/dungeon-scenarios/jobs/${job.id}/retry`,
+                          { method: 'POST' },
+                        );
+                        return '任务已重新排队。';
+                      },
+                    )
+                  }
                 >
-                  {JOB_STATUS[job.status]}
-                </td>
-                <td className="py-2 pr-3 font-mono">{job.attempts}</td>
-                <td className="py-2 pr-3 font-mono">{duration(job)}</td>
-                <td className="text-ink-secondary py-2 pr-3">
-                  {day(job.createdAt)}
-                </td>
-                <td
-                  className="text-ink-secondary max-w-[260px] truncate py-2 pr-3"
-                  title={job.error ?? undefined}
-                >
-                  {job.error ?? '—'}
-                </td>
-                <td className="py-2 text-right">
-                  {job.status === 'failed' ? (
-                    <Button
-                      variant="ghost"
-                      onClick={() =>
-                        void run(async () => {
-                          await request(
-                            `/api/admin/dungeon-scenarios/jobs/${job.id}/retry`,
-                            { method: 'POST' },
-                          );
-                          return '任务已重新排队。';
-                        })
-                      }
-                    >
-                      重试
-                    </Button>
-                  ) : null}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {data ? (
-        <Pager
-          page={data.page}
-          total={data.total}
-          pageSize={data.pageSize}
-          onChange={setPage}
-        />
-      ) : null}
+                  重试
+                </Button>
+              )}
+            </td>
+          </tr>
+        ))}
+      </AdminList>
     </section>
   );
 }
@@ -666,19 +693,16 @@ function ScenarioDetail({
   id,
   refresh,
   onClose,
-  run,
-  onError,
+  confirm,
 }: {
   id: string | null;
   refresh: number;
   onClose: () => void;
-  run: Run;
-  onError: (message: string) => void;
+  confirm: Confirm;
 }) {
-  const { data } = useLoad<AdminDungeonScenarioDetail>(
+  const { data, error, retry } = useLoad<AdminDungeonScenarioDetail>(
     id ? `/api/admin/dungeon-scenarios/${id}` : null,
     refresh,
-    onError,
   );
   const shown = data && data.id === id ? data : null;
   const c = shown?.caseFile;
@@ -714,19 +738,24 @@ function ScenarioDetail({
             <Button
               variant={shown.status === 'active' ? 'secondary' : 'primary'}
               onClick={() =>
-                void run(async () => {
-                  const next = shown.status === 'active' ? 'retired' : 'active';
-                  await request(
-                    `/api/admin/dungeon-scenarios/${shown.id}/status`,
-                    {
-                      method: 'POST',
-                      body: JSON.stringify({ status: next }),
-                    },
-                  );
-                  return next === 'retired'
-                    ? '已停用：之后不会再被选中。'
-                    : '已恢复为在用。';
-                })
+                confirm(
+                  shown.status === 'active' ? '停用剧本？' : '恢复剧本？',
+                  `「${shown.title}」${shown.status === 'active' ? '将退出选取范围，已有记录保留。' : '将重新参与选取。'}`,
+                  async () => {
+                    const next =
+                      shown.status === 'active' ? 'retired' : 'active';
+                    await request(
+                      `/api/admin/dungeon-scenarios/${shown.id}/status`,
+                      {
+                        method: 'POST',
+                        body: JSON.stringify({ status: next }),
+                      },
+                    );
+                    return next === 'retired'
+                      ? '已停用：之后不会再被选中。'
+                      : '已恢复为在用。';
+                  },
+                )
               }
             >
               {shown.status === 'active' ? '停用此本' : '恢复在用'}
@@ -734,7 +763,14 @@ function ScenarioDetail({
           ) : null
         }
       >
-        {!c ? (
+        {error ? (
+          <ContentState
+            kind="error"
+            action={<Button onClick={retry}>重试</Button>}
+          >
+            {error}
+          </ContentState>
+        ) : !c ? (
           <p className="text-ink-secondary text-sm">加载中……</p>
         ) : (
           <div className="space-y-5 text-sm leading-7">

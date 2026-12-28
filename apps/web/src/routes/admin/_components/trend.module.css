@@ -1,0 +1,15 @@
+.plot {
+  --series-primary: #007f61;
+  --series-secondary: #257de0;
+}
+:global([data-theme='dark']) .plot {
+  --series-primary: #26b481;
+  --series-secondary: #338ced;
+}
+@media (forced-colors: active) {
+  .plot,
+  :global([data-theme='dark']) .plot {
+    --series-primary: CanvasText;
+    --series-secondary: LinkText;
+  }
+}

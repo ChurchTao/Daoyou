@@ -27,6 +27,7 @@ import {
   useSearchParams,
   type LoaderFunctionArgs,
 } from 'react-router';
+import { AdminTable } from '../_components/AdminList';
 import { AdminPageHeader } from '../_components/AdminPage';
 import { CaptchaEventDialog } from './CaptchaEventDialog';
 import { CaptchaSceneTable } from './CaptchaSceneTable';
@@ -70,7 +71,7 @@ function CaptchaSummary({ overview }: { overview: AdminCaptchaOverview }) {
   return (
     <section aria-labelledby="captcha-summary" className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h3 id="captcha-summary" className="font-heading text-xl">
+        <h3 id="captcha-summary" className="text-lg font-semibold">
           近 7 天概况
         </h3>
         <p className="text-ink-secondary text-sm">
@@ -103,9 +104,7 @@ function CaptchaSummary({ overview }: { overview: AdminCaptchaOverview }) {
         <Notice tone="warning">验证统计暂不可用，请刷新重试。</Notice>
       )}
       <Disclosure className="border-ink/15 border-b pb-2">
-        <DisclosureSummary>
-          各场景统计与生效参数
-        </DisclosureSummary>
+        <DisclosureSummary>各场景统计与生效参数</DisclosureSummary>
         <CaptchaSceneTable scenes={overview.scenes} />
       </Disclosure>
     </section>
@@ -148,23 +147,18 @@ function EventRow({
   const date = new Date(event.occurredAt);
   const timestamp = time.format(date);
   return (
-    <tr className="border-ink/10 border-t align-top">
-      <td className="text-ink-secondary hidden px-3 py-2.5 font-mono whitespace-nowrap md:table-cell">
-        <time dateTime={date.toISOString()}>{timestamp}</time>
-      </td>
-      <th
-        scope="row"
-        className="px-3 py-2.5 font-medium [overflow-wrap:anywhere]"
-      >
-        {event.scene}
+    <tr className="wrap-anywhere max-md:grid-cols-[1fr_auto]">
+      <td>
+        <span className="font-semibold">{event.scene}</span>
         <time
           dateTime={date.toISOString()}
-          className="text-ink-secondary mt-1 block font-mono text-xs md:hidden"
+          className="text-ink-secondary mt-1 block font-mono text-xs"
         >
           {timestamp}
         </time>
-      </th>
-      <td className="px-3 py-2.5">
+      </td>
+      <td>
+        {' '}
         <StatusLabel
           tone={
             event.outcome === 'passed'
@@ -186,19 +180,17 @@ function EventRow({
           <span className="text-ink-secondary block">有风险信号</span>
         )}
       </td>
-      <td className="text-ink-secondary hidden px-3 py-2.5 md:table-cell">
+      <td className="text-ink-secondary text-xs">
         <div>
           {[event.browser, event.os].filter(Boolean).join(' · ') || '—'}
         </div>
         <div className="font-mono">{event.ipNetwork ?? '—'}</div>
       </td>
-      <td className="text-ink-secondary hidden px-3 py-2.5 font-mono lg:table-cell">
+      <td className="text-ink-secondary hidden font-mono lg:table-cell">
         {captchaDuration(event.serverMs)}
       </td>
-      <td className="px-1 py-1 sm:px-3">
-        <Button className="min-h-11" onClick={onOpen}>
-          详情
-        </Button>
+      <td className="text-right">
+        <Button onClick={onOpen}>详情</Button>
       </td>
     </tr>
   );
@@ -230,7 +222,7 @@ export default function AdminCaptchaPage() {
   const atLatest = !search.has('before') && !search.has('after');
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <AdminPageHeader
         title="人机验证"
         description={
@@ -263,7 +255,7 @@ export default function AdminCaptchaPage() {
         className="space-y-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-x-4">
-          <h3 id="captcha-events" className="font-heading text-xl">
+          <h3 id="captcha-events" className="text-lg font-semibold">
             最近验证明细
           </h3>
           {!atLatest && (
@@ -280,7 +272,7 @@ export default function AdminCaptchaPage() {
         <form
           key={filters.toString()}
           onSubmit={applyFilters}
-          className="border-ink/15 grid grid-cols-2 gap-3 border p-3 sm:grid-cols-3"
+          className="grid grid-cols-2 items-end gap-3 sm:grid-cols-3 xl:grid-cols-6"
         >
           <label className="flex min-w-0 flex-col gap-1 text-sm">
             起始日期
@@ -324,11 +316,11 @@ export default function AdminCaptchaPage() {
             value={filters.get('reason')}
             options={Object.entries(rejectionLabels)}
           />
-          <div className="col-span-2 flex gap-3 sm:col-span-3">
-            <Button type="submit" disabled={busy}>
+          <div className="col-span-full flex gap-3">
+            <Button type="submit" variant="primary" disabled={busy}>
               筛选
             </Button>
-            {filters.size > 0 && (
+            {filters.size > 0 && events?.items.length !== 0 && (
               <Button
                 variant="secondary"
                 disabled={busy}
@@ -339,103 +331,63 @@ export default function AdminCaptchaPage() {
             )}
           </div>
         </form>
-        {events ? (
-          <>
-            <p className="text-ink-secondary text-sm">
-              {events.fromDate} 至 {events.toDate}（北京时间） · 明细保留近{' '}
-              {events.retentionDays} 天
-            </p>
-            {events.items.length > 0 ? (
-              <div className="border-ink/15 border">
-                <table
-                  aria-labelledby="captcha-events"
-                  className="w-full text-left text-sm"
-                >
-                  <thead className="bg-ink/5 text-ink-secondary">
-                    <tr>
-                      <th
-                        scope="col"
-                        className="hidden px-3 py-2 font-medium md:table-cell"
-                      >
-                        时间
-                      </th>
-                      <th scope="col" className="px-3 py-2 font-medium">
-                        场景
-                      </th>
-                      <th scope="col" className="px-3 py-2 font-medium">
-                        阶段与结果
-                      </th>
-                      <th
-                        scope="col"
-                        className="hidden px-3 py-2 font-medium md:table-cell"
-                      >
-                        环境
-                      </th>
-                      <th
-                        scope="col"
-                        className="hidden px-3 py-2 font-medium lg:table-cell"
-                      >
-                        服务端耗时
-                      </th>
-                      <th scope="col" className="px-1 py-2 font-medium sm:px-3">
-                        <span className="sr-only">操作</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {events.items.map((event) => (
-                      <EventRow
-                        key={event.id}
-                        event={event}
-                        onOpen={() => setSelectedId(event.id)}
-                      />
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <ContentState kind="no-results">
-                {atLatest
-                  ? '这个时间范围内没有匹配的验证记录。'
-                  : '这一页已无记录，可回到最新查看。'}
-              </ContentState>
-            )}
-            {(events.newerCursor || events.olderCursor) && (
-              <Pagination.Root
-                aria-label="验证明细分页"
-                className="border-ink/10 justify-end border-t pt-1"
-              >
-                <Pagination.Previous
-                  disabled={busy || !events.newerCursor}
-                  onClick={() =>
-                    events.newerCursor &&
-                    setSearch(
-                      new URLSearchParams([
-                        ...filters,
-                        ['after', events.newerCursor],
-                      ]),
-                    )
-                  }
-                />
-                <Pagination.Next
-                  disabled={busy || !events.olderCursor}
-                  onClick={() =>
-                    events.olderCursor &&
-                    setSearch(
-                      new URLSearchParams([
-                        ...filters,
-                        ['before', events.olderCursor],
-                      ]),
-                    )
-                  }
-                />
-              </Pagination.Root>
-            )}
-          </>
-        ) : (
-          <ContentState kind="error">
-            无法读取验证明细，请刷新重试。
-          </ContentState>
+        {events && (
+          <p className="text-ink-secondary text-sm">
+            {events.fromDate} 至 {events.toDate}（北京时间） · 明细保留近{' '}
+            {events.retentionDays} 天
+          </p>
+        )}
+        <AdminTable
+          label="验证记录"
+          loading={busy}
+          error={events ? undefined : '无法读取验证明细。'}
+          retry={() => void refresh.revalidate()}
+          reset={filters.size ? () => setSearch({}) : undefined}
+          headings={
+            <>
+              <th>场景 / 时间</th>
+              <th>阶段与结果</th>
+              <th>环境</th>
+              <th className="hidden w-36 lg:table-cell">服务端耗时</th>
+              <th className="w-24 text-right">操作</th>
+            </>
+          }
+        >
+          {events?.items.map((event) => (
+            <EventRow
+              key={event.id}
+              event={event}
+              onOpen={() => setSelectedId(event.id)}
+            />
+          ))}
+        </AdminTable>
+        {events && (events.newerCursor || events.olderCursor) && (
+          <Pagination.Root aria-label="验证明细分页" className="justify-end">
+            <Pagination.Previous
+              disabled={busy || !events.newerCursor}
+              onClick={() =>
+                events.newerCursor &&
+                setSearch(
+                  new URLSearchParams([
+                    ...filters,
+                    ['after', events.newerCursor],
+                  ]),
+                )
+              }
+            />
+            <Pagination.Next
+              disabled={busy || !events.olderCursor}
+              onClick={() =>
+                events.olderCursor &&
+                setSearch(
+                  new URLSearchParams([
+                    ...filters,
+                    ['before', events.olderCursor],
+                  ]),
+                )
+              }
+            />
+          </Pagination.Root>
         )}
         <p role="status" className="sr-only">
           {busy

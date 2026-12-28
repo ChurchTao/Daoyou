@@ -5,6 +5,7 @@ import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
+import { Tabs, TabStrip } from '@app/components/design-system/tabs';
 
 import { apiFetch } from '@app/lib/api/fetch';
 import type { AdminAiUsageSnapshot } from '@daoyou/contracts/admin/ai-usage';
@@ -68,6 +69,7 @@ function initialFilters(): Filters {
 }
 
 export default function AdminAiUsagePage() {
+  const [tab, setTab] = useState('trend');
   const [period, setPeriod] = useState<Period>('7');
   const [filters, setFilters] = useState(initialFilters);
   const [applied, setApplied] = useState(filters);
@@ -158,29 +160,32 @@ export default function AdminAiUsagePage() {
   };
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-5">
       <AdminPageHeader
         title="AI 用量"
-        description="仅统计已完成的模型步骤。费用按调用时的定价估算，不等同供应商账单；失败和中断调用的用量可能不完整。"
+        description="仅统计已完成的模型步骤。费用按调用时的价格估算，实际金额以供应商账单为准。失败和中断的调用可能缺少记录。"
         actions={
-          <Button
-            loading={loading}
-            loadingLabel="加载中……"
-            onClick={() => setRefresh((value) => value + 1)}
-          >
-            刷新
-          </Button>
+          <>
+            {' '}
+            <AiPricingSettingsPanel />
+            <Button
+              loading={loading}
+              loadingLabel="加载中……"
+              onClick={() => setRefresh((value) => value + 1)}
+            >
+              刷新
+            </Button>
+          </>
         }
       />
-
-      <AiPricingSettingsPanel />
 
       <form
         onSubmit={applyFilters}
         className="border-ink/15 space-y-4 border-b pb-5"
       >
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6 [&>*]:min-w-0">
           <SelectField
+            containerClassName="max-sm:col-span-full"
             label="日期（北京时间）"
             value={period}
             onValueChange={(value) => {
@@ -220,8 +225,7 @@ export default function AdminAiUsagePage() {
             min={filters.from}
             required
           />
-        </div>
-        <div className="grid gap-4 sm:grid-cols-3">
+
           <SelectField
             label="场景"
             value={filters.sceneId}
@@ -263,6 +267,7 @@ export default function AdminAiUsagePage() {
           </SelectField>
           <SelectField
             label="实际模型"
+            containerClassName="max-sm:col-span-full"
             value={
               filters.modelId
                 ? JSON.stringify([filters.provider, filters.modelId])
@@ -307,7 +312,25 @@ export default function AdminAiUsagePage() {
           <Button type="submit" variant="primary">
             应用筛选
           </Button>
-          <p className="text-ink-secondary text-xs">起止日期均包含当天。</p>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              const next = initialFilters();
+              setFilters(next);
+              setApplied(next);
+              setPeriod('7');
+              setPage(1);
+              setValidationError('');
+              setRefresh((v) => v + 1);
+            }}
+          >
+            重置
+          </Button>
+          <p className="text-ink-secondary text-xs">
+            {JSON.stringify(filters) !== JSON.stringify(applied)
+              ? '筛选条件已修改，尚未应用。'
+              : '起止日期均包含当天。'}
+          </p>
         </div>
         {validationError ? (
           <p role="alert" className="text-crimson text-sm">
@@ -343,7 +366,7 @@ export default function AdminAiUsagePage() {
           </ContentState>
         ) : null}
         {snapshot ? (
-          <div className="space-y-8">
+          <div className="space-y-5">
             <p className="text-ink-secondary text-xs">
               统计范围：
               <span className="font-mono">
@@ -359,19 +382,36 @@ export default function AdminAiUsagePage() {
               <ContentState kind="no-results">
                 所选日期和筛选条件暂无已完成步骤。可调整条件或稍后刷新。
               </ContentState>
-            ) : null}
-            <SceneUsageTable scenes={snapshot.scenes} />
-            <DailyUsageTrend daily={snapshot.daily} />
-            <UsageEventTable
-              events={snapshot.events}
-              pagination={snapshot.pagination}
-              disabled={loading}
-              onPageChange={setPage}
-              onPageSizeChange={(size) => {
-                setPageSize(size);
-                setPage(1);
-              }}
-            />
+            ) : (
+              <Tabs.Root value={tab} onValueChange={(v) => setTab(String(v))}>
+                <TabStrip
+                  label="用量分析"
+                  options={[
+                    { value: 'trend', label: '每日趋势' },
+                    { value: 'scenes', label: '场景汇总' },
+                    { value: 'events', label: '步骤明细' },
+                  ]}
+                />
+                <Tabs.Panel value="trend" className="pt-4">
+                  <DailyUsageTrend daily={snapshot.daily} />
+                </Tabs.Panel>
+                <Tabs.Panel value="scenes" className="pt-4">
+                  <SceneUsageTable scenes={snapshot.scenes} />
+                </Tabs.Panel>
+                <Tabs.Panel value="events" className="pt-4">
+                  <UsageEventTable
+                    events={snapshot.events}
+                    pagination={snapshot.pagination}
+                    disabled={loading}
+                    onPageChange={setPage}
+                    onPageSizeChange={(size) => {
+                      setPageSize(size);
+                      setPage(1);
+                    }}
+                  />
+                </Tabs.Panel>
+              </Tabs.Root>
+            )}
           </div>
         ) : null}
       </div>

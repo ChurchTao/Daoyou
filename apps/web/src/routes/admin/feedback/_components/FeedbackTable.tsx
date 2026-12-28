@@ -4,18 +4,22 @@ import {
   type BadgeTone,
 } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
-import { ContentState } from '@app/components/design-system/content-state';
-import { DisclosureButton } from '@app/components/design-system/disclosure';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
+import { Drawer } from '@app/components/design-system/drawer';
 import { Input, Textarea } from '@app/components/design-system/input';
-import { Pagination } from '@app/components/design-system/pagination';
 import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
+import { OptionStrip } from '@app/components/design-system/tabs';
 import { Toast } from '@app/components/design-system/toast';
 import { apiFetch } from '@app/lib/api/fetch';
 
 import { useEffect, useState } from 'react';
+import { AdminList } from '../../_components/AdminList';
 
 type FeedbackType = 'bug' | 'feature' | 'balance' | 'other';
 type FeedbackStatus = 'pending' | 'processing' | 'resolved' | 'closed';
@@ -39,6 +43,10 @@ const STATUS_LABELS: Record<FeedbackStatus, string> = {
   closed: '已关闭',
 };
 
+const statusOptions = (Object.keys(STATUS_LABELS) as FeedbackStatus[]).map(
+  (value) => ({ value, label: STATUS_LABELS[value] }),
+);
+
 const STATUS_TONES: Record<FeedbackStatus, BadgeTone> = {
   pending: 'accent',
   processing: 'info',
@@ -60,7 +68,16 @@ export function FeedbackTable() {
   const [type, setType] = useState<FeedbackType | 'all'>('all');
   const [search, setSearch] = useState('');
   const [items, setItems] = useState<FeedbackItem[]>([]);
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [selected, setSelected] = useState<FeedbackItem | null>(null);
+  const [nextStatus, setNextStatus] = useState<FeedbackStatus>('pending');
+  const [confirm, setConfirm] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [error, setError] = useState('');
+  const [revision, setRevision] = useState(0);
+  function refresh() {
+    setLoading(true);
+    setRevision((n) => n + 1);
+  }
   const [adminMessages, setAdminMessages] = useState<Record<string, string>>(
     {},
   );
@@ -68,31 +85,6 @@ export function FeedbackTable() {
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const limit = 20;
-
-  const fetchFeedbacks = async () => {
-    setLoading(true);
-    try {
-      const query = new URLSearchParams();
-      query.set('page', String(page));
-      query.set('limit', String(limit));
-      if (status !== 'all') query.set('status', status);
-      if (type !== 'all') query.set('type', type);
-      if (search.trim()) query.set('search', search.trim());
-
-      const res = await apiFetch(`/api/admin/feedback?${query.toString()}`);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? '加载反馈失败');
-      setItems(data.feedbacks ?? []);
-      setTotal(data.total ?? 0);
-    } catch (error) {
-      addToast({
-        title: error instanceof Error ? error.message : '加载反馈失败',
-        type: 'danger',
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
 
   useEffect(() => {
     let cancelled = false;
@@ -110,14 +102,19 @@ export function FeedbackTable() {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error ?? '加载反馈失败');
         if (cancelled) return;
+        const count = data.total ?? 0;
+        const last = Math.max(1, Math.ceil(count / limit));
+        if (page > last) {
+          cancelled = true;
+          setPage(last);
+          return;
+        }
+        setError('');
         setItems(data.feedbacks ?? []);
-        setTotal(data.total ?? 0);
+        setTotal(count);
       } catch (error) {
         if (cancelled) return;
-        addToast({
-          title: error instanceof Error ? error.message : '加载反馈失败',
-          type: 'danger',
-        });
+        setError(error instanceof Error ? error.message : '加载反馈失败');
       } finally {
         if (!cancelled) {
           setLoading(false);
@@ -130,12 +127,16 @@ export function FeedbackTable() {
     return () => {
       cancelled = true;
     };
-  }, [limit, page, addToast, search, status, type]);
+  }, [limit, page, search, status, type, revision]);
 
-  const handleSearch = () => {
+  function reset() {
+    setDraft('');
+    setSearch('');
+    setStatus('all');
+    setType('all');
     setPage(1);
-    fetchFeedbacks();
-  };
+    refresh();
+  }
 
   const updateStatus = async (id: string, newStatus: FeedbackStatus) => {
     try {
@@ -160,8 +161,12 @@ export function FeedbackTable() {
         message = '状态已更新并通知用户';
       }
       addToast({ title: message, type: 'success' });
-      await fetchFeedbacks();
+      setConfirm(false);
+      setSelected(null);
+      setAdminMessages((prev) => ({ ...prev, [id]: '' }));
+      refresh();
     } catch (error) {
+      setConfirm(false);
       addToast({
         title: error instanceof Error ? error.message : '更新状态失败',
         type: 'danger',
@@ -186,212 +191,246 @@ export function FeedbackTable() {
     return date.toLocaleDateString();
   };
 
-  const truncateContent = (content: string, maxLength = 50) => {
-    if (content.length <= maxLength) return content;
-    return content.slice(0, maxLength) + '...';
-  };
-
+  const filtered = !!search || status !== 'all' || type !== 'all';
   return (
     <div className="space-y-4">
-      {/* 筛选条件 */}
-      <div className="flex flex-wrap items-center gap-3">
+      <OptionStrip<FeedbackStatus | 'all'>
+        label="反馈状态"
+        value={status}
+        options={[{ value: 'all', label: '全部' }, ...statusOptions]}
+        onValueChange={(value) => {
+          setStatus(value);
+          setPage(1);
+          refresh();
+        }}
+      />
+      <form
+        className="flex flex-wrap items-center gap-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setPage(1);
+          setSearch(draft.trim());
+          refresh();
+        }}
+      >
+        <div className="w-full sm:w-80">
+          <Input
+            size="sm"
+            type="search"
+            aria-label="搜索反馈内容"
+            placeholder="搜索反馈内容…"
+            value={draft}
+            onValueChange={setDraft}
+          />
+        </div>
         <SelectField
           size="sm"
-          value={status}
-          onValueChange={(value) => {
-            setStatus(value as FeedbackStatus | 'all');
-            setPage(1);
-          }}
-        >
-          <SelectOption value="all">全部状态</SelectOption>
-          <SelectOption value="pending">待处理</SelectOption>
-          <SelectOption value="processing">处理中</SelectOption>
-          <SelectOption value="resolved">已解决</SelectOption>
-          <SelectOption value="closed">已关闭</SelectOption>
-        </SelectField>
-        <SelectField
-          size="sm"
+          aria-label="反馈类型"
           value={type}
           onValueChange={(value) => {
             setType(value as FeedbackType | 'all');
             setPage(1);
+            refresh();
           }}
         >
           <SelectOption value="all">全部类型</SelectOption>
-          <SelectOption value="bug">Bug 反馈</SelectOption>
-          <SelectOption value="feature">功能建议</SelectOption>
-          <SelectOption value="balance">游戏平衡</SelectOption>
-          <SelectOption value="other">其他意见</SelectOption>
+          {Object.entries(TYPE_LABELS).map(([key, label]) => (
+            <SelectOption key={key} value={key}>
+              {label}
+            </SelectOption>
+          ))}
         </SelectField>
-        <div className="min-w-[200px]">
-          <Input
-            size="sm"
-            type="text"
-            placeholder="搜索内容..."
-            value={search}
-            onValueChange={(nextValue) => setSearch(nextValue)}
-            onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-          />
-        </div>
-        <Button onClick={handleSearch} variant="secondary">
-          搜索
+        <Button type="submit" variant="primary">
+          查询
         </Button>
-      </div>
-
-      {/* 表格 */}
-      <div className="border-ink/15 bg-paper overflow-x-auto border border-dashed">
-        <table className="w-full min-w-[800px] text-sm">
-          <thead className="border-ink/10 text-ink-secondary border-b text-left">
-            <tr>
-              <th className="w-24 px-3 py-2">状态</th>
-              <th className="w-24 px-3 py-2">类型</th>
-              <th className="px-3 py-2">内容摘要</th>
-              <th className="w-24 px-3 py-2">角色</th>
-              <th className="w-28 px-3 py-2">提交时间</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              <tr>
-                <td className="text-ink-secondary px-3 py-4" colSpan={5}>
-                  加载中...
-                </td>
-              </tr>
-            ) : items.length === 0 ? (
-              <tr>
-                <td className="text-ink-secondary px-3 py-4" colSpan={5}>
-                  <ContentState kind="empty">暂无反馈</ContentState>
-                </td>
-              </tr>
-            ) : (
-              items.map((item) => (
-                <>
-                  <tr
-                    key={item.id}
-                    className="border-ink/8 hover:bg-ink/5 cursor-pointer border-b"
-                    onClick={() =>
-                      setExpandedId(expandedId === item.id ? null : item.id)
-                    }
-                  >
-                    <td className="px-3 py-2">
-                      <StatusLabel tone={STATUS_TONES[item.status]}>
-                        {STATUS_LABELS[item.status]}
-                      </StatusLabel>
-                    </td>
-                    <td className="px-3 py-2">
-                      <Badge>{TYPE_LABELS[item.type]}</Badge>
-                    </td>
-                    <td className="max-w-[300px] truncate px-3 py-2">
-                      <DisclosureButton expanded={expandedId === item.id}>
-                        <span className="block truncate">{truncateContent(item.content)}</span>
-                      </DisclosureButton>
-                    </td>
-                    <td className="px-3 py-2">{item.cultivatorName || '-'}</td>
-                    <td className="text-ink-secondary px-3 py-2">
-                      {formatTime(item.createdAt)}
-                    </td>
-                  </tr>
-                  {expandedId === item.id && (
-                    <tr
-                      key={`${item.id}-detail`}
-                      className="border-ink/8 bg-ink/3 border-b"
-                    >
-                      <td className="px-3 py-4" colSpan={5}>
-                        <div className="space-y-3">
-                          <div>
-                            <span className="font-semibold">完整内容：</span>
-                            <p className="mt-1 whitespace-pre-wrap">
-                              {item.content}
-                            </p>
-                          </div>
-                          <div className="text-ink-secondary flex gap-6 text-sm">
-                            <span>用户：{item.userId}</span>
-                            {item.cultivatorName && (
-                              <span>
-                                角色：{item.cultivatorName}
-                                {item.cultivatorRealm &&
-                                  ` (${item.cultivatorRealm})`}
-                              </span>
-                            )}
-                          </div>
-                          <div>
-                            <label
-                              htmlFor={`feedback-admin-message-${item.id}`}
-                              className="text-ink-secondary text-sm"
-                            >
-                              管理员留言（会附在站内信中）
-                            </label>
-                            <div className="mt-1">
-                              <Textarea
-                                size="sm"
-                                rows={3}
-                                id={`feedback-admin-message-${item.id}`}
-                                placeholder="可选：填写给用户的说明、处理结果或补偿原因"
-                                value={adminMessages[item.id] ?? ''}
-                                onChange={(e) =>
-                                  setAdminMessages((prev) => ({
-                                    ...prev,
-                                    [item.id]: e.target.value,
-                                  }))
-                                }
-                                maxLength={1000}
-                              />
-                            </div>
-                          </div>
-                          <div className="flex gap-2">
-                            <span className="text-ink-secondary text-sm">
-                              状态：
-                            </span>
-                            {(
-                              [
-                                'pending',
-                                'processing',
-                                'resolved',
-                                'closed',
-                              ] as FeedbackStatus[]
-                            ).map((s) => (
-                              <Button
-                                key={s}
-                                disabled={updatingId === item.id}
-                                onClick={() => updateStatus(item.id, s)}
-                                variant={
-                                  item.status === s ? 'primary' : 'secondary'
-                                }
-                              >
-                                {s === 'resolved'
-                                  ? `${STATUS_LABELS[s]} (+8000灵石)`
-                                  : STATUS_LABELS[s]}
-                              </Button>
-                            ))}
-                          </div>
-                        </div>
-                      </td>
-                    </tr>
+        <Button type="button" variant="secondary" onClick={reset}>
+          重置
+        </Button>
+        <Button type="button" className="ml-auto" onClick={refresh}>
+          刷新
+        </Button>
+      </form>
+      <AdminList
+        label="反馈"
+        total={total}
+        page={page}
+        pages={totalPages}
+        loading={loading}
+        error={error}
+        retry={refresh}
+        reset={filtered ? reset : undefined}
+        onPageChange={(next) => {
+          setPage(next);
+          refresh();
+        }}
+        headings={
+          <>
+            <th className="w-24">状态</th>
+            <th className="w-28">类型</th>
+            <th>内容摘要</th>
+            <th className="w-28">角色</th>
+            <th className="w-32">提交时间</th>
+            <th className="w-20">操作</th>
+          </>
+        }
+      >
+        {items.map((item) => (
+          <tr key={item.id} className="max-md:grid-cols-[auto_1fr_auto]">
+            <td>
+              <StatusLabel tone={STATUS_TONES[item.status]}>
+                {STATUS_LABELS[item.status]}
+              </StatusLabel>
+            </td>
+            <td>
+              <Badge>{TYPE_LABELS[item.type]}</Badge>
+            </td>
+            <td className="max-md:col-span-full max-md:row-start-2">
+              <span className="block wrap-anywhere max-md:line-clamp-2 md:truncate">
+                {item.content}
+              </span>
+            </td>
+            <td className="truncate max-md:col-span-2 max-md:row-start-3">
+              {item.cultivatorName || '—'}
+            </td>
+            <td className="text-ink-secondary font-mono max-md:row-start-3">
+              {formatTime(item.createdAt)}
+            </td>
+            <td className="max-md:col-start-3 max-md:row-start-1">
+              <Button
+                aria-label={`查看反馈：${item.content.slice(0, 30)}`}
+                onClick={() => {
+                  setSelected(item);
+                  setNextStatus(item.status);
+                }}
+              >
+                查看
+              </Button>
+            </td>
+          </tr>
+        ))}
+      </AdminList>
+      {selected && (
+        <Drawer.Root
+          open
+          busy={!!updatingId}
+          onOpenChange={(open) => {
+            if (!open) setSelected(null);
+          }}
+        >
+          <Drawer.Surface
+            title="反馈详情"
+            size="md"
+            footer={
+              <DialogActions>
+                <Drawer.Close render={<Button variant="secondary" />}>
+                  取消
+                </Drawer.Close>
+                <Button
+                  variant="primary"
+                  disabled={selected.status === nextStatus}
+                  loading={!!updatingId}
+                  onClick={() =>
+                    nextStatus === 'resolved'
+                      ? setConfirm(true)
+                      : void updateStatus(selected.id, nextStatus)
+                  }
+                >
+                  保存处理
+                </Button>
+              </DialogActions>
+            }
+          >
+            <div className="space-y-5">
+              <div className="flex items-center gap-3">
+                <StatusLabel tone={STATUS_TONES[selected.status]}>
+                  {STATUS_LABELS[selected.status]}
+                </StatusLabel>
+                <Badge>{TYPE_LABELS[selected.type]}</Badge>
+              </div>
+              <p className="wrap-anywhere whitespace-pre-wrap">
+                {selected.content}
+              </p>
+              <div className="border-ink/15 text-ink-secondary space-y-1 border-y py-3 text-sm wrap-anywhere">
+                <p>
+                  角色：{selected.cultivatorName || '—'}{' '}
+                  {selected.cultivatorRealm}
+                </p>
+                <p>
+                  用户：<span className="font-mono">{selected.userId}</span>
+                </p>
+                <p>
+                  提交时间：
+                  <time className="font-mono">
+                    {new Date(selected.createdAt).toLocaleString()}
+                  </time>
+                </p>
+              </div>
+              <SelectField
+                label="处理状态"
+                value={nextStatus}
+                onValueChange={(value) =>
+                  setNextStatus(value as FeedbackStatus)
+                }
+              >
+                {statusOptions.map(({ value, label }) => (
+                  <SelectOption key={value} value={value}>
+                    {label}
+                  </SelectOption>
+                ))}
+              </SelectField>
+              <div>
+                <label htmlFor="feedback-message">管理员留言（选填）</label>
+                <Textarea
+                  id="feedback-message"
+                  rows={4}
+                  maxLength={1000}
+                  value={adminMessages[selected.id] ?? ''}
+                  onChange={(e) =>
+                    setAdminMessages({
+                      ...adminMessages,
+                      [selected.id]: e.target.value,
+                    })
+                  }
+                />
+              </div>
+              <p className="text-ink-secondary text-sm">
+                变更状态时，留言会附在给玩家的站内信中。
+                {nextStatus === 'resolved' &&
+                  selected.status !== nextStatus && (
+                    <strong className="text-crimson">
+                      标记为已解决会向对应角色发放 8000 灵石。
+                    </strong>
                   )}
-                </>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {/* 分页 */}
-      {totalPages > 1 && (
-        <div className="text-ink-secondary flex items-center justify-between text-sm">
-          <span>
-            共 {total} 条，第 {page} / {totalPages} 页
-          </span>
-          <Pagination.Root>
-            <Pagination.Previous
-              disabled={page <= 1}
-              onClick={() => setPage((p) => p - 1)}
-            />
-            <Pagination.Next
-              disabled={page >= totalPages}
-              onClick={() => setPage((p) => p + 1)}
-            />
-          </Pagination.Root>
-        </div>
+              </p>
+            </div>
+            <AlertDialog.Root
+              open={confirm}
+              busy={!!updatingId}
+              onOpenChange={setConfirm}
+            >
+              <AlertDialog.Surface
+                title="确认标记为已解决？"
+                footer={
+                  <DialogActions>
+                    <AlertDialog.Close render={<Button variant="secondary" />}>
+                      取消
+                    </AlertDialog.Close>
+                    <Button
+                      variant="primary"
+                      loading={!!updatingId}
+                      onClick={() => void updateStatus(selected.id, 'resolved')}
+                    >
+                      确认处理
+                    </Button>
+                  </DialogActions>
+                }
+              >
+                将通知「{selected.cultivatorName || selected.userId}
+                」并向对应角色发放 8000 灵石。
+              </AlertDialog.Surface>
+            </AlertDialog.Root>
+          </Drawer.Surface>
+        </Drawer.Root>
       )}
     </div>
   );

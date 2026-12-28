@@ -24,6 +24,16 @@ const assistantIcons = [
 
 /** GameIcon alone resolves these names; all icon files live in public/assets/icons. */
 export const iconRegistry: ReadonlyMap<string, string> = new Map([
+  ['admin-home', '/assets/icons/admin-home.svg'],
+  ['admin-panel', '/assets/icons/admin-panel.svg'],
+  ['admin-moon', '/assets/icons/admin-moon.svg'],
+  ['admin-back', '/assets/icons/admin-back.svg'],
+  ['admin-chart', '/assets/icons/admin-chart.svg'],
+  ['admin-users', '/assets/icons/admin-users.svg'],
+  ['admin-speaker', '/assets/icons/admin-speaker.svg'],
+  ['admin-box', '/assets/icons/admin-box.svg'],
+  ['admin-calendar', '/assets/icons/admin-calendar.svg'],
+  ['admin-wrench', '/assets/icons/admin-wrench.svg'],
   ['equipment-lock-shackle', '/assets/icons/equipment-lock-shackle.svg'],
   ['equipment-lock-outline', '/assets/icons/equipment-lock-outline.svg'],
   ['equipment-lock-solid', '/assets/icons/equipment-lock-solid.svg'],

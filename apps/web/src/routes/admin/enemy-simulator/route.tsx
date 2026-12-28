@@ -4,12 +4,14 @@ import {
   Disclosure,
   DisclosureSummary,
 } from '@app/components/design-system/disclosure';
+import { Fieldset } from '@app/components/design-system/form';
 import { InputField, TextareaField } from '@app/components/design-system/input';
 import { Notice } from '@app/components/design-system/notice';
 import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
+import { OptionStrip } from '@app/components/design-system/tabs';
 
 import { apiFetch } from '@app/lib/api/fetch';
 import { REALM_VALUES, type RealmType } from '@daoyou/constants/realms';
@@ -165,6 +167,7 @@ export default function EnemySimulatorRoute() {
     event.preventDefault();
     if (!catalog || pending) return;
     setError('');
+    setResult(undefined);
     setPending(true);
     try {
       const input: AdminEnemySimulationInput =
@@ -204,7 +207,7 @@ export default function EnemySimulatorRoute() {
   }
 
   return (
-    <section className="space-y-6">
+    <section className="space-y-5">
       <AdminPageHeader
         title="敌人生成模拟器"
         description="检查模板的面板上下界、技能池和行动优先级，或查看指定境界与波次的古魔敌阵。"
@@ -226,257 +229,273 @@ export default function EnemySimulatorRoute() {
           {catalogError}
         </ContentState>
       ) : catalog ? (
-        <form
-          onSubmit={(event) => void run(event)}
-          className="border-ink/15 bg-paper-2 space-y-4 border p-4 sm:p-5"
-        >
-          <fieldset disabled={pending} className="min-w-0 space-y-4">
-            <legend className="font-heading mb-3 text-lg">生成条件</legend>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <SelectField
-                label="模拟方式"
-                value={mode}
-                onValueChange={(value) => changeMode(value as Mode)}
-              >
-                <SelectOption value="template">已登记模板</SelectOption>
-                <SelectOption value="custom">自定义模板 JSON</SelectOption>
-                <SelectOption value="invasion">古魔敌阵</SelectOption>
-              </SelectField>
-              {mode === 'template' ? (
-                <SelectField
-                  label="怪物模板"
-                  value={template?.id ?? ''}
-                  onValueChange={(value) => {
-                    setTemplateId(value);
-                    setMinLevel('');
-                    setMaxLevel('');
-                    setVariantId('');
-                  }}
-                >
-                  {catalog.templates.map((entry) => (
-                    <SelectOption key={entry.id} value={entry.id}>
-                      {entry.name} · {entry.id}
-                    </SelectOption>
-                  ))}
-                </SelectField>
-              ) : null}
-              <InputField
-                label="随机种子"
-                value={seed}
-                onValueChange={setSeed}
-                type="number"
-                required
-                min={0}
-                max={0xffffffff}
-                step={1}
-              />
-              {mode === 'invasion' ? (
-                <>
+        <div className="space-y-4">
+          <OptionStrip<Mode>
+            label="模拟方式"
+            value={mode}
+            disabled={pending}
+            options={[
+              { value: 'template', label: '已登记模板' },
+              { value: 'custom', label: '自定义模板' },
+              { value: 'invasion', label: '古魔敌阵' },
+            ]}
+            onValueChange={changeMode}
+          />
+          <form
+            onSubmit={(event) => void run(event)}
+            className="border-ink/15 space-y-4 rounded-lg border p-4 sm:p-5"
+          >
+            <Fieldset.Root disabled={pending} className="min-w-0 space-y-4">
+              <Fieldset.Legend className="sr-only">生成条件</Fieldset.Legend>
+              <div className="grid grid-cols-2 items-end gap-4 lg:grid-cols-4 [&>*]:min-w-0">
+                {mode === 'template' ? (
                   <SelectField
-                    label="挑战境界"
-                    value={realm}
-                    onValueChange={(value) => setRealm(value as RealmType)}
-                  >
-                    {REALM_VALUES.map((value) => (
-                      <SelectOption key={value} value={value}>
-                        {value}
-                      </SelectOption>
-                    ))}
-                  </SelectField>
-                  <InputField
-                    label="波次"
-                    value={wave}
-                    onValueChange={setWave}
-                    type="number"
-                    required
-                    min={1}
-                    step={1}
-                  />
-                  <InputField
-                    label="敌阵样本数"
-                    value={samples}
-                    onValueChange={setSamples}
-                    type="number"
-                    required
-                    min={1}
-                    max={ADMIN_ENEMY_SAMPLE_LIMIT}
-                    step={1}
-                  />
-                </>
-              ) : (
-                <>
-                  <InputField
-                    label="最低等级"
-                    value={startLevel}
-                    onValueChange={setMinLevel}
-                    type="number"
-                    required
-                    min={0}
-                    max={180}
-                    step={1}
-                  />
-                  <InputField
-                    label="最高等级"
-                    value={maxLevel}
-                    placeholder={startLevel}
-                    onValueChange={setMaxLevel}
-                    type="number"
-                    min={Number(startLevel)}
-                    max={180}
-                    step={1}
-                  />
-                  <InputField
-                    label="样本数"
-                    value={samples}
-                    onValueChange={setSamples}
-                    type="number"
-                    required
-                    min={1}
-                    max={ADMIN_ENEMY_SAMPLE_LIMIT}
-                    step={1}
-                  />
-                  <SelectField
-                    label="敌人身份"
-                    value={rank}
+                    label="怪物模板"
+                    containerClassName="col-span-2"
+                    value={template?.id ?? ''}
                     onValueChange={(value) => {
-                      setRank(value);
+                      setTemplateId(value);
+                      setMinLevel('');
+                      setMaxLevel('');
                       setVariantId('');
                     }}
                   >
-                    <SelectOption value="">模板基础强度</SelectOption>
-                    {Object.entries(catalog.ranks).map(([id, profile]) => (
-                      <SelectOption key={id} value={id}>
-                        {profile.name}
+                    {catalog.templates.map((entry) => (
+                      <SelectOption key={entry.id} value={entry.id}>
+                        {entry.name} · {entry.id}
                       </SelectOption>
                     ))}
                   </SelectField>
-                  <SelectField
-                    label="修炼档位"
-                    value={trainingProfile}
-                    onValueChange={setTrainingProfile}
-                  >
-                    <SelectOption value="">按身份或模板配置</SelectOption>
-                    {Object.entries(catalog.trainingProfiles).map(
-                      ([id, profile]) => (
-                        <SelectOption key={id} value={id}>
-                          {profile.name} · {id}
-                        </SelectOption>
-                      ),
-                    )}
-                  </SelectField>
-                </>
-              )}
-            </div>
-            {mode === 'custom' ? (
-              <TextareaField
-                label="模板 JSON"
-                hint="可直接修改示例。技能包 ID 可在下方目录中查阅。"
-                value={templateJson}
-                onChange={(event) => setTemplateJson(event.currentTarget.value)}
-
-                rows={12}
-                maxLength={ADMIN_ENEMY_JSON_LIMIT}
-                required
-                spellCheck={false}
-              />
-            ) : null}
-            {mode !== 'invasion' ? (
-              <Disclosure className="border-ink/15 border-t pt-3">
-                <DisclosureSummary>
-                  锁定变体与属性覆盖
-                </DisclosureSummary>
-                <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-                  {mode === 'template' ? (
+                ) : null}
+                <InputField
+                  label="随机种子"
+                  value={seed}
+                  onValueChange={setSeed}
+                  type="number"
+                  required
+                  min={0}
+                  max={0xffffffff}
+                  step={1}
+                />
+                {mode === 'invasion' ? (
+                  <>
                     <SelectField
-                      label="锁定变体"
-                      value={variantId}
-                      onValueChange={setVariantId}
+                      label="挑战境界"
+                      value={realm}
+                      onValueChange={(value) => setRealm(value as RealmType)}
                     >
-                      <SelectOption value="">按模板权重抽取</SelectOption>
-                      {template?.variants
-                        ?.filter(
-                          (entry) => !entry.ranks || entry.ranks.includes(rank),
-                        )
-                        .map((entry) => (
-                          <SelectOption key={entry.id} value={entry.id}>
-                            {entry.id} · 权重 {entry.weight}
-                          </SelectOption>
-                        ))}
+                      {REALM_VALUES.map((value) => (
+                        <SelectOption key={value} value={value}>
+                          {value}
+                        </SelectOption>
+                      ))}
                     </SelectField>
-                  ) : (
                     <InputField
-                      label="锁定变体 ID"
-                      value={variantId}
-                      onValueChange={setVariantId}
-                      placeholder="可留空"
+                      label="波次"
+                      value={wave}
+                      onValueChange={setWave}
+                      type="number"
+                      required
+                      min={1}
+                      step={1}
                     />
-                  )}
-                  <TextareaField
-                    label="属性覆盖 JSON"
-                    value={attributeOverrides}
-                    onChange={(event) =>
-                      setAttributeOverrides(event.currentTarget.value)
-                    }
+                    <InputField
+                      label="敌阵样本数"
+                      value={samples}
+                      onValueChange={setSamples}
+                      type="number"
+                      required
+                      min={1}
+                      max={ADMIN_ENEMY_SAMPLE_LIMIT}
+                      step={1}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <InputField
+                      label="最低等级"
+                      value={startLevel}
+                      onValueChange={setMinLevel}
+                      type="number"
+                      required
+                      min={0}
+                      max={180}
+                      step={1}
+                    />
+                    <InputField
+                      label="最高等级"
+                      value={maxLevel}
+                      placeholder={startLevel}
+                      onValueChange={setMaxLevel}
+                      type="number"
+                      min={Number(startLevel)}
+                      max={180}
+                      step={1}
+                    />
+                    <InputField
+                      label="样本数"
+                      value={samples}
+                      onValueChange={setSamples}
+                      type="number"
+                      required
+                      min={1}
+                      max={ADMIN_ENEMY_SAMPLE_LIMIT}
+                      step={1}
+                    />
+                    <SelectField
+                      label="敌人身份"
+                      value={rank}
+                      onValueChange={(value) => {
+                        setRank(value);
+                        setVariantId('');
+                      }}
+                    >
+                      <SelectOption value="">模板基础强度</SelectOption>
+                      {Object.entries(catalog.ranks).map(([id, profile]) => (
+                        <SelectOption key={id} value={id}>
+                          {profile.name}
+                        </SelectOption>
+                      ))}
+                    </SelectField>
+                    <SelectField
+                      label="修炼档位"
+                      containerClassName="max-lg:col-span-2"
+                      value={trainingProfile}
+                      onValueChange={setTrainingProfile}
+                    >
+                      <SelectOption value="">按身份或模板配置</SelectOption>
+                      {Object.entries(catalog.trainingProfiles).map(
+                        ([id, profile]) => (
+                          <SelectOption key={id} value={id}>
+                            {profile.name} · {id}
+                          </SelectOption>
+                        ),
+                      )}
+                    </SelectField>
+                  </>
+                )}
+              </div>
+              {mode === 'custom' ? (
+                <TextareaField
+                  label="模板 JSON"
+                  hint="可直接修改示例。技能包 ID 可在下方目录中查阅。"
+                  value={templateJson}
+                  onChange={(event) =>
+                    setTemplateJson(event.currentTarget.value)
+                  }
 
-                    rows={2}
-                    maxLength={4096}
-                    spellCheck={false}
-                    placeholder={'{"scale":{"maxHp":1.2},"set":{"speed":100}}'}
-                  />
-                </div>
-              </Disclosure>
-            ) : null}
-            <div className="flex flex-wrap items-center gap-2">
-              <Button type="submit" variant="primary">
-                {pending ? '生成中…' : '运行模拟'}
-              </Button>
-              <Button
-                type="button"
-                onClick={() =>
-                  setSeed(String(crypto.getRandomValues(new Uint32Array(1))[0]))
-                }
-              >
-                换种子
-              </Button>
-              {mode === 'template' && template ? (
+                  rows={12}
+                  maxLength={ADMIN_ENEMY_JSON_LIMIT}
+                  required
+                  spellCheck={false}
+                />
+              ) : null}
+              {mode !== 'invasion' ? (
+                <Disclosure className="border-ink/15 border-t pt-3">
+                  <DisclosureSummary>锁定变体与属性覆盖</DisclosureSummary>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+                    {mode === 'template' ? (
+                      <SelectField
+                        label="锁定变体"
+                        value={variantId}
+                        onValueChange={setVariantId}
+                      >
+                        <SelectOption value="">按模板权重抽取</SelectOption>
+                        {template?.variants
+                          ?.filter(
+                            (entry) =>
+                              !entry.ranks || entry.ranks.includes(rank),
+                          )
+                          .map((entry) => (
+                            <SelectOption key={entry.id} value={entry.id}>
+                              {entry.id} · 权重 {entry.weight}
+                            </SelectOption>
+                          ))}
+                      </SelectField>
+                    ) : (
+                      <InputField
+                        label="锁定变体 ID"
+                        value={variantId}
+                        onValueChange={setVariantId}
+                        placeholder="可留空"
+                      />
+                    )}
+                    <TextareaField
+                      label="属性覆盖 JSON"
+                      value={attributeOverrides}
+                      onChange={(event) =>
+                        setAttributeOverrides(event.currentTarget.value)
+                      }
+
+                      rows={2}
+                      maxLength={4096}
+                      spellCheck={false}
+                      placeholder={
+                        '{"scale":{"maxHp":1.2},"set":{"speed":100}}'
+                      }
+                    />
+                  </div>
+                </Disclosure>
+              ) : null}
+              <div className="border-ink/10 flex flex-wrap items-center gap-2 border-t pt-3">
+                <Button
+                  type="submit"
+                  variant="primary"
+                  loading={pending}
+                  loadingLabel="模拟中…"
+                >
+                  运行模拟
+                </Button>
                 <Button
                   type="button"
-                  onClick={() => {
-                    changeMode('custom');
-                    setTemplateJson(JSON.stringify(template, null, 2));
-                  }}
+                  onClick={() =>
+                    setSeed(
+                      String(crypto.getRandomValues(new Uint32Array(1))[0]),
+                    )
+                  }
                 >
-                  用此模板起草
+                  换种子
                 </Button>
-              ) : null}
-            </div>
-          </fieldset>
-          {error ? (
-            <div
-              className="text-crimson text-sm break-all whitespace-pre-wrap"
-              role="alert"
-            >
-              {error}
-            </div>
-          ) : null}
-        </form>
+                {mode === 'template' && template ? (
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      changeMode('custom');
+                      setTemplateJson(JSON.stringify(template, null, 2));
+                    }}
+                  >
+                    用此模板起草
+                  </Button>
+                ) : null}
+              </div>
+            </Fieldset.Root>
+            {error ? (
+              <div
+                className="text-crimson text-sm break-all whitespace-pre-wrap"
+                role="alert"
+              >
+                {error}
+              </div>
+            ) : null}
+          </form>
+        </div>
       ) : (
         <Notice>正在加载模板目录…</Notice>
       )}
       {result ? (
         <EnemySimulationResults
-          key={
-            JSON.stringify(result.entries[0]?.source) + result.entries.length
-          }
+          key={JSON.stringify([
+            result.seed,
+            result.entries[0]?.source,
+            result.entries.length,
+          ])}
           result={result}
           catalog={catalog}
         />
       ) : null}
       {catalog && Object.keys(catalog.statTraits).length ? (
         <Disclosure className="border-ink/15 border-t py-3">
-          <DisclosureSummary>
-            已登记面板特色
-          </DisclosureSummary>
+          <DisclosureSummary>已登记面板特色</DisclosureSummary>
           <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
             {Object.entries(catalog.statTraits).map(([id, trait]) => (
               <div className="min-w-0" key={id}>

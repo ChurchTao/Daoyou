@@ -10,9 +10,9 @@ export function AdminPageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <header className="border-ink/15 flex flex-wrap items-start justify-between gap-4 border-b pb-5">
+    <header className="border-ink/15 flex flex-wrap items-start justify-between gap-4 border-b pb-4">
       <div>
-        <h2 className="font-heading text-ink text-3xl">{title}</h2>
+        <h2 className="text-ink text-2xl font-semibold">{title}</h2>
         {description && (
           <p className="text-ink-secondary mt-2 text-sm">{description}</p>
         )}

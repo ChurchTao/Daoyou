@@ -155,7 +155,7 @@ export function ManualPanel({
   const transferring = confirmation === 'transfer';
 
   return (
-    <div className="divide-ink/10 divide-y">
+    <div className="divide-ink/10 max-w-4xl divide-y">
       <SubscriptionGifts onChange={() => setRevision((v) => v + 1)} />
       <section className="py-6">
         <Button disabled={busy} onClick={() => void inspect()}>

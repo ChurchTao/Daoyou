@@ -38,10 +38,14 @@ export default function GrowthPage() {
     <div className="space-y-5">
       <AdminPageHeader
         title="玩家增长"
-        description="按账号去重 · 北京时间 · 今日数据仍在累积"
-        actions={<Button onClick={() => setRefresh((n) => n + 1)}>刷新</Button>}
+        description="按账号去重，当前在线按角色统计。北京时间，每 5 分钟刷新，今日数据仍在累积。"
+        actions={
+          <Button variant="secondary" onClick={() => setRefresh((n) => n + 1)}>
+            刷新
+          </Button>
+        }
       />
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <OptionStrip
           label="统计区间"
           options={ranges}
@@ -80,7 +84,7 @@ export default function GrowthPage() {
               <>
                 {(available < data.daily.length ||
                   data.firstDay === data.from) && (
-                  <p className="text-ink-secondary text-sm">
+                  <p className="text-ink-secondary text-xs leading-5">
                     区间内有 {available} 天记录。首次记录日 {data.firstDay}{' '}
                     可能不完整，留存和滚动指标排除首日及有缺口的观察窗口。
                   </p>

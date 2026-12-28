@@ -56,3 +56,10 @@
     transition-timing-function: ease-in;
   }
 }
+
+.panel.left {
+  --exit: -100% 0;
+}
+.left .titleRow::before {
+  display: none;
+}

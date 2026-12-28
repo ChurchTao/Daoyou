@@ -1,5 +1,13 @@
 import { Button } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
 import { Notice } from '@app/components/design-system/notice';
 import {
   SelectField,
@@ -7,6 +15,7 @@ import {
 } from '@app/components/design-system/select';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { apiFetch } from '@app/lib/api/fetch';
+import { AdminPageHeader } from '../_components/AdminPage';
 
 import type { AdminTowerView } from '@daoyou/contracts/admin/tower';
 import {
@@ -50,10 +59,13 @@ export default function TowerEnemySetsRoute() {
     if (seasonKey) query.set('seasonKey', seasonKey);
     void (async () => {
       try {
-        const response = await apiFetch(`/api/admin/tower-enemy-sets?${query}`, {
-          signal: controller.signal,
-          cache: 'no-store',
-        });
+        const response = await apiFetch(
+          `/api/admin/tower-enemy-sets?${query}`,
+          {
+            signal: controller.signal,
+            cache: 'no-store',
+          },
+        );
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.error ?? '加载蜃楼配置失败');
         if (!controller.signal.aborted) setData(payload.data);
@@ -82,14 +94,17 @@ export default function TowerEnemySetsRoute() {
     setError('');
     setMessage('');
     try {
-      const response = await apiFetch('/api/admin/tower-enemy-sets/regenerate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          seasonKey: data.seasonKey,
-          expectedFingerprint: data.fingerprint,
-        }),
-      });
+      const response = await apiFetch(
+        '/api/admin/tower-enemy-sets/regenerate',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            seasonKey: data.seasonKey,
+            expectedFingerprint: data.fingerprint,
+          }),
+        },
+      );
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error ?? '重新生成失败');
       setMessage('周配置已重新生成并发布。相同生成条件下，阵容可能保持一致。');
@@ -130,15 +145,40 @@ export default function TowerEnemySetsRoute() {
 
   return (
     <section className="space-y-5">
-      <header>
-        <h1 className="font-heading text-2xl">蜃楼敌人</h1>
-        <p className="text-ink-secondary mt-2 text-sm">
-          查看已发布的每周二十层阵容，按挑战境界核查实际战斗属性。
-        </p>
-      </header>
-      <div className="grid gap-3 md:grid-cols-3">
+      <AdminPageHeader
+        title="蜃楼敌人"
+        description="按周次、挑战境界和楼层核查已发布的阵容与战斗属性。"
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              disabled={loading || publishing}
+              onClick={() => {
+                beginLoad();
+                setRefresh((value) => value + 1);
+              }}
+            >
+              刷新
+            </Button>
+            {canPublish && (
+              <Button
+                disabled={loading || publishing}
+                onClick={() => setConfirming(true)}
+              >
+                {publishing
+                  ? '发布中…'
+                  : data?.published
+                    ? '重新生成周配置'
+                    : '生成并发布周配置'}
+              </Button>
+            )}
+          </>
+        }
+      />
+      <div className="grid grid-cols-2 items-end gap-3 md:grid-cols-3">
         <SelectField
           label="周次"
+          containerClassName="max-md:col-span-full"
           value={seasonKey || data?.currentSeason.seasonKey || ''}
           onValueChange={(value) => {
             if (value !== (seasonKey || data?.currentSeason.seasonKey)) {
@@ -204,32 +244,29 @@ export default function TowerEnemySetsRoute() {
           ))}
         </SelectField>
       </div>
-      <div className="flex flex-wrap gap-3">
-        <Button
-          variant="secondary"
-          disabled={loading || publishing}
-          onClick={() => {
-            beginLoad();
-            setRefresh((value) => value + 1);
-          }}
+      <AlertDialog.Root
+        open={confirming}
+        onOpenChange={setConfirming}
+        busy={publishing}
+      >
+        <AlertDialog.Surface
+          title="生成并发布整周配置？"
+          footer={
+            <DialogActions>
+              <AlertDialog.Close render={<Button variant="secondary" />}>
+                取消
+              </AlertDialog.Close>
+              <Button
+                variant="primary"
+                disabled={!canPublish || loading}
+                loading={publishing}
+                onClick={() => void regenerate()}
+              >
+                确认生成并发布
+              </Button>
+            </DialogActions>
+          }
         >
-          刷新
-        </Button>
-        {canPublish && (
-          <Button
-            disabled={loading || publishing}
-            onClick={() => setConfirming(true)}
-          >
-            {publishing
-              ? '发布中…'
-              : data?.published
-                ? '重新生成周配置'
-                : '生成并发布周配置'}
-          </Button>
-        )}
-      </div>
-      {confirming && (
-        <Notice tone="warning">
           <p>
             将发布 {data?.seasonKey.split('@')[0]}{' '}
             的全部二十层配置，所有境界共同使用。后续进入的楼层会使用新配置，已开战的战斗保持原快照，领奖记录不变。
@@ -237,20 +274,8 @@ export default function TowerEnemySetsRoute() {
           <p className="mt-2">
             沿用现有确定性生成规则，相同周次、内容版本和历史配置可能生成相同阵容。
           </p>
-          <div className="mt-3 flex gap-3">
-            <Button disabled={publishing} onClick={() => void regenerate()}>
-              确认生成并发布
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={publishing}
-              onClick={() => setConfirming(false)}
-            >
-              取消
-            </Button>
-          </div>
-        </Notice>
-      )}
+        </AlertDialog.Surface>
+      </AlertDialog.Root>
       {error &&
         (data ? (
           <Notice tone="danger">{error}</Notice>
@@ -260,7 +285,7 @@ export default function TowerEnemySetsRoute() {
       {message && <Notice tone="info">{message}</Notice>}
       {loading && <p role="status">正在读取周配置…</p>}
       {!loading && data && (
-        <div className="text-ink-secondary space-y-1 text-sm break-all">
+        <div className="bg-paper-2 border-ink/15 text-ink-secondary space-y-1 rounded-lg border p-3 text-sm wrap-anywhere">
           <p>
             {data.published
               ? `内容版本：${data.published.contentVersion} · 生成器：${data.published.generatorVersion} · 结构版本：${data.published.schemaVersion}`
@@ -285,10 +310,10 @@ export default function TowerEnemySetsRoute() {
       {preview && configuration && (
         <>
           <header className="border-ink/15 border-t pt-4">
-            <h2 className="text-xl">
+            <h3 className="text-lg font-semibold">
               第 <span className="font-mono">{preview.floor}</span> 层 ·{' '}
               {kindLabels[preview.kind]} · {preview.name}
-            </h2>
+            </h3>
             <p className="text-ink-secondary mt-2 text-sm">
               {preview.labels.join(' · ')}
             </p>
@@ -302,16 +327,16 @@ export default function TowerEnemySetsRoute() {
               return (
                 <article
                   key={unit.id}
-                  className="border-ink/15 space-y-3 border border-dashed p-4"
+                  className="border-ink/15 min-w-0 space-y-3 rounded-lg border p-4 wrap-anywhere"
                 >
-                  <h3 className="flex items-center gap-2 text-lg">
+                  <h4 className="flex flex-wrap items-center gap-2 font-semibold">
                     <GameIcon value={member.icon} />
                     {member.name}
                     <span className="text-ink-secondary text-sm">
                       {roleLabels[member.role]} · 等级{' '}
                       <span className="font-mono">{unit.level}</span>
                     </span>
-                  </h3>
+                  </h4>
                   <dl className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-7">
                     {attributes.map(([key, label]) => (
                       <div key={key}>
@@ -320,28 +345,37 @@ export default function TowerEnemySetsRoute() {
                       </div>
                     ))}
                   </dl>
-                  <p className="text-sm">
-                    {plan.actions
-                      .map((action) => {
-                        const move = skillName(
-                          action.skill ?? (action.defend ? 'defend' : 'attack'),
-                        );
-                        if (action.round)
-                          return `每 ${action.round.every} 回合的第 ${action.round.offset || action.round.every} 回合：${move}`;
-                        return action.priority === 0 ? `备用：${move}` : move;
-                      })
-                      .join(' · ')}
-                  </p>
-                  <p className="text-sm">
-                    主动技能：{unit.skills?.map(skillName).join('、') || '无'}
-                    ；被动技能：
-                    {unit.passives?.map(skillName).join('、') || '无'}
-                  </p>
-                  <ul className="text-ink-secondary list-disc space-y-1 pl-5 text-sm">
-                    {member.details.map((detail, index) => (
-                      <li key={index}>{detail}</li>
-                    ))}
-                  </ul>
+                  <Disclosure className="border-ink/10 border-t pt-2">
+                    <DisclosureSummary>行动顺序、技能与特性</DisclosureSummary>
+                    <div className="space-y-2 pt-2">
+                      <p className="text-sm">
+                        {plan.actions
+                          .map((action) => {
+                            const move = skillName(
+                              action.skill ??
+                                (action.defend ? 'defend' : 'attack'),
+                            );
+                            if (action.round)
+                              return `每 ${action.round.every} 回合的第 ${action.round.offset || action.round.every} 回合：${move}`;
+                            return action.priority === 0
+                              ? `备用：${move}`
+                              : move;
+                          })
+                          .join(' · ')}
+                      </p>
+                      <p className="text-sm">
+                        主动技能：
+                        {unit.skills?.map(skillName).join('、') || '无'}
+                        ；被动技能：
+                        {unit.passives?.map(skillName).join('、') || '无'}
+                      </p>
+                      <ul className="text-ink-secondary list-disc space-y-1 pl-5 text-sm">
+                        {member.details.map((detail, index) => (
+                          <li key={index}>{detail}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </Disclosure>
                 </article>
               );
             })}

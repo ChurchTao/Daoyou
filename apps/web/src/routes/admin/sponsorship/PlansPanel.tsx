@@ -1,5 +1,5 @@
-import { Input } from '@app/components/design-system/input';
 import { Button } from '@app/components/design-system/button';
+import { InputField } from '@app/components/design-system/input';
 
 import {
   SPONSORSHIP_TIER_IDS,
@@ -7,16 +7,13 @@ import {
   type SponsorshipTierId,
 } from '@daoyou/game-domain/sponsorship';
 import { useEffect, useState } from 'react';
+import { SubscriptionPlansSection } from './SubscriptionPlansSection';
 import {
   editableSubscriptionPlans,
   serializeSubscriptionPlans,
   type EditableSubscriptionPlan,
 } from './SubscriptionPlansSection.helpers';
-import { SubscriptionPlansSection } from './SubscriptionPlansSection';
-import {
-  sponsorshipRequest,
-  type SponsorshipConfig,
-} from './sponsorshipAdmin';
+import { sponsorshipRequest, type SponsorshipConfig } from './sponsorshipAdmin';
 
 export function PlansPanel({
   onNotice,
@@ -78,13 +75,14 @@ export function PlansPanel({
   };
 
   return (
-    <div className="space-y-8">
+    <div className="max-w-5xl space-y-8">
       <section>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h3 className="text-lg">功德档位</h3>
             <p className="text-ink-secondary mt-1 max-w-xl text-sm">
-              名称和主题固定。方案 ID 对应爱发电订阅，最低金额只用于没有方案 ID 的自选订单。每月声望在订单履约时乘以订阅月数，直接计入角色。
+              名称和主题固定。方案 ID 对应爱发电订阅，最低金额只用于没有方案 ID
+              的自选订单。每月声望在订单履约时乘以订阅月数，直接计入角色。
             </p>
           </div>
           {config?.ordersAcceptedAfter && (
@@ -95,61 +93,54 @@ export function PlansPanel({
             </p>
           )}
         </div>
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[760px] text-left text-sm">
-            <thead className="text-ink-secondary">
-              <tr>
-                <th className="py-2 font-normal">档位</th>
-                <th className="font-normal">爱发电 plan_id</th>
-                <th className="w-36 font-normal">最低金额（分）</th>
-                <th className="w-32 font-normal">每月声望</th>
-              </tr>
-            </thead>
-            <tbody>
-              {config &&
-                SPONSORSHIP_TIER_IDS.map((tier) => (
-                  <tr key={tier} className="border-ink/10 border-t">
-                    <td className="py-3 pr-3">{SPONSORSHIP_TIER_META[tier].name}</td>
-                    <td className="pr-3">
-                      <Input
-                        value={config.tiers[tier].planId}
-                        placeholder="留空表示尚未接入"
-                        disabled={busy}
-                        onValueChange={(nextValue) =>
-                          updateTier(tier, { planId: nextValue })
-                        }
-                      />
-                    </td>
-                    <td>
-                      <Input
-                        type="number"
-                        min={1}
-                        value={config.tiers[tier].minimumAmountFen}
-                        disabled={busy}
-                        onValueChange={(nextValue) =>
-                          updateTier(tier, {
-                            minimumAmountFen: Number(nextValue),
-                          })
-                        }
-                      />
-                    </td>
-                    <td className="pl-3">
-                      <Input
-                        type="number"
-                        min={0}
-                        value={config.tiers[tier].reputationPerMonth}
-                        disabled={busy}
-                        onValueChange={(nextValue) =>
-                          updateTier(tier, {
-                            reputationPerMonth: Number(nextValue),
-                          })
-                        }
-                      />
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
+        <div className="divide-ink/10 border-ink/15 mt-4 divide-y rounded-lg border px-4">
+          {config &&
+            SPONSORSHIP_TIER_IDS.map((tier) => (
+              <div
+                key={tier}
+                className="grid grid-cols-2 items-center gap-3 py-3 md:grid-cols-[7rem_minmax(0,1fr)_9rem_8rem]"
+              >
+                <h4 className="font-semibold max-md:col-span-full">
+                  {SPONSORSHIP_TIER_META[tier].name}
+                </h4>
+                <InputField
+                  label="爱发电 plan_id"
+                  containerClassName="min-w-0 max-md:col-span-full"
+                  value={config.tiers[tier].planId}
+                  placeholder="留空表示尚未接入"
+                  disabled={busy}
+                  onValueChange={(nextValue) =>
+                    updateTier(tier, { planId: nextValue })
+                  }
+                />
+
+                <InputField
+                  label="最低金额（分）"
+                  type="number"
+                  min={1}
+                  value={config.tiers[tier].minimumAmountFen}
+                  disabled={busy}
+                  onValueChange={(nextValue) =>
+                    updateTier(tier, {
+                      minimumAmountFen: Number(nextValue),
+                    })
+                  }
+                />
+
+                <InputField
+                  label="每月声望"
+                  type="number"
+                  min={0}
+                  value={config.tiers[tier].reputationPerMonth}
+                  disabled={busy}
+                  onValueChange={(nextValue) =>
+                    updateTier(tier, {
+                      reputationPerMonth: Number(nextValue),
+                    })
+                  }
+                />
+              </div>
+            ))}
         </div>
       </section>
       <section className="border-ink/10 border-t pt-6">

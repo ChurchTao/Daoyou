@@ -1,19 +1,20 @@
 import { StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
-import { ContentState } from '@app/components/design-system/content-state';
 import {
   AlertDialog,
   DialogActions,
 } from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
+import { Drawer } from '@app/components/design-system/drawer';
 import { InputField, TextareaField } from '@app/components/design-system/input';
-import { Pagination } from '@app/components/design-system/pagination';
 import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
 import { Toast } from '@app/components/design-system/toast';
 import { apiFetch } from '@app/lib/api/fetch';
+import { AdminList } from '../_components/AdminList';
+import { AdminPageHeader } from '../_components/AdminPage';
 
 import { authClient } from '@app/lib/auth/client';
 import type {
@@ -24,7 +25,6 @@ import type {
   AdminAccountModerationResponse,
 } from '@daoyou/contracts/admin/accounts';
 import {
-  Fragment,
   useCallback,
   useEffect,
   useMemo,
@@ -83,6 +83,8 @@ export default function AdminAccountsPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const account = accounts.find((item) => item.userId === selectedId);
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [newEmail, setNewEmail] = useState('');
   const [confirmEmail, setConfirmEmail] = useState('');
@@ -132,6 +134,12 @@ export default function AdminAccountsPage() {
           throw new Error('加载账号列表失败');
         }
 
+        if (signal?.aborted) return;
+        const lastPage = Math.max(1, Math.ceil(payload.data.total / PAGE_SIZE));
+        if (page > lastPage) {
+          setPage(lastPage);
+          return;
+        }
         setAccounts(payload.data.accounts);
         setTotal(payload.data.total);
       } catch (error) {
@@ -139,14 +147,13 @@ export default function AdminAccountsPage() {
         const message =
           error instanceof Error ? error.message : '加载账号列表失败';
         setLoadError(message);
-        addToast({ title: message, type: 'danger' });
       } finally {
         if (!signal?.aborted) {
           setLoading(false);
         }
       }
     },
-    [page, addToast, search, searchField, verified],
+    [page, search, searchField, verified],
   );
 
   useEffect(() => {
@@ -260,7 +267,7 @@ export default function AdminAccountsPage() {
             next.add(payload.partial!.userId);
             return next;
           });
-          resetEmailForm();
+          closeDetail();
           setRefreshKey((value) => value + 1);
         }
         throw new Error(payload.error || '邮箱改绑失败');
@@ -281,6 +288,7 @@ export default function AdminAccountsPage() {
         return;
       }
 
+      closeDetail();
       setRefreshKey((value) => value + 1);
     } catch (error) {
       addToast({
@@ -329,6 +337,7 @@ export default function AdminAccountsPage() {
         return;
       }
 
+      closeDetail();
       setRefreshKey((value) => value + 1);
     } catch (error) {
       addToast({
@@ -416,6 +425,7 @@ export default function AdminAccountsPage() {
         title: '账号已封禁，现有会话已全部撤销',
         type: 'success',
       });
+      closeDetail();
       setRefreshKey((value) => value + 1);
     } catch (error) {
       addToast({
@@ -451,6 +461,7 @@ export default function AdminAccountsPage() {
       }
 
       addToast({ title: '账号封禁已解除', type: 'success' });
+      closeDetail();
       setRefreshKey((value) => value + 1);
     } catch (error) {
       addToast({
@@ -489,410 +500,387 @@ export default function AdminAccountsPage() {
     );
   };
 
+  const busy = saving || !!moderatingUserId || !!revokingUserId;
+  function resetFilters() {
+    setSearchDraft('');
+    setSearch('');
+    setSearchField('email');
+    setVerified('all');
+    setPage(1);
+  }
+  function closeDetail() {
+    resetEmailForm();
+    resetBanForm();
+    setSelectedId(null);
+  }
   return (
-    <>
-      <div className="space-y-5">
-        <header className="border-ink/15 bg-paper border border-dashed p-6">
-          <p className="text-ink-secondary text-xs tracking-[0.2em]">
-            ACCOUNT OPERATIONS
-          </p>
-          <h2 className="font-heading text-ink mt-2 text-4xl">账号管理</h2>
-          <p className="text-ink-secondary mt-2 max-w-3xl text-sm leading-7">
-            查询 Better Auth
-            账号与活跃角色摘要，并执行封禁、解封和强制下线。邮箱改绑后会立即变为未验证状态并撤销全部会话；
-            本工具不会主动发送验证邮件，玩家使用新邮箱再次登录时会触发现有验证流程。封禁账号会同时撤销其全部会话。
-          </p>
-        </header>
-
-        <section className="border-ink/15 bg-paper space-y-5 border border-dashed p-6">
-          <form
-            className="flex flex-wrap items-end gap-3"
-            onSubmit={submitSearch}
+    <div className="space-y-5">
+      <AdminPageHeader
+        title="账号管理"
+        description="按邮箱或昵称查询账号，查看活跃角色、会话与登录状态。"
+      />
+      <form className="flex flex-wrap items-end gap-3" onSubmit={submitSearch}>
+        <SelectField
+          label="搜索字段"
+          size="sm"
+          value={searchField}
+          onValueChange={(value) => {
+            setSearchField(value as 'email' | 'name');
+            setPage(1);
+          }}
+        >
+          <SelectOption value="email">邮箱</SelectOption>
+          <SelectOption value="name">账号昵称</SelectOption>
+        </SelectField>
+        <div className="min-w-0 flex-1 basis-48 sm:max-w-80">
+          <InputField
+            label="搜索内容"
+            size="sm"
+            value={searchDraft}
+            placeholder={
+              searchField === 'email' ? '输入邮箱关键字' : '输入账号昵称'
+            }
+            onValueChange={setSearchDraft}
+          />
+        </div>
+        <SelectField
+          label="验证状态"
+          size="sm"
+          value={verified}
+          onValueChange={(value) => {
+            setVerified(value as 'all' | 'true' | 'false');
+            setPage(1);
+          }}
+        >
+          <SelectOption value="all">全部</SelectOption>
+          <SelectOption value="true">已验证</SelectOption>
+          <SelectOption value="false">未验证</SelectOption>
+        </SelectField>
+        <Button type="submit" variant="primary" disabled={loading}>
+          查询
+        </Button>
+        <Button type="button" variant="secondary" onClick={resetFilters}>
+          重置
+        </Button>
+        <Button
+          type="button"
+          className="ml-auto"
+          disabled={loading}
+          onClick={() => setRefreshKey((value) => value + 1)}
+        >
+          刷新
+        </Button>
+      </form>
+      <AdminList
+        label="账号"
+        total={total}
+        page={page}
+        pages={totalPages}
+        onPageChange={setPage}
+        loading={loading}
+        error={loadError}
+        retry={() => setRefreshKey((v) => v + 1)}
+        reset={search || verified !== 'all' ? resetFilters : undefined}
+        headings={
+          <>
+            <th className="w-1/5">账号</th>
+            <th>登录邮箱</th>
+            <th className="w-28">账号状态</th>
+            <th className="w-1/5">活跃角色</th>
+            <th className="w-24">会话</th>
+            <th className="w-20">操作</th>
+          </>
+        }
+      >
+        {accounts.map((item) => (
+          <tr
+            key={item.userId}
+            className="max-md:grid-cols-[minmax(0,1fr)_auto_auto]"
           >
-            <SelectField
-              label="搜索字段"
-              size="sm"
-              value={searchField}
-              onValueChange={(value) => {
-                setSearchField(value as 'email' | 'name');
-                setPage(1);
-              }}
-            >
-              <SelectOption value="email">邮箱</SelectOption>
-              <SelectOption value="name">账号昵称</SelectOption>
-            </SelectField>
-            <div className="min-w-[260px] flex-1">
-              <InputField
-                label="搜索内容"
-                size="sm"
-                value={searchDraft}
-                placeholder={
-                  searchField === 'email' ? '输入邮箱关键字' : '输入账号昵称'
-                }
-                onValueChange={setSearchDraft}
-              />
-            </div>
-            <SelectField
-              label="验证状态"
-              size="sm"
-              value={verified}
-              onValueChange={(value) => {
-                setVerified(value as 'all' | 'true' | 'false');
-                setPage(1);
-              }}
-            >
-              <SelectOption value="all">全部</SelectOption>
-              <SelectOption value="true">已验证</SelectOption>
-              <SelectOption value="false">未验证</SelectOption>
-            </SelectField>
-            <Button type="submit" variant="primary" disabled={loading}>
-              搜索
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={loading}
-              onClick={() => setRefreshKey((value) => value + 1)}
-            >
-              刷新
-            </Button>
-          </form>
-
-          {loadError ? (
-            <ContentState kind="error">{loadError}</ContentState>
-          ) : null}
-
-          <div className="border-ink/15 bg-paper overflow-x-auto border border-dashed">
-            <table className="w-full min-w-[1360px] text-sm">
-              <thead className="border-ink/10 text-ink-secondary border-b text-left">
-                <tr>
-                  <th className="px-3 py-2">账号</th>
-                  <th className="px-3 py-2">登录邮箱</th>
-                  <th className="px-3 py-2">账号状态</th>
-                  <th className="px-3 py-2">登录方式</th>
-                  <th className="px-3 py-2">活跃角色</th>
-                  <th className="px-3 py-2">会话</th>
-                  <th className="px-3 py-2">注册时间</th>
-                  <th className="px-3 py-2">操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loading ? (
-                  <tr>
-                    <td className="text-ink-secondary px-3 py-6" colSpan={8}>
-                      加载中...
-                    </td>
-                  </tr>
-                ) : accounts.length === 0 ? (
-                  <tr>
-                    <td className="text-ink-secondary px-3 py-6" colSpan={8}>
-                      <ContentState kind="no-results">
-                        暂无符合条件的账号
-                      </ContentState>
-                    </td>
-                  </tr>
-                ) : (
-                  accounts.map((account) => (
-                    <Fragment key={account.userId}>
-                      <tr className="border-ink/8 border-b align-top">
-                        <td className="px-3 py-3">
-                          <p className="font-semibold">{account.name}</p>
-                          <p className="text-ink-secondary mt-1 max-w-48 font-mono text-[11px] break-all">
-                            {account.userId}
-                          </p>
-                        </td>
-                        <td className="px-3 py-3">
-                          <p className="break-all">{account.email}</p>
-                          <p
-                            className={
-                              account.emailVerified
-                                ? 'text-teal mt-1 text-xs'
-                                : 'text-crimson mt-1 text-xs'
-                            }
-                          >
-                            {account.emailVerified ? '已验证' : '未验证'}
-                          </p>
-                        </td>
-                        <td className="px-3 py-3">
-                          {account.banned ? (
-                            <>
-                              <StatusLabel
-                                tone={isBanExpired(account) ? 'neutral' : 'bad'}
-                              >
-                                {isBanExpired(account)
-                                  ? '封禁已过期'
-                                  : '已封禁'}
-                              </StatusLabel>
-                              <p className="text-ink-secondary mt-1 max-w-52 text-xs break-words">
-                                原因：{account.banReason || '未填写'}
-                              </p>
-                              <p className="text-ink-secondary mt-1 text-xs">
-                                {account.banExpires
-                                  ? `截止：${formatDateTime(account.banExpires)}`
-                                  : '期限：永久'}
-                              </p>
-                            </>
-                          ) : (
-                            <StatusLabel tone="good">正常</StatusLabel>
-                          )}
-                        </td>
-                        <td className="px-3 py-3">
-                          {account.providers.length > 0
-                            ? account.providers.map(providerLabel).join('、')
-                            : '暂无'}
-                        </td>
-                        <td className="px-3 py-3">
-                          {account.activeCultivator ? (
-                            <>
-                              <p className="font-semibold">
-                                {account.activeCultivator.name}
-                              </p>
-                              <p className="text-ink-secondary mt-1 text-xs">
-                                {account.activeCultivator.realm}
-                                {account.activeCultivator.realmStage} ·
-                                最近活跃：
-                                {formatDateTime(
-                                  account.activeCultivator.lastActiveAt,
-                                )}
-                              </p>
-                            </>
-                          ) : (
-                            <span className="text-ink-secondary">
-                              无活跃角色
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-3 py-3">
-                          <p>有效会话：{account.activeSessionCount}</p>
-                          <p className="text-ink-secondary mt-1 text-xs">
-                            最近：{formatDateTime(account.lastSessionAt)}
-                          </p>
-                        </td>
-                        <td className="text-ink-secondary px-3 py-3">
-                          {formatDateTime(account.createdAt)}
-                        </td>
-                        <td className="px-3 py-3">
-                          <div className="flex flex-col items-start gap-1">
-                            <Button
-                              variant="secondary"
-                              disabled={
-                                saving ||
-                                Boolean(revokingUserId) ||
-                                Boolean(moderatingUserId)
-                              }
-                              onClick={() => beginEmailChange(account)}
-                            >
-                              改绑邮箱
-                            </Button>
-                            <Button
-                              variant={
-                                sessionRevokePending.has(account.userId)
-                                  ? 'primary'
-                                  : 'secondary'
-                              }
-                              disabled={Boolean(revokingUserId)}
-                              onClick={() =>
-                                sessionRevokePending.has(account.userId)
-                                  ? void revokeSessions(account.userId)
-                                  : confirmRevokeSessions(account)
-                              }
-                            >
-                              {revokingUserId === account.userId
-                                ? '下线中...'
-                                : sessionRevokePending.has(account.userId)
-                                  ? '重试下线'
-                                  : '强制下线'}
-                            </Button>
-                            {account.banned ? (
-                              <Button
-                                variant="secondary"
-                                disabled={Boolean(moderatingUserId)}
-                                onClick={() => confirmUnban(account)}
-                              >
-                                {moderatingUserId === account.userId
-                                  ? '解封中...'
-                                  : '解除封禁'}
-                              </Button>
-                            ) : (
-                              <Button
-                                variant="primary"
-                                disabled={
-                                  account.userId === operatorUserId ||
-                                  Boolean(moderatingUserId)
-                                }
-                                onClick={() => beginBan(account)}
-                              >
-                                {account.userId === operatorUserId
-                                  ? '不可封禁本人'
-                                  : '封禁账号'}
-                              </Button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-
-                      {editingUserId === account.userId ? (
-                        <tr className="border-crimson/15 bg-crimson/3 border-b">
-                          <td className="px-4 py-5" colSpan={8}>
-                            <form
-                              className="space-y-4"
-                              onSubmit={(event) => void changeEmail(event)}
-                            >
-                              <div>
-                                <h3 className="font-heading text-ink text-xl">
-                                  改绑登录邮箱
-                                </h3>
-                                <p className="text-ink-secondary mt-2 text-sm leading-7">
-                                  目标账号：{account.name}（{account.email}）。
-                                  提交后新邮箱将标记为未验证，全部现有会话会被撤销，且此工具不会发送验证邮件。
-                                </p>
-                              </div>
-                              <div className="grid gap-4 md:grid-cols-2">
-                                <InputField
-                                  label="新邮箱"
-                                  type="email"
-                                  value={newEmail}
-                                  disabled={saving}
-                                  placeholder="player@example.com"
-                                  onValueChange={setNewEmail}
-                                />
-                                <InputField
-                                  label="再次确认新邮箱"
-                                  type="email"
-                                  value={confirmEmail}
-                                  disabled={saving}
-                                  placeholder="再次输入完整新邮箱"
-                                  onValueChange={setConfirmEmail}
-                                />
-                              </div>
-                              <div className="flex flex-wrap gap-3">
-                                <Button
-                                  type="submit"
-                                  variant="primary"
-                                  disabled={saving}
-                                >
-                                  {saving ? '改绑中...' : '确认改绑并下线'}
-                                </Button>
-                                <Button
-                                  variant="secondary"
-                                  disabled={saving}
-                                  onClick={resetEmailForm}
-                                >
-                                  取消
-                                </Button>
-                              </div>
-                            </form>
-                          </td>
-                        </tr>
-                      ) : null}
-
-                      {banningUserId === account.userId ? (
-                        <tr className="border-crimson/15 bg-crimson/3 border-b">
-                          <td className="px-4 py-5" colSpan={8}>
-                            <form
-                              className="space-y-4"
-                              onSubmit={(event) => void banAccount(event)}
-                            >
-                              <div>
-                                <h3 className="font-heading text-crimson text-xl">
-                                  封禁账号
-                                </h3>
-                                <p className="text-ink-secondary mt-2 text-sm leading-7">
-                                  目标账号：{account.name}（{account.email}）。
-                                  封禁后玩家将无法登录，当前全部登录会话也会立即撤销。
-                                </p>
-                              </div>
-                              <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(220px,1fr)]">
-                                <TextareaField
-                                  label="封禁原因"
-                                  value={banReason}
-
-                                  rows={3}
-                                  disabled={moderatingUserId === account.userId}
-                                  placeholder="填写运营封禁原因（最多 500 字）"
-                                  hint={`${banReason.length}/500`}
-                                  onChange={(event) => {
-                                    const value = event.currentTarget.value;
-                                    setBanReason(value.slice(0, 500));
-                                  }}
-                                />
-                                <SelectField
-                                  label="封禁期限"
-                                  value={banDuration}
-                                  disabled={moderatingUserId === account.userId}
-                                  onValueChange={(value) =>
-                                    setBanDuration(
-                                      value as AdminAccountBanDuration,
-                                    )
-                                  }
-                                >
-                                  <SelectOption value="1_day">
-                                    1 天
-                                  </SelectOption>
-                                  <SelectOption value="7_days">
-                                    7 天
-                                  </SelectOption>
-                                  <SelectOption value="30_days">
-                                    30 天
-                                  </SelectOption>
-                                  <SelectOption value="permanent">
-                                    永久
-                                  </SelectOption>
-                                </SelectField>
-                              </div>
-                              <div className="flex flex-wrap gap-3">
-                                <Button
-                                  type="submit"
-                                  variant="primary"
-                                  disabled={
-                                    moderatingUserId === account.userId ||
-                                    !banReason.trim()
-                                  }
-                                >
-                                  {moderatingUserId === account.userId
-                                    ? '封禁中...'
-                                    : '确认封禁并下线'}
-                                </Button>
-                                <Button
-                                  variant="secondary"
-                                  disabled={moderatingUserId === account.userId}
-                                  onClick={resetBanForm}
-                                >
-                                  取消
-                                </Button>
-                              </div>
-                            </form>
-                          </td>
-                        </tr>
-                      ) : null}
-                    </Fragment>
-                  ))
+            <td className="font-semibold wrap-anywhere">
+              {item.name}
+              {item.userId === operatorUserId && (
+                <span className="text-ink-secondary text-xs">（本人）</span>
+              )}
+            </td>
+            <td className="break-all max-md:col-span-full max-md:row-start-2">
+              {item.email}
+              <p className="text-ink-secondary text-xs">
+                {item.emailVerified ? '已验证' : '未验证'}
+              </p>
+            </td>
+            <td>
+              <AccountStatus account={item} />
+              {sessionRevokePending.has(item.userId) && (
+                <p className="text-crimson text-xs">待重试下线</p>
+              )}
+            </td>
+            <td className="wrap-anywhere max-md:col-span-2 max-md:row-start-3">
+              {item.activeCultivator?.name || '无活跃角色'}
+            </td>
+            <td className="font-mono max-md:row-start-3">
+              {item.activeSessionCount}
+              <span className="md:hidden"> 会话</span>
+            </td>
+            <td className="max-md:col-start-3 max-md:row-start-1">
+              <Button
+                aria-label={`查看账号：${item.name}`}
+                onClick={() => setSelectedId(item.userId)}
+              >
+                查看
+              </Button>
+            </td>
+          </tr>
+        ))}
+      </AdminList>
+      {account && (
+        <Drawer.Root
+          open
+          busy={busy}
+          onOpenChange={(open) => {
+            if (!open) closeDetail();
+          }}
+        >
+          <Drawer.Surface title="账号详情" size="md">
+            <div className="space-y-5 wrap-anywhere">
+              <div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <h3 className="font-semibold">{account.name}</h3>
+                  <AccountStatus account={account} />
+                </div>
+                <p>
+                  {account.email} ·{' '}
+                  {account.emailVerified ? '已验证' : '未验证'}
+                </p>
+                <p className="text-ink-secondary font-mono text-xs">
+                  {account.userId}
+                </p>
+              </div>
+              {account.banned && (
+                <div className="text-crimson text-sm">
+                  <p>封禁原因：{account.banReason || '未填写'}</p>
+                  <p>
+                    {account.banExpires
+                      ? `截止：${formatDateTime(account.banExpires)}`
+                      : '期限：永久'}
+                  </p>
+                </div>
+              )}
+              <dl className="border-ink/15 [&>dt]:text-ink-secondary grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-2 border-y py-4 text-sm">
+                <dt>活跃角色</dt>
+                <dd>
+                  {account.activeCultivator
+                    ? `${account.activeCultivator.name} · ${account.activeCultivator.realm}${account.activeCultivator.realmStage}`
+                    : '无活跃角色'}
+                </dd>
+                {account.activeCultivator && (
+                  <>
+                    <dt>最近活跃</dt>
+                    <dd className="font-mono">
+                      {formatDateTime(account.activeCultivator.lastActiveAt)}
+                    </dd>
+                  </>
                 )}
-              </tbody>
-            </table>
-          </div>
+                <dt>登录方式</dt>
+                <dd>
+                  {account.providers.map(providerLabel).join('、') || '暂无'}
+                </dd>
+                <dt>有效会话</dt>
+                <dd className="font-mono">{account.activeSessionCount}</dd>
+                <dt>最近会话</dt>
+                <dd className="font-mono">
+                  {formatDateTime(account.lastSessionAt)}
+                </dd>
+                <dt>注册时间</dt>
+                <dd className="font-mono">
+                  {formatDateTime(account.createdAt)}
+                </dd>
+              </dl>
+              {editingUserId === account.userId ? (
+                <form
+                  className="space-y-4"
+                  onSubmit={(event) => void changeEmail(event)}
+                >
+                  <div>
+                    <h3 className="text-ink text-lg font-semibold">
+                      改绑登录邮箱
+                    </h3>
+                    <p className="text-ink-secondary mt-2 text-sm leading-7">
+                      目标账号：{account.name}（{account.email}）。
+                      提交后新邮箱将标记为未验证，全部现有会话会被撤销，本工具不会主动发信，玩家下次使用新邮箱登录时需完成验证。
+                    </p>
+                  </div>
+                  <div className="grid gap-4">
+                    <InputField
+                      label="新邮箱"
+                      type="email"
+                      value={newEmail}
+                      disabled={saving}
+                      placeholder="player@example.com"
+                      onValueChange={setNewEmail}
+                    />
+                    <InputField
+                      label="再次确认新邮箱"
+                      type="email"
+                      value={confirmEmail}
+                      disabled={saving}
+                      placeholder="再次输入完整新邮箱"
+                      onValueChange={setConfirmEmail}
+                    />
+                  </div>
+                  <div className="flex flex-wrap gap-3">
+                    <Button type="submit" variant="primary" disabled={saving}>
+                      {saving ? '改绑中...' : '确认改绑并下线'}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      disabled={saving}
+                      onClick={resetEmailForm}
+                    >
+                      取消
+                    </Button>
+                  </div>
+                </form>
+              ) : banningUserId === account.userId ? (
+                <form
+                  className="space-y-4"
+                  onSubmit={(event) => void banAccount(event)}
+                >
+                  <div>
+                    <h3 className="text-crimson text-lg font-semibold">
+                      封禁账号
+                    </h3>
+                    <p className="text-ink-secondary mt-2 text-sm leading-7">
+                      目标账号：{account.name}（{account.email}）。
+                      封禁后玩家将无法登录，当前全部登录会话也会立即撤销。
+                    </p>
+                  </div>
+                  <div className="grid gap-4">
+                    <TextareaField
+                      label="封禁原因"
+                      value={banReason}
 
-          <div className="text-ink-secondary flex flex-wrap items-center justify-between gap-3 text-sm">
-            <span>
-              共 {total} 个账号，第 {page} / {totalPages} 页
-            </span>
-            <Pagination.Root>
-              <Pagination.Previous
-                disabled={loading || page <= 1}
-                onClick={() => setPage((value) => Math.max(1, value - 1))}
-              />
-              <Pagination.Next
-                disabled={loading || page >= totalPages}
-                onClick={() =>
-                  setPage((value) => Math.min(totalPages, value + 1))
-                }
-              />
-            </Pagination.Root>
-          </div>
-        </section>
-      </div>
-      <AlertDialog.Root handle={confirmationDialog}>
-        {({ payload }) => payload}
-      </AlertDialog.Root>
-    </>
+                      rows={3}
+                      disabled={moderatingUserId === account.userId}
+                      placeholder="填写运营封禁原因（最多 500 字）"
+                      hint={`${banReason.length}/500`}
+                      onChange={(event) => {
+                        const value = event.currentTarget.value;
+                        setBanReason(value.slice(0, 500));
+                      }}
+                    />
+                    <SelectField
+                      label="封禁期限"
+                      value={banDuration}
+                      disabled={moderatingUserId === account.userId}
+                      onValueChange={(value) =>
+                        setBanDuration(value as AdminAccountBanDuration)
+                      }
+                    >
+                      <SelectOption value="1_day">1 天</SelectOption>
+                      <SelectOption value="7_days">7 天</SelectOption>
+                      <SelectOption value="30_days">30 天</SelectOption>
+                      <SelectOption value="permanent">永久</SelectOption>
+                    </SelectField>
+                  </div>
+                  <div className="flex flex-wrap gap-3">
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      disabled={
+                        moderatingUserId === account.userId || !banReason.trim()
+                      }
+                    >
+                      {moderatingUserId === account.userId
+                        ? '封禁中...'
+                        : '确认封禁并下线'}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      disabled={moderatingUserId === account.userId}
+                      onClick={resetBanForm}
+                    >
+                      取消
+                    </Button>
+                  </div>
+                </form>
+              ) : (
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button
+                    variant="secondary"
+                    disabled={
+                      saving ||
+                      Boolean(revokingUserId) ||
+                      Boolean(moderatingUserId)
+                    }
+                    onClick={() => beginEmailChange(account)}
+                  >
+                    改绑邮箱
+                  </Button>
+                  <Button
+                    variant={
+                      sessionRevokePending.has(account.userId)
+                        ? 'primary'
+                        : 'secondary'
+                    }
+                    disabled={busy}
+                    onClick={() =>
+                      sessionRevokePending.has(account.userId)
+                        ? void revokeSessions(account.userId)
+                        : confirmRevokeSessions(account)
+                    }
+                  >
+                    {revokingUserId === account.userId
+                      ? '下线中...'
+                      : sessionRevokePending.has(account.userId)
+                        ? '重试下线'
+                        : '强制下线'}
+                  </Button>
+                  {account.banned ? (
+                    <Button
+                      variant="secondary"
+                      disabled={busy}
+                      onClick={() => confirmUnban(account)}
+                    >
+                      {moderatingUserId === account.userId
+                        ? '解封中...'
+                        : '解除封禁'}
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="primary"
+                      disabled={
+                        account.userId === operatorUserId ||
+                        Boolean(moderatingUserId)
+                      }
+                      onClick={() => beginBan(account)}
+                    >
+                      {account.userId === operatorUserId
+                        ? '不可封禁本人'
+                        : '封禁账号'}
+                    </Button>
+                  )}
+                </div>
+              )}
+              <AlertDialog.Root handle={confirmationDialog}>
+                {({ payload }) => payload}
+              </AlertDialog.Root>
+            </div>
+          </Drawer.Surface>
+        </Drawer.Root>
+      )}
+    </div>
+  );
+}
+
+function AccountStatus({ account }: { account: AdminAccountListItem }) {
+  if (!account.banned) return <StatusLabel tone="good">正常</StatusLabel>;
+  const expired = isBanExpired(account);
+  return (
+    <StatusLabel tone={expired ? 'neutral' : 'bad'}>
+      {expired ? '封禁已过期' : '已封禁'}
+    </StatusLabel>
   );
 }

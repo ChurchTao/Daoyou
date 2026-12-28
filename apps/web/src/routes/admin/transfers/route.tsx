@@ -10,6 +10,7 @@ import {
   DisclosureSummary,
 } from '@app/components/design-system/disclosure';
 import { InputField, TextareaField } from '@app/components/design-system/input';
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import { Tabs, TabStrip } from '@app/components/design-system/tabs';
 import { Toast } from '@app/components/design-system/toast';
 
@@ -47,9 +48,7 @@ function ApplicationProof({ review }: { review: TransferReview }) {
   ];
   return (
     <Disclosure className="border-ink/10 rounded-md border text-sm">
-      <DisclosureSummary>
-        申请标识与存档指纹
-      </DisclosureSummary>
+      <DisclosureSummary>申请标识与存档指纹</DisclosureSummary>
       <dl className="border-ink/10 grid gap-3 border-t p-3 sm:grid-cols-2">
         {facts.map(({ label, value }) => (
           <div
@@ -175,8 +174,23 @@ export default function AdminTransfersPage() {
   }
 
   return (
-    <div className="space-y-4">
-      <AdminPageHeader title="跨服转入审核" />
+    <div className="space-y-5">
+      <AdminPageHeader
+        title="跨服转入审核"
+        description="核对来源服务器、角色属性和转入资产，再决定是否接收申请。"
+        actions={
+          mode === 'queue' && (
+            <Button
+              variant="secondary"
+              loading={refreshing}
+              loadingLabel="刷新中…"
+              onClick={() => void refreshQueue()}
+            >
+              刷新
+            </Button>
+          )
+        }
+      />
       <Tabs.Root value={mode} onValueChange={setMode}>
         <TabStrip
           label="跨界管理"
@@ -196,7 +210,7 @@ export default function AdminTransfersPage() {
             { value: 'settings', label: '服务器配置' },
           ]}
         />
-        <Tabs.Panel value={mode}>
+        <Tabs.Panel value={mode} className="pt-4">
           <div hidden={mode !== 'queue'} className="space-y-3">
             {result && (
               <p
@@ -212,74 +226,101 @@ export default function AdminTransfersPage() {
                 {queue.data ? ' 当前显示上次读取的申请。' : ''}
               </ContentState>
             )}
-            <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
+            <div
+              className={cn(
+                'flex items-center gap-3',
+                explicitSelection && 'hidden xl:flex',
+              )}
+            >
+              <div className="min-w-0 flex-1 sm:max-w-80">
+                <InputField
+                  type="search"
+                  size="sm"
+                  label="搜索待审核申请"
+                  labelClassName="sr-only"
+                  placeholder="搜索角色、来源服或 ID"
+                  value={query}
+                  onValueChange={(value) => {
+                    setQuery(value);
+                    setSelectedId(null);
+                  }}
+                />
+              </div>
+              <Button
+                variant="secondary"
+                disabled={!query}
+                onClick={() => setQuery('')}
+              >
+                重置
+              </Button>
+            </div>
+            <div
+              className={cn(
+                'grid items-start gap-4',
+                review && 'xl:grid-cols-[minmax(17rem,28%)_minmax(0,1fr)]',
+              )}
+            >
               <section
                 className={cn(
-                  'border-ink/15 bg-bgpaper/50 min-w-0 rounded-lg border',
+                  'border-ink/15 min-w-0 rounded-lg border',
                   explicitSelection && 'hidden xl:block',
                 )}
                 aria-labelledby="transfer-queue"
               >
-                <div className="border-ink/10 space-y-2 border-b p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-x-2">
-                    <h3
-                      id="transfer-queue"
-                      ref={queueHeading}
-                      tabIndex={-1}
-                      className="font-semibold"
-                    >
-                      申请队列
-                    </h3>
-                    <Button
-                      variant="secondary"
-                      loading={refreshing}
-                      loadingLabel="刷新中…"
-                      onClick={() => void refreshQueue()}
-                    >
-                      刷新
-                    </Button>
-                  </div>
-                  <InputField
-                    type="search"
-                    size="sm"
-                    label="搜索待审核申请"
-                    labelClassName="sr-only"
-                    placeholder="搜索角色、来源服或 ID"
-                    value={query}
-                    onValueChange={(value) => {
-                      setQuery(value);
-                      setSelectedId(null);
-                    }}
-                  />
-                </div>
+                <h3
+                  id="transfer-queue"
+                  ref={queueHeading}
+                  tabIndex={-1}
+                  className="bg-paper-2 rounded-t-lg px-4 py-3 text-sm font-semibold"
+                >
+                  申请队列
+                  {term && (
+                    <span className="ml-2 font-mono">{visible.length}</span>
+                  )}
+                </h3>
                 {visible.length ? (
-                  <ul className="divide-ink/10 divide-y xl:max-h-[calc(100dvh-17rem)] xl:overflow-y-auto">
-                    {visible.map((entry) => (
-                      <li key={entry.id}>
-                        <button
-                          type="button"
-                          onClick={(event) =>
-                            selectReview(entry.id, event.currentTarget)
-                          }
-                          aria-current={
-                            review?.id === entry.id ? 'true' : undefined
-                          }
-                          className="hover:bg-ink/4 aria-[current=true]:border-crimson aria-[current=true]:bg-crimson/6 w-full cursor-pointer border-l-2 border-transparent px-3 py-3 text-left transition-colors focus-visible:outline-offset-[-3px]"
-                        >
-                          <span className="block font-semibold wrap-anywhere">
-                            {entry.preview.name}
-                          </span>
-                          <span className="text-ink-secondary mt-1 block text-sm wrap-anywhere">
-                            {entry.preview.realm}
-                            {entry.preview.realmStage} · {entry.sourceServerId}
-                          </span>
-                          <span className="text-ink-secondary mt-1 block font-mono text-xs">
-                            <SubmittedTime value={entry.submittedAt} />
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
+                  <VerticalScroll
+                    label="申请队列"
+                    className="xl:max-h-[max(26rem,calc(100dvh-22rem))]"
+                  >
+                    <ul className="divide-ink/10 divide-y">
+                      {visible.map((entry) => {
+                        const current = entry.id === review?.id;
+                        return (
+                          <li
+                            key={entry.id}
+                            className={cn(
+                              'flex items-center justify-between gap-2 p-3',
+                              current && 'xl:bg-crimson/5',
+                            )}
+                          >
+                            <div className="min-w-0 space-y-1 wrap-anywhere">
+                              <p className="font-semibold">
+                                {entry.preview.name}
+                              </p>
+                              <p className="text-ink-secondary text-sm">
+                                {entry.preview.realm}
+                                {entry.preview.realmStage} ·{' '}
+                                {entry.sourceServerId}
+                              </p>
+                              <p className="text-ink-secondary font-mono text-xs">
+                                <SubmittedTime value={entry.submittedAt} />
+                              </p>
+                            </div>
+                            <Button
+                              aria-label={`审核${entry.preview.name}`}
+                              aria-current={current ? 'true' : undefined}
+                              onClick={(event) =>
+                                selectReview(entry.id, event.currentTarget)
+                              }
+                            >
+                              审核
+                            </Button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </VerticalScroll>
                 ) : (
                   <div className="px-3 py-2">
                     {queue.data === undefined ? (
@@ -310,7 +351,7 @@ export default function AdminTransfersPage() {
                 <article
                   key={review.id}
                   className={cn(
-                    'border-ink/15 bg-bgpaper/60 flex max-h-[max(29rem,calc(100dvh-1.5rem))] min-w-0 scroll-mt-3 flex-col rounded-lg border xl:flex xl:max-h-[max(31rem,calc(100dvh-12rem))]',
+                    'border-ink/15 flex max-h-[max(29rem,calc(100dvh-5rem))] min-w-0 scroll-mt-16 flex-col rounded-lg border xl:flex xl:max-h-[max(31rem,calc(100dvh-19rem))]',
                     !explicitSelection && 'hidden',
                   )}
                 >
@@ -318,7 +359,7 @@ export default function AdminTransfersPage() {
                     <div className="xl:hidden">
                       <Button
                         variant="secondary"
-                        className="min-h-11"
+
                         onClick={backToQueue}
                       >
                         ← 返回申请队列
@@ -332,7 +373,7 @@ export default function AdminTransfersPage() {
                         <h3
                           ref={reviewHeading}
                           tabIndex={-1}
-                          className="font-heading mt-0.5 text-2xl wrap-anywhere sm:text-3xl"
+                          className="mt-0.5 text-xl font-semibold wrap-anywhere"
                         >
                           {review.preview.name}
                         </h3>
@@ -358,11 +399,11 @@ export default function AdminTransfersPage() {
                       </div>
                     </dl>
                   </header>
-                  <div
-                    className="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-5"
-                    tabIndex={0}
+                  <VerticalScroll
+                    label="转入数据审核预览"
                     role="region"
-                    aria-label="转入数据审核预览"
+                    tabIndex={0}
+                    contentClassName="space-y-4 p-4 sm:p-5"
                   >
                     <div
                       className={cn(
@@ -390,15 +431,15 @@ export default function AdminTransfersPage() {
                     </div>
                     <ReviewPreview preview={review.preview} />
                     <ApplicationProof review={review} />
-                  </div>
-                  <footer className="border-ink/10 bg-bgpaper flex shrink-0 flex-wrap items-center justify-between gap-x-5 gap-y-2 rounded-b-lg border-t px-4 py-3 sm:px-5">
+                  </VerticalScroll>
+                  <footer className="border-ink/10 flex shrink-0 flex-wrap items-center justify-between gap-x-5 gap-y-2 rounded-b-lg border-t px-4 py-3 sm:px-5">
                     <p className="text-ink-secondary max-w-72 text-xs">
                       通过后会在目标账号创建角色并写入转入资产。
                     </p>
                     <div className="flex flex-wrap gap-2">
                       <Button
                         variant="secondary"
-                        className="min-h-11"
+
                         disabled={queue.loading}
                         onClick={() => openDecision('reject', review)}
                       >
@@ -406,7 +447,7 @@ export default function AdminTransfersPage() {
                       </Button>
                       <Button
                         variant="primary"
-                        className="border-crimson/30 bg-crimson/8 min-h-11 rounded-md border px-3"
+
                         disabled={Boolean(approvalBlock) || queue.loading}
                         onClick={() => openDecision('approve', review)}
                       >
@@ -415,11 +456,7 @@ export default function AdminTransfersPage() {
                     </div>
                   </footer>
                 </article>
-              ) : (
-                <div className="border-ink/15 bg-bgpaper/35 text-ink-secondary hidden min-h-48 place-items-center rounded-lg border border-dashed p-5 text-sm xl:grid">
-                  有待审核申请时，可在此核对角色与资产。
-                </div>
-              )}
+              ) : null}
             </div>
           </div>
 
