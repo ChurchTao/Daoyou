@@ -7,6 +7,7 @@ import type {
   WorldChatCreateMessageRequest,
 } from '@daoyou/contracts/world-chat';
 import {
+  RED_PACKET_DAILY_SEND_LIMIT,
   allocateRedPacketAmounts,
   validateRedPacketInput,
   withinRedPacketRealmLimit,
@@ -24,6 +25,7 @@ import {
   sectMemberships,
 } from '@server/lib/drizzle/schema.js';
 import { publishTransactionalMessageBestEffort } from '@server/lib/mq/transactionalMessagePublisher.js';
+import { isRedisLockContention } from '@server/lib/redis/lock.js';
 import {
   checkAndAcquireCooldown,
   checkAndAcquireSectChatCooldown,
@@ -171,12 +173,16 @@ export class RedPacketService {
     const error = validateRedPacketInput(request);
     if (error) throw new ChatError(error);
     const fingerprint = chatRequestFingerprint({ ...scope, request });
-    const committed = await this.players.executeWithLock({
+    const sending = this.players.executeWithLock({
       userId: actor.userId,
       cultivatorId: actor.cultivatorId,
       source: 'chat_red_packet_send',
       allowEmpty: true,
       command: async (tx) => {
+        // 世界和宗门按账号共用额度，跨角色发送也须串行检查。
+        await tx.execute(
+          sql`select pg_advisory_xact_lock(hashtextextended(${`red-packet-send:${actor.userId}`}, 0))`,
+        );
         const [previous] = await tx
           .select()
           .from(chatRedPackets)
@@ -208,6 +214,18 @@ export class RedPacketService {
         }
         const identity = await requireActiveActor(actor, tx);
         await requirePacketAccess(actor, scope, tx);
+        const sentToday = await tx.$count(
+          chatRedPackets,
+          and(
+            eq(chatRedPackets.senderUserId, actor.userId),
+            sql`${chatRedPackets.createdAt} >= date_trunc('day', now(), 'Asia/Shanghai')`,
+          ),
+        );
+        if (sentToday >= RED_PACKET_DAILY_SEND_LIMIT)
+          throw new ChatError(
+            `今日已发满 ${RED_PACKET_DAILY_SEND_LIMIT} 次红包，请明日再发`,
+            429,
+          );
         if (identity.spirit_stones < request.amount)
           throw new ChatError('灵石不足，红包未发出', 409);
         const amounts = allocateRedPacketAmounts(request, (min, max) =>
@@ -274,6 +292,11 @@ export class RedPacketService {
           resourceChanges: [currencyChange(actor.cultivatorId, balance)],
         };
       },
+    });
+    const committed = await sending.catch((error: unknown) => {
+      if (isRedisLockContention(error))
+        throw new ChatError('角色正在处理其他操作，请稍后再发红包', 409);
+      throw error;
     });
     publishTransactionalMessageBestEffort(committed.result.outboxId, {
       context: 'red-packet-send',

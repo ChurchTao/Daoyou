@@ -22,6 +22,12 @@ import type {
   RedPacketDetail,
   RedPacketSummary,
 } from '@daoyou/contracts/world-chat';
+import {
+  RED_PACKET_DAILY_SEND_LIMIT,
+  RED_PACKET_MAX_AMOUNT,
+  RED_PACKET_MIN_AMOUNT,
+  validateRedPacketInput,
+} from '@daoyou/game-rules/social/red-packets';
 import { useEffect, useRef, useState } from 'react';
 import { useWorldChatFeedModel } from './useWorldChatFeedModel';
 
@@ -62,7 +68,9 @@ export function WorldChatGiveRedPacketDialog({
   const feed = useWorldChatFeedModel();
   const currency = useCultivatorCurrency();
   const resumed = feed.pendingRedPacket;
-  const [amount, setAmount] = useState(() => String(resumed?.amount ?? 50_000));
+  const [amount, setAmount] = useState(() =>
+    String(resumed?.amount ?? RED_PACKET_MIN_AMOUNT),
+  );
   const [count, setCount] = useState(() => String(resumed?.count ?? 10));
   const [mode, setMode] = useState<'random' | 'equal'>(
     () => resumed?.mode ?? 'random',
@@ -77,17 +85,10 @@ export function WorldChatGiveRedPacketDialog({
   const countValue = Number(count);
   const balance = currency.data?.spiritStones;
   const error =
-    !Number.isInteger(amountValue) ||
-    amountValue < 50_000 ||
-    amountValue > 10_000_000
-      ? '总金额需为 50,000–10,000,000 的整数'
-      : !Number.isInteger(countValue) || countValue < 1 || countValue > 100
-        ? '份数需为 1–100 的整数'
-        : mode === 'equal' && amountValue % countValue !== 0
-          ? '等额红包总金额需能整除份数'
-          : !resumed && balance !== undefined && amountValue > balance
-            ? '灵石余额不足'
-            : null;
+    validateRedPacketInput({ amount: amountValue, count: countValue, mode }) ??
+    (!resumed && balance !== undefined && amountValue > balance
+      ? '灵石余额不足'
+      : null);
 
   async function submit() {
     if (error || pending || feed.posting || (!resumed && balance === undefined))
@@ -169,13 +170,20 @@ export function WorldChatGiveRedPacketDialog({
           <InputField
             label="总金额 · 灵石"
             type="number"
-            min={50_000}
-            max={10_000_000}
+            min={RED_PACKET_MIN_AMOUNT}
+            max={RED_PACKET_MAX_AMOUNT}
             value={amount}
             onValueChange={setAmount}
             hint={
               <>
-                单个红包总额至少 <SpiritStones amount={50_000} />
+                每次{' '}
+                <span className="font-mono">
+                  {RED_PACKET_MIN_AMOUNT / 10_000}–
+                  {RED_PACKET_MAX_AMOUNT / 10_000}
+                </span>{' '}
+                万灵石，世界与宗门每日合计最多{' '}
+                <span className="font-mono">{RED_PACKET_DAILY_SEND_LIMIT}</span>{' '}
+                次
               </>
             }
             disabled={pending || !!resumed}
