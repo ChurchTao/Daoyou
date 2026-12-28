@@ -1,0 +1,489 @@
+{
+  "formatVersion": 1,
+  "skills": [
+    {
+      "id": "assistant.skill.finish",
+      "name": "重斩",
+      "tags": ["physical"],
+      "targeting": {
+        "side": "enemy",
+        "count": 1
+      },
+      "costMp": 24,
+      "cooldownRounds": 2,
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "physical",
+          "coeff": 1.35,
+          "power": "skillLevel"
+        }
+      ],
+      "description": "重击一名敌人。"
+    },
+    {
+      "id": "assistant.skill.cut",
+      "name": "平斩",
+      "tags": ["physical"],
+      "targeting": {
+        "side": "enemy",
+        "count": 1
+      },
+      "costMp": 6,
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "physical",
+          "power": "skillLevel"
+        }
+      ],
+      "description": "挥剑攻击一名敌人。"
+    },
+    {
+      "id": "assistant.passive.opening",
+      "name": "乘隙",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "sourceIsSelf": true,
+          "requireKind": "physical",
+          "when": {
+            "targetHpRatioBelow": 0.4
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": 1.1
+            }
+          ]
+        }
+      ],
+      "description": "对气血低于四成的敌人，物理打击伤害提高一成。"
+    },
+    {
+      "id": "assistant.skill.wave",
+      "name": "涌潮",
+      "tags": ["spell"],
+      "targeting": {
+        "side": "enemy",
+        "mode": "fill",
+        "count": 3
+      },
+      "costMp": 30,
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "coeff": 0.75,
+          "power": "skillLevel"
+        }
+      ],
+      "description": "以潮水冲击至多三名敌人。"
+    },
+    {
+      "id": "assistant.skill.drop",
+      "name": "凝露",
+      "tags": ["spell"],
+      "targeting": {
+        "side": "enemy",
+        "count": 1
+      },
+      "costMp": 10,
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "power": "skillLevel"
+        }
+      ],
+      "description": "凝水攻击一名敌人。"
+    },
+    {
+      "id": "assistant.passive.thrift",
+      "name": "节流",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "innate": {
+        "mpCostFactor": 0.9
+      },
+      "description": "施展神通的法力消耗降低一成。"
+    },
+    {
+      "id": "assistant.skill.revive",
+      "name": "还息",
+      "tags": ["support"],
+      "targeting": {
+        "side": "ally",
+        "requireKind": "player",
+        "onlyDowned": true,
+        "includeDowned": true,
+        "requireRevivable": true,
+        "count": 1
+      },
+      "costMp": 45,
+      "cooldownRounds": 3,
+      "effects": [
+        {
+          "type": "revive",
+          "hpRatio": 0.3
+        }
+      ],
+      "description": "救起一名倒地修士，恢复三成气血。"
+    },
+    {
+      "id": "assistant.skill.heal",
+      "name": "双生",
+      "tags": ["support"],
+      "targeting": {
+        "side": "ally",
+        "mode": "fill",
+        "count": 2,
+        "recoveryTarget": "injured",
+        "preferInjured": true
+      },
+      "costMp": 20,
+      "effects": [
+        {
+          "type": "heal",
+          "power": "skillLevel * 4 + source.healPower"
+        }
+      ],
+      "description": "为至多两名受伤同伴恢复气血。"
+    },
+    {
+      "id": "assistant.passive.breathe",
+      "name": "吐纳",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "hooks": [
+        {
+          "on": "onRoundEnd",
+          "aim": "self",
+          "effects": [
+            {
+              "type": "restoreMp",
+              "power": 5
+            }
+          ]
+        }
+      ],
+      "description": "回合结束时恢复 5 点法力。"
+    },
+    {
+      "id": "assistant.skill.seal",
+      "name": "禁术",
+      "tags": ["seal", "spell"],
+      "sealBase": 70,
+      "targeting": {
+        "side": "enemy",
+        "excludeSealed": true,
+        "count": 1
+      },
+      "costMp": 24,
+      "cooldownRounds": 2,
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "assistant.status.silence",
+          "duration": 2,
+          "hit": "seal"
+        }
+      ],
+      "description": "尝试封住一名敌人的神通，持续两回合。"
+    },
+    {
+      "id": "assistant.skill.spark",
+      "name": "飞星",
+      "tags": ["spell"],
+      "targeting": {
+        "side": "enemy",
+        "count": 1
+      },
+      "costMp": 6,
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "power": "skillLevel"
+        }
+      ],
+      "description": "以星火攻击一名敌人。"
+    },
+    {
+      "id": "assistant.passive.focus",
+      "name": "守心",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "innate": {
+        "sealHitTakenFactor": 0.9
+      },
+      "description": "受到封印时，敌人的封印命中概率降低一成。"
+    },
+    {
+      "id": "assistant.skill.break",
+      "name": "破甲",
+      "tags": ["support"],
+      "targeting": {
+        "side": "enemy",
+        "count": 1,
+        "excludeStatusKinds": ["assistant_sunder"]
+      },
+      "costMp": 18,
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "assistant.status.sunder",
+          "duration": 3
+        }
+      ],
+      "description": "降低一名敌人的物防，持续三回合。"
+    },
+    {
+      "id": "assistant.skill.gust",
+      "name": "回风",
+      "tags": ["spell"],
+      "targeting": {
+        "side": "enemy",
+        "count": 2,
+        "mode": "fill"
+      },
+      "costMp": 10,
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "coeff": 0.7,
+          "power": "skillLevel"
+        }
+      ],
+      "description": "以风刃攻击至多两名敌人。"
+    },
+    {
+      "id": "assistant.passive.calm",
+      "name": "定神",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "targetIsSelf": true,
+          "requireKind": "spell",
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": 0.9
+            }
+          ]
+        }
+      ],
+      "description": "受到的法术打击伤害降低一成。"
+    },
+    {
+      "id": "assistant.skill.shield",
+      "name": "援护",
+      "tags": ["support"],
+      "targeting": {
+        "side": "ally",
+        "excludeSelf": true,
+        "count": 1
+      },
+      "costMp": 20,
+      "effects": [
+        {
+          "type": "applyBarrier",
+          "id": "assistant.barrier.shield",
+          "kind": "assistant_shield",
+          "name": "援护",
+          "power": "100 + skillLevel * 5",
+          "duration": 3
+        }
+      ],
+      "description": "为另一名同伴施加护盾，持续三回合。"
+    },
+    {
+      "id": "assistant.skill.blunt",
+      "name": "折锋",
+      "tags": ["physical"],
+      "targeting": {
+        "side": "enemy",
+        "count": 1
+      },
+      "costMp": 8,
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "physical",
+          "power": "skillLevel"
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "assistant.status.weaken",
+          "duration": 2
+        }
+      ],
+      "description": "攻击一名敌人，降低其物攻两回合。"
+    },
+    {
+      "id": "assistant.passive.brace",
+      "name": "招架",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "targetIsSelf": true,
+          "requireKind": "physical",
+          "parry": true,
+          "when": {
+            "oncePerBattle": true
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": 0.75
+            }
+          ]
+        }
+      ],
+      "description": "每场首次招架物理打击，伤害降低四分之一。"
+    },
+    {
+      "id": "assistant.skill.sweep",
+      "name": "横扫",
+      "tags": ["physical"],
+      "targeting": {
+        "side": "enemy",
+        "mode": "fill",
+        "count": 2
+      },
+      "costMp": 18,
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "physical",
+          "power": "skillLevel",
+          "coeff": 0.8
+        }
+      ],
+      "description": "横扫至多两名敌人。"
+    },
+    {
+      "id": "assistant.skill.storm",
+      "name": "奔雷",
+      "tags": ["spell"],
+      "targeting": {
+        "side": "enemy",
+        "mode": "fill",
+        "count": 2
+      },
+      "costMp": 24,
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "coeff": 0.96,
+          "power": "skillLevel"
+        }
+      ],
+      "description": "以雷霆重击至多两名敌人。"
+    },
+    {
+      "id": "assistant.skill.spring",
+      "name": "甘霖",
+      "tags": ["support"],
+      "targeting": {
+        "side": "ally",
+        "mode": "fill",
+        "count": 1,
+        "recoveryTarget": "injured",
+        "preferInjured": true
+      },
+      "costMp": 25,
+      "effects": [
+        {
+          "type": "heal",
+          "power": "skillLevel * 7 + source.healPower * 2"
+        }
+      ],
+      "description": "集中治疗一名重伤同伴。"
+    },
+    {
+      "id": "assistant.skill.disarm",
+      "name": "缚手",
+      "tags": ["seal", "spell"],
+      "sealBase": 52,
+      "targeting": {
+        "side": "enemy",
+        "excludeSealed": true,
+        "count": 1
+      },
+      "costMp": 30,
+      "cooldownRounds": 3,
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "assistant.status.bind",
+          "duration": 2,
+          "hit": "seal"
+        }
+      ],
+      "description": "尝试封住一名敌人的普攻与神通，持续两回合。"
+    }
+  ],
+  "statuses": [
+    {
+      "id": "assistant.status.silence",
+      "kind": "assistant_silence",
+      "name": "禁术",
+      "category": "control",
+      "isSeal": true,
+      "sealScope": "skills"
+    },
+    {
+      "id": "assistant.status.sunder",
+      "kind": "assistant_sunder",
+      "name": "破甲",
+      "category": "debuff",
+      "attrMods": {
+        "physicalDef": "-skillLevel"
+      }
+    },
+    {
+      "id": "assistant.status.weaken",
+      "kind": "assistant_weaken",
+      "name": "折锋",
+      "category": "debuff",
+      "attrMods": {
+        "physicalAtk": "-skillLevel"
+      }
+    },
+    {
+      "id": "assistant.status.bind",
+      "kind": "assistant_bind",
+      "name": "缚手",
+      "category": "control",
+      "isSeal": true,
+      "sealScope": "attackAndSkills"
+    }
+  ]
+}

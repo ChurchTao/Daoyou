@@ -6,6 +6,12 @@ import {
   type AssistantPreset,
 } from '@daoyou/game-domain/assistants';
 
+import {
+  assistantAbilities,
+  coversAssistantNeeds,
+} from './combat/assistant-coverage.js';
+import { projectAssistant } from './combat/assistants.js';
+
 export function assistantWeek(now: Date) {
   // 北京时间固定 UTC+8，周一零点切换。
   const day = new Date(now.getTime() + 8 * 3600000);
@@ -21,6 +27,19 @@ export function assistantWeek(now: Date) {
 
 type Character = (typeof ASSISTANT_PACK.characters)[number];
 const damage = (c: Character) => c.role === 'physical' || c.role === 'magical';
+const abilities = new Map(
+  ASSISTANT_PACK.characters
+    .filter((c) => c.status === 'active')
+    .map((c) => [c.id, assistantAbilities(projectAssistant, c.id)]),
+);
+if (
+  !coversAssistantNeeds(
+    abilities,
+    ASSISTANT_PACK.weekly.fallback.map((id) => ({ id })),
+  )
+)
+  throw new Error('周免保底阵容缺少低境点杀、群攻、治疗或复活');
+
 export function weeklyAssistants(week: string, previous: readonly string[]) {
   const { characters, weekly, revision } = ASSISTANT_PACK;
   const seed = Array.from(`${week}/${revision}`).reduce(
@@ -43,7 +62,8 @@ export function weeklyAssistants(week: string, previous: readonly string[]) {
       (role) => !chosen.some((c) => c.role === role),
     );
     const needDamage = chosen.filter(damage).length < 3;
-    if (chosen.length === weekly.size) return !missing && !needDamage;
+    if (chosen.length === weekly.size)
+      return !missing && !needDamage && coversAssistantNeeds(abilities, chosen);
     for (const c of candidates) {
       if (
         (missing ? c.role !== missing : needDamage && !damage(c)) ||
@@ -56,7 +76,7 @@ export function weeklyAssistants(week: string, previous: readonly string[]) {
     }
     return false;
   }
-  if (!fill()) throw new Error('周免名单无法满足职责要求');
+  if (!fill()) throw new Error('周免名单无法满足职责与神通要求');
   return chosen.map((c) => c.id);
 }
 

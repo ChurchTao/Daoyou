@@ -7,7 +7,6 @@ import {
 import { DALEIYIN_SKILL_ID } from '@daoyou/game-content/sects/daleiyin';
 import { freezeAutoV2 } from '@daoyou/game-domain/combat/auto';
 import type { ExorcismRunState } from '@daoyou/game-domain/dungeon/exorcism';
-import { getRealmStageLevel } from '@daoyou/game-domain/progression';
 import { expect, it } from 'vitest';
 import { recommendAssistants } from '../../assistant-recommend.js';
 import { weeklyAssistants } from '../../assistants.js';
@@ -25,7 +24,6 @@ import {
   applyExorcismSupply,
 } from '../../dungeon/exorcism/state.js';
 import { towerReferenceBuild } from '../../tower/reference-fixtures.js';
-import { projectAssistant } from '../assistants.js';
 import { automaticCommands } from '../auto.js';
 import { createDungeonHost } from '../dungeon/host.js';
 
@@ -43,11 +41,36 @@ function fight(host: Host, conserve: boolean, defendOnly = false) {
   let rounds = 0,
     overrides = 0,
     idle = 0,
+    downWhileLow = 0,
+    blockedWhileLow = 0,
+    readyWhileLow = 0,
+    shortMp = 0,
     mpSpent = 0;
   let corrosion = false;
   while (!host.finished && rounds < 80) {
     const state = host.state;
     const actor = state.units.find((u) => u.id === host.playerId)!;
+    // 每回合至多记一次。优先记录真人倒地，仅因法力不足无法治疗时单列。
+    if (
+      state.units.some(
+        (u) =>
+          u.id.startsWith('assistant.') &&
+          u.attrs.hp > 0 &&
+          u.attrs.hp * 5 <= u.attrs.maxHp * 3,
+      )
+    ) {
+      const heal = host
+        .currentCommands(actor.id)
+        .skills.find((s) => s.skillId === DALEIYIN_SKILL_ID.Heal);
+      if (actor.attrs.hp <= 0) downWhileLow++;
+      else if (heal?.canExecuteNow) readyWhileLow++;
+      else if (
+        heal?.executionReasons.length === 1 &&
+        heal.executionReasons[0] === 'insufficient-mp'
+      )
+        shortMp++;
+      else blockedWhileLow++;
+    }
     const commands = automaticCommands(
       state,
       actor.id,
@@ -116,6 +139,10 @@ function fight(host: Host, conserve: boolean, defendOnly = false) {
   return {
     actions,
     allyHealing,
+    downWhileLow,
+    blockedWhileLow,
+    readyWhileLow,
+    shortMp,
     firstDown,
     downed,
     first: damage[0] ?? 0,
@@ -334,7 +361,8 @@ function expedition(
     | '无兽'
     | '轻装'
     | '轻装低危'
-    | '提前治疗',
+    | '六成治疗'
+    | '八成治疗',
 ) {
   const { boss, seed } = sample;
   const player = towerReferenceBuild(
@@ -344,15 +372,47 @@ function expedition(
     path,
   );
   player.autoStrategy = freezeAutoV2(player.sect!.activePathId);
-  // 只替换真人策略，沿用净露对六成气血同伴的合法优先治疗规则。
-  if (mode === '提前治疗') {
-    const id = 'assistant.jinglu';
-    const plan = projectAssistant(
-      getRealmStageLevel(realm, player.cultivator.realm_stage),
-      id,
-    ).strategy.plan;
-    expect(plan).toBeDefined();
-    player.autoStrategy = freezeAutoV2(player.sect!.activePathId, plan);
+  // 真人仍使用大雷音宗神通，独立助战方案不能作为真人战术书。
+  if (mode === '八成治疗' || mode === '六成治疗') {
+    player.autoStrategy = freezeAutoV2(player.sect!.activePathId, {
+      name: mode,
+      character: {
+        mode: 'customFirst',
+        permissions: {},
+        fallback: { type: 'smart' },
+        rules: [
+          {
+            id: 'early',
+            enabled: true,
+            action: { type: 'skill', skillId: DALEIYIN_SKILL_ID.Heal },
+            when: { always: true },
+            target: {
+              scope: {
+                relation: 'otherAlly',
+                kind: 'player',
+                life: 'standing',
+              },
+              where: [
+                {
+                  type: 'hpRatio',
+                  test: { op: 'lte', value: mode === '八成治疗' ? 80 : 60 },
+                },
+              ],
+              order: [{ key: 'hpRatio', direction: 'asc' }],
+            },
+          },
+        ],
+      },
+      beasts: {
+        common: {
+          mode: 'smart',
+          permissions: {},
+          rules: [],
+          fallback: { type: 'smart' },
+        },
+        byInstance: {},
+      },
+    });
   }
   if (mode === '无兽' || mode.startsWith('轻装')) player.beasts = undefined;
   if (mode.startsWith('轻装')) {
@@ -426,29 +486,27 @@ it.each([
       ),
     );
     const labels = ['独行', '双人', '三人', '满编'];
-    if (path === 0) {
-      for (const mode of [
-        '防御',
-        '无装无兽',
-        '低危',
-        '无兽',
-        '轻装',
-        '轻装低危',
-        '提前治疗',
-      ] as const) {
-        if (mode === '轻装低危') {
-          labels.push('轻装低危独行');
-          groups.push(
-            pool.map(({ sample }) => expedition(sample, realm, path, [], mode)),
-          );
-        }
-        labels.push(mode);
+    for (const mode of [
+      '防御',
+      '无装无兽',
+      '低危',
+      '无兽',
+      '轻装',
+      '轻装低危',
+      ...(path === 0 ? (['六成治疗', '八成治疗'] as const) : []),
+    ] as const) {
+      if (mode === '轻装低危') {
+        labels.push('轻装低危独行');
         groups.push(
-          pool.map(({ sample, team }) =>
-            expedition(sample, realm, path, team, mode),
-          ),
+          pool.map(({ sample }) => expedition(sample, realm, path, [], mode)),
         );
       }
+      labels.push(mode);
+      groups.push(
+        pool.map(({ sample, team }) =>
+          expedition(sample, realm, path, team, mode),
+        ),
+      );
     }
     const rows = groups.map((runs, index) => {
       const battles = runs.flatMap((r) => r.battles);
@@ -461,6 +519,14 @@ it.each([
       return {
         mode: labels[index],
         clear: rounds.length,
+        wins: battles.filter((b) => b.won).length,
+        played: battles.length,
+        longest: Math.max(...battles.map((b) => b.rounds)),
+        down: battles.reduce((n, b) => n + b.downWhileLow, 0),
+        blocked: battles.reduce((n, b) => n + b.blockedWhileLow, 0),
+        ready: battles.reduce((n, b) => n + b.readyWhileLow, 0),
+        short: battles.reduce((n, b) => n + b.shortMp, 0),
+        spent: battles.reduce((n, b) => n + b.mpSpent, 0),
         p50: percentile(0.5),
         p90: percentile(0.9),
         quick: runs.filter(
@@ -480,23 +546,35 @@ it.each([
           .join(','),
       };
     });
-    console.table(rows);
+    console.log(
+      '对照',
+      JSON.stringify({
+        revision: ASSISTANT_PACK.revision,
+        realm,
+        path,
+        teams: pool.map((p) => p.team),
+        rows,
+      }),
+    );
     expect(rows[3].clear).toBeGreaterThanOrEqual(rows[0].clear);
     expect(rows[3].firstDown).toBe(0);
     expect(groups[3].find((r) => r.boss === 'blood_python')?.wins).toBe(4);
-    if (path === 0) {
-      const byMode = (mode: string) => rows.find((row) => row.mode === mode)!;
-      expect(byMode('轻装低危').clear).toBeGreaterThanOrEqual(
-        byMode('轻装低危独行').clear,
+    const byMode = (mode: string) => rows.find((row) => row.mode === mode)!;
+    expect(byMode('轻装低危').clear).toBeGreaterThanOrEqual(
+      byMode('轻装低危独行').clear,
+    );
+    expect(byMode('轻装低危').firstDown).toBe(0);
+    // 满状态入场后炼气样本可能全程未触发治疗，筑基仍应出现有效救援。
+    if (path === 0 && realm === '筑基') {
+      // 对照六成救援与八成提前治疗。
+      expect(byMode('六成治疗').healing).toBeGreaterThanOrEqual(
+        rows[3].healing,
       );
-      expect(byMode('轻装低危').firstDown).toBe(0);
-      // 满状态入场后炼气样本可能全程未触发治疗，筑基仍应出现有效救援。
-      if (realm === '筑基')
-        expect(byMode('提前治疗').healing).toBeGreaterThan(rows[3].healing);
-      expect(byMode('防御').clear).toBeLessThan(rows[3].clear);
-      expect(byMode('低危').quick).toBeLessThan(cases.length / 2);
-      expect(byMode('无兽').clear).toBeGreaterThan(cases.length / 2);
+      expect(byMode('八成治疗').healing).toBeGreaterThan(rows[3].healing);
     }
+    expect(byMode('防御').clear).toBeLessThan(rows[3].clear);
+    expect(byMode('低危').quick).toBeLessThan(cases.length / 2);
+    expect(byMode('无兽').clear).toBeGreaterThan(cases.length / 2);
   },
   120000,
 );
@@ -509,34 +587,36 @@ it('极端阵容与金丹对照：战局可结束，三治疗不能无限拖延'
     基础队: ['qingfeng', 'jiyun', 'yanzhi'],
   };
   const rows = [];
-  for (const realm of ['筑基', '金丹'] as const)
-    for (const [name, team] of Object.entries(teams)) {
-      const samples = cases.filter(({ boss }) =>
-        [
-          'withered_vine',
-          'blood_python',
-          'mountain_king',
-          'mirror_lord',
-        ].includes(boss.id),
-      );
-      const runs = samples.map((sample) =>
-        expedition(
-          sample,
+  for (const realm of ['炼气', '筑基', '金丹'] as const)
+    for (const path of [0, 1] as const)
+      for (const [name, team] of Object.entries(teams)) {
+        const samples = cases.filter(({ boss }) =>
+          [
+            'withered_vine',
+            'blood_python',
+            'mountain_king',
+            'mirror_lord',
+          ].includes(boss.id),
+        );
+        const runs = samples.map((sample) =>
+          expedition(
+            sample,
+            realm,
+            path,
+            team.map((id) => 'assistant.' + id),
+            '普通',
+          ),
+        );
+        const battles = runs.flatMap((r) => r.battles);
+        rows.push({
           realm,
-          0,
-          team.map((id) => 'assistant.' + id),
-          '普通',
-        ),
-      );
-      const battles = runs.flatMap((r) => r.battles);
-      rows.push({
-        realm,
-        name,
-        clear: runs.filter((r) => r.wins === 4).length,
-        longest: Math.max(...battles.map((b) => b.rounds)),
-        corrosion: battles.filter((b) => b.corrosion).length,
-      });
-    }
-  console.table(rows);
+          path,
+          name,
+          clear: runs.filter((r) => r.wins === 4).length,
+          longest: Math.max(...battles.map((b) => b.rounds)),
+          corrosion: battles.filter((b) => b.corrosion).length,
+        });
+      }
+  console.log('极端', JSON.stringify(rows));
   for (const row of rows) expect(row.longest).toBeLessThan(40);
 }, 60000);

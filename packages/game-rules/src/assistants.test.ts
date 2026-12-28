@@ -24,6 +24,10 @@ import {
   validateAssistantSlots,
   weeklyAssistants,
 } from './assistants.js';
+import {
+  assistantAbilities,
+  coversAssistantNeeds,
+} from './combat/assistant-coverage.js';
 import { projectAssistant } from './combat/assistants.js';
 import { autoSkillV2 } from './combat/auto-v2-catalog.js';
 
@@ -82,7 +86,29 @@ describe('道友录', () => {
       '2027-01-04',
     );
   });
-  it('首发池逐周覆盖六职责和三输出', () => {
+  it('周免在满足职责但缺少复活时回溯，保留上周未入选的治疗', () => {
+    const previous = ASSISTANT_PACK.characters
+      .filter((c) => ['huideng', 'jinghe'].includes(c.personId))
+      .map((c) => c.id);
+    const current = weeklyAssistants('2026-12-28', previous);
+    expect(current).toContain('assistant.jinglu');
+    expect(current.some((id) => previous.includes(id))).toBe(true);
+    expect(current).toHaveLength(8);
+  });
+  it('首发池逐周覆盖六职责、三输出和四项低境能力', () => {
+    const coverage = new Map(
+      ASSISTANT_PACK.characters.map((c) => [
+        c.id,
+        assistantAbilities(projectAssistant, c.id),
+      ]),
+    );
+    expect(coverage.get('assistant.jinglu')).not.toContain('revive');
+    expect(
+      coversAssistantNeeds(
+        coverage,
+        ASSISTANT_PACK.weekly.fallback.map((id) => ({ id })),
+      ),
+    ).toBe(true);
     const seen = new Set<string>();
     let prev: string[] = [];
     for (let i = 0; i < 52; i++) {
@@ -93,6 +119,7 @@ describe('道友录', () => {
       const roster = ASSISTANT_PACK.characters.filter((c) =>
         ids.includes(c.id),
       );
+      expect(coversAssistantNeeds(coverage, roster)).toBe(true);
       expect(new Set(roster.map((c) => c.personId)).size).toBe(8);
       expect(new Set(roster.map((c) => c.role))).toEqual(
         new Set(ASSISTANT_ROLES),
@@ -169,12 +196,18 @@ describe('道友录', () => {
         expect(
           allies.some((skill) => skill.revive && skill.downed),
           id,
-        ).toBe(true);
+        ).toBe(id !== 'assistant.jinglu');
       }
     }
   });
   it('拒绝无法覆盖职责或重复人物的保底池', () => {
-    const pack = structuredClone(ASSISTANT_PACK);
+    const { formatVersion, revision, weekly, characters } = ASSISTANT_PACK;
+    const pack = structuredClone({
+      formatVersion,
+      revision,
+      weekly,
+      characters,
+    });
     pack.weekly.fallback[0] = pack.weekly.fallback[1];
     expect(() => loadAssistantPack(pack)).toThrow(/保底/);
   });

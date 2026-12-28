@@ -1,0 +1,191 @@
+import { ATTR_NAMES } from '@daoyou/combat-core/constants';
+import { ASSISTANT_ROLES } from '@daoyou/game-domain/assistants';
+import { describe, expect, it } from 'vitest';
+import { assistantPanel, compileAssistantModel } from './assistant-model.js';
+
+function fixture() {
+  const skills = ['cut', 'finish'].map((name) => ({
+    id: `assistant.skill.${name}`,
+    name,
+    description: '攻击一敌',
+    tags: ['physical'],
+    targeting: { side: 'enemy', count: 1 },
+    costMp: 6,
+    effects: [{ type: 'strike', kind: 'physical', power: 'skillLevel' }],
+  }));
+  const passive = {
+    id: 'assistant.passive.steady',
+    name: '稳',
+    description: '降低暴击额外伤害',
+    tags: ['passive'],
+    targeting: { side: 'self' },
+    effects: [],
+    innate: { criticalExtraTakenFactor: 0.8 },
+  };
+  const characters = [...ASSISTANT_ROLES, 'physical', 'magical'].map(
+    (role, i) => ({
+      id: `assistant.test${i}`,
+      personId: `test${i}`,
+      name: `测试${i}`,
+      identity: '游修',
+      role,
+      profile: 'physical',
+      status: 'active',
+      price: 50,
+      behavior: '单攻',
+      activeSkillIds: skills.map((s) => s.id),
+      passiveSkillIds: [passive.id],
+      rules: skills.map((s, j) => ({
+        id: `rule${j}`,
+        enabled: true,
+        action: { type: 'skill', skillId: s.id },
+        when: j
+          ? { always: true }
+          : {
+              any: [{ all: [{ type: 'round', test: { op: 'eq', value: 1 } }] }],
+            },
+        target: {
+          scope: { relation: 'enemy', kind: 'any', life: 'standing' },
+          where: [],
+          order: [],
+        },
+      })),
+    }),
+  );
+  const roster = {
+    formatVersion: 2,
+    revision: 'test',
+    characters,
+    weekly: { size: 8, pinned: [], fallback: characters.map((c) => c.id) },
+  };
+  const library = {
+    formatVersion: 1,
+    skills: [...skills, passive],
+    statuses: [],
+  };
+  return { roster, library, first: characters[0], attack: skills[0], passive };
+}
+
+describe('独立助战面板', () => {
+  it('按境界向上取档，超出上限封顶，每次生成独立满状态', () => {
+    for (const [actor, expected] of [
+      [1, 5],
+      [5, 5],
+      [6, 10],
+      [15, 15],
+      [181, 180],
+    ])
+      expect(assistantPanel(actor, 'physical').level).toBe(expected);
+    for (const role of ASSISTANT_ROLES)
+      for (let level = 5; level <= 180; level += 5) {
+        const { attrs } = assistantPanel(level, role);
+        expect(Object.keys(attrs).sort()).toEqual([...ATTR_NAMES].sort());
+        expect(attrs.hp).toBe(attrs.maxHp);
+        expect(attrs.mp).toBe(attrs.maxMp);
+        attrs.hp = 0;
+        attrs.mp = 0;
+        expect(assistantPanel(level, role).attrs).toMatchObject({
+          hp: attrs.maxHp,
+          mp: attrs.maxMp,
+        });
+      }
+    expect(assistantPanel(15, 'physical').attrs).toMatchObject({
+      hp: 758,
+      mp: 450,
+      physicalAtk: 144,
+      speed: 82,
+    });
+    expect(assistantPanel(10, 'magical').attrs.sealResist).toBe(8);
+    for (const n of [0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1])
+      expect(() => assistantPanel(n, 'control')).toThrow();
+  });
+  it('验证独立策略与定义，职责和成长档可不同', () => {
+    const { roster, library } = fixture();
+    const model = compileAssistantModel(roster, library);
+    expect(model.characters[1]).toMatchObject({
+      role: 'magical',
+      profile: 'physical',
+    });
+    expect(Object.isFrozen(model.skills[0])).toBe(true);
+  });
+  it('只解析库内状态，拒绝未注册的护盾与立即自触发循环', () => {
+    const { roster, library, attack, passive } = fixture();
+    const status = { id: 'assistant.status.mark', kind: 'mark', name: '印记' };
+    const apply = { type: 'applyStatus', statusId: status.id, duration: 2 };
+    Object.assign(attack, { effects: [apply] });
+    const compile = (definition: unknown) =>
+      compileAssistantModel(roster, { ...library, statuses: [definition] });
+    expect(() => compileAssistantModel(roster, library)).toThrow(
+      /assistant\.status\.mark/,
+    );
+    expect(compile(status).statuses[0]).toEqual(status);
+    expect(() =>
+      compile({
+        ...status,
+        physicalGuard: { chance: 1, barrierId: 'missing' },
+      }),
+    ).toThrow(/护盾/);
+    Reflect.deleteProperty(passive, 'innate');
+    Object.assign(passive, {
+      hooks: [
+        {
+          on: 'onHitCalc',
+          sourceIsSelf: true,
+          requireKind: 'physical',
+          when: { targetHpRatioBelow: 0.4 },
+          effects: [{ type: 'modifyStrike', factor: 1.1 }],
+        },
+      ],
+    });
+    expect(compile(status).skills[2].hooks).toHaveLength(1);
+    Object.assign(passive, {
+      hooks: [
+        {
+          on: 'onStatusResolved',
+          aim: 'self',
+          targetIsSelf: true,
+          effects: [apply],
+        },
+      ],
+    });
+    expect(() => compile(status)).toThrow(/状态响应循环/);
+  });
+  it('拒绝旧投影字段、错误引用、无效被动、不可支付的费用和不合法选敌', () => {
+    const changes: Array<(f: ReturnType<typeof fixture>) => void> = [
+      (f) => Object.assign(f.first, { sectId: 'bailu' }),
+      (f) => (f.first.profile = 'absent'),
+      (f) => (f.first.id = f.roster.characters[1].id),
+      (f) => (f.first.personId = f.roster.characters[1].personId),
+      (f) => f.library.skills.push(f.attack),
+      (f) => f.first.activeSkillIds.reverse().fill(f.attack.id),
+      (f) => (f.first.activeSkillIds[0] = f.passive.id),
+      (f) => (f.first.passiveSkillIds[0] = f.attack.id),
+      (f) => Reflect.deleteProperty(f.passive, 'innate'),
+      (f) => (f.attack.effects = []),
+      (f) => (f.attack.costMp = -1),
+      (f) => (f.attack.costMp = 351),
+      (f) => (f.attack.effects[0].power = 'hpDamage'),
+      (f) => (f.attack.effects[0].power = 'known.lingxiao.skill.triple'),
+      (f) => (f.attack.effects[0].power = 'fact.strength'),
+      (f) => Object.assign(f.attack, { costHp: 578 }),
+      (f) => Object.assign(f.attack, { costMp: 'skillLevel' }),
+      (f) => Object.assign(f.attack, { resourceCosts: [] }),
+      (f) => Object.assign(f.attack.targeting, { requireOwnedPet: true }),
+      (f) => (f.attack.effects[0].power = 'resource.absent'),
+      (f) => (f.attack.effects[0].power = 'paidBarrier.absent'),
+      (f) => (f.first.rules[0].id = f.first.rules[1].id),
+      (f) => f.roster.weekly.fallback.pop(),
+      (f) => (f.first.rules[0].enabled = false),
+      (f) => (f.first.rules[0].action.skillId = 'assistant.skill.missing'),
+      (f) => (f.first.rules[0].target.scope.relation = 'ally'),
+    ];
+    for (const change of changes) {
+      const f = fixture();
+      change(f);
+      expect(
+        () => compileAssistantModel(f.roster, f.library),
+        String(change),
+      ).toThrow();
+    }
+  });
+});

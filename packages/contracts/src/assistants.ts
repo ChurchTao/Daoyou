@@ -37,10 +37,7 @@ export type AssistantDirectory = {
     name: string;
     role: (typeof ASSISTANT_ROLES)[number];
     behavior: string;
-    sectName: string;
-    pathName: string;
-    sectId: string;
-    pathId: string;
+    identity: string;
     owned: boolean;
     weekly: boolean;
     available: boolean;
@@ -68,6 +65,8 @@ export type AssistantInfo = {
     >
   >;
   skills: Array<{
+    id: string;
+    kind: 'active' | 'passive';
     name: string;
     description: string;
     costMp?: string | number;

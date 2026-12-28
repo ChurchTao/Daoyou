@@ -11,6 +11,8 @@ import {
   createExorcismRun,
 } from '../dungeon/exorcism/state.js';
 import { towerReferenceBuild } from '../tower/reference-fixtures.js';
+import { hostFor, trial } from './assistant-build-fixtures.js';
+import { assistantAbilities } from './assistant-coverage.js';
 import { projectAssistant, withAssistants } from './assistants.js';
 import { createDungeonHost, DungeonHost } from './dungeon/host.js';
 
@@ -34,21 +36,23 @@ function defend(host: DungeonHost | ExorcismHost) {
 }
 
 describe('云游助战', () => {
-  it('验证模板、宗门与 ID 引用', () => {
-    const first = ASSISTANT_PACK.characters[0];
+  it('验证独立模板、拒绝宗门字段与重复 ID', () => {
+    const { formatVersion, revision, weekly, characters } = ASSISTANT_PACK;
+    const roster = { formatVersion, revision, weekly, characters };
+    const first = characters[0];
     for (const change of [
       { profile: 'missing' },
       { pathId: 'daleiyin.path.mercy' },
     ]) {
       expect(() =>
         loadAssistantPack({
-          ...ASSISTANT_PACK,
+          ...roster,
           characters: [{ ...first, ...change }],
         }),
       ).toThrow();
     }
     expect(() =>
-      loadAssistantPack({ ...ASSISTANT_PACK, characters: [first, first] }),
+      loadAssistantPack({ ...roster, characters: [first, first] }),
     ).toThrow(/重复/);
   });
   it('独行兼容旧快照；不接受重名、未知角色、重复组装或超编', () => {
@@ -80,7 +84,7 @@ describe('云游助战', () => {
       );
     }
   });
-  it('同宗同流派可受治疗，不允许真人对助战单独或成组下令', () => {
+  it('独立助战可受宗门治疗，不允许真人对助战单独或成组下令', () => {
     const source = encounter();
     const input = withAssistants(source.input, three);
     const ally = input.units.find((u) => u.id === three[1])!;
@@ -187,7 +191,7 @@ describe('云游助战', () => {
         unitId: 'assistant.huideng',
         command: expect.objectContaining({
           type: 'skill',
-          skillId: DALEIYIN_SKILL_ID.Revive,
+          skillId: 'assistant.skill.revive',
           targets: [actor.id],
         }),
       }),
@@ -298,13 +302,13 @@ it('开场自选技能使用冻结的 JSON 优先规则', () => {
       .trace()
       .rounds[0].commands.find((c) => c.unitId === 'assistant.qingyin')
       ?.command,
-  ).toMatchObject({ type: 'skill', skillId: 'wanqiao.skill.harmony' });
+  ).toMatchObject({ type: 'skill', skillId: 'assistant.skill.break' });
 });
 
 it.each([
-  ['jinglu', 'daleiyin.skill.rain_heal'],
-  ['puzhao', 'daleiyin.skill.golden_guard'],
-  ['shuyan', 'bailu.skill.dingshen'],
+  ['jinglu', 'assistant.skill.heal'],
+  ['puzhao', 'assistant.skill.shield'],
+  ['shuyan', 'assistant.skill.disarm'],
 ] as const)('首发道友 %s 在满足条件时落实个人策略', (key, skillId) => {
   const source = encounter();
   const id = `assistant.${key}`;
@@ -330,4 +334,53 @@ it('首发全员在低境及目标上限变化点可投影，优先技不越级'
       if (level === 180) expect(rules).toHaveLength(c.rules?.length ?? 0);
     }
   }
+});
+
+it('正式名册逐人验证最低境界出手与每项保底能力的实际结算', () => {
+  const builds = new Set<string>();
+  for (const entry of ASSISTANT_PACK.characters) {
+    const { id } = entry;
+    const ids = [...entry.activeSkillIds, ...entry.passiveSkillIds];
+    builds.add([...ids].sort().join('/'));
+    const { unit, strategy } = projectAssistant(5, id);
+    expect(strategy.plan?.character.mode).toBe('custom');
+    expect(unit.skillOverrides?.every((s) => s.description?.trim())).toBe(true);
+    expect(unit.tags).toBeUndefined();
+    const abilities = assistantAbilities(projectAssistant, id);
+    const used = new Set<string>();
+    for (const scenario of ['single', 'group', 'heal', 'revive'] as const) {
+      const input = withAssistants(trial([], scenario === 'group' ? 2 : 1, 5), [
+        null,
+        id,
+      ]);
+      const snap = hostFor(input).runtimeSnapshot();
+      const ally = snap.state.units.find((u) => u.id === 'leader')!;
+      if (scenario === 'heal') ally.attrs.hp = 200;
+      if (scenario === 'revive') {
+        ally.attrs.hp = 0;
+        ally.flags.downed = true;
+      }
+      const host = new DungeonHost(snap, snap);
+      if (!ally.flags.downed) host.submit('leader', { type: 'defend' });
+      host.resolveRound();
+      const action = host
+        .trace()
+        .rounds[0].commands.find((c) => c.unitId === id)?.command;
+      if (action?.type === 'skill') used.add(action.skillId);
+      if (!abilities.includes(scenario)) continue;
+      expect(action?.type, id).toBe('skill');
+      const leader = host.state.units.find((u) => u.id === 'leader')!;
+      if (scenario === 'heal' || scenario === 'revive')
+        expect(leader.attrs.hp, id).toBeGreaterThan(
+          scenario === 'heal' ? 200 : 0,
+        );
+      else
+        expect(
+          host.state.units.filter((u) => u.side === 1 && u.attrs.hp < 1000),
+          id,
+        ).toHaveLength(scenario === 'group' ? 2 : 1);
+    }
+    expect(used.size, id).toBeGreaterThan(0);
+  }
+  expect(builds.size).toBe(ASSISTANT_PACK.characters.length);
 });

@@ -27,6 +27,8 @@
     "./authoring/tower": "./dist/public/authoring/tower.js",
     "./beasts": "./dist/public/beasts.js",
     "./body-cultivation": "./dist/body-cultivation/pack.js",
+    "./combat/assistant-growth": "./dist/combat/assistant-growth.js",
+    "./combat/assistant-model": "./dist/combat/assistant-model.js",
     "./combat/assistants": "./dist/combat/assistants.js",
     "./combat/auto-status-options": "./dist/combat/auto-status-options.js",
     "./combat/auto-strategies": "./dist/combat/auto-strategies.js",

@@ -5,7 +5,6 @@ import type {
   AssistantSave,
 } from '@daoyou/contracts/assistants';
 import { ASSISTANT_PACK } from '@daoyou/game-content/combat/assistants';
-import { COMBAT_V6_SECT_DEFINITIONS } from '@daoyou/game-content/sects';
 import {
   type AssistantPreset,
   AssistantBookSchema,
@@ -150,12 +149,7 @@ export class AssistantsService {
           name: c.name,
           role: c.role,
           behavior: c.behavior,
-          sectName: COMBAT_V6_SECT_DEFINITIONS[c.sectId].name,
-          pathName: COMBAT_V6_SECT_DEFINITIONS[c.sectId].paths.find(
-            (p) => p.id === c.pathId,
-          )!.name,
-          sectId: c.sectId,
-          pathId: c.pathId,
+          identity: c.identity,
           ...assistantAccess(c, ids, owned),
         })),
       };
@@ -200,16 +194,26 @@ export class AssistantsService {
         sealHit,
         sealResist,
       },
-      skills: (unit.skillOverrides ?? [])
-        .filter((s) => unit.skills?.includes(s.id))
-        .map((s) => ({
-          name: s.name,
-          costMp: s.costMp,
-          costHp: s.costHp,
-          cooldownRounds: s.cooldownRounds,
-          initialCooldownRounds: s.initialCooldownRounds,
-          description: s.description?.replaceAll(/\[\[(.*?)\]\]/g, '$1') ?? '',
-        })),
+      skills: [...entry.activeSkillIds, ...entry.passiveSkillIds].map(
+        (skillId) => {
+          const skill = unit.skillOverrides!.find((s) => s.id === skillId)!;
+          const summary = {
+            id: skill.id,
+            name: skill.name,
+            description: skill.description ?? '',
+          };
+          if (entry.passiveSkillIds.includes(skillId))
+            return { ...summary, kind: 'passive' as const };
+          return {
+            ...summary,
+            kind: 'active' as const,
+            costMp: skill.costMp,
+            costHp: skill.costHp,
+            cooldownRounds: skill.cooldownRounds,
+            initialCooldownRounds: skill.initialCooldownRounds,
+          };
+        },
+      ),
     };
   }
   async purchase(actor: ActiveCultivatorRef, input: AssistantPurchase) {

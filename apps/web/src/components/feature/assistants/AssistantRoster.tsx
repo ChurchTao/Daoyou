@@ -46,48 +46,28 @@ const stats = {
 };
 // 首版神通占位图。相同神通在不同道友处使用相同图标。
 const icons: Record<string, string> = {
-  断尘: '⚔️',
-  惊雷: '⚡',
-  临渊: '🌊',
-  惊鸿掠影: '🪶',
-  破极剑意: '🗡️',
-  万钧雷狱: '🌩️',
-  五雷天罚: '⚡',
-  震霄雷音: '🔔',
-  宁心诀: '🪷',
-  引雷入体: '⛈️',
-  阴阳双霆: '☯️',
-  地涌金泉: '⛲',
-  寂灭雷音: '🔔',
-  如来印: '🖐️',
-  三世往生: '🪷',
-  九龙驭风: '🐉',
-  二十诸天: '🛡️',
-  '失魂！': '🌀',
-  '诛邪！': '📜',
-  万壑生潮: '🌊',
-  裂云: '🎵',
-  鲲翻沧海: '🐋',
-  月刃: '🌙',
-  月影摇光: '🌕',
-  新月步: '🌒',
-  兽形: '🐾',
-  狮搏: '🦁',
-  鹏击: '🦅',
-  镇形: '⛰️',
-  养息: '🌿',
-  森罗缚: '🌳',
-  焚天流火: '🔥',
-  山河倾覆: '⛰️',
-  天锋一线: '🗡️',
-  沧海横流: '🌊',
-  斩业火: '🔥',
-  迷心障: '🌀',
-  一念成佛: '🪷',
-  裂魂咒: '🌑',
-  销魂蚀骨: '🐍',
-  摄魂: '🌀',
-  洞幽法眼: '👁️',
+  'assistant.skill.finish': '⚔️',
+  'assistant.skill.cut': '🗡️',
+  'assistant.skill.wave': '🌊',
+  'assistant.skill.drop': '💧',
+  'assistant.skill.revive': '🪷',
+  'assistant.skill.heal': '🌿',
+  'assistant.skill.seal': '📜',
+  'assistant.skill.spark': '✨',
+  'assistant.skill.break': '🔨',
+  'assistant.skill.gust': '🌪️',
+  'assistant.skill.shield': '🛡️',
+  'assistant.skill.blunt': '🪓',
+  'assistant.skill.sweep': '🌙',
+  'assistant.skill.storm': '⚡',
+  'assistant.skill.spring': '⛲',
+  'assistant.skill.disarm': '⛓️',
+  'assistant.passive.opening': '🎯',
+  'assistant.passive.thrift': '🔮',
+  'assistant.passive.breathe': '🍃',
+  'assistant.passive.focus': '🧿',
+  'assistant.passive.calm': '🕯️',
+  'assistant.passive.brace': '🪨',
 };
 function Details({ person }: { person: Companion }) {
   const { id } = person;
@@ -118,9 +98,7 @@ function Details({ person }: { person: Companion }) {
       <div className="flex items-center gap-3">
         <AssistantAvatar person={person} large />
         <div>
-          <p>
-            {person.sectName} · {person.pathName}
-          </p>
+          <p>{person.identity}</p>
           <p>
             {info.realm}
             {info.realmStage} · <span className="font-mono">{info.level}</span>{' '}
@@ -142,39 +120,50 @@ function Details({ person }: { person: Companion }) {
           <div className="flex flex-wrap gap-1">
             {info.skills.map((s, i) => (
               <ChoiceButton
-                key={s.name}
+                key={s.id}
                 className="px-2"
                 pressed={i === index}
                 onPressedChange={() => setIndex(i)}
-                aria-label={s.name}
+                aria-label={`${s.kind === 'passive' ? '被动' : '主动'} · ${s.name}`}
                 title={s.name}
               >
-                <GameIcon className="text-xl" value={icons[s.name] ?? '✨'} />
+                <GameIcon className="text-xl" value={icons[s.id] ?? '✨'} />
               </ChoiceButton>
             ))}
           </div>
           <div className="flex flex-wrap items-baseline gap-x-3">
             <strong>{skill.name}</strong>
             <span className="text-ink-secondary">
-              {[
-                describeCost(skill.costMp, '法力'),
-                describeCost(skill.costHp, '气血'),
-              ]
-                .filter(Boolean)
-                .join('，')}
+              {skill.kind === 'passive' ? '被动' : '主动'}
             </span>
-            {!!skill.cooldownRounds && (
-              <span>
-                冷却 <span className="font-mono">{skill.cooldownRounds}</span>{' '}
-                回合
-              </span>
-            )}
-            {!!skill.initialCooldownRounds && (
-              <span>
-                初始冷却{' '}
-                <span className="font-mono">{skill.initialCooldownRounds}</span>{' '}
-                回合
-              </span>
+            {skill.kind === 'active' && (
+              <>
+                <span className="text-ink-secondary">
+                  基础消耗
+                  {[
+                    describeCost(skill.costMp, '法力'),
+                    describeCost(skill.costHp, '气血'),
+                  ]
+                    .filter(Boolean)
+                    .join('，')}
+                </span>
+                {!!skill.cooldownRounds && (
+                  <span>
+                    冷却{' '}
+                    <span className="font-mono">{skill.cooldownRounds}</span>{' '}
+                    回合
+                  </span>
+                )}
+                {!!skill.initialCooldownRounds && (
+                  <span>
+                    初始冷却{' '}
+                    <span className="font-mono">
+                      {skill.initialCooldownRounds}
+                    </span>{' '}
+                    回合
+                  </span>
+                )}
+              </>
             )}
           </div>
           <p>{skill.description}</p>
