@@ -382,23 +382,63 @@ describe('独立助战实际回合', () => {
 });
 
 describe('分境神通与救援预算', () => {
+  it('朱雀真火按实际目标分灵，法力缩编和相同敌数结算一致', () => {
+    function burst(level: number, enemies: number, mp: number, passive = true) {
+      const input = trial(['magical'], enemies, level);
+      const mage = input.units.at(-1)!;
+      mage.attrs.mp = mp;
+      if (!passive) mage.passives = [];
+      const host = hostFor(input);
+      round(host);
+      const hits = host.state.units.filter(
+        (u) => u.side === 1 && u.attrs.hp < 1000,
+      );
+      expect(mp - unit(host, samples.magical).attrs.mp).toBe(hits.length * 50);
+      return hits.map((u) => 1000 - u.attrs.hp);
+    }
+    // 固定种子 17，含首轮圣皇经。5、6 人均触及 50% 分灵下限。
+    expect(burst(65, 4, 300)).toEqual([453, 451, 480, 469]);
+    const four = burst(105, 4, 300);
+    expect(four).toEqual([721, 720, 764, 747]);
+    expect(burst(105, 6, 200)).toEqual(four);
+    expect(burst(105, 4, 300, false)).toEqual([601, 600, 637, 623]);
+    const six = burst(105, 6, 300);
+    expect(six).toEqual([602, 600, 637, 624, 632, 608]);
+    expect(burst(105, 5, 300)).toEqual(six.slice(0, 5));
+  });
+  it('修罗圣火按实际人数分灵，每次只支付 1 次气血', () => {
+    function cast(count: number) {
+      const id = 'assistant.xuangu';
+      const host = hostFor(withAssistants(trial([], count, 45), [id]));
+      round(host);
+      const { hp, maxHp, mp, maxMp } = unit(host, id).attrs;
+      expect(maxHp - hp).toBe(Math.floor(maxHp * 0.12));
+      expect(maxMp - mp).toBe(50 * count);
+      return 1000 - unit(host, 'foe0').attrs.hp;
+    }
+    const two = cast(2),
+      three = cast(3);
+    expect(two).toBeGreaterThan(three);
+    expect(Math.abs(two * 0.875 - three)).toBeLessThanOrEqual(2);
+  });
   it.each([
-    [5, 2, 72],
-    [40, 2, 72],
-    [45, 3, 60],
-    [65, 4, 51],
-    [85, 5, 46],
-    [105, 6, 42],
-    [180, 6, 42],
-  ])('等级 %i 的朱雀真火人数、威力与实扣一致', (level, count, power) => {
+    [5, 2],
+    [40, 2],
+    [45, 3],
+    [65, 4],
+    [85, 5],
+    [105, 6],
+    [180, 6],
+  ])('等级 %i 的朱雀真火人数、威力与实扣一致', (level, count) => {
     const input = trial(['magical'], 6, level);
     const mage = input.units.at(-1)!;
     const skill = mage.skillOverrides!.find(
       (s) => s.id === 'assistant.skill.vermilion',
     )!;
     expect(skill.description).toContain(`至多 ${count} 个`);
-    expect(skill.description).toContain(`${power}%`);
-    expect(skill.effects[0]).toMatchObject({ coeff: power / 100 });
+    expect(skill.description).toContain('基础威力为 100%');
+    expect(skill.splash).toEqual({ perTarget: 0.1, floor: 0.5 });
+    expect(skill.effects[0]).toMatchObject({ coeff: 1 });
     const host = hostFor(input);
     round(host);
     expect(

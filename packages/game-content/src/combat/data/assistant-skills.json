@@ -302,19 +302,22 @@
         {
           "type": "strike",
           "kind": "spell",
-          "coeff": 0.85,
+          "coeff": 1.2,
           "power": "skillLevel"
         }
       ],
-      "description": "消耗自身气血上限的 12%，对至多 {count} 个敌人发动威力为 {power}% 的法术攻击。",
+      "description": "消耗自身气血上限的 12%，对至多 {count} 个敌人发动基础威力为 {power}% 的法术攻击。",
       "requireFullHpCost": true,
       "costHp": "floor(maxHp * 0.12)",
       "growth": {
-        "coefficients": [0.96, 0.85],
         "minEnemies": 2
       },
       "requireHpAboveRatio": 0.5,
-      "cooldownRounds": 2
+      "cooldownRounds": 2,
+      "splash": {
+        "perTarget": 0.1,
+        "floor": 0.5
+      }
     },
     {
       "id": "assistant.skill.soul_fire",
@@ -383,16 +386,19 @@
         {
           "type": "strike",
           "kind": "spell",
-          "coeff": 0.42,
+          "coeff": 1,
           "power": "skillLevel"
         }
       ],
-      "description": "朱雀展翼，对至多 {count} 个敌人发动威力为 {power}% 的法术攻击。",
+      "description": "朱雀展翼，对至多 {count} 个敌人发动基础威力为 {power}% 的法术攻击。",
       "growth": {
-        "coefficients": [0.72, 0.6, 0.51, 0.46, 0.42],
         "minEnemies": 4
       },
-      "cooldownRounds": 3
+      "cooldownRounds": 3,
+      "splash": {
+        "perTarget": 0.1,
+        "floor": 0.5
+      }
     },
     {
       "id": "assistant.skill.fire_seed",
@@ -456,7 +462,7 @@
         {
           "type": "strike",
           "kind": "spell",
-          "coeff": 0.5,
+          "coeff": 0.9,
           "power": "skillLevel"
         },
         {
@@ -465,12 +471,15 @@
           "duration": 2
         }
       ],
-      "description": "寒霜覆盖至多 {count} 个敌人，法术威力为 {power}%，使其速度降低 {level} 点，持续 2 回合。",
+      "description": "寒霜覆盖至多 {count} 个敌人，法术基础威力为 {power}%，使其速度降低 {level} 点，持续 2 回合。",
       "growth": {
-        "coefficients": [0.68, 0.58, 0.5],
         "minEnemies": 3
       },
-      "cooldownRounds": 2
+      "cooldownRounds": 2,
+      "splash": {
+        "perTarget": 0.1,
+        "floor": 0.5
+      }
     },
     {
       "id": "assistant.skill.rift",
@@ -534,16 +543,19 @@
         {
           "type": "strike",
           "kind": "spell",
-          "coeff": 0.46,
+          "coeff": 1.05,
           "power": "skillLevel"
         }
       ],
-      "description": "卷起黑风，对至多 {count} 个敌人发动威力为 {power}% 的法术攻击。",
+      "description": "卷起黑风，对至多 {count} 个敌人发动基础威力为 {power}% 的法术攻击。",
       "growth": {
-        "coefficients": [0.76, 0.64, 0.54, 0.46],
         "minEnemies": 3
       },
-      "cooldownRounds": 2
+      "cooldownRounds": 2,
+      "splash": {
+        "perTarget": 0.1,
+        "floor": 0.5
+      }
     },
     {
       "id": "assistant.skill.dragon",
@@ -1043,11 +1055,15 @@
         {
           "type": "strike",
           "kind": "spell",
-          "coeff": 0.62,
+          "coeff": 0.8,
           "power": "skillLevel"
         }
       ],
-      "description": "画中兵马出卷，对至多 {count} 个敌人发动威力为 {power}% 的法术攻击。"
+      "description": "画中兵马出卷，对至多 {count} 个敌人发动基础威力为 {power}% 的法术攻击。",
+      "splash": {
+        "perTarget": 0.1,
+        "floor": 0.5
+      }
     },
     {
       "id": "assistant.passive.iron_ear",
@@ -1111,11 +1127,15 @@
         {
           "type": "strike",
           "kind": "spell",
-          "coeff": 0.7,
+          "coeff": 0.85,
           "power": "skillLevel"
         }
       ],
-      "description": "驱使傀儡，对至多 {count} 个敌人发动威力为 {power}% 的法术攻击。"
+      "description": "驱使傀儡，对至多 {count} 个敌人发动基础威力为 {power}% 的法术攻击。",
+      "splash": {
+        "perTarget": 0.1,
+        "floor": 0.5
+      }
     },
     {
       "id": "assistant.passive.dayan_art",
@@ -1176,7 +1196,7 @@
         {
           "type": "strike",
           "kind": "spell",
-          "coeff": 0.54,
+          "coeff": 0.8,
           "power": "skillLevel"
         },
         {
@@ -1185,9 +1205,10 @@
           "duration": 2
         }
       ],
-      "description": "仙曲震荡至多 {count} 个敌人，法术威力为 {power}%，使其法攻降低 {level} 点，持续 2 回合。",
-      "growth": {
-        "coefficients": [0.62, 0.54]
+      "description": "仙曲震荡至多 {count} 个敌人，法术基础威力为 {power}%，使其法攻降低 {level} 点，持续 2 回合。",
+      "splash": {
+        "perTarget": 0.1,
+        "floor": 0.5
       }
     },
     {

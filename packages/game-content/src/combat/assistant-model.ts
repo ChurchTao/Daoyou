@@ -261,7 +261,8 @@ function loadLibrary(input: unknown): {
         const { coefficients, minEnemies } = progression;
         if (
           coefficients &&
-          (coefficients.length !== count - 1 ||
+          (skill.splash !== undefined ||
+            coefficients.length !== count - 1 ||
             skill.effects[0]?.type !== 'strike')
         )
           throw new Error(`${skill.id} 威力档位无效`);

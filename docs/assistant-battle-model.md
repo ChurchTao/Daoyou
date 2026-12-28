@@ -67,7 +67,7 @@
 
 以[名册](../packages/game-content/src/combat/data/assistants.json)为唯一人物来源，`personId` 在队内唯一。每人两个或三个主动神通、一个被动；主动均须有启用规则。校验见[内容模型](../packages/game-content/src/combat/assistant-model.ts)与[投影规则](../packages/game-rules/src/combat/assistant-model.ts)。测试直接装配正式人物，不另建试阵名册。
 
-[神通与出手规则](assistant-skill-modules.md)按当前境界投影。`growth` 记录启用等级、分档系数和开招人数，`targeting.count` 记录最终上限。每目标费用乘实际选中人数。`previews` 与 `behavior` 仅用于详情，未启用的招式和对应策略不进入战斗。
+[神通与出手规则](assistant-skill-modules.md)按当前境界投影。`growth` 记录启用等级、物理群攻分档系数和开招人数，`targeting.count` 记录最终上限。群体法术使用 `splash` 按实际目标数分灵，与 `growth.coefficients` 互斥。每目标费用乘实际选中人数。`previews` 与 `behavior` 仅用于详情，未启用的招式和对应策略不进入战斗。
 
 ## 5. 自动出手与单场快照
 
