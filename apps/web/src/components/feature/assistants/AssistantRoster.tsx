@@ -7,7 +7,6 @@ import {
   DialogActions,
   DialogDismiss,
 } from '@app/components/design-system/dialog';
-import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import {
   Disclosure,
   DisclosureSummary,
@@ -20,7 +19,6 @@ import {
 import { OptionStrip } from '@app/components/design-system/tabs';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { apiFetch } from '@app/lib/api/fetch';
-import { useCultivatorCurrency } from '@app/lib/resources/player';
 import type {
   AssistantDirectory,
   AssistantInfo,
@@ -33,8 +31,8 @@ import { roles } from './roles';
 
 export type Companion = AssistantDirectory['characters'][number];
 function availability(c: Companion) {
-  if (!c.available) return c.price === null ? '暂不可用' : '未结识';
-  return c.owned ? '已结识' : '本周免费';
+  if (!c.available) return '暂不可用';
+  return c.owned ? '已解锁' : '本周免费';
 }
 const stats = {
   maxHp: '气血',
@@ -174,7 +172,6 @@ export function AssistantRoster({
   swapping,
   onRemove,
   onSelect,
-  onPurchase,
   busy,
 }: {
   directory: AssistantDirectory;
@@ -182,19 +179,12 @@ export function AssistantRoster({
   swapping: boolean;
   onRemove: (index: number) => void;
   onSelect: (c: Companion) => void;
-  onPurchase: (c: Companion) => Promise<void>;
   busy: boolean;
 }) {
   const [scope, setScope] = useState('all');
   const [filter, setFilter] = useState('all');
   const [detail, setDetail] = useState<string>();
-  const [quote, setQuote] = useState<number>();
   const { characters } = directory;
-  const currency = useCultivatorCurrency(quote !== undefined);
-  const reputation =
-    currency.error || currency.isRefreshing
-      ? undefined
-      : currency.data?.reputation;
   const person = characters.find((c) => c.id === detail);
   const position = (c: Companion) =>
     slots.findIndex(
@@ -205,14 +195,11 @@ export function AssistantRoster({
     .filter(
       (c) =>
         (filter === 'all' || filter === c.role) &&
-        (scope === 'all' || (scope === 'weekly' ? c.weekly : c.owned)),
+        (scope === 'all' || c.weekly),
     )
     .sort((a, b) => Number(b.available) - Number(a.available));
   const at = candidates.findIndex((c) => c.id === detail);
-  const open = (c: Companion, price?: number) => {
-    setDetail(c.id);
-    setQuote(price);
-  };
+  const open = (c: Companion) => setDetail(c.id);
   function invite(c: Companion) {
     const action = swapping ? '换上' : '上阵';
     return (
@@ -234,13 +221,12 @@ export function AssistantRoster({
       className="min-w-0 space-y-1 lg:col-start-1 lg:row-start-1 lg:flex lg:min-h-0 lg:flex-col lg:[contain:size]"
     >
       <OptionStrip
-        label="结识状态"
+        label="周免状态"
         value={scope}
         onValueChange={setScope}
         options={[
           { value: 'all', label: '全部' },
           { value: 'weekly', label: '本周免费' },
-          { value: 'owned', label: '已结识' },
         ]}
       />
       <div className="flex flex-wrap items-center gap-2">
@@ -292,11 +278,9 @@ export function AssistantRoster({
                 </span>
               </Button>
               <span className="text-center">
-                {(c.owned || c.weekly || c.price === null) && (
-                  <StatusLabel tone={c.available ? 'good' : 'neutral'}>
-                    {c.owned || !c.available ? availability(c) : '周免'}
-                  </StatusLabel>
-                )}
+                <StatusLabel tone={c.available ? 'good' : 'neutral'}>
+                  {c.available && !c.owned ? '周免' : availability(c)}
+                </StatusLabel>
               </span>
               {position(c) >= 0 ? (
                 <Button
@@ -309,14 +293,6 @@ export function AssistantRoster({
                 </Button>
               ) : c.available ? (
                 invite(c)
-              ) : c.price !== null ? (
-                <Button
-                  aria-label={`结识${c.name}`}
-                  disabled={busy}
-                  onClick={() => open(c, c.price!)}
-                >
-                  结识
-                </Button>
               ) : null}
             </li>
           ))}
@@ -330,21 +306,16 @@ export function AssistantRoster({
         onOpenChange={(open) => {
           if (!open) {
             setDetail(undefined);
-            setQuote(undefined);
           }
         }}
       >
         {person && (
           <Dialog.Surface
-            size={quote === undefined ? 'wide' : 'default'}
-            title={
-              quote === undefined
-                ? `${person.name} · ${roles[person.role]}`
-                : `永久结识${person.name}`
-            }
-            description={quote === undefined ? availability(person) : undefined}
+            size="wide"
+            title={`${person.name} · ${roles[person.role]}`}
+            description={availability(person)}
             headerAction={
-              quote === undefined && at >= 0 && candidates.length > 1 ? (
+              at >= 0 && candidates.length > 1 ? (
                 <div className="flex">
                   <Button
                     variant="icon"
@@ -375,112 +346,25 @@ export function AssistantRoster({
             }
             footer={
               <DialogActions>
-                {quote === undefined ? (
-                  <>
-                    <DialogDismiss />
-                    {person.price !== null && (
-                      <Button
-                        disabled={busy}
-                        onClick={() => setQuote(person.price!)}
-                      >
-                        结识 · <span className="font-mono">{person.price}</span>{' '}
-                        声望
-                      </Button>
-                    )}
-                    {position(person) >= 0 ? (
-                      <Button
-                        disabled={busy}
-                        onClick={() => {
-                          setDetail(undefined);
-                          onRemove(position(person));
-                        }}
-                      >
-                        下阵
-                      </Button>
-                    ) : (
-                      person.available && invite(person)
-                    )}
-                  </>
+                <DialogDismiss />
+                {position(person) >= 0 ? (
+                  <Button
+                    disabled={busy}
+                    onClick={() => {
+                      setDetail(undefined);
+                      onRemove(position(person));
+                    }}
+                  >
+                    下阵
+                  </Button>
                 ) : (
-                  <>
-                    <Button
-                      disabled={busy}
-                      variant="secondary"
-                      onClick={() => setQuote(undefined)}
-                    >
-                      返回
-                    </Button>
-                    {quote === person.price &&
-                      reputation !== undefined &&
-                      reputation >= quote && (
-                        <DialogSubmit
-                          action={async () => {
-                            try {
-                              await onPurchase(person);
-                            } catch (error) {
-                              await currency.reload();
-                              throw error;
-                            }
-                          }}
-                          onComplete={() => {
-                            setDetail(undefined);
-                            setQuote(undefined);
-                          }}
-                        >
-                          确认结识
-                        </DialogSubmit>
-                      )}
-                  </>
+                  person.available && invite(person)
                 )}
               </DialogActions>
             }
           >
             <div className="space-y-3 text-sm leading-6">
-              {quote === undefined ? (
-                person.available || person.price !== null ? (
-                  <Details key={person.id} person={person} />
-                ) : (
-                  <p>道友暂不可用。</p>
-                )
-              ) : (
-                <>
-                  {person.weekly && (
-                    <p className="text-teal">
-                      本周可免费同行，结识后不受轮换影响。
-                    </p>
-                  )}
-                  {currency.error ? (
-                    <ContentState
-                      kind="error"
-                      action={
-                        <Button onClick={() => void currency.retry()}>
-                          重试
-                        </Button>
-                      }
-                    >
-                      暂时无法读取声望。
-                    </ContentState>
-                  ) : reputation === undefined ? (
-                    <p>正在读取声望……</p>
-                  ) : (
-                    <p>
-                      现有声望 <span className="font-mono">{reputation}</span>
-                      ，消耗 <span className="font-mono">{quote}</span>，
-                      {reputation >= quote ? '结余' : '还差'}{' '}
-                      <span className="font-mono">
-                        {Math.abs(reputation - quote)}
-                      </span>
-                      。
-                    </p>
-                  )}
-                  <p className="text-crimson">
-                    仅当前修士永久拥有，确认后不可撤销。
-                  </p>
-                  {quote !== person.price && (
-                    <p role="alert">报价已变化，请返回重新查看。</p>
-                  )}
-                </>
-              )}
+              <Details key={person.id} person={person} />
             </div>
           </Dialog.Surface>
         )}

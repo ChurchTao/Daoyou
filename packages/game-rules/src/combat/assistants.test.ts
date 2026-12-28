@@ -1,4 +1,8 @@
 import {
+  appendStatusInstance,
+  emptyStatusMods,
+} from '@daoyou/combat-core/units';
+import {
   ASSISTANT_PACK,
   loadAssistantPack,
 } from '@daoyou/game-content/combat/assistants';
@@ -55,7 +59,7 @@ describe('云游助战', () => {
       loadAssistantPack({ ...roster, characters: [first, first] }),
     ).toThrow(/重复/);
   });
-  it('独行兼容旧快照；不接受重名、未知角色、重复组装或超编', () => {
+  it('空阵保留独行输入；不接受重名、未知角色、重复组装或超编', () => {
     const { input } = encounter();
     expect(withAssistants(input, [null, null, null])).toBe(input);
     for (const ids of [
@@ -442,5 +446,103 @@ it('玄骨的圣火需足额支付气血，不足时退回阴火', () => {
     expect(host.state.units.find((u) => u.id === id)!.attrs.hp).toBe(
       hp > 25 ? 1 : hp,
     );
+  }
+});
+
+it.each([
+  ['yaoshi', 'silver_dart'],
+  ['yuanyao', 'soul_wisp'],
+  ['xiaoyixian', 'powder'],
+  ['maye', 'thunder_fist'],
+  ['jiangtaixu', 'battle_art'],
+])('%s 全队满血无须救援时改用攻击神通', (key, attack) => {
+  const id = `assistant.${key}`;
+  const host = hostFor(withAssistants(trial([]), [id]));
+  defend(host);
+  expect(
+    host.trace().rounds[0].commands.find((c) => c.unitId === id)?.command,
+  ).toMatchObject({ type: 'skill', skillId: `assistant.skill.${attack}` });
+  expect(host.state.units.find((u) => u.id === 'foe0')!.attrs.hp).toBeLessThan(
+    1000,
+  );
+});
+
+it.each([
+  ['sipopo', 'thread'],
+  ['qingyi_yuechan', 'azure'],
+  ['longzi', 'ink'],
+])('%s 避开已封与免封者，仍有可封敌人时不放弃封印', (key, attack) => {
+  const id = `assistant.${key}`;
+  for (const mode of ['sealed', 'immune', 'mixed']) {
+    const input = withAssistants(trial([], mode === 'mixed' ? 2 : 1), [id]);
+    const mark = {
+      id: 'test.ward',
+      kind: 'test.ward',
+      name: '护持',
+      immuneToSeal: mode !== 'sealed',
+      isSeal: mode === 'sealed',
+    };
+    input.statusDefs!.push(mark);
+    const snap = hostFor(input).runtimeSnapshot();
+    appendStatusInstance(
+      snap.state.units.find((u) => u.id === 'foe0')!,
+      {
+        ...emptyStatusMods(),
+        id: mark.id,
+        kind: mark.kind,
+        sourceId: 'foe0',
+        remainingRounds: 3,
+        appliedRound: 1,
+        stacks: 1,
+      },
+    );
+    const host = new DungeonHost(snap, snap);
+    defend(host);
+    const entry = ASSISTANT_PACK.characters.find((c) => c.id === id)!;
+    expect(
+      host.trace().rounds[0].commands.find((c) => c.unitId === id)?.command,
+      mode,
+    ).toMatchObject({
+      type: 'skill',
+      skillId:
+        mode === 'mixed'
+          ? entry.activeSkillIds[0]
+          : `assistant.skill.${attack}`,
+      targets: [mode === 'mixed' ? 'foe1' : 'foe0'],
+    });
+    if (mode !== 'mixed')
+      expect(
+        host.state.units.find((u) => u.id === 'foe0')!.attrs.hp,
+      ).toBeLessThan(1000);
+  }
+});
+
+it('全员法力耗尽且允许普攻时仍攻击站立敌人', () => {
+  for (const { id } of ASSISTANT_PACK.characters) {
+    const input = withAssistants(trial([]), [id]);
+    input.units.at(-1)!.attrs.mp = 0;
+    const host = hostFor(input);
+    defend(host);
+    expect(
+      host.trace().rounds[0].commands.find((c) => c.unitId === id)?.command,
+      id,
+    ).toMatchObject({ type: 'attack', target: 'foe0' });
+  }
+});
+
+it.each(['yaoshi', 'yuanyao'])('%s 补攻预留一次复活费用', (key) => {
+  const id = `assistant.${key}`;
+  for (const mp of [49, 50]) {
+    const input = withAssistants(trial([]), [id]);
+    input.units.at(-1)!.attrs.mp = mp;
+    const host = hostFor(input);
+    defend(host);
+    expect(
+      host.trace().rounds[0].commands.find((c) => c.unitId === id)?.command
+        ?.type,
+    ).toBe(mp === 49 ? 'attack' : 'skill');
+    expect(
+      host.state.units.find((u) => u.id === id)!.attrs.mp,
+    ).toBeGreaterThanOrEqual(45);
   }
 });

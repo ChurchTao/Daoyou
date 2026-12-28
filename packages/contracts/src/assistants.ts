@@ -1,17 +1,11 @@
 import {
   AssistantIndexSchema,
   AssistantPresetSchema,
-  assistantId,
   type ASSISTANT_ROLES,
   type AssistantBook,
 } from '@daoyou/game-domain/assistants';
 import { z } from 'zod';
 
-export const AssistantPurchaseSchema = z.strictObject({
-  requestId: z.uuid(),
-  id: assistantId,
-  expectedPrice: z.int().positive(),
-});
 const version = {
   requestId: z.uuid(),
   expectedRevision: z.int().nonnegative(),
@@ -24,7 +18,6 @@ export const AssistantSaveSchema = z.union([
   }),
   z.strictObject({ ...version, active: AssistantIndexSchema.nullable() }),
 ]);
-export type AssistantPurchase = z.infer<typeof AssistantPurchaseSchema>;
 export type AssistantSave = z.infer<typeof AssistantSaveSchema>;
 export type AssistantDirectory = {
   week: string;
@@ -42,7 +35,6 @@ export type AssistantDirectory = {
     owned: boolean;
     weekly: boolean;
     available: boolean;
-    price: number | null;
   }>;
 };
 

@@ -3,7 +3,6 @@ import { apiFetch } from '@app/lib/api/fetch';
 import { useResourceMutation } from '@app/lib/resources/mutations';
 import type {
   AssistantDirectory,
-  AssistantPurchase,
   AssistantSave,
 } from '@daoyou/contracts/assistants';
 import type {
@@ -32,21 +31,18 @@ export function useAssistantActions({
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const attempt = useRef<{ key: string; requestId: string } | null>(null);
-  async function submit<T>(
-    path: string,
-    payload:
-      | Omit<AssistantPurchase, 'requestId'>
-      | (Change & Pick<AssistantSave, 'expectedRevision'>),
+  async function submit(
+    payload: Change & Pick<AssistantSave, 'expectedRevision'>,
   ) {
     if (lock.current) throw new Error('操作正在进行');
-    const key = JSON.stringify([path, payload]);
+    const key = JSON.stringify(payload);
     if (attempt.current?.key !== key)
       attempt.current = { key, requestId: crypto.randomUUID() };
     lock.current = true;
     setBusy(true);
     try {
-      const result = await mutate<T>(
-        apiFetch(`/api/assistants/${path}`, {
+      const result = await mutate<AssistantBook>(
+        apiFetch('/api/assistants/preset', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -68,7 +64,7 @@ export function useAssistantActions({
   async function save(change: Change) {
     if (busy || stale) return false;
     try {
-      const next = await submit<AssistantBook>('preset', {
+      const next = await submit({
         expectedRevision: book.revision,
         ...change,
       });
@@ -91,15 +87,5 @@ export function useAssistantActions({
       return false;
     }
   }
-  async function purchase(c: AssistantDirectory['characters'][number]) {
-    if (c.price === null || stale) throw new Error('请刷新道友录');
-    await submit('purchase', {
-      id: c.id,
-      expectedPrice: c.price,
-    });
-    add({ type: 'success', title: `已结识${c.name}` });
-    await reload();
-  }
-
-  return { busy, save, purchase };
+  return { busy, save };
 }

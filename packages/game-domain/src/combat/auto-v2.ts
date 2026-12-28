@@ -44,6 +44,7 @@ const status = z.discriminatedUnion('by', [
       'dot',
       'buff',
       'debuff',
+      'immuneToSeal',
       'blocksRevive',
       'revival',
       'ice',

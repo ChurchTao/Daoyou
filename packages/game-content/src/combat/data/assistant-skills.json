@@ -603,6 +603,26 @@
       "description": "治疗至多两名伤者，清除可驱散的持续伤害。"
     },
     {
+      "id": "assistant.skill.silver_dart",
+      "icon": "🪡",
+      "name": "淬药飞针",
+      "tags": ["spell"],
+      "targeting": {
+        "side": "enemy",
+        "count": 1
+      },
+      "costMp": 5,
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "coeff": 0.72,
+          "power": "skillLevel"
+        }
+      ],
+      "description": "弹出一枚药针，法术攻击一敌。"
+    },
+    {
       "id": "assistant.passive.dosage",
       "icon": "⚗️",
       "name": "药性相济",
@@ -743,6 +763,26 @@
         }
       ],
       "description": "以养魂木温养一名伤者，大量恢复气血。"
+    },
+    {
+      "id": "assistant.skill.soul_wisp",
+      "icon": "🕯️",
+      "name": "幽火引",
+      "tags": ["spell"],
+      "targeting": {
+        "side": "enemy",
+        "count": 1
+      },
+      "costMp": 5,
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "coeff": 0.72,
+          "power": "skillLevel"
+        }
+      ],
+      "description": "引一缕幽火，法术攻击一敌。"
     },
     {
       "id": "assistant.passive.cloak",

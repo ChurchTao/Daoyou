@@ -1,6 +1,6 @@
 {
   "formatVersion": 2,
-  "revision": "roster-4",
+  "revision": "roster-5",
   "weekly": {
     "size": 8,
     "pinned": [],
@@ -25,7 +25,7 @@
       "role": "physical",
       "profile": "physical",
       "status": "active",
-      "price": 50,
+      "price": 300,
       "behavior": "敌人落单或气血低于四成时展开剑图，平时以元气运剑。",
       "activeSkillIds": [
         "assistant.skill.mountains",
@@ -142,7 +142,7 @@
       "role": "physical",
       "profile": "physical",
       "status": "active",
-      "price": 100,
+      "price": 300,
       "behavior": "面对多人牵动风雨，独敌以袖迎击。重伤后仅一次引雷。",
       "activeSkillIds": [
         "assistant.skill.weather",
@@ -232,7 +232,7 @@
       "role": "physical",
       "profile": "physical",
       "status": "active",
-      "price": 100,
+      "price": 300,
       "behavior": "先撞开高血敌人的护甲，没有新目标时追击两敌。",
       "activeSkillIds": ["assistant.skill.knock", "assistant.skill.chase"],
       "passiveSkillIds": ["assistant.passive.gold_armor"],
@@ -308,7 +308,7 @@
       "role": "physical",
       "profile": "physical",
       "status": "active",
-      "price": 100,
+      "price": 300,
       "behavior": "多人时以竹刀掠阵，独敌时以飞剑饮者迎战。",
       "activeSkillIds": ["assistant.skill.bamboo", "assistant.skill.drinker"],
       "passiveSkillIds": ["assistant.passive.intent"],
@@ -395,7 +395,7 @@
       "role": "magical",
       "profile": "magical",
       "status": "active",
-      "price": 100,
+      "price": 300,
       "behavior": "多敌时冒险驱使圣火，独敌则以阴火慢慢侵蚀。",
       "activeSkillIds": ["assistant.skill.asura", "assistant.skill.soul_fire"],
       "passiveSkillIds": ["assistant.passive.ghost"],
@@ -482,7 +482,7 @@
       "role": "magical",
       "profile": "magical",
       "status": "active",
-      "price": 50,
+      "price": 300,
       "behavior": "两敌以上铺开朱雀真火，落单则聚火于一点。",
       "activeSkillIds": [
         "assistant.skill.vermilion",
@@ -572,7 +572,7 @@
       "role": "magical",
       "profile": "magical",
       "status": "active",
-      "price": 100,
+      "price": 300,
       "behavior": "多人时以寒气拖慢敌阵，独敌则裂空突袭。",
       "activeSkillIds": ["assistant.skill.winter", "assistant.skill.rift"],
       "passiveSkillIds": ["assistant.passive.phoenix"],
@@ -659,7 +659,7 @@
       "role": "magical",
       "profile": "magical",
       "status": "active",
-      "price": 100,
+      "price": 300,
       "behavior": "群敌当前以黑风卷阵，独敌则凝龙攻其一点。",
       "activeSkillIds": [
         "assistant.skill.black_wind",
@@ -749,9 +749,13 @@
       "role": "healer",
       "profile": "healer",
       "status": "active",
-      "price": 50,
-      "behavior": "先救倒地修士。一人气血低于六成或两人受伤时，施药解毒。",
-      "activeSkillIds": ["assistant.skill.rescue", "assistant.skill.remedy"],
+      "price": 300,
+      "behavior": "先救倒地修士。一人气血低于六成或两人受伤时，施药解毒。空闲时以淬药飞针补攻，预留45点法力。",
+      "activeSkillIds": [
+        "assistant.skill.rescue",
+        "assistant.skill.remedy",
+        "assistant.skill.silver_dart"
+      ],
       "passiveSkillIds": ["assistant.passive.dosage"],
       "rules": [
         {
@@ -861,6 +865,59 @@
               }
             ]
           }
+        },
+        {
+          "id": "silver_dart",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.silver_dart"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "self",
+                      "kind": "player",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "mp",
+                        "test": {
+                          "op": "gte",
+                          "value": 50
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "biography": "孩子眼里的药师爷爷耐心、亲切，外面认识毒王的人却会先检查自己碰过什么。他看重药性、分量与施用的时机，也很清楚一味药下错了地方，会让一个人付出什么代价。教秦牧时，他愿意把这份判断力一并教出去。"
@@ -874,7 +931,7 @@
       "role": "healer",
       "profile": "healer",
       "status": "active",
-      "price": 100,
+      "price": 300,
       "behavior": "同伴气血不高于六成时敷药，平时撒毒粉。不能复活。",
       "activeSkillIds": ["assistant.skill.valley", "assistant.skill.powder"],
       "passiveSkillIds": ["assistant.passive.poison_body"],
@@ -977,9 +1034,13 @@
       "role": "healer",
       "profile": "healer",
       "status": "active",
-      "price": 100,
-      "behavior": "优先耗血还魂，否则集中温养气血低于六成的同伴。",
-      "activeSkillIds": ["assistant.skill.recall", "assistant.skill.soul_wood"],
+      "price": 300,
+      "behavior": "优先耗血还魂，否则集中温养气血低于六成的同伴。空闲时以幽火引补攻，预留45点法力。",
+      "activeSkillIds": [
+        "assistant.skill.recall",
+        "assistant.skill.soul_wood",
+        "assistant.skill.soul_wisp"
+      ],
       "passiveSkillIds": ["assistant.passive.cloak"],
       "rules": [
         {
@@ -1062,6 +1123,59 @@
               }
             ]
           }
+        },
+        {
+          "id": "soul_wisp",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.soul_wisp"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "self",
+                      "kind": "player",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "mp",
+                        "test": {
+                          "op": "gte",
+                          "value": 50
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "biography": "元瑶很懂得独自在强者之间求生。她会隐去身份、留好退路，也懂得求人之前先把自己的诚意摆出来。只有一件事，她始终不肯照修仙界惯常的利害去算。师姐妍丽当初为她所受的苦，她不能当成一件已经过去的事。"
@@ -1075,8 +1189,8 @@
       "role": "control",
       "profile": "control",
       "status": "active",
-      "price": 50,
-      "behavior": "先给气血比例高的敌人定魂，趁封印间隙以银线伤敌。",
+      "price": 300,
+      "behavior": "优先封住气血比例高的对手。无可封目标或银针冷却时，以银线伤敌。",
       "activeSkillIds": ["assistant.skill.needle", "assistant.skill.thread"],
       "passiveSkillIds": ["assistant.passive.disguise"],
       "rules": [
@@ -1099,6 +1213,14 @@
                 "status": {
                   "by": "category",
                   "category": "seal"
+                },
+                "present": false
+              },
+              {
+                "type": "status",
+                "status": {
+                  "by": "category",
+                  "category": "immuneToSeal"
                 },
                 "present": false
               }
@@ -1151,8 +1273,8 @@
       "role": "control",
       "profile": "control",
       "status": "active",
-      "price": 100,
-      "behavior": "月婵先以镜像封术，清漪随后以青月焰削弱法防。",
+      "price": 300,
+      "behavior": "月婵先以镜像封术，无可封目标或镜像冷却时，清漪以青月焰削弱法防。",
       "activeSkillIds": ["assistant.skill.reflection", "assistant.skill.azure"],
       "passiveSkillIds": ["assistant.passive.twins"],
       "rules": [
@@ -1175,6 +1297,14 @@
                 "status": {
                   "by": "category",
                   "category": "seal"
+                },
+                "present": false
+              },
+              {
+                "type": "status",
+                "status": {
+                  "by": "category",
+                  "category": "immuneToSeal"
                 },
                 "present": false
               }
@@ -1227,8 +1357,8 @@
       "role": "control",
       "profile": "control",
       "status": "active",
-      "price": 100,
-      "behavior": "优先困住气血比例低的敌人，收卷后泼墨攻两敌。",
+      "price": 300,
+      "behavior": "优先困住气血比例低的敌人。无可封目标或画卷冷却时，泼墨攻两敌。",
       "activeSkillIds": ["assistant.skill.hell_scroll", "assistant.skill.ink"],
       "passiveSkillIds": ["assistant.passive.iron_ear"],
       "rules": [
@@ -1251,6 +1381,14 @@
                 "status": {
                   "by": "category",
                   "category": "seal"
+                },
+                "present": false
+              },
+              {
+                "type": "status",
+                "status": {
+                  "by": "category",
+                  "category": "immuneToSeal"
                 },
                 "present": false
               }
@@ -1303,7 +1441,7 @@
       "role": "support",
       "profile": "support",
       "status": "active",
-      "price": 50,
+      "price": 300,
       "behavior": "先标出高血敌人的甲隙，敌人都已破甲时分心操傀。",
       "activeSkillIds": ["assistant.skill.joint", "assistant.skill.puppets"],
       "passiveSkillIds": ["assistant.passive.dayan_art"],
@@ -1379,7 +1517,7 @@
       "role": "support",
       "profile": "support",
       "status": "active",
-      "price": 100,
+      "price": 300,
       "behavior": "以兵字诀干扰高血敌人，转奏仙曲压低敌方法攻。",
       "activeSkillIds": ["assistant.skill.weapon", "assistant.skill.crossing"],
       "passiveSkillIds": ["assistant.passive.old_sage"],
@@ -1455,7 +1593,7 @@
       "role": "defender",
       "profile": "defender",
       "status": "active",
-      "price": 50,
+      "price": 300,
       "behavior": "同伴气血不高于五成半且无盾时挺身护住，平时以拳压敌。",
       "activeSkillIds": [
         "assistant.skill.nine_dragons",
@@ -1540,7 +1678,7 @@
       "role": "defender",
       "profile": "defender",
       "status": "active",
-      "price": 100,
+      "price": 300,
       "behavior": "同伴气血不高于七成且无盾时展开净土，间隙以斗字秘反击。",
       "activeSkillIds": [
         "assistant.skill.pure_land",

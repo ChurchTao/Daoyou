@@ -1,7 +1,5 @@
 import {
-  AssistantPurchaseSchema,
   AssistantSaveSchema,
-  type AssistantPurchase,
   type AssistantSave,
 } from '@daoyou/contracts/assistants';
 import {
@@ -48,14 +46,6 @@ export class AssistantsController {
     @Param('id') id: string,
   ) {
     return this.service.detail(actor, id);
-  }
-  @Post('purchase')
-  @HttpCode(200)
-  purchase(
-    @CurrentCultivator() actor: ActiveCultivatorRef,
-    @JsonBody(new ZodPipe(AssistantPurchaseSchema)) input: AssistantPurchase,
-  ) {
-    return this.service.purchase(actor, input);
   }
   @Post('preset')
   @HttpCode(200)

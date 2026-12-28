@@ -38,7 +38,7 @@ const character = z.strictObject({
   status: z.enum(['active', 'unlisted', 'disabled']),
   price: z.int().positive().max(1000000),
   behavior: z.string().trim().min(1).max(80),
-  activeSkillIds: z.tuple([activeId, activeId]),
+  activeSkillIds: z.array(activeId).min(2).max(3),
   passiveSkillIds: z.tuple([passiveId]),
   rules: AutoPlanV2Schema.shape.character.shape.rules,
 });

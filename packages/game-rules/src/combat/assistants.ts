@@ -53,18 +53,6 @@ export function withAssistants(
   input: EnemyBattleInput,
   slots: readonly (string | null)[],
 ): EnemyBattleInput {
-  return assembleAssistants(input, slots, projectAssistant);
-}
-
-export function assembleAssistants(
-  input: EnemyBattleInput,
-  slots: readonly (string | null)[],
-  project: (
-    level: number,
-    id: string,
-    slot: number,
-  ) => ReturnType<typeof projectAssistant>,
-): EnemyBattleInput {
   if (input.assistantStrategies) throw new Error('助战席位无效');
   if (assistantPartySize(slots) === 1) return input;
   const actors = input.units.filter((u) => u.side === 0 && u.kind === 'player');
@@ -80,7 +68,7 @@ export function assembleAssistants(
   > = {};
   for (const [index, id] of slots.entries()) {
     if (id === null) continue;
-    const { personId, unit, strategy, statusDefs } = project(
+    const { personId, unit, strategy, statusDefs } = projectAssistant(
       actor.level,
       id,
       index + 1,

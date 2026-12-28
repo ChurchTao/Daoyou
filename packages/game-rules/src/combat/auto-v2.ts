@@ -84,6 +84,8 @@ function matchesCategory(
       return iceBarrierByKind.has(status.kind);
     case 'seal':
       return !!def?.isSeal;
+    case 'immuneToSeal':
+      return !!def?.immuneToSeal;
     case 'blocksRevive':
       return !!def?.blocksRevive;
     case 'revival':

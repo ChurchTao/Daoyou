@@ -32,7 +32,7 @@ function fixture() {
       role,
       profile: 'physical',
       status: 'active',
-      price: 50,
+      price: 300,
       behavior: '单攻',
       activeSkillIds: skills.map((s) => s.id),
       passiveSkillIds: [passive.id],

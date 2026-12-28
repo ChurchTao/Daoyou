@@ -1,45 +1,16 @@
-import { ASSISTANT_PACK } from '@daoyou/game-content/combat/assistants';
-import { ASSISTANT_ROLES } from '@daoyou/game-domain/assistants';
+import type { ASSISTANT_ROLES } from '@daoyou/game-domain/assistants';
 import type { EnemyBattleInput } from '@daoyou/game-domain/combat';
-import {
-  assistantProjector,
-  compileAssistantModel,
-} from './assistant-model.js';
-import { assembleAssistants } from './assistants.js';
+import { withAssistants } from './assistants.js';
 import { DUNGEON_VERSIONS, DungeonHost } from './dungeon/host.js';
-const library = {
-  formatVersion: 1,
-  skills: ASSISTANT_PACK.skills,
-  statuses: ASSISTANT_PACK.statuses,
-};
-
 type Role = (typeof ASSISTANT_ROLES)[number];
-const samples = {
-  physical: 'sumuzhe',
-  magical: 'huolinger',
-  healer: 'yaoshi',
-  control: 'sipopo',
-  support: 'dayan',
-  defender: 'maye',
+export const samples: Record<Role, string> = {
+  physical: 'assistant.sumuzhe',
+  magical: 'assistant.huolinger',
+  healer: 'assistant.yaoshi',
+  control: 'assistant.sipopo',
+  support: 'assistant.dayan',
+  defender: 'assistant.maye',
 };
-// 试阵沿用正式神通与策略，末两席复用构筑以验证定义去重。
-const roles: Role[] = [...ASSISTANT_ROLES, 'physical', 'magical'];
-const characters = roles.map((role, i) => {
-  const sample = ASSISTANT_PACK.characters.find(
-    (c) => c.personId === samples[role],
-  )!;
-  const personId = i < 6 ? role : `reserve${i}`;
-  return { ...sample, id: `assistant.${personId}`, personId };
-});
-export const roster = {
-  formatVersion: 2,
-  revision: 'trial',
-  weekly: { size: 8, pinned: [], fallback: characters.map((c) => c.id) },
-  characters,
-};
-export const project = assistantProjector(
-  compileAssistantModel(roster, library),
-);
 export function trial(roles: (Role | null)[], enemies = 1, level = 15) {
   const attrs = {
     hp: 1000,
@@ -86,10 +57,9 @@ export function trial(roles: (Role | null)[], enemies = 1, level = 15) {
       actions: [{ priority: 1, defend: true, target: { side: 'self' } }],
     };
   }
-  return assembleAssistants(
+  return withAssistants(
     input,
-    roles.map((r) => (r ? `assistant.${r}` : null)),
-    project,
+    roles.map((r) => (r ? samples[r] : null)),
   );
 }
 export function hostFor(input: EnemyBattleInput) {
@@ -107,5 +77,5 @@ export function command(host: DungeonHost, role: Role) {
   return host
     .trace()
     .rounds.at(-1)
-    ?.commands.find((c) => c.unitId === `assistant.${role}`)?.command;
+    ?.commands.find((c) => c.unitId === samples[role])?.command;
 }

@@ -3,16 +3,17 @@ import {
   effectiveAttrs,
   statusesOf,
 } from '@daoyou/combat-core/units';
+import { ASSISTANT_PACK } from '@daoyou/game-content/combat/assistants';
 import { ASSISTANT_ROLES } from '@daoyou/game-domain/assistants';
 import { describe, expect, it } from 'vitest';
 import {
   command,
   hostFor,
-  project,
   round,
+  samples,
   trial,
 } from './assistant-build-fixtures.js';
-import { assembleAssistants } from './assistants.js';
+import { projectAssistant, withAssistants } from './assistants.js';
 import { DungeonHost } from './dungeon/host.js';
 
 function unit(host: DungeonHost, id: string) {
@@ -22,11 +23,11 @@ const cast = (key: string) =>
   expect.objectContaining({ type: 'skill', skillId: `assistant.skill.${key}` });
 
 describe('独立助战入场与恢复', () => {
-  it('六种构筑全境界使用本人的两主动一被动，最低境界均能行动', () => {
+  it('六职责代表全境界使用正式名册神通，最低境界均能行动', () => {
     for (const role of ASSISTANT_ROLES) {
-      const id = `assistant.${role}`;
+      const id = samples[role];
       for (let level = 5; level <= 180; level += 5) {
-        const { unit: u, strategy } = project(level, id, 3);
+        const { unit: u, strategy } = projectAssistant(level, id, 3);
         expect(u).toMatchObject({
           id,
           level,
@@ -37,7 +38,9 @@ describe('独立助战入场与恢复', () => {
         expect(u.ownerId).toBeUndefined();
         expect(u.tags).toBeUndefined();
         expect(u.resources).toBeUndefined();
-        expect(u.skills).toHaveLength(2);
+        expect(u.skills).toEqual(
+          ASSISTANT_PACK.characters.find((c) => c.id === id)!.activeSkillIds,
+        );
         expect(u.passives).toHaveLength(1);
         const ids = [...u.skills!, ...u.passives!];
         expect(u.skillLevels).toEqual(
@@ -63,28 +66,26 @@ describe('独立助战入场与恢复', () => {
   });
   it('共用定义去重、拒绝冲突及重复人物，稀疏席位保持独立', () => {
     const input = trial([]);
-    const pair = assembleAssistants(
-      input,
-      ['assistant.physical', null, 'assistant.reserve6'],
-      project,
-    );
-    expect(pair.skills).toHaveLength(3);
+    input.skills = [
+      ...projectAssistant(15, samples.physical).unit.skillOverrides!,
+    ];
+    const pair = withAssistants(input, [
+      samples.physical,
+      null,
+      samples.magical,
+    ]);
+    expect(pair.skills).toHaveLength(6);
     expect(pair.statusDefs).toEqual([]);
     expect(pair.units.filter((u) => u.side === 0).map((u) => u.slot)).toEqual([
       0, 1, 3,
     ]);
     expect(() =>
-      assembleAssistants(
-        input,
-        ['assistant.physical', 'assistant.physical'],
-        project,
-      ),
+      withAssistants(input, [samples.physical, samples.physical]),
     ).toThrow(/重复/);
     expect(() =>
-      assembleAssistants(
+      withAssistants(
         { ...input, skills: [{ ...pair.skills![0], costMp: 1 }] },
-        ['assistant.physical'],
-        project,
+        [samples.physical],
       ),
     ).toThrow(/技能定义冲突/);
     expect(trial(['control']).statusDefs?.map((s) => s.id)).toEqual([
@@ -98,9 +99,7 @@ describe('独立助战入场与恢复', () => {
       expect(host.controlledCommandOptions().map((o) => o.unitId)).toEqual([
         'leader',
       ]);
-      expect(() =>
-        host.submit('assistant.physical', { type: 'defend' }),
-      ).toThrow();
+      expect(() => host.submit(samples.physical, { type: 'defend' })).toThrow();
       host.submit('leader', { type: 'attack', target });
       host.resolveRound();
       return host;
@@ -137,7 +136,7 @@ function incoming(
   input.skills!.push(
     kind === 'seal'
       ? {
-          ...project(15, 'assistant.control').unit.skillOverrides!.find(
+          ...projectAssistant(15, samples.control).unit.skillOverrides!.find(
             (s) => s.id === 'assistant.skill.needle',
           )!,
           id,
@@ -152,7 +151,7 @@ function incoming(
         },
   );
   if (kind === 'seal' && role !== 'control')
-    input.statusDefs!.push(...project(15, 'assistant.control').statusDefs);
+    input.statusDefs!.push(...projectAssistant(15, samples.control).statusDefs);
   input.enemyPlans.foe0 = {
     version: 1,
     bindings: { victim: target.id! },
@@ -168,7 +167,7 @@ function incoming(
 describe('独立助战实际回合', () => {
   it('大衍诀只减法伤，招架只减首次物理伤害', () => {
     for (const role of ['support', 'defender'] as const) {
-      const id = `assistant.${role}`;
+      const id = samples[role];
       const kind = role === 'support' ? 'spell' : 'physical';
       const a = incoming(role, kind, true),
         b = incoming(role, kind, false);
@@ -187,7 +186,7 @@ describe('独立助战实际回合', () => {
   });
   it('天魔造化功降低受封概率，禁术中退回普攻', () => {
     const sealed = (host: DungeonHost) =>
-      statusesOf(unit(host, 'assistant.control')).some(
+      statusesOf(unit(host, samples.control)).some(
         (s) => s.id === 'assistant.status.silence',
       );
     let resisted = 0;
@@ -200,7 +199,7 @@ describe('独立助战实际回合', () => {
     expect(resisted).toBeGreaterThan(0);
     const host = incoming('physical', 'seal', true);
     expect(
-      statusesOf(unit(host, 'assistant.physical')).some(
+      statusesOf(unit(host, samples.physical)).some(
         (s) => s.id === 'assistant.status.silence',
       ),
     ).toBe(true);
@@ -238,7 +237,7 @@ describe('独立助战实际回合', () => {
   it('旧策略版本恢复走通用兜底，不执行过期的强制防御规则', () => {
     const snap = hostFor(trial(['physical'])).runtimeSnapshot();
     const policy =
-      snap.input.assistantStrategies!['assistant.physical'].plan!.character;
+      snap.input.assistantStrategies![samples.physical].plan!.character;
     policy.rules = [
       {
         id: 'guard',
@@ -255,7 +254,7 @@ describe('独立助战实际回合', () => {
     round(old);
     expect(command(old, 'physical')?.type).toMatch(/^(attack|skill)$/);
   });
-  it('39.9% 重击，40% 平斩，独敌直接重击，冷却降级，无蓝普攻', () => {
+  it('39.9% 重击，40% 元气运剑，独敌直接重击，冷却降级，无蓝普攻', () => {
     for (const [hp, n, expected] of [
       [399, 2, 'mountains'],
       [400, 2, 'qi_sword'],
@@ -288,7 +287,7 @@ describe('独立助战实际回合', () => {
       expect(
         host.state.units.filter((u) => u.side === 1 && u.attrs.hp < 1000),
       ).toHaveLength(Math.min(n, 3));
-      const mage = unit(host, 'assistant.magical');
+      const mage = unit(host, samples.magical);
       expect(mage.attrs.maxMp - mage.attrs.mp).toBe(n === 1 ? 9 : 27);
     }
   });
@@ -303,7 +302,7 @@ describe('独立助战实际回合', () => {
       input.units.at(-1)!.attrs.hp = self;
       const host = hostFor(input);
       round(host);
-      const medic = unit(host, 'assistant.healer');
+      const medic = unit(host, samples.healer);
       expect(medic.attrs.maxMp - medic.attrs.mp).toBe(heal ? 15 : 0);
       expect(unit(host, 'leader').attrs.hp > hp).toBe(heal);
       if (self < 829) expect(medic.attrs.hp).toBeGreaterThan(self);
@@ -329,7 +328,7 @@ describe('独立助战实际回合', () => {
   });
   it('倒地优先复活，获救助战下一轮恢复自动行动', () => {
     const snap = hostFor(trial(['physical', 'healer'])).runtimeSnapshot();
-    const down = snap.state.units.find((u) => u.id === 'assistant.physical')!;
+    const down = snap.state.units.find((u) => u.id === samples.physical)!;
     down.attrs.hp = 0;
     down.flags.downed = true;
     const host = new DungeonHost(snap, snap);

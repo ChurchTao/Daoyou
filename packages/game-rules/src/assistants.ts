@@ -91,7 +91,6 @@ export function assistantAccess(
     owned,
     weekly,
     available: c.status !== 'disabled' && (owned || weekly),
-    price: c.status === 'active' && !owned ? c.price : null,
   };
 }
 

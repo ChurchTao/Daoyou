@@ -215,14 +215,28 @@ describe('道友录', () => {
     pack.weekly.fallback[0] = pack.weekly.fallback[1];
     expect(() => loadAssistantPack(pack)).toThrow(/保底/);
   });
+  it('已解锁的非周免可新上阵，不向客户端报价', () => {
+    for (const c of ASSISTANT_PACK.characters) {
+      expect(c.price).toBe(300);
+      expect(assistantAccess(c, [], [c.id])).toEqual({
+        owned: true,
+        weekly: false,
+        available: true,
+      });
+      const slots = emptyAssistantBook().presets[0].slots;
+      slots[1] = c.id;
+      expect(validateAssistantSlots(slots, [], [c.id])).toBeUndefined();
+      expect(validateAssistantSlots(slots, [], [])).toMatch(/到期/);
+    }
+  });
   it('已结识者下架仍可用，停用保留权益，未结识者周免过期不可用', () => {
     const c = ASSISTANT_PACK.characters[0];
     expect(
       assistantAccess({ ...c, status: 'unlisted' }, [], [c.id]),
-    ).toMatchObject({ available: true, price: null });
+    ).toMatchObject({ available: true });
     expect(
       assistantAccess({ ...c, status: 'disabled' }, [c.id], [c.id]),
-    ).toMatchObject({ owned: true, available: false, price: null });
+    ).toMatchObject({ owned: true, available: false });
     const book = emptyAssistantBook();
     const preset = structuredClone(book.presets[1]);
     preset.slots[2] = c.id;

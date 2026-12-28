@@ -36,7 +36,7 @@ type Panel =
 export function AssistantEditor(props: AssistantActionProps) {
   const { directory, stale } = props;
   const { book, characters } = directory;
-  const { save, busy, purchase } = useAssistantActions(props);
+  const { save, busy } = useAssistantActions(props);
   const { add } = Toast.useToastManager();
   const sect = useSectCombatState();
   const [index, setIndex] = useState(book.active ?? 0);
@@ -249,7 +249,6 @@ export function AssistantEditor(props: AssistantActionProps) {
         busy={disabled}
         onSelect={invite}
         onRemove={replace}
-        onPurchase={purchase}
       />
       <Dialog.Root
         open={!!panel}

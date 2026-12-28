@@ -1,7 +1,6 @@
 import type {
   AssistantDirectory,
   AssistantInfo,
-  AssistantPurchase,
   AssistantSave,
 } from '@daoyou/contracts/assistants';
 import { ASSISTANT_PACK } from '@daoyou/game-content/combat/assistants';
@@ -43,7 +42,6 @@ import {
   cultivators,
 } from '@server/lib/drizzle/schema.js';
 import { playerCommandExecutor } from '@server/player/application/state/CommandExecutors.js';
-import { resourceEngine } from '@server/player/application/state/ResourceEngine.js';
 import { toPlayerStateMutationResponse } from '@server/player/application/state/ResourceMutationResponse.js';
 import { and, desc, eq, lt } from 'drizzle-orm';
 
@@ -83,7 +81,7 @@ async function currentWeek(tx: DbExecutor) {
 
 async function owner(tx: DbTransaction, actor: ActiveCultivatorRef) {
   const [row] = await tx
-    .select({ reputation: cultivators.reputation })
+    .select({ id: cultivators.id })
     .from(cultivators)
     .where(
       and(
@@ -94,7 +92,6 @@ async function owner(tx: DbTransaction, actor: ActiveCultivatorRef) {
     )
     .for('share');
   if (!row) throw new ForbiddenException({ error: '当前角色不可用' });
-  return row;
 }
 async function readBook(tx: DbExecutor, id: string) {
   const [row] = await tx
@@ -218,70 +215,6 @@ export class AssistantsService {
         },
       ),
     };
-  }
-  async purchase(actor: ActiveCultivatorRef, input: AssistantPurchase) {
-    const { userId, cultivatorId } = actor;
-    const { id, expectedPrice, requestId } = input;
-    return toPlayerStateMutationResponse(
-      await playerCommandExecutor.executeWithLock({
-        userId,
-        cultivatorId,
-        source: 'assistant_purchase',
-        allowEmpty: true,
-        idempotency: {
-          key: requestId,
-          fingerprint: JSON.stringify([id, expectedPrice]),
-        },
-        command: async (tx) => {
-          const { reputation } = await owner(tx, actor);
-          if ((await ownedIds(tx, cultivatorId)).includes(id))
-            return {
-              result: { id, spent: 0 },
-              resourceChanges: [],
-            };
-          const entry = ASSISTANT_PACK.characters.find(
-            (c) => c.id === id && c.status === 'active',
-          );
-          if (!entry)
-            throw new ConflictException({ error: '该道友暂不可结识' });
-          if (entry.price !== expectedPrice)
-            throw new ConflictException({
-              error: '声望价格已变更，请重新确认',
-            });
-          if (reputation < entry.price)
-            throw new ConflictException({
-              error: '声望不足',
-              shortfall: entry.price - reputation,
-            });
-          const applied = await resourceEngine.applyInTransaction({
-            tx,
-            userId,
-            cultivatorId,
-            consume: [{ type: 'reputation', value: entry.price }],
-          });
-          if (!applied.success || applied.settlement?.reputation == null)
-            throw new ConflictException({ error: '声望结算失败' });
-          await tx.insert(assistantUnlocks).values({
-            cultivatorId,
-            assistantId: id,
-            source: 'reputation',
-            price: entry.price,
-          });
-          const remaining = applied.settlement.reputation;
-          return {
-            result: { id, spent: entry.price },
-            resourceChanges: [
-              {
-                resourceTopic: 'player.currency',
-                eventType: 'currency.reputation.spent',
-                operation: 'merge',
-                payload: { reputation: remaining },
-              },
-            ],
-          };
-        },
-      }),
-    );
   }
   async save(actor: ActiveCultivatorRef, input: AssistantSave) {
     const { userId, cultivatorId } = actor;
