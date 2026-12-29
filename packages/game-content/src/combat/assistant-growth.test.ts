@@ -9,7 +9,7 @@ describe('助战成长表', () => {
     const data = structuredClone(raw);
     const table = loadAssistantGrowth(data);
     data.profiles.physical.maxHp[0] = 1;
-    expect(table.physical[5].maxHp).toBe(578);
+    expect(table.physical[5].maxHp).toBe(raw.profiles.physical.maxHp[0]);
     for (const profile of ASSISTANT_ROLES) {
       expect(Object.keys(table[profile]).map(Number)).toEqual(raw.levels);
       for (const row of Object.values(table[profile])) {

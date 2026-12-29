@@ -601,6 +601,10 @@ it('重压下领队倒地，老药师花掉最后的法力复活，枯蓝后不�
   expect(get(h, 'leader').flags.downed).toBe(false);
   advance(h);
   expect(order(h, 'yaoshi')).toMatchObject({ type: 'attack' });
-  for (let i = 0; i < 12 && !h.finished; i++) advance(h);
+  // 新面板能支撑更久，持续核对耗尽法力后的行动直到战局结束。
+  for (let i = 0; i < 30 && !h.finished; i++) {
+    advance(h);
+    expect(order(h, 'yaoshi')).not.toMatchObject({ skillId: skill('rescue') });
+  }
   expect(h.state.result?.winner).toBe(1);
 });
