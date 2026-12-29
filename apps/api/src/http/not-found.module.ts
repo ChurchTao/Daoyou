@@ -15,9 +15,6 @@ class ActiveNotFoundController {
     'api/spirit-field{/{*path}}',
     'api/tower{/{*path}}',
     'api/hunts{/{*path}}',
-    'api/artifact-migration{/{*path}}',
-    'api/manual-migration{/{*path}}',
-    'api/seed-migration{/{*path}}',
   ])
   @HttpCode(404)
   notFound(

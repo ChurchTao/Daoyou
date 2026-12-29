@@ -9,7 +9,7 @@ import { QUALITY_VALUES } from '@daoyou/constants/qualities';
 import type { Consumable } from '../cultivator.js';
 
 
-/** The same spec is used for new alchemy output and explicit vault withdrawals. */
+/** Alchemy output and inventory items share the same consumable spec. */
 export const ConsumableFactsSchema = z
   .object({
     name: z.string().min(1),

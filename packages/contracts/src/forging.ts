@@ -52,44 +52,6 @@ export type ForgeView = {
   qi: number;
 };
 
-const VaultWithdrawalItemSchema = z
-  .object({
-    kind: z.enum(['material', 'consumable']).default('material'),
-    id: z.uuid(),
-    expectedQuantity: z.number().int().positive(),
-  })
-  .strict();
-
-export const WithdrawMaterialSchema = VaultWithdrawalItemSchema;
-
-export const WithdrawVaultPageSchema = z
-  .object({ items: z.array(VaultWithdrawalItemSchema).min(1).max(40) })
-  .strict();
-
-export const VaultQuerySchema = z
-  .object({
-    kind: z.enum(['material', 'consumable']).default('material'),
-    page: z.coerce.number().int().min(0).max(1000000).default(0),
-    search: z.string().max(80).default(''),
-  })
-  .strict();
-
-export type VaultView = {
-  items: {
-    kind: 'material' | 'consumable';
-    name: string;
-    type: string;
-    rank: string;
-    description: string;
-    element: string | null;
-    id: string;
-    quantity: number;
-    unavailableReason?: string;
-  }[];
-  total: number;
-  page: number;
-};
-
 export function createDevGrantSchema({
   ItemGrantSchema,
   MailAttachmentsSchema,

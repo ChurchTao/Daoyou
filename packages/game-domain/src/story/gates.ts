@@ -13,7 +13,6 @@ export const STORY_SCENE_GATES: Readonly<Record<string, string>> = {
   'marrow-wash': 'retreat',
   divination: 'divination',
   storage: 'storage',
-  'legacy-storage': 'storage',
   'spirit-field': 'spirit-field',
   enlightenment: 'enlightenment',
   'manual-codex': 'enlightenment',

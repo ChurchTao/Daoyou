@@ -3,18 +3,10 @@ import type {
   DevGrant,
   ForgeRequest,
   ForgeView,
-  VaultQuerySchema,
-  VaultView,
-  WithdrawMaterialSchema,
-  WithdrawVaultPageSchema,
 } from '@daoyou/contracts/forging';
 import { BEAST_SPECIES } from '@daoyou/game-content/beasts';
 import {
-  consumableFactsOf,
-  INVENTORY_MATERIAL_TYPES,
   materialFactsOf,
-  MaterialFactsSchema,
-  seedFactsOf,
   type InventoryItem,
 } from '@daoyou/game-domain/inventory';
 import { generateStarterBeast } from '@daoyou/game-rules/beasts/generation';
@@ -32,7 +24,6 @@ import {
   validateForgeWeaponType,
 } from '@daoyou/game-rules/equipment/forging';
 import { addItems, itemDefinition } from '@daoyou/game-rules/inventory';
-import { legacyMaterialUnavailableReason } from '@daoyou/game-rules/items/legacy-material';
 import { assertCurrentRewardItem } from '@daoyou/game-rules/legacy/retired-draw';
 import { parseMailAttachments } from '@daoyou/game-rules/mail';
 import { isSpiritGardenSeed } from '@daoyou/game-rules/spirit-field';
@@ -40,7 +31,6 @@ import type { AiService } from '@nestjs/ai';
 import { QiService } from '@server/cultivator/application/QiService.js';
 import { readCultivatorName } from '@server/cultivator/facts.js';
 import { generateForgingNarrative } from '@server/forging/application/ForgingNarrativeService.js';
-import { mapConsumableRow } from '@server/inventory/application/consumablePersistence.js';
 import {
   assertInventoryIdle,
   grantInventory,
@@ -54,11 +44,9 @@ import {
   type DbTransaction,
 } from '@server/lib/drizzle/db.js';
 import {
-  consumables,
   cultivatorBeasts,
   cultivators,
   inventoryItems,
-  materials,
 } from '@server/lib/drizzle/schema.js';
 import { createDomainEvent } from '@server/lib/mq/domainEventWriter.js';
 import { publishTransactionalMessageBestEffort } from '@server/lib/mq/transactionalMessagePublisher.js';
@@ -78,9 +66,8 @@ import { playerCommandExecutor } from '@server/player/application/state/CommandE
 import { ResourceEventCommitter } from '@server/player/application/state/ResourceEventCommitter.js';
 import { publishResourceEvents } from '@server/realtime/infrastructure/playerStateBroadcaster.js';
 import { StoryService } from '@server/story/application/StoryService.js';
-import { and, asc, count, eq, gte, ilike, inArray, or, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, or, sql } from 'drizzle-orm';
 import { randomInt, randomUUID } from 'node:crypto';
-import type { z } from 'zod';
 
 async function mutate<T>(
   owner: string,
@@ -118,11 +105,6 @@ async function mutate<T>(
               resourceTopic: 'inventory.bag',
               operation: 'invalidate',
               eventType: 'inventory.bag.changed',
-            },
-            {
-              resourceTopic: 'inventory.consumables',
-              operation: 'invalidate',
-              eventType: 'vault.consumables.changed',
             },
             {
               resourceTopic: 'inventory.materials',
@@ -409,131 +391,6 @@ export async function forgeEquipment(
       return { data: committed.result, state: committed.state };
     },
   );
-}
-
-export async function readVault(
-  owner: string,
-  query: z.infer<typeof VaultQuerySchema>,
-): Promise<VaultView> {
-  const table = query.kind === 'consumable' ? consumables : materials;
-  const filter = and(
-    eq(table.cultivatorId, owner),
-    query.kind === 'material'
-      ? inArray(materials.type, ['seed', ...INVENTORY_MATERIAL_TYPES])
-      : undefined,
-    query.search
-      ? ilike(
-          table.name,
-          '%' + query.search.replace(/[\\\\%_]/g, '\\\\$&') + '%',
-        )
-      : undefined,
-  );
-  const [total] = await db.select({ n: count() }).from(table).where(filter);
-  const page = Math.min(query.page, Math.max(0, Math.ceil(total.n / 40) - 1));
-  const rows = await db
-    .select()
-    .from(table)
-    .where(filter)
-    .orderBy(asc(table.createdAt), asc(table.id))
-    .limit(40)
-    .offset(page * 40);
-  return {
-    total: total.n,
-    page,
-    items: rows.map((row) => ({
-      id: row.id,
-      name: row.name,
-      type: row.type,
-      quantity: row.quantity,
-      rank: 'rank' in row ? row.rank : row.quality,
-      description: row.description ?? '',
-      element: 'element' in row ? row.element : null,
-      kind: query.kind,
-      unavailableReason:
-        'rank' in row ? legacyMaterialUnavailableReason(row) : undefined,
-    })),
-  };
-}
-
-export async function withdrawMaterial(
-  owner: string,
-  input: z.infer<typeof WithdrawMaterialSchema>,
-) {
-  return mutate(owner, (tx) => withdrawVaultItem(owner, input, tx));
-}
-
-export async function withdrawVaultPage(
-  owner: string,
-  input: z.infer<typeof WithdrawVaultPageSchema>,
-) {
-  return mutate(owner, async (tx) => {
-    let withdrawn = 0;
-    let stored = false;
-    for (const item of input.items) {
-      const result = await withdrawVaultItem(owner, item, tx);
-      withdrawn += result.withdrawn;
-      stored ||= result.stored;
-    }
-    return { withdrawn, count: input.items.length, stored };
-  });
-}
-
-async function withdrawVaultItem(
-  owner: string,
-  input: z.infer<typeof WithdrawMaterialSchema>,
-  tx: DbTransaction,
-) {
-  const table = input.kind === 'consumable' ? consumables : materials;
-  const [row] = await tx
-    .select()
-    .from(table)
-    .where(and(eq(table.id, input.id), eq(table.cultivatorId, owner)))
-    .for('update');
-  if (!row || row.quantity !== input.expectedQuantity || row.quantity <= 0)
-    throw new InventoryError('物品已变化，请刷新宝库');
-  let stored: boolean;
-  if ('rank' in row) {
-    const blocked = legacyMaterialUnavailableReason(row);
-    if (blocked) throw new InventoryError(blocked);
-    const facts =
-      row.type === 'seed'
-        ? seedFactsOf(row)
-        : MaterialFactsSchema.parse({
-            name: row.name,
-            type: row.type,
-            rank: row.rank,
-            element: row.element,
-            description: row.description ?? '',
-          });
-    const granted = await grantInventory(
-      owner,
-      [
-        {
-          definitionId: row.type === 'seed' ? 'seed.v1' : 'material.v1',
-          quantity: row.quantity,
-          instanceData: facts,
-        },
-      ],
-      tx,
-    );
-    stored = granted.some((item) => item.location === 'storage');
-  } else {
-    const facts = consumableFactsOf(mapConsumableRow(row));
-    const granted = await grantInventory(
-      owner,
-      [
-        {
-          definitionId: 'consumable.v1',
-          quantity: row.quantity,
-          instanceData: facts,
-        },
-      ],
-      tx,
-    );
-    stored = granted.some((item) => item.location === 'storage');
-  }
-  await tx.delete(table).where(eq(table.id, row.id));
-  return { withdrawn: row.quantity, stored };
 }
 
 export async function grantDevResources(input: DevGrant) {

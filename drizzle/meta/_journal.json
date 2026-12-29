@@ -820,6 +820,13 @@
       "when": 1798423282549,
       "tag": "0117_subscription_gifts",
       "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1798541728034,
+      "tag": "0118_retire_legacy_items",
+      "breakpoints": true
     }
   ]
 }

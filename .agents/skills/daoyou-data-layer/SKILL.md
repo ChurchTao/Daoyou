@@ -50,7 +50,7 @@ Repository names resolve under `apps/api/src/lib/repositories`; V6 service names
 
 ## Legacy Boundary
 
-Use the authorities above for V6 equipment, manuals and bag reads and writes. The legacy treasury and exchanges still consume older product, material and consumable records. Verify current callers before changing these tables. Check the [retirement policy](../../../docs/combat-v6-legacy-table-retirement.md) and the target database's migration history before removing any historical table.
+Use the authorities above for V6 equipment, manuals and bag reads and writes. The legacy treasury and exchanges were retired in migration `0118_retire_legacy_items`. Preserve historical migrations and check the [retirement policy](../../../docs/combat-v6-legacy-table-retirement.md) before deployment.
 
 ## Verify
 

@@ -1,11 +1,4 @@
 export {
-  inventoryArtifactsResource,
-  inventoryConsumablesResource,
-  inventoryMaterialsResource,
-  normalizeInventoryPageParams,
-  type InventoryPageParams,
-} from './inventoryDefinitions';
-export {
   playerSectCombatResource,
   playerConditionResource,
   playerCurrencyResource,
@@ -30,11 +23,6 @@ export {
 } from './sectDefinitions';
 
 import { inventoryBagResource } from './bag';
-import {
-  inventoryArtifactsResource,
-  inventoryConsumablesResource,
-  inventoryMaterialsResource,
-} from './inventoryDefinitions';
 import {
   playerSectCombatResource,
   playerConditionResource,
@@ -77,7 +65,4 @@ export const resourceRegistry = {
   sectShop: sectShopResource,
   sectConstructionMember: sectConstructionMemberResource,
   sectContributionRanking: sectContributionRankingResource,
-  inventoryArtifacts: inventoryArtifactsResource,
-  inventoryMaterials: inventoryMaterialsResource,
-  inventoryConsumables: inventoryConsumablesResource,
 } as const;

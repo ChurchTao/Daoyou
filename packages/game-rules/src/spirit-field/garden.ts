@@ -328,7 +328,7 @@ export function resolveSpiritGardenSpecies(
             seed.id === `garden-seed:${entry.id}:${seed.quality}`,
         )
       : null;
-  if (!species) throw new Error('旧版灵种无法播种，请先进行材料转化');
+  if (!species) throw new Error('旧版灵种无法播种');
   return species.id;
 }
 export function isSpiritGardenSeed(

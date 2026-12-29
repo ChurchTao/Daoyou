@@ -92,7 +92,7 @@
 
 24 本高阶功法仍可混放入第 5、第 6 位，每位最多六本。玉简按自身境界才能学习：化神传承要化神，炼虚传承要炼虚，合体、大乘同理。第 6 位仍到合体才开放。
 
-旧版功法迁移补偿的自选目录仍限原四境24本，避免内容注册表扩展意外提高历史补偿范围。实现入口：[悟道配置](../packages/game-content/src/manuals/enlightenment.ts)、[悟道规则](../packages/game-rules/src/manuals/enlightenment.ts)、[旧补偿目录](../packages/game-rules/src/manual-migration/rules.ts)。
+实现入口：[悟道配置](../packages/game-content/src/manuals/enlightenment.ts)、[悟道规则](../packages/game-rules/src/manuals/enlightenment.ts)。
 
 ## 4. 历史八位方案接入与验收
 
