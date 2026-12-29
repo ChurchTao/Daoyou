@@ -30,7 +30,7 @@ import { CombatV6PveHostSession } from '../combat/encounter/host.js';
 
 import { projectCharacterToCombatV6 } from '../combat/projection/project-character.js';
 
-import { assistedBattle } from '../combat/assistants.js';
+import { assistedBattle, assistantPartySize } from '../combat/assistants.js';
 import { reinforceBattle } from '../combat/enemies/reinforcements.js';
 
 
@@ -183,9 +183,10 @@ export function createTowerHost(
     'persistent',
   );
   const blessingSkills = applyTowerBlessings(unit, beasts, blessings);
+  const assistantCount = assistantPartySize(slots) - 1;
   const enemies = published
-    ? publishedTowerEncounter(published, realm, floor)
-    : compileTowerEncounter(realm, floor, week!);
+    ? publishedTowerEncounter(published, realm, floor, assistantCount)
+    : compileTowerEncounter(realm, floor, week!, assistantCount);
   const { floors, baselines } = TOWER_ENCOUNTER_PACK;
   const kind = floors[floor - 1].kind;
   const scene =
@@ -230,6 +231,8 @@ export function createTowerHost(
         floor,
         referencePhysicalDef:
           baselines[realm as keyof typeof baselines].referencePhysicalDef,
+        referenceMagicDef:
+          baselines[realm as keyof typeof baselines].referenceMagicDef,
       },
     ),
   });

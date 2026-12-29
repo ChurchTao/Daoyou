@@ -6,6 +6,7 @@ import {
   EXORCISM_LINEAGES,
   EXORCISM_SKILLS,
   EXORCISM_STATUS_DEFS,
+  exorcismSkillsForRound,
   type ExorcismEncounterDef,
   type ExorcismEnemyDef,
 } from '@daoyou/game-content/dungeon/exorcism';
@@ -58,6 +59,14 @@ export function compileExorcismEncounter(input: {
   const budget = pack.stages[input.stage - 1];
   if (!budget) throw new Error('除祟场次无效');
   const tier = pack.tiers[input.tier];
+  const assisted = (input.partySize ?? 1) > 1;
+  const start = assisted
+    ? tier.assisted.corrosionStartRound
+    : pack.corrosion.startRound;
+  const skills =
+    assisted && input.stage >= pack.corrosion.fromStage
+      ? exorcismSkillsForRound(start)
+      : EXORCISM_SKILLS;
   const realmFactor = pack.realmFactors[input.realm] ?? 1;
   const factor = tier.factor * realmFactor;
   const base = baselineOf(input.realm);
@@ -102,7 +111,12 @@ export function compileExorcismEncounter(input: {
           scale,
       ),
     );
-    const output = budget.output * factor * enemy.outputShare;
+    const output =
+      budget.output *
+      factor *
+      enemy.outputShare *
+      (assisted && input.stage === 2 ? tier.assisted.ambushOutput : 1) *
+      (slot < def.enemies.length ? plan.coreOutput : 1);
     const passives = [...(enemy.passives ?? [])];
     // 祟蚀挂在场上第一个敌人身上，整场只生效一份。
     if (slot === 0 && input.stage >= pack.corrosion.fromStage)
@@ -112,7 +126,7 @@ export function compileExorcismEncounter(input: {
     const late = input.stage >= pack.corrosion.fromStage;
     if (late && slot < def.enemies.length) passives.push('exorcism.true-sight');
     const enabled = new Set([...enemy.cycle, ...passives]);
-    return compileEnemyPreset({
+    const compiled = compileEnemyPreset({
       unitId: id,
       portrait: `icon:portrait-${enemy.portrait}`,
       source: {
@@ -121,7 +135,7 @@ export function compileExorcismEncounter(input: {
         presetId: String(input.stage),
         revision: 'exorcism-v3',
       },
-      plan: rotationPlan(enemy.cycle, enemy.fallback, EXORCISM_SKILLS),
+      plan: rotationPlan(enemy.cycle, enemy.fallback, skills),
       name: enemy.name,
       side: 1 as const,
       slot,
@@ -155,10 +169,18 @@ export function compileExorcismEncounter(input: {
         spellCultivate: base.cultivate,
         resistSpellCultivate: base.cultivate,
       },
-      skills: EXORCISM_SKILLS.filter(({ id }) => enabled.has(id)),
+      skills: skills.filter(({ id }) => enabled.has(id)),
       statusDefs: EXORCISM_STATUS_DEFS,
       passives,
     });
+    if (assisted && slot === 0 && late)
+      compiled.appearance.enemyHints = {
+        traits: [],
+        actions: [
+          `第${start}回合末起，祟蚀逐回合扣除全队气血并降低受疗。击倒${enemy.name}可阻止后续祟蚀。`,
+        ],
+      };
+    return compiled;
   }
   const scout = EXORCISM_LINEAGES[input.lineageId].scout.enemies[0];
   return assembleFormation(

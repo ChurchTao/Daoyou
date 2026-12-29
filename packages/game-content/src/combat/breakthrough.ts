@@ -13,6 +13,17 @@ const definitions = loadCombatDefinitions(
 export const BREAKTHROUGH_SKILLS = definitions.skills;
 export const BREAKTHROUGH_STATUS_DEFS = definitions.statuses;
 
+// 只给有助战的试炼首领追加，空席与独行仍走原轮转。
+const surge = BREAKTHROUGH_SKILLS.find(({ id }) => id === 'breakthrough.surge');
+if (!surge?.description) throw new Error('缺少众影劫潮或行动提示');
+export const BREAKTHROUGH_SURGE = {
+  skill: surge.id,
+  hint: surge.description,
+  every: 3,
+  fromRound: 15,
+  sealResistPerLevel: 3.5,
+} as const;
+
 const move = z
   .string()
   .refine(
@@ -20,7 +31,10 @@ const move = z
       id === 'attack' ||
       id === 'defend' ||
       BREAKTHROUGH_SKILLS.some(
-        (skill) => skill.id === id && !skill.tags?.includes('passive'),
+        (skill) =>
+          skill.id === id &&
+          id !== BREAKTHROUGH_SURGE.skill &&
+          !skill.tags?.includes('passive'),
       ),
     '未知破境招式',
   );

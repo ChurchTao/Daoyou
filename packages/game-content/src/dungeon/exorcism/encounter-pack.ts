@@ -7,6 +7,10 @@ const positive = z.number().positive().max(100);
 const tier = z.strictObject({
   factor: positive,
   enemyStage: z.enum(REALM_STAGE_VALUES),
+  assisted: z.strictObject({
+    ambushOutput: z.number().min(1).max(2),
+    corrosionStartRound: z.int().min(1).max(50),
+  }),
 });
 
 export const ExorcismEncounterPackShape = z.strictObject({
@@ -81,6 +85,18 @@ export function loadExorcismEncounterPack(data: unknown) {
       pack.tiers.boss,
     ];
     tiers.forEach((row, index) => {
+      const previous = tiers[index - 1]?.assisted;
+      if (
+        row.assisted.corrosionStartRound > pack.corrosion.startRound ||
+        (previous &&
+          (previous.ambushOutput > row.assisted.ambushOutput ||
+            previous.corrosionStartRound < row.assisted.corrosionStartRound))
+      )
+        ctx.addIssue({
+          code: 'custom',
+          path: ['tiers', index, 'assisted'],
+          message: '助战难度不得倒挂或延迟祟蚀',
+        });
       if (index > 0 && row.factor <= tiers[index - 1].factor)
         ctx.addIssue({
           code: 'custom',

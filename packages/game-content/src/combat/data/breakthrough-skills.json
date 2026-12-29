@@ -3,6 +3,21 @@
   "formatVersion": 1,
   "skills": [
     {
+      "id": "breakthrough.surge",
+      "name": "众影劫潮",
+      "description": "助战引动劫潮，每三回合对至多五个目标造成法术伤害，第十五回合起每回合施放。可提前护持或封印施术者。",
+      "tags": ["spell"],
+      "targeting": { "side": "enemy", "mode": "fill", "count": 5 },
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "coeff": 1.95,
+          "power": "20 + skillLevel + max(0, skillLevel - 60) * 17"
+        }
+      ]
+    },
+    {
       "id": "breakthrough.stale-breath",
       "name": "浊息压脉",
       "description": "浊息沉落，检验气血与基础攻防。",

@@ -20,7 +20,7 @@ import { BEAST_STATUS_DEFS, BEAST_SKILLS } from '@daoyou/game-content/beasts';
 import { projectBeastRoster } from '../../beasts/projection.js';
 
 import { generateEnemy } from '../enemies/generator.js';
-import { assembleFormation, planFormation } from '../enemies/formations.js';
+import { assembleFormation, planFormation, scaleCoreAttack } from '../enemies/formations.js';
 import { assistedBattle, assistantPartySize, withAssistants } from '../assistants.js';
 
 
@@ -121,7 +121,8 @@ export function compileDungeonEncounter(
 ) {
   const level = getRealmStageLevel(encounter.realm, encounter.stage);
   const count = DUNGEON_ENEMY_PACK.kinds[encounter.template].count;
-  const basis = dungeonEncounterBudget(encounter);
+  const basis = dungeonEncounterBudget({ ...encounter, partySize });
+  const prolonged = partySize > 1 && ['hard', 'elite', 'boss'].includes(encounter.tier);
   const mp = 100 + level * 10;
   const profile = { normal: 'normal', elite: 'elitePair', boss: 'single' } as const;
   const plan = planFormation(profile[encounter.template], partySize, count);
@@ -135,7 +136,7 @@ export function compileDungeonEncounter(
           : encounter.enemyName;
       return generateEnemy(DUNGEON_ENEMIES, {
         templateId: encounter.template,
-        addKits: dungeonEnemyKits(encounter.template, slot, level),
+        addKits: dungeonEnemyKits(encounter.template, slot, level, prolonged),
         seed,
         spawnKey: String(slot),
         unitId: `dungeon.enemy.${slot}`,
@@ -144,7 +145,13 @@ export function compileDungeonEncounter(
         side: 1,
         slot,
         level,
-        basis: { ...basis, maxHp: Math.round(basis.maxHp * plan.coreHp), maxMp: mp },
+        basis: {
+          ...basis,
+          maxHp: Math.round(basis.maxHp * plan.coreHp),
+          maxMp: mp,
+          physicalAtk: scaleCoreAttack(basis.physicalAtk, baseline.referencePhysicalDef, plan.coreOutput),
+          magicAtk: scaleCoreAttack(basis.magicAtk, baseline.referenceMagicDef, plan.coreOutput),
+        },
       });
     }),
     plan.additions.map(({ key, slot, hp, output }) => {

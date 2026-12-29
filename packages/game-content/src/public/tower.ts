@@ -36,3 +36,4 @@ export {
 } from '../tower/blessing-pack.js';
 export { default as TOWER_GENERATION_DATA } from '../tower/data/generation.json' with { type: 'json' };
 export { TOWER_GENERATION, loadTowerGeneration } from '../tower/generation.js';
+export { towerAssistantPressure } from '../tower/assistant-pressure.js';
