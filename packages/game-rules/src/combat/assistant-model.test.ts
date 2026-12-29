@@ -74,6 +74,24 @@ function fixture() {
 }
 
 describe('独立助战面板', () => {
+  it('所有定位的炼体随大境界递增，渡劫封顶 45 级', () => {
+    expect(assistantPanel(181, 'physical').attrs.attackCultivate).toBe(45);
+    const trainingByRealm = [5, 7, 11, 15, 22, 28, 34, 40, 45];
+    for (const role of ASSISTANT_ROLES) {
+      for (const [index, training] of trainingByRealm.entries()) {
+        for (const level of [index * 20 + 5, index * 20 + 20]) {
+          const { attrs } = assistantPanel(level, role);
+          expect(attrs).toMatchObject({
+            attackCultivate: training,
+            defenseCultivate: training,
+            spellCultivate: training,
+            resistSpellCultivate: training,
+          });
+        }
+      }
+    }
+  });
+
   it('按境界向上取档，超出上限封顶，每次生成独立满状态', () => {
     for (const [actor, expected] of [
       [1, 5],
@@ -97,7 +115,8 @@ describe('独立助战面板', () => {
         });
       }
     expect(assistantPanel(15, 'physical').attrs).toMatchObject({
-      hp: 758,
+      hp: 776,
+      healPower: 24,
       mp: 450,
       physicalAtk: 144,
       speed: 82,

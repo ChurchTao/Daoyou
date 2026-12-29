@@ -568,6 +568,8 @@ it('重压下领队倒地，老药师花掉最后的法力复活，枯蓝后不�
   const input = setup(['yaoshi', 'maye', 'sumuzhe']);
   const foe = input.units[1];
   const attack = 'trial.overwhelm';
+  // 与元婴助战的防御修炼持平，维持重压场景的伤害。
+  foe.attrs.attackCultivate = 15;
   foe.skills = [attack];
   foe.skillLevels = { [attack]: 65 };
   foe.attrs.speed = 1;
