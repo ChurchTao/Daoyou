@@ -13,7 +13,7 @@ export type PlayChallenge = {
 export type PlayChallengeResponse =
   | { state: 'ready' }
   | { state: 'cooldown'; retryAt: number }
-  | { state: 'challenge'; challenge: PlayChallenge };
+  | { state: 'challenge'; challenge: PlayChallenge; capRequired: boolean };
 
 export type PlayAnswerResponse =
   | { state: 'passed'; gained: number }

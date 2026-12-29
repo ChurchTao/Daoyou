@@ -1,6 +1,8 @@
 import { Button } from '@app/components/design-system/button';
 import { Dialog, DialogActions } from '@app/components/design-system/dialog';
+import { loadCapWidget } from '@app/components/ui/captcha/capLoader';
 import { apiFetch } from '@app/lib/api/fetch';
+import { resolveApiUrl } from '@app/lib/api/url';
 import type {
   PlayAnswerResponse,
   PlayChallenge,
@@ -33,6 +35,22 @@ async function request<T>(
   return result as T;
 }
 
+async function verifyBrowser(id: string, signal: AbortSignal) {
+  const { default: Cap } = await loadCapWidget();
+  signal.throwIfAborted();
+  const cap = new Cap({
+    apiEndpoint: resolveApiUrl(`/api/play-verification/cap/${id}/`),
+  });
+  const remove = () => cap.widget.remove();
+  signal.addEventListener('abort', remove, { once: true });
+  try {
+    return (await cap.solve())?.success;
+  } finally {
+    signal.removeEventListener('abort', remove);
+    remove();
+  }
+}
+
 export function PlayVerificationDialog({
   onClose,
   onPassed,
@@ -41,7 +59,9 @@ export function PlayVerificationDialog({
   onPassed(round: number, gained: number): void;
 }) {
   const active = useRef<AbortController | null>(null);
-  const [challenge, setChallenge] = useState<PlayChallenge | null>(null);
+  const [challenge, setChallenge] = useState<
+    (PlayChallenge & { capRequired: boolean }) | null
+  >(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(true);
   const [retryAt, setRetryAt] = useState(0);
@@ -65,7 +85,11 @@ export function PlayVerificationDialog({
         else if (result.state === 'cooldown') {
           setMessage('尝试较多，请稍候，冷却结束后将自动换题。');
           setRetryAt(result.retryAt);
-        } else setChallenge(result.challenge);
+        } else
+          setChallenge({
+            ...result.challenge,
+            capRequired: result.capRequired,
+          });
       } catch (error) {
         if (!controller.signal.aborted)
           setMessage(error instanceof Error ? error.message : '验证暂不可用');
@@ -99,7 +123,22 @@ export function PlayVerificationDialog({
     active.current?.abort();
     active.current = controller;
     setBusy(true);
+    setMessage('');
     try {
+      if (challenge.capRequired) {
+        const passed = await verifyBrowser(
+          challenge.id,
+          controller.signal,
+        ).catch(() => false);
+        if (controller.signal.aborted) return;
+        if (!passed) {
+          setChallenge(null);
+          setMessage(
+            '浏览器核验未完成，请重试。若多次失败，请换用普通浏览器。',
+          );
+          return;
+        }
+      }
       const result = await request<PlayAnswerResponse>(
         'answer',
         controller.signal,

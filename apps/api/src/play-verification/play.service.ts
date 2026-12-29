@@ -5,6 +5,13 @@ import type {
 } from '@daoyou/contracts/play-verification';
 import type { ResourceChange } from '@daoyou/contracts/resources';
 import { HttpException, Inject, Injectable } from '@nestjs/common';
+import type { CapRequestContext } from '@server/lib/captcha/cap-request.js';
+import {
+  createCapChallenge,
+  isCapEnabled,
+  redeemCapChallenge,
+  type CapSolution,
+} from '@server/lib/captcha/cap.js';
 import { and, eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { qiCurrencyChange } from '../cultivator/application/QiResourceChanges.js';
@@ -50,6 +57,9 @@ function elapsed(row: Account, now: number) {
 const leasesKey = (user: string) => 'play:connections:' + user;
 const puzzleKey = (user: string, session: string, round: number) =>
   `play:puzzle:${user}:${round}:${session}`;
+
+// The random puzzle ID belongs to one account, session and round.
+const capPassKey = (id: string) => `play:cap:${id}`;
 
 async function lockAccount(tx: DbTransaction, userId: string) {
   const [row] = await tx
@@ -160,6 +170,7 @@ export class PlayVerificationService {
       if (cached)
         return {
           state: 'challenge',
+          capRequired: isCapEnabled(),
           challenge: (JSON.parse(cached) as StoredPuzzle).challenge,
         };
       const { puzzle, solution } = await chooseGame().create();
@@ -175,8 +186,60 @@ export class PlayVerificationService {
         'EX',
         PUZZLE_TTL,
       );
-      return { state: 'challenge', challenge };
+      return { state: 'challenge', capRequired: isCapEnabled(), challenge };
     });
+  }
+
+  private async capPuzzle(userId: string, sessionId: string, id: string) {
+    if (!this.enabled || !isCapEnabled())
+      throw new HttpException({ error: '当前无需核验' }, 409);
+    await requireOnline(userId, sessionId);
+    const [row] = await this.db
+      .select()
+      .from(accounts)
+      .where(eq(accounts.userId, userId));
+    const now = Date.now();
+    const cached =
+      row && elapsed(row, now) >= HOUR && row.retryAt <= now
+        ? await redis.get(puzzleKey(userId, sessionId, row.round))
+        : null;
+    const challenge = cached && (JSON.parse(cached) as StoredPuzzle).challenge;
+    if (!challenge || challenge.id !== id || challenge.expiresAt <= Date.now())
+      throw new HttpException({ error: '请重新取题' }, 409);
+    return {
+      context: {
+        scene: 'play-verification' as const,
+        scope: `play:${id}`,
+        accountId: userId,
+      },
+      expiresAt: challenge.expiresAt,
+    };
+  }
+
+  async capChallenge(
+    userId: string,
+    sessionId: string,
+    id: string,
+    request: CapRequestContext,
+  ) {
+    const { context, expiresAt } = await this.capPuzzle(userId, sessionId, id);
+    return createCapChallenge(context, request, expiresAt - Date.now());
+  }
+
+  async capRedeem(
+    userId: string,
+    sessionId: string,
+    id: string,
+    request: CapRequestContext,
+    solution: CapSolution,
+  ) {
+    const { context, expiresAt } = await this.capPuzzle(userId, sessionId, id);
+    const result = await redeemCapChallenge(context, request, solution);
+    if (!result.success)
+      return { success: false, reason: result.reason, error: result.reason };
+    const expires = Math.min(result.expires, expiresAt);
+    await redis.set(capPassKey(id), '1', 'PXAT', expires);
+    return { success: true, token: result.token, expires };
   }
 
   async answer(
@@ -206,6 +269,8 @@ export class PlayVerificationService {
         const { challenge, solution } = JSON.parse(cached) as StoredPuzzle;
         if (challenge.id !== id || challenge.expiresAt <= Date.now())
           return { state: 'expired' };
+        if (isCapEnabled() && (await redis.getdel(capPassKey(id))) !== '1')
+          throw new HttpException({ error: '请刷新页面后重新验证' }, 403);
         if (
           !verificationGames[challenge.puzzle.kind].matches(solution, answer)
         ) {
