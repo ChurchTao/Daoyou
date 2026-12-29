@@ -1,5 +1,4 @@
 import { Button } from '@app/components/design-system/button';
-import { ChoiceButton } from '@app/components/design-system/choices';
 import {
   Dialog,
   DialogActions,
@@ -76,7 +75,7 @@ export function AssistantEditor(props: AssistantActionProps) {
         title="阵容改名"
         onClick={() => setRename({ index: i, name, revision: book.revision })}
       >
-        <GameIcon value="icon:ink-brush" monochrome className="size-5" />
+        <GameIcon value="icon:assistant-rename" monochrome className="size-5" />
       </Button>
     );
   }
@@ -100,16 +99,18 @@ export function AssistantEditor(props: AssistantActionProps) {
   const roster = (
     <AssistantRoster
       directory={directory}
-      slots={actual}
-      busy={disabled}
-      onSelect={invite}
-      onRemove={updateSlot}
+      editor={{
+        slots: actual,
+        busy: disabled,
+        onSelect: invite,
+        onRemove: updateSlot,
+      }}
     />
   );
   return (
     <div
       ref={workspace}
-      className="min-w-0 md:grid md:grid-cols-[minmax(0,1fr)_clamp(19rem,calc((100svh-var(--assistant-top)-var(--game-bottom-offset)-15rem)*4/3),47%)] md:gap-5"
+      className="min-w-0 md:grid md:grid-cols-2 md:gap-5 md:[--seat-size:clamp(4rem,calc((100svh-var(--assistant-top)-var(--game-bottom-offset)-11.75rem)/3),7rem)]"
     >
       <section
         aria-label="助阵阵容"
@@ -122,25 +123,30 @@ export function AssistantEditor(props: AssistantActionProps) {
               directory={directory}
               index={i}
               disabled={disabled}
-              onSelect={() => void save({ active: i })}
+              onSelect={(active) => void save({ active })}
               renameButton={renameButton(i)}
               onEdit={desktop ? undefined : () => void edit(i)}
               onRemove={desktop ? updateSlot : undefined}
             />
           ))}
         </div>
-        <div className="flex min-h-11 items-center justify-end">
-          <ChoiceButton
-            pressed={index === null}
-            disabled={disabled}
-            className="border-0 px-2"
-            onPressedChange={(pressed) => {
-              if (pressed) void save({ active: null });
-            }}
-          >
-            {index === null && <span aria-hidden>✓ </span>}不启用助阵
-          </ChoiceButton>
-        </div>
+        {!desktop && (
+          <Drawer.Root>
+            <Drawer.Trigger
+              render={<Button className="min-h-11" variant="primary" />}
+            >
+              道友图鉴
+            </Drawer.Trigger>
+            <Drawer.Surface
+              title="道友图鉴"
+              layout="workspace"
+              bodyLayout="contained"
+              closeLabel="收起"
+            >
+              <AssistantRoster directory={directory} />
+            </Drawer.Surface>
+          </Drawer.Root>
+        )}
       </section>
       {desktop ? (
         roster

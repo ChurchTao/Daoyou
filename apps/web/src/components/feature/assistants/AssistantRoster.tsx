@@ -213,34 +213,34 @@ const roleIcons = {
 };
 export function AssistantRoster({
   directory,
-  slots,
-  onRemove,
-  onSelect,
-  busy,
+  editor,
 }: {
   directory: AssistantDirectory;
-  slots: AssistantPreset['slots'];
-  onRemove: (index: number) => void;
-  onSelect: (c: Companion) => void;
-  busy: boolean;
+  editor?: {
+    slots: AssistantPreset['slots'];
+    onRemove: (index: number) => void;
+    onSelect: (c: Companion) => void;
+    busy: boolean;
+  };
 }) {
   const [filter, setFilter] = useState('all');
   const [detail, setDetail] = useState<string>();
   const { characters } = directory;
   const person = characters.find((c) => c.id === detail);
   const position = (c: Companion) =>
-    slots.findIndex(
+    editor?.slots.findIndex(
       (id) =>
         characters.find((other) => other.id === id)?.personId === c.personId,
-    );
+    ) ?? -1;
   const candidates = characters
     .filter((c) => filter === 'all' || filter === c.role)
     .sort((a, b) => Number(b.available) - Number(a.available));
   const open = (c: Companion) => setDetail(c.id);
   function toggle(c: Companion) {
+    if (!editor) return open(c);
     const current = position(c);
-    if (current >= 0) onRemove(current);
-    else if (c.available) onSelect(c);
+    if (current >= 0) editor.onRemove(current);
+    else if (c.available) editor.onSelect(c);
     else open(c);
   }
   return (
@@ -264,9 +264,13 @@ export function AssistantRoster({
               >
                 <Button
                   variant="icon"
-                  disabled={busy}
-                  aria-label={`${selected ? '撤下' : c.available ? '上阵' : '查看'}${c.name}`}
-                  aria-pressed={selected}
+                  disabled={editor?.busy}
+                  aria-label={
+                    !editor
+                      ? `查看${c.name}详情`
+                      : `${selected ? '撤下' : c.available ? '上阵' : '查看'}${c.name}`
+                  }
+                  aria-pressed={editor ? selected : undefined}
                   className="min-w-0 flex-1 justify-start gap-2 px-1.5 py-1.5 text-left tracking-normal md:gap-3"
                   onClick={() => toggle(c)}
                 >
@@ -292,14 +296,16 @@ export function AssistantRoster({
                     {c.weekly ? '本周免费' : availability(c)}
                   </StatusLabel>
                 </Button>
-                <Button
-                  variant="icon"
-                  aria-label={`查看${c.name}详情`}
-                  className="text-ink-secondary size-11 shrink-0"
-                  onClick={() => open(c)}
-                >
-                  详情
-                </Button>
+                {editor && (
+                  <Button
+                    variant="icon"
+                    aria-label={`查看${c.name}详情`}
+                    className="text-ink-secondary size-11 shrink-0"
+                    onClick={() => open(c)}
+                  >
+                    详情
+                  </Button>
+                )}
               </li>
             );
           })}
@@ -349,9 +355,9 @@ export function AssistantRoster({
             footer={
               <DialogActions>
                 <DialogDismiss />
-                {(person.available || position(person) >= 0) && (
+                {editor && (person.available || position(person) >= 0) && (
                   <Button
-                    disabled={busy}
+                    disabled={editor?.busy}
                     onClick={() => {
                       setDetail(undefined);
                       toggle(person);

@@ -39,7 +39,7 @@ export const iconRegistry: ReadonlyMap<string, string> = new Map([
   ['equipment-lock-solid', '/assets/icons/equipment-lock-solid.svg'],
   ['drag-handle', '/assets/icons/drag-handle.svg'],
   ['rename', '/assets/icons/rename.svg'],
-  ['ink-brush', '/assets/icons/ink-brush.svg'],
+  ['assistant-rename', '/assets/icons/assistant-rename.svg'],
   ['share', '/assets/icons/share.svg'],
   ['copy', '/assets/icons/copy.svg'],
   ['trash', '/assets/icons/trash.svg'],

@@ -56,7 +56,7 @@ function Presets(props: AssistantActionProps) {
                     void navigate('/game/assistants');
                 }}
                 disabled={busy}
-                onSelect={() => void save({ active: index })}
+                onSelect={(active) => void save({ active })}
               />
             </li>
           ))}
@@ -70,18 +70,7 @@ function Presets(props: AssistantActionProps) {
         >
           前往道友录
         </ButtonLink>
-        {book.active === null ? (
-          <StatusLabel>未启用助阵</StatusLabel>
-        ) : (
-          <Button
-            variant="secondary"
-            className="min-h-11"
-            disabled={busy}
-            onClick={() => void save({ active: null })}
-          >
-            不启用助阵
-          </Button>
-        )}
+        {book.active === null && <StatusLabel>未启用助阵</StatusLabel>}
       </div>
     </>
   );

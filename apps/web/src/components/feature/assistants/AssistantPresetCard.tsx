@@ -6,7 +6,7 @@ import { cn } from '@app/lib/cn';
 import { useCultivatorIdentity } from '@app/lib/resources/player';
 import type { AssistantDirectory } from '@daoyou/contracts/assistants';
 import { resolveAssistantSlots } from '@daoyou/game-rules/assistants/recommend';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 
 export function AssistantPresetCard({
   directory,
@@ -24,7 +24,7 @@ export function AssistantPresetCard({
   onEdit?: () => void;
   onConfigure?: () => void;
   disabled: boolean;
-  onSelect: () => void;
+  onSelect: (active: number | null) => void;
   onRemove?: (slot: number) => void;
 }) {
   const { book } = directory;
@@ -53,9 +53,7 @@ export function AssistantPresetCard({
         <ChoiceButton
           pressed={selected}
           disabled={disabled}
-          onPressedChange={(pressed) => {
-            if (pressed) onSelect();
-          }}
+          onPressedChange={(pressed) => onSelect(pressed ? index : null)}
           className="text-ink min-h-0 min-w-0 truncate border-0 p-0 font-semibold after:absolute after:inset-0 data-pressed:bg-transparent"
         >
           {preset.name}
@@ -107,9 +105,32 @@ export function AssistantSeats({
   const { characters } = directory;
   const slots = resolveAssistantSlots(preset.slots, characters);
   const configured = preset.slots.some(Boolean);
+  const firstEmpty = configured ? slots.indexOf(null) : -1;
+  const addClass =
+    'border-ink/25 bg-ink/5 text-ink-secondary grid aspect-square place-items-center border border-dashed text-3xl';
+  const addSeat = onConfigure ? (
+    <Button
+      variant="icon"
+      disabled={disabled}
+      onClick={onConfigure}
+      aria-label={`配置${preset.name}`}
+      className={cn(addClass, 'hover:text-crimson relative p-0')}
+    >
+      ＋
+    </Button>
+  ) : (
+    <span aria-hidden className={addClass}>
+      ＋
+    </span>
+  );
   return (
     <span
-      className={cn('grid w-full grid-cols-4 gap-2', onConfigure && 'sm:gap-4')}
+      className={cn(
+        'grid w-full grid-cols-4 gap-2',
+        onConfigure
+          ? 'sm:gap-4'
+          : 'md:grid-cols-[repeat(4,minmax(0,var(--seat-size,1fr)))] md:justify-between',
+      )}
     >
       {configured ? (
         <span className="border-ink/25 bg-paper flex aspect-square min-w-0 overflow-hidden border">
@@ -122,25 +143,11 @@ export function AssistantSeats({
             />
           )}
         </span>
-      ) : !onConfigure ? (
-        <span
-          aria-hidden
-          className="border-ink/25 bg-ink/5 text-ink-secondary grid aspect-square place-items-center border border-dashed text-3xl"
-        >
-          ＋
-        </span>
       ) : (
-        <Button
-          variant="icon"
-          disabled={disabled}
-          onClick={onConfigure}
-          aria-label={`配置${preset.name}`}
-          className="border-ink/25 bg-ink/5 text-ink-secondary hover:text-crimson focus-visible:outline-crimson relative grid aspect-square place-items-center border border-dashed p-0 text-3xl"
-        >
-          ＋
-        </Button>
+        addSeat
       )}
       {slots.map((id, j) => {
+        if (j === firstEmpty) return <Fragment key={j}>{addSeat}</Fragment>;
         const person = characters.find((c) => c.id === id);
         const substitute = id !== preset.slots[j];
         const content = person ? (
