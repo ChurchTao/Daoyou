@@ -1,3 +1,4 @@
+import { GameIcon } from '@app/components/ui/GameIcon';
 import type { SectRoomActorDefinition } from '@daoyou/game-rules/sect-organization';
 
 const portraitsByRole: Readonly<Record<string, string>> = {
@@ -22,30 +23,21 @@ const portraitsByRole: Readonly<Record<string, string>> = {
   'formation.warden': 'elder-m',
 };
 
-const portraitsByActor: Readonly<Record<string, string>> = {
-  'daleiyin-baiyi': 'daleiyin-baiyi',
-  'daleiyin-fuxin': 'daleiyin-fuxin',
-  'daleiyin-jingming': 'daleiyin-jingming',
-  'daleiyin-ku-zunzhe': 'daleiyin-ku-zunzhe',
-  'daleiyin-lao-rulai': 'daleiyin-lao-rulai',
-  'daleiyin-mingxin': 'daleiyin-mingxin',
-  'guanghan-jun': 'guanghan-jun',
-  'guanghan-li': 'guanghan-li',
-  'guanghan-qingshang': 'guanghan-qingshang',
-  'guanghan-sujian': 'guanghan-sujian',
-  'guanghan-wan': 'guanghan-wan',
-  'guanghan-wenxi': 'guanghan-wenxi',
-  'guanghan-yanqiu': 'guanghan-yanqiu',
+const sharedPortraits: Readonly<Record<string, string>> = {
   'youdu-bai-shoubu': 'elder-m',
-  'youdu-chu-yingui': 'elder-f',
   'youdu-fafeng': 'elder-f',
   'jiujie-weekly': 'elder-m',
-  'wuxiang-due': 'abbot',
-  'wuxiang-kongzang': 'abbot',
-  'wuxiang-kongdu': 'abbot',
-  'wuxiang-jiefeng': 'abbot',
-  'wuxiang-zhiguan': 'abbot',
-  'wuxiang-mingmen': 'abbot',
+  'daleiyin-treasury': 'monk-clerk',
+  'wuxiang-mingchen': 'monk-clerk',
+  'wuxiang-zhaoye': 'monk-healer',
+  'wuxiang-mingji': 'monk-clerk',
+  'wuxiang-mingzhu': 'monk-worker',
+  'wuxiang-xingcang': 'monk-clerk',
+  'wuxiang-huiwu': 'monk-novice',
+  'wuxiang-faming-yaoshi': 'monk-healer',
+  'wuxiang-huoyuan': 'monk-worker',
+  'wuxiang-shouyu': 'monk-worker',
+  'wuxiang-huilian': 'monk-novice',
 };
 
 export function getSectRoomPortrait(
@@ -53,10 +45,10 @@ export function getSectRoomPortrait(
   actor: SectRoomActorDefinition,
 ) {
   if (actor.appearance === 'facility') return undefined;
+  // 主要人物用宗门角色 ID，次要角色按指定形象或房间职责复用。
+  const dedicated = `icon:portrait-${actor.id}`;
+  if (GameIcon.resolveSource(dedicated)) return dedicated;
   const key =
-    portraitsByActor[actor.id] ??
-    (actor.id.startsWith('wuxiang-')
-      ? 'monk'
-      : portraitsByRole[`${roomKey}.${actor.roleKey}`]);
+    sharedPortraits[actor.id] ?? portraitsByRole[`${roomKey}.${actor.roleKey}`];
   return key ? `icon:portrait-${key}` : undefined;
 }

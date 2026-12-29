@@ -1,6 +1,6 @@
 # 灵兽头像生成记录
 
-美术设计统一遵循 [写意墨像](../.agents/skills/daoyou-ink-portraits/SKILL.md)，导出与接入遵循其 [素材交付要求](../.agents/skills/daoyou-ink-portraits/references/beast-avatar-delivery.md)。本文件仅记录当前采用的写意墨像素材。
+美术设计统一遵循 [灵兽头像](../.agents/skills/daoyou-beast-design/references/beast-avatar.md)，导出与接入遵循其 [素材交付要求](../.agents/skills/daoyou-beast-design/references/beast-avatar-delivery.md)。本文件仅记录当前采用的写意墨像素材。
 
 ## 补齐剩余五种（2026-10-05）
 
@@ -12,7 +12,7 @@
 
 ## 补齐狰、蛇颈玄龟、三足金蟾（2026-09-18）
 
-用户授权为这三种使用 emoji 的物种生成并接入立绘，其他物种延后。使用内置 imagegen；固定男修、女修墨像仅作为笔墨参考，路径为 `.agents/skills/daoyou-ink-portraits/references/male-baseline.webp` 与 `female-baseline.webp`。不使用已选灵兽稿作为其他物种的造型模板。
+用户授权为这三种使用 emoji 的物种生成并接入立绘，其他物种延后。使用内置 imagegen；固定男修、女修墨像仅作为笔墨参考，路径为 `.agents/skills/daoyou-beast-design/references/male-baseline.webp` 与 `female-baseline.webp`。不使用已选灵兽稿作为其他物种的造型模板。
 
 从原稿以 alpha ≥ 4/255 定位墨迹边界，保留原始半透明像素，裁掉透明外边距后等比缩放、居中导出 256×256 WebP（Lanczos、质量 90）。检查纸色与深底，以及 24/30px 列表和 48/72px 详情尺寸。仅修改物种 icon 与统一图标注册，不改物种 ID、数值、技能或个体数据。
 
@@ -84,7 +84,7 @@ Use case: stylized-concept. 为万界道友绘制全新「三足金蟾」写意�
 
 ## 墨蛟（2026-09-18）
 
-用户选定新水墨首稿并授权接入，采用 `exec-50cc0113-6630-4ebb-a32f-1fbfdb7b7b41.png`。首稿由内置 imagegen 生成，仅以 `.agents/skills/daoyou-ink-portraits/references/male-baseline.webp` 和 `female-baseline.webp` 为笔墨参考。
+用户选定新水墨首稿并授权接入，采用 `exec-50cc0113-6630-4ebb-a32f-1fbfdb7b7b41.png`。首稿由内置 imagegen 生成，仅以 `.agents/skills/daoyou-beast-design/references/male-baseline.webp` 和 `female-baseline.webp` 为笔墨参考。
 
 构思为盘身蓄势、低首侧顾的暗河墨蛟；暖灰宽笔、浓淡墨面与飞白构形，颈侧和尾鳍少量灰青彩墨。按用户选稿保留角、颈须、姿态和笔触，不再修改造型。生成提示的核心为：
 

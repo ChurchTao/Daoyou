@@ -12,7 +12,7 @@
 
 ## 采用素材与接入
 
-- 使用内置image_gen一次全新生成，真实透明；输入依次为`output/imagegen/zhuyan-cinnabar-redesign/pixel-reference.png`、`.agents/skills/daoyou-ink-portraits/references/male-baseline.webp`和同目录`female-baseline.webp`。
+- 使用内置image_gen一次全新生成，真实透明；输入依次为`output/imagegen/zhuyan-cinnabar-redesign/pixel-reference.png`、`.agents/skills/daoyou-beast-design/references/male-baseline.webp`和同目录`female-baseline.webp`。
 - 原始生成出处：`/Users/churcht/.codex/generated_images/01a10bb8-f6f0-7b90-8ab2-9a0286daefe2/exec-45605cad-7e60-4d89-bfda-6f314c3fcb2a.png`。
 - 项目选稿：`output/imagegen/shen-clam-indigo-violet-redesign/shen-clam-indigo-violet-v1.png`，1254×1254 RGBA；SHA-256为`2cf68f44fe962f5a02cc1ba0b4f3121bc90b55adf2e3a1b006ef4a77f6a891f0`。
 - 正式素材：`apps/web/public/assets/icons/beast-shen-clam.webp`，沿用`icon:beast-shen-clam`注册。按alpha≥4定位`(31,77)—(1227,1176)`裁掉透明外边距，保留裁切范围内原始alpha，以Lanczos3等比贴合256×256透明画布，WebP质量90、alpha质量100，不加外边距；32080字节。

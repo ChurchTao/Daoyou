@@ -9,7 +9,7 @@
 - [《山海经·大荒东经》](https://zh.wikisource.org/wiki/山海經/大荒東經)记应龙杀蚩尤与夸父、旱时作应龙之状而得雨；[《大荒北经》](https://zh.wikisource.org/wiki/山海經/大荒北經)记黄帝令应龙攻蚩尤、“应龙畜水”及南居多雨。此稿取水雨、俯察的意象，不据古籍增添游戏能力或绘制背景云雨。
 - 有翼的明确解释见[郭璞注原页](https://zh.wikisource.org/wiki/Page:Sibu_Congkan0466-郭璞-山海經-2-2.djvu/133)“应龙，龙有翼者也”，不混作《山海经》正文的形态描述。另有[《艺文类聚》卷九十六引《广雅》](https://ctext.org/text.pl?if=gb&node=551405)“有翼曰应龙”，不将该引文归给《说文》。两者均未直接规定蓝金配色、羽翼形状或此稿四足构图，不宣称精确复原古籍。
 - 旧应龙灰白盘身与淡青翼缘仅作前后对照，不作为生成输入。固定男女墨像只提供宽笔、浓淡、干湿飞白与留白的尺度，其他已采用灵兽不作形态模板。
-- 使用内置image_gen一次全新生成、一次针对画布边界的编辑，未用CLI、程序化改色、补画或抠图。v1输入依次为项目根目录下`output/imagegen/zhuyan-cinnabar-redesign/pixel-reference.png`、`.agents/skills/daoyou-ink-portraits/references/male-baseline.webp`和同目录`female-baseline.webp`；v2唯一输入为本地v1。
+- 使用内置image_gen一次全新生成、一次针对画布边界的编辑，未用CLI、程序化改色、补画或抠图。v1输入依次为项目根目录下`output/imagegen/zhuyan-cinnabar-redesign/pixel-reference.png`、`.agents/skills/daoyou-beast-design/references/male-baseline.webp`和同目录`female-baseline.webp`；v2唯一输入为本地v1。
 - v1原出处：`/Users/churcht/.codex/generated_images/01a10b03-ffb0-7b20-be3a-33aeaa94b738/exec-0a398437-79fc-458d-a5cf-fb277490cc9c.png`；项目副本`output/imagegen/yinglong-blue-gold-redesign/yinglong-blue-gold-v1.png`。
 - v2原出处：`/Users/churcht/.codex/generated_images/01a10b03-ffb0-7b20-be3a-33aeaa94b738/exec-e0e15c36-04c6-4bd6-8343-0c8349fc0a32.png`；项目选稿`output/imagegen/yinglong-blue-gold-redesign/yinglong-blue-gold-v2.png`。两轮默认目录原稿均保留，项目副本与原稿一致。
 - 正式素材为`apps/web/public/assets/icons/beast-yinglong.webp`，沿用`icon:beast-yinglong`注册。从1254×1254选稿按alpha≥4边界`(67,81)—(1196,1188)`裁掉透明外边距，Lanczos3等比贴合256×256透明画布，WebP质量90、alpha质量100，39308字节；保留内部负形与半透明笔触。

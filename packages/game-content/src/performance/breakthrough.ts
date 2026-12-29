@@ -151,7 +151,7 @@ export const BREAKTHROUGH_PERFORMANCES = Object.fromEntries(
       cues: [
         {
           type: 'scene',
-          src: `/assets/icons/breakthrough-${id}.webp`,
+          src: `/assets/icons/breakthrough-${id}-large.webp`,
           alt: encounter.place,
           tone: 'stillness',
         },

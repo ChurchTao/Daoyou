@@ -5,7 +5,7 @@ import {
 } from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import { Drawer } from '@app/components/design-system/drawer';
-import { GameImage } from '@app/components/ui/GameImage';
+import { CultivatorMeditation } from '@app/components/feature/cultivator/CultivatorMeditation';
 
 import { tierColorMap } from '@app/components/design-system/badge-colors';
 import { apiFetch } from '@app/lib/api/fetch';
@@ -360,13 +360,9 @@ export function ManualRoom() {
             <section aria-label="当前所修功法" className="lg:sticky lg:top-3">
               <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_4.5rem] grid-rows-3 items-center gap-x-1 gap-y-2 sm:grid-cols-[5.75rem_minmax(0,1fr)_5.75rem] sm:gap-x-2 lg:grid-cols-[6.25rem_minmax(0,1fr)_6.25rem]">
                 {gender ? (
-                  <GameImage
-                    src={`/assets/manuals/cultivator-${gender === '女' ? 'female' : 'male'}-meditation.webp`}
-                    alt=""
-                    width={960}
-                    height={960}
-                    draggable={false}
-                    className="pointer-events-none col-start-2 row-span-3 row-start-1 h-56 w-full object-contain select-none sm:h-72 lg:h-[22rem]"
+                  <CultivatorMeditation
+                    gender={gender}
+                    className="col-start-2 row-span-3 row-start-1 h-56 w-full sm:h-72 lg:h-[22rem]"
                   />
                 ) : (
                   <div className="col-start-2 row-span-3 row-start-1 h-56 sm:h-72 lg:h-[22rem]" />

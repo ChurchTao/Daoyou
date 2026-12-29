@@ -64,7 +64,7 @@
   "reinforcementTemplates": {
     "youngBoar": {
       "name": "幼年矿兽",
-      "portrait": "icon:beast-rock-boar",
+      "portrait": "icon:portrait-demon-mine-boar",
       "hpWeight": 1,
       "attackWeight": 1,
       "speedMultiplier": 1
@@ -92,7 +92,7 @@
     },
     "shadow": {
       "name": "劫影",
-      "portrait": "icon:cultivator-male-avatar",
+      "portrait": "icon:breakthrough-heart_demon_nascent",
       "hpWeight": 1,
       "attackWeight": 1,
       "speedMultiplier": 1

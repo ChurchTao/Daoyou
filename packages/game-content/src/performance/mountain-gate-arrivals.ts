@@ -163,9 +163,10 @@ export function getMountainGateBackdrop(sectId: string) {
 
 const arrivals: Record<
   string,
-  { title: string; arrival: string; reply: string; speaker?: string }
+  { title: string; arrival: string; reply: string; speaker?: string; portrait?: string }
 > = {
   wuxiang: {
+    portrait: 'icon:portrait-monk-novice',
     title: '石门底下',
     arrival:
       '绕过莲池，石门底下坐着个赤脚和尚，正用针挑脚后跟的刺。你问管收徒的人在哪儿。他抬头看了看你，把门槛上干净的那一半让出来。',
@@ -173,6 +174,7 @@ const arrivals: Record<
       '管名册的在后院。你先坐会儿，我看你一路上都在跛脚，莫不是鞋里也进了刺？',
   },
   tianyan: {
+    portrait: 'icon:portrait-tianyan-guanxing',
     title: '雨过山梁',
     arrival:
       '你上昆吾山时，东峰刚下起雨。你在廊下等一个捧碗的弟子经过，打算问他去哪儿拜师。他正探着身子往檐外接雨。',
@@ -180,6 +182,7 @@ const arrivals: Record<
       '问收徒的事？去廊子那头，那儿有人管名册。劳驾往里让让，我还差半碗雨水才够炼药。',
   },
   youdu: {
+    portrait: 'icon:portrait-youdu-shouguan',
     title: '灯落在水里',
     arrival:
       '船至无日关，岸上的人提灯来接。你等船头靠实了才敢迈步。那人提灯走出几步，灯的倒影还停在水里。你回头又看了一眼，给他落下好远。',
@@ -187,6 +190,7 @@ const arrivals: Record<
       '脚下当心。刚落过潮，第二级石阶还滑。上去就到山门了，我领你去见管名册的。',
   },
   jiujie: {
+    portrait: 'icon:portrait-jiujie-gatekeeper',
     title: '石阶上等雷',
     arrival:
       '上天阶前，领路的弟子把你拦在一块石碑底下。你随他站了一阵。一道白光落到上头，石阶猛一震，几粒碎石越过你的鞋尖滚下去。',
@@ -194,12 +198,14 @@ const arrivals: Record<
       '这道雷过去了，咱们再上。你要问拜师的事，到了顶上找司雷。腿软就扶栏杆，别赶。',
   },
   bailu: {
+    portrait: 'icon:portrait-bailu-gate',
     title: '松庭里背书',
     arrival:
       '晋京城外，白鹿书院的门敞着。松树下蹲着个背书的人，背到一句卡了壳，就低头看膝上的书。你上前问路，他慌忙用袖子盖住书页。',
     reply: '我以为先生回来了。找掌籍啊？我也得过去，等我把这两句背完。',
   },
   wanqiao: {
+    portrait: 'icon:portrait-wanqiao-gate',
     title: '隔溪答话',
     speaker: '青衣姑娘',
     arrival:
@@ -208,6 +214,7 @@ const arrivals: Record<
       '我给你领路。踩中间那两块石头，鞋就湿不了。要是抱着猫过不来，我拿板子给你搭一搭。',
   },
   xiaoyue: {
+    portrait: 'icon:portrait-xiaoyue-gate',
     title: '等鹿过去',
     arrival:
       '去百兽崖的石径走到尽头，挑山货的人把担子搁下了。前头一行鹿正过路，最小那只下不去石坎。穿葛衣的门人蹲在几步外等着，一直等到它跳下去，才招手让你们过去。',
@@ -281,7 +288,7 @@ export function createMountainGateArrival(
     ],
     cast: {
       player: { name: '你' },
-      guide: { name: entry.speaker ?? '山门弟子' },
+      guide: { name: entry.speaker ?? '山门弟子', portrait: entry.portrait },
       ...gate?.cast,
       ...study?.cast,
       clerk: { name: '{receptionist}' },

@@ -12,6 +12,7 @@ import {
   GameSceneSection,
 } from '@app/components/game-shell';
 import { GameSceneHelpButton } from '@app/components/game-shell/GameSceneSection';
+import { CultivatorMeditation } from '@app/components/feature/cultivator/CultivatorMeditation';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { getBreakthroughNextStep } from '@app/lib/tasks/taskClient';
 import {
@@ -493,10 +494,10 @@ export function RetreatView({ sectContext }: RetreatViewProps) {
           <Tabs.Panel value={activeTab}>
             <div className="grid min-w-0 items-center gap-3 py-2 sm:min-h-[22rem] sm:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] sm:gap-8 sm:py-5">
               <div className="flex justify-center" aria-hidden="true">
-                <img
-                  src={`/assets/manuals/cultivator-${cultivator.gender === '女' ? 'female' : 'male'}-meditation.webp`}
-                  alt=""
-                  className="h-20 w-auto max-w-full object-contain sm:h-64 lg:h-72"
+                <CultivatorMeditation
+                  gender={cultivator.gender}
+                  sizes="(min-width: 1024px) 288px, (min-width: 640px) 256px, 80px"
+                  className="h-20 w-auto max-w-full sm:h-64 lg:h-72"
                 />
               </div>
               <div className="min-w-0 space-y-2 sm:space-y-5 sm:pr-4 lg:pr-8">

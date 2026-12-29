@@ -1,15 +1,10 @@
 # 突破挑战写意墨像生成记录
 
+> 旧稿记录。人物重绘遵循[新版头像](../apps/api/src/prompts/cultivator-avatar.md)，妖魔保留全身并对齐新版设色。
+
 本批素材用于突破前剧情演出及战斗单位缩略图。使用内置 `image_gen.imagegen`，各角色独立调用，均要求 `transparent_background: true`。不使用 CLI 或 Python 图像编辑。
 
-## 冻结笔墨参考
-
-生成前通过 `view_image` 分别查看以下固定参考，只借用暖灰墨色、宽笔尺度、浓淡层级和材质概括，不复制玩家身份或姿势：
-
-- [男修基准](../.agents/skills/daoyou-ink-portraits/references/male-baseline.webp)
-- [女修基准](../.agents/skills/daoyou-ink-portraits/references/female-baseline.webp)
-
-生成工具的全新图片调用不附带编辑对象，提示词明确要求沿用已查看基准的笔墨语言。没有替换上述冻结参考。
+旧稿曾参照男女修的暖灰墨色与宽笔尺度。
 
 ## 角色构思
 

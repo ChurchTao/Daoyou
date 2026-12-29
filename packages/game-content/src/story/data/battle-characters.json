@@ -6,7 +6,7 @@
     {
       "id": "red-eyed-boar",
       "name": "红眼山豕",
-      "portrait": "icon:beast-rock-boar",
+      "portrait": "icon:portrait-demon-red-boar",
       "defaultPreset": "story",
       "presets": {
         "story": {

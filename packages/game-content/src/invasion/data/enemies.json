@@ -390,7 +390,7 @@
       "id": "claw",
       "optionalKits": [{ "id": "perception", "chance": 0.15 }],
       "name": "凶爪魔卒",
-      "portrait": "icon:portrait-yaoguai",
+      "portrait": "icon:portrait-demon-claw",
       "stats": "demonic",
       "scale": {
         "maxHp": 0.66,
@@ -440,7 +440,7 @@
     {
       "id": "flame",
       "name": "妖火魔卒",
-      "portrait": "icon:portrait-yaoguai",
+      "portrait": "icon:portrait-demon-fire",
       "stats": "demonic",
       "scale": {
         "maxHp": 0.63,
@@ -491,7 +491,7 @@
       "id": "cleaver",
       "optionalKits": [{ "id": "perception", "chance": 0.45 }],
       "name": "裂锋魔卒",
-      "portrait": "icon:portrait-yaoguai",
+      "portrait": "icon:portrait-demon-blade",
       "stats": "demonic",
       "traits": ["physical-training"],
       "scale": {
@@ -583,7 +583,7 @@
     {
       "id": "caster",
       "name": "焚魂魔卒",
-      "portrait": "icon:portrait-yaoguai",
+      "portrait": "icon:portrait-demon-soul-fire",
       "stats": "demonic",
       "traits": ["spell-training"],
       "scale": {
@@ -676,7 +676,7 @@
       "id": "hunter",
       "optionalKits": [{ "id": "perception", "chance": 0.65 }],
       "name": "逐血魔将",
-      "portrait": "icon:portrait-yaoguai",
+      "portrait": "icon:portrait-demon-blood-general",
       "stats": "demonic",
       "traits": ["physical-training"],
       "scale": {
@@ -769,7 +769,7 @@
     {
       "id": "seal",
       "name": "封咒魔卒",
-      "portrait": "icon:portrait-yaoguai",
+      "portrait": "icon:portrait-demon-seal",
       "stats": "demonic",
       "scale": {
         "maxHp": 0.79,
@@ -827,7 +827,7 @@
     {
       "id": "healer",
       "name": "回元魔侍",
-      "portrait": "icon:portrait-yaoguai",
+      "portrait": "icon:portrait-demon-healer",
       "stats": "mender",
       "scale": {
         "maxHp": 0.81,
@@ -885,7 +885,7 @@
       "id": "guard",
       "optionalKits": [{ "id": "perception", "chance": 0.25 }],
       "name": "借甲魔卫",
-      "portrait": "icon:portrait-yaoguai",
+      "portrait": "icon:portrait-demon-armor",
       "stats": "demonic",
       "scale": {
         "maxHp": 0.84,
@@ -927,7 +927,7 @@
     {
       "id": "drain",
       "name": "噬法魔卒",
-      "portrait": "icon:portrait-yaoguai",
+      "portrait": "icon:portrait-demon-mana",
       "stats": "demonic",
       "traits": ["spell-training"],
       "scale": {
@@ -979,7 +979,7 @@
       "id": "brute",
       "optionalKits": [{ "id": "perception", "chance": 0.2 }],
       "name": "血囊魔卒",
-      "portrait": "icon:portrait-yaoguai",
+      "portrait": "icon:portrait-demon-blood-sac",
       "stats": "demonic",
       "scale": {
         "maxHp": 1.24,
@@ -1022,7 +1022,7 @@
     {
       "id": "ward",
       "name": "两仪魔卫",
-      "portrait": "icon:portrait-yaoguai",
+      "portrait": "icon:portrait-demon-duality",
       "stats": "demonic",
       "scale": {
         "maxHp": 0.82,

@@ -59,7 +59,7 @@ export const EXORCISM_BOSSES: Record<ExorcismBossId, ExorcismBossDef> = {
       enemies: [
         {
           name: '缠根藤妖',
-          portrait: 'yaoguai',
+          portrait: 'demon-vine',
           hpShare: 1,
           outputShare: 1,
           cycle: [
@@ -102,7 +102,7 @@ export const EXORCISM_BOSSES: Record<ExorcismBossId, ExorcismBossDef> = {
       enemies: [
         {
           name: '断脉岩傀',
-          portrait: 'puppet',
+          portrait: 'demon-rock',
           hpShare: 1,
           outputShare: 1,
           modifiers: { physicalDef: 1.25 },
@@ -138,7 +138,7 @@ export const EXORCISM_BOSSES: Record<ExorcismBossId, ExorcismBossDef> = {
       enemies: [
         {
           name: '噬灵妖修',
-          portrait: 'wanderer-m',
+          portrait: 'heretic-adept',
           hpShare: 1,
           outputShare: 1,
           cycle: [
@@ -247,7 +247,7 @@ export const EXORCISM_BOSSES: Record<ExorcismBossId, ExorcismBossDef> = {
       enemies: [
         {
           name: '潮魅',
-          portrait: 'spirit',
+          portrait: 'demon-tide',
           hpShare: 1,
           outputShare: 1,
           passives: ['exorcism.tide.cycle'],
@@ -286,7 +286,7 @@ export const EXORCISM_BOSSES: Record<ExorcismBossId, ExorcismBossDef> = {
       enemies: [
         {
           name: '守陵尸将',
-          portrait: 'servant-m',
+          portrait: 'demon-tomb-guard',
           hpShare: 1,
           outputShare: 1,
           modifiers: { hp: 0.8, physicalDef: 1.25, magicDef: 1.25 },
@@ -314,7 +314,7 @@ export const EXORCISM_BOSSES: Record<ExorcismBossId, ExorcismBossDef> = {
   heretic: {
     id: 'heretic',
     name: '噬灵邪修',
-    portrait: 'wanderer-m',
+    portrait: 'heretic-master',
     counters: [],
     mechanic: '护法每回合都替邪修疗伤。先除护法或封住护法，才打得动邪修。',
     guardian: {
@@ -322,7 +322,7 @@ export const EXORCISM_BOSSES: Record<ExorcismBossId, ExorcismBossDef> = {
       enemies: [
         {
           name: '邪修刀客',
-          portrait: 'wanderer-f',
+          portrait: 'heretic-blade',
           hpShare: 0.7,
           outputShare: 0.85,
           cycle: ['exorcism.mirror.strike', 'attack'],
@@ -330,7 +330,7 @@ export const EXORCISM_BOSSES: Record<ExorcismBossId, ExorcismBossDef> = {
         },
         {
           name: '噬灵学徒',
-          portrait: 'disciple-m',
+          portrait: 'heretic-apprentice',
           hpShare: 0.3,
           outputShare: 0.15,
           cycle: ['exorcism.heretic.heal-lite', 'exorcism.mirror.light'],
@@ -343,7 +343,7 @@ export const EXORCISM_BOSSES: Record<ExorcismBossId, ExorcismBossDef> = {
       enemies: [
         {
           name: '噬灵邪修',
-          portrait: 'wanderer-m',
+          portrait: 'heretic-master',
           hpShare: 0.72,
           outputShare: 0.88,
           cycle: ['exorcism.water.bolt', 'exorcism.mirror.strike'],
@@ -351,7 +351,7 @@ export const EXORCISM_BOSSES: Record<ExorcismBossId, ExorcismBossDef> = {
         },
         {
           name: '噬灵护法',
-          portrait: 'elder-f',
+          portrait: 'heretic-guard',
           hpShare: 0.28,
           outputShare: 0.12,
           cycle: ['exorcism.heretic.heal'],
@@ -501,7 +501,7 @@ export const EXORCISM_BOSSES: Record<ExorcismBossId, ExorcismBossDef> = {
         },
         {
           name: '小妖',
-          portrait: 'yaoguai',
+          portrait: 'demon-imp',
           hpShare: 0.4,
           outputShare: 0.3,
           cycle: ['attack'],
@@ -522,7 +522,7 @@ export const EXORCISM_BOSSES: Record<ExorcismBossId, ExorcismBossDef> = {
         },
         {
           name: '小妖',
-          portrait: 'yaoguai',
+          portrait: 'demon-imp',
           hpShare: 0.2,
           outputShare: 0.17,
           cycle: ['attack'],
@@ -530,7 +530,7 @@ export const EXORCISM_BOSSES: Record<ExorcismBossId, ExorcismBossDef> = {
         },
         {
           name: '小妖',
-          portrait: 'yaoguai',
+          portrait: 'demon-imp',
           hpShare: 0.2,
           outputShare: 0.17,
           cycle: ['attack'],
@@ -542,7 +542,7 @@ export const EXORCISM_BOSSES: Record<ExorcismBossId, ExorcismBossDef> = {
   blood_python: {
     id: 'blood_python',
     name: '血河妖蟒',
-    portrait: 'manifest-water',
+    portrait: 'demon-blood-python',
     counters: ['sustain'],
     mechanic:
       '气血极厚，血牙留下的血毒让治疗大打折扣。久战会被祟蚀拖死，要算好输出。',
@@ -551,7 +551,7 @@ export const EXORCISM_BOSSES: Record<ExorcismBossId, ExorcismBossDef> = {
       enemies: [
         {
           name: '血鳞蟒卫',
-          portrait: 'yaoguai',
+          portrait: 'demon-python-guard',
           hpShare: 1,
           outputShare: 0.85,
           modifiers: { hp: 1.5 },
@@ -565,7 +565,7 @@ export const EXORCISM_BOSSES: Record<ExorcismBossId, ExorcismBossDef> = {
       enemies: [
         {
           name: '血河妖蟒',
-          portrait: 'manifest-water',
+          portrait: 'demon-blood-python',
           hpShare: 1,
           outputShare: 0.75,
           modifiers: { hp: 1.6 },

@@ -6,7 +6,7 @@ import {
 import { Progress } from '@app/components/design-system/progress';
 import { PillQuickbar } from '@app/components/feature/items/PillQuickbar';
 import { GameSceneLoading } from '@app/components/game-shell/GameSceneFrame';
-import { GameImage } from '@app/components/ui/GameImage';
+import { CultivatorMeditation } from '@app/components/feature/cultivator/CultivatorMeditation';
 import { cn } from '@app/lib/cn';
 import {
   useCultivatorCondition,
@@ -171,10 +171,6 @@ export function BodyCultivationDetailPanel() {
   const percent = capped
     ? 100
     : Math.round(Math.min(current.progress / current.threshold, 1) * 100);
-  const gender = identity.gender === '女' ? 'female' : 'male';
-  const portrait = track
-    ? `/assets/body-cultivation/cultivator-${gender}-cauldron.webp`
-    : `/assets/manuals/cultivator-${gender}-meditation.webp`;
 
   return (
     <div
@@ -193,13 +189,10 @@ export function BodyCultivationDetailPanel() {
           aria-label="选择修炼方向"
           className="grid grid-cols-[3.25rem_minmax(0,1fr)_3.25rem] grid-rows-3 items-center gap-x-2 gap-y-3 lg:grid-cols-[3.75rem_minmax(0,1fr)_3.75rem]"
         >
-          <GameImage
-            src={portrait}
-            alt={`${identity.name}${track ? '举鼎炼体' : '静坐洗髓'}`}
-            width={track ? 640 : 960}
-            height={960}
-            draggable={false}
-            className="pointer-events-none col-start-2 row-span-3 row-start-1 h-56 w-full object-contain select-none sm:h-72 lg:h-[25rem]"
+          <CultivatorMeditation
+            gender={identity.gender}
+            alt={`${identity.name}${track ? '静坐炼体' : '静坐洗髓'}`}
+            className="col-start-2 row-span-3 row-start-1 h-56 w-full sm:h-72 lg:h-[25rem]"
           />
           {summary.tracks.map((candidate, index) => (
             <button
