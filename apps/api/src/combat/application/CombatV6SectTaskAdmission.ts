@@ -1,3 +1,4 @@
+import { activeAssistantSlots } from '@server/assistants/assistants.service.js';
 import {
   SectV6TargetSchema,
   type SectV6Target,
@@ -184,6 +185,10 @@ export async function startSectTaskBattle(
     battleTarget.opponent,
     'persistent',
     battleTarget.seed,
+    context.definition.id === 'mine_patrol' ||
+      context.definition.id === 'weekly_bounty_battle'
+      ? await activeAssistantSlots(tx, context.cultivatorId)
+      : [],
   );
   await tx
     .update(cultivators)

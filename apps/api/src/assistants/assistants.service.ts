@@ -43,9 +43,9 @@ import {
 } from '@server/lib/drizzle/schema.js';
 import { playerCommandExecutor } from '@server/player/application/state/CommandExecutors.js';
 import { toPlayerStateMutationResponse } from '@server/player/application/state/ResourceMutationResponse.js';
-import { and, desc, eq, lt } from 'drizzle-orm';
+import { and, desc, eq, inArray, lt } from 'drizzle-orm';
 
-async function currentWeek(tx: DbExecutor) {
+export async function currentAssistantWeek(tx: DbExecutor) {
   const period = assistantWeek(new Date());
   const read = async () =>
     (
@@ -117,7 +117,7 @@ export async function activeAssistantSlots(
   if (book.active === null) return [null, null, null];
   const slots = book.presets[book.active].slots;
   if (slots.every((slot) => slot === null)) return slots;
-  const { ids } = await currentWeek(tx);
+  const { ids } = await currentAssistantWeek(tx);
   const owned = await ownedIds(tx, id);
   const catalog = ASSISTANT_PACK.characters.map((c) => ({
     ...c,
@@ -132,7 +132,7 @@ export class AssistantsService {
   list(actor: ActiveCultivatorRef): Promise<AssistantDirectory> {
     return this.db.transaction(async (tx) => {
       await owner(tx, actor);
-      const { week, expiresAt, ids } = await currentWeek(tx);
+      const { week, expiresAt, ids } = await currentAssistantWeek(tx);
       const owned = await ownedIds(tx, actor.cultivatorId);
       const book = await readBook(tx, actor.cultivatorId);
       return {
@@ -235,7 +235,7 @@ export class AssistantsService {
         command: async (tx) => {
           await owner(tx, actor);
           const book = await readBook(tx, cultivatorId);
-          const { ids } = await currentWeek(tx);
+          const { ids } = await currentAssistantWeek(tx);
           const result = reviseAssistantBook(
             book,
             input,
@@ -256,4 +256,58 @@ export class AssistantsService {
       }),
     );
   }
+}
+
+/** 天骄榜双方共用同一周免名单，缺员保留空位，不自动替换。 */
+export async function rankingAssistants(
+  tx: DbExecutor,
+  ids: string[],
+  free: readonly string[],
+) {
+  const lineups = new Map<string, (string | null)[]>();
+  if (!ids.length) return lineups;
+  const books = await tx
+    .select()
+    .from(assistantBooks)
+    .where(inArray(assistantBooks.cultivatorId, ids));
+  const active = books.flatMap((row) => {
+    const book = AssistantBookSchema.parse(row.book);
+    if (book.active === null) return [];
+    const slots = book.presets[book.active].slots;
+    return slots.some(Boolean)
+      ? [{ cultivatorId: row.cultivatorId, slots }]
+      : [];
+  });
+  if (!active.length) return lineups;
+  const unlocks = await tx
+    .select({
+      owner: assistantUnlocks.cultivatorId,
+      id: assistantUnlocks.assistantId,
+    })
+    .from(assistantUnlocks)
+    .where(
+      inArray(
+        assistantUnlocks.cultivatorId,
+        active.map((row) => row.cultivatorId),
+      ),
+    );
+  const owned = new Map<string, string[]>();
+  for (const row of unlocks) {
+    const list = owned.get(row.owner) ?? [];
+    list.push(row.id);
+    owned.set(row.owner, list);
+  }
+  for (const row of active) {
+    lineups.set(
+      row.cultivatorId,
+      row.slots.map((id) => {
+        const c = ASSISTANT_PACK.characters.find((entry) => entry.id === id);
+        return c &&
+          assistantAccess(c, free, owned.get(row.cultivatorId) ?? []).available
+          ? c.id
+          : null;
+      }),
+    );
+  }
+  return lineups;
 }

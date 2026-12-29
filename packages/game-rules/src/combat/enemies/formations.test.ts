@@ -19,6 +19,25 @@ const sizes = [1, 2, 3, 4];
 const party = ['assistant.sumuzhe', 'assistant.huolinger', 'assistant.sipopo'];
 
 describe('按实际参战修士分档', () => {
+  it('增援模板须有有效的引用、权重、选取方式与补偿比例', () => {
+    const pack = structuredClone(FORMATION_PACK);
+    const scene = pack.reinforcements.minePatrol;
+    scene.roster = ['missing'];
+    expect(() => loadFormationPack(pack)).toThrow(/未知增援模板/);
+    scene.roster = [];
+    expect(() => loadFormationPack(pack)).toThrow();
+    scene.roster = ['youngBoar'];
+    scene.selection = 'floorRotation';
+    expect(() => loadFormationPack(pack)).toThrow(/楼层/);
+    scene.selection = 'ordered';
+    pack.reinforcementTemplates.youngBoar.hpWeight = 0;
+    expect(() => loadFormationPack(pack)).toThrow();
+    pack.reinforcementTemplates.youngBoar.hpWeight = 1;
+    pack.missingReinforcementHpRatio = 1.01;
+    expect(() => loadFormationPack(pack)).toThrow();
+    pack.missingReinforcementHpRatio = 0;
+    expect(() => loadFormationPack(pack)).not.toThrow();
+  });
   it('拒绝未知曲线、人数跳档、核心缺失和非法规模', () => {
     const pack = structuredClone(FORMATION_PACK);
     pack.formations.normal.core = 'missing';

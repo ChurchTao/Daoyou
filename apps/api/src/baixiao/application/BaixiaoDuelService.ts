@@ -102,8 +102,13 @@ export class BaixiaoDuelService {
     player: CombatV6TrainingPlayerInput,
     endsAt: number,
     seat: Seat,
+    slots: readonly (string | null)[],
   ) {
-    const host = createBaixiaoExaminerHost(player, randomInt(0, 0x7fffffff));
+    const host = createBaixiaoExaminerHost(
+      player,
+      randomInt(0, 0x7fffffff),
+      slots,
+    );
     const remaining = endsAt - Date.now();
     if (remaining <= 0) throw new ConflictException('本场作答时间已尽。');
     const duel: Duel = {

@@ -32,7 +32,12 @@ export class TrainingService {
   ) {
     return {
       success: true,
-      data: await this.sessions.create(actor, input.encounterId, input.tier),
+      data: await this.sessions.create(
+        actor,
+        input.encounterId,
+        input.tier,
+        input.useAssistants,
+      ),
     };
   }
   async read(actor: ActiveCultivatorRef, id: string, after: number) {

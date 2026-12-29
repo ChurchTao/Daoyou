@@ -1,7 +1,7 @@
 {
   "$schema": "./training.schema.json",
   "formatVersion": 1,
-  "contentRevision": 3,
+  "contentRevision": 4,
   "tiers": [
     {
       "level": 60,
@@ -328,6 +328,7 @@
       "id": "combat.training.encounter.single-dummy",
       "name": "单体木桩",
       "playerSlot": 0,
+      "supportsAssistants": true,
       "participants": [
         {
           "combatantId": "combat.training.npc.dummy",
@@ -340,6 +341,7 @@
       "id": "combat.training.encounter.single-sparring",
       "name": "攻击陪练",
       "playerSlot": 0,
+      "supportsAssistants": true,
       "participants": [
         {
           "combatantId": "combat.training.npc.sparring",
@@ -352,6 +354,7 @@
       "id": "combat.training.encounter.triple-dummy",
       "name": "三体木桩",
       "playerSlot": 0,
+      "supportsAssistants": true,
       "participants": [
         {
           "combatantId": "combat.training.npc.dummy",
@@ -367,6 +370,39 @@
           "combatantId": "combat.training.npc.dummy",
           "side": 1,
           "slot": 2
+        }
+      ]
+    },
+    {
+      "id": "combat.training.encounter.five-dummy",
+      "name": "五体木桩",
+      "playerSlot": 0,
+      "supportsAssistants": true,
+      "participants": [
+        {
+          "combatantId": "combat.training.npc.dummy",
+          "side": 1,
+          "slot": 0
+        },
+        {
+          "combatantId": "combat.training.npc.dummy",
+          "side": 1,
+          "slot": 1
+        },
+        {
+          "combatantId": "combat.training.npc.dummy",
+          "side": 1,
+          "slot": 2
+        },
+        {
+          "combatantId": "combat.training.npc.dummy",
+          "side": 1,
+          "slot": 3
+        },
+        {
+          "combatantId": "combat.training.npc.dummy",
+          "side": 1,
+          "slot": 4
         }
       ]
     },

@@ -1,3 +1,4 @@
+import { activeAssistantSlots } from '@server/assistants/assistants.service.js';
 import { autoDecision } from '@server/combat/application/auto-decision.js';
 import { publicUnitAppearances } from '@daoyou/game-rules/combat/appearance';
 import type { DbClient } from '@server/lib/drizzle/db.js';
@@ -23,7 +24,7 @@ import { CombatV6BattleFinishedRecordV1Schema, type CombatV6BattleFinishedRecord
 import { parseDomainEventEnvelope } from '@server/lib/mq/domainEventSchema.js';
 import { DOMAIN_EVENT_DEFINITIONS, type DomainEventEnvelope } from '@daoyou/contracts/events';
 import { COMBAT_V6_TRAINING_ENCOUNTERS_V1 } from '@daoyou/game-content/combat/training';
-import { createCombatV6TrainingHostV1, restoreCombatV6TrainingHostV1, TrainingHostError } from '@daoyou/game-rules/combat/encounter/host';
+import { supportsTrainingAssistants, createCombatV6TrainingHostV1, restoreCombatV6TrainingHostV1, TrainingHostError } from '@daoyou/game-rules/combat/encounter/host';
 import { randomInt, randomUUID } from 'node:crypto';
 import { hasActiveCombat } from '@server/combat/application/CombatOccupancy.js';
 import {
@@ -57,6 +58,7 @@ export class CombatV6TrainingSessionService {
     actor: Actor,
     encounterId: string,
     tier: CombatV6TrainingTierV1,
+    useAssistants = true,
   ) {
     return withRedisLock(
       {
@@ -66,7 +68,12 @@ export class CombatV6TrainingSessionService {
         retries: 0,
       },
       async (lease) => {
-        const result = await this.createLocked(actor, encounterId, tier);
+        const result = await this.createLocked(
+          actor,
+          encounterId,
+          tier,
+          useAssistants,
+        );
         lease.assertHeld();
         return result;
       },
@@ -77,6 +84,7 @@ export class CombatV6TrainingSessionService {
     actor: Actor,
     encounterId: string,
     tier: CombatV6TrainingTierV1,
+    useAssistants: boolean,
   ) {
     const currentId = await this.store.currentId(actor.cultivatorId);
     if (currentId) {
@@ -96,17 +104,25 @@ export class CombatV6TrainingSessionService {
     }
     if (await hasActiveCombat(actor.cultivatorId))
       throw this.error('AlreadyActive', '请先结束当前战斗与结算');
-    const assembled = await assembleCombatV6TrainingPlayer(
-      actor.cultivatorId,
-      this.database,
+    const { assembled, slots } = await this.database.transaction(
+      async (tx) => ({
+        assembled: await assembleCombatV6TrainingPlayer(actor.cultivatorId, tx),
+        slots:
+          useAssistants && supportsTrainingAssistants(encounterId)
+            ? await activeAssistantSlots(tx, actor.cultivatorId)
+            : [],
+      }),
     );
     const seed = randomInt(0, 0x7fffffff);
-    const created = createCombatV6TrainingHostV1({
-      encounterId,
-      tier,
-      seed,
-      player: assembled.player,
-    });
+    const created = createCombatV6TrainingHostV1(
+      {
+        encounterId,
+        tier,
+        seed,
+        player: assembled.player,
+      },
+      slots,
+    );
     if (!created.ok)
       throw new CombatV6BuildError(
         'COMBAT_V6_PLAYER_PROJECTION_FAILED',
@@ -463,5 +479,6 @@ export const COMBAT_V6_TRAINING_CONTENT_VIEW = Object.freeze({
   encounters: COMBAT_V6_TRAINING_ENCOUNTERS_V1.map(({ id, name }) => ({
     id,
     name,
+    supportsAssistants: supportsTrainingAssistants(id),
   })),
 });

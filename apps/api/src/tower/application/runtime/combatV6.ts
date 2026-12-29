@@ -1,3 +1,4 @@
+import { activeAssistantSlots } from '@server/assistants/assistants.service.js';
 import { autoDecision } from '@server/combat/application/auto-decision.js';
 import { settlePersistentBattle } from '@server/combat/application/CombatV6PersistentCondition.js';
 import { dungeonPlayer } from '@server/dungeon/combat-player.js';
@@ -354,9 +355,12 @@ export async function advanceTower(
       run.reason = 'retreated';
     } else if (input.action === 'battle' && run.status === 'READY') {
       await assertInventoryIdle(owner);
-      const { player } = await db.transaction(async (tx) => {
+      const { player, slots } = await db.transaction(async (tx) => {
         await lockCultivatorForStateMutation(tx, owner);
-        return dungeonPlayer(owner, tx);
+        return {
+          player: (await dungeonPlayer(owner, tx)).player,
+          slots: await activeAssistantSlots(tx, owner),
+        };
       });
       if (player.cultivator.realm !== run.realm) {
         run.status = 'FINISHED';
@@ -379,6 +383,7 @@ export async function advanceTower(
         undefined,
         hashTowerSeed(`${run.runId}:${run.floor}:battle`),
         published,
+        slots,
       );
       const id = randomUUID();
       run.battleId = id;

@@ -1,3 +1,4 @@
+import { currentAssistantWeek, rankingAssistants } from '@server/assistants/assistants.service.js';
 import { db } from '@server/lib/drizzle/db.js';
 import { cultivators } from '@server/lib/drizzle/schema.js';
 import { createDomainEvent } from '@server/lib/mq/domainEventWriter.js';
@@ -119,6 +120,10 @@ export async function runRankingChallenge(
           );
         await assertInventoryIdle(actor.cultivatorId);
         const now = Date.now();
+        // 换周首次读取可能创建周免记录，必须在只读快照前完成。
+        const free = request.targetId
+          ? (await currentAssistantWeek(db)).ids
+          : [];
         const frozen = await db.transaction(
           async (tx) => {
             const [identity] = await tx
@@ -154,12 +159,21 @@ export async function runRankingChallenge(
               request.targetId,
               tx,
             );
+            const parties = await rankingAssistants(
+              tx,
+              [actor.cultivatorId, request.targetId],
+              free,
+            );
             return {
               identity,
               target,
               input: compileRankingBattle(
                 [a.player, b.player],
                 crypto.getRandomValues(new Uint32Array(1))[0],
+                [
+                  parties.get(actor.cultivatorId) ?? [],
+                  parties.get(request.targetId) ?? [],
+                ],
               ),
             };
           },

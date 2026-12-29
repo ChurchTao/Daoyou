@@ -1,3 +1,5 @@
+import { supportsTrainingAssistants } from '@daoyou/game-content/combat/training';
+import { withAssistants } from '../assistants.js';
 import { withAutoPermissions } from '../auto-v2-command.js';
 import { daoyouRulesetV6 } from '../daoyou/index.js';
 import type {
@@ -75,11 +77,33 @@ export type CreateCombatV6TrainingHostV1Result =
     }
   | Extract<CompileCombatV6TrainingEncounterV1Result, { ok: false }>;
 
+export { supportsTrainingAssistants };
+
 export function createCombatV6TrainingHostV1(
   input: CompileCombatV6TrainingEncounterV1Input,
+  slots: readonly (string | null)[] = [],
 ): CreateCombatV6TrainingHostV1Result {
   const result = compileCombatV6TrainingEncounterV1(input);
   if (!result.ok) return result;
+  if (supportsTrainingAssistants(input.encounterId) && slots.some(Boolean)) {
+    const c = result.compiled;
+    const enriched = withAssistants(
+      {
+        ...c.battleInput,
+        enemyPlans: c.enemyPlans,
+        enemySources: c.enemySources,
+        unitAppearances: c.unitAppearances,
+      },
+      slots,
+    );
+    c.automaticOwners = enriched.assistantStrategies;
+    c.unitAppearances = enriched.unitAppearances!;
+    Object.assign(c.battleInput, {
+      units: enriched.units,
+      skills: enriched.skills,
+      statusDefs: enriched.statusDefs,
+    });
+  }
   return {
     ok: true,
     host: new CombatV6TrainingHostSessionV1(result.compiled),
@@ -416,7 +440,19 @@ export class CombatV6TrainingHostSessionV1
     private readonly compiled: CompiledCombatV6TrainingEncounterV1,
     restored?: CombatV6TrainingRuntimeSnapshotV1,
   ) {
-    super(compiled, restored, compiled.unitAppearances);
+    super(
+      compiled.automaticOwners
+        ? {
+            ...compiled,
+            battleInput: {
+              ...compiled.battleInput,
+              ruleset: { ...daoyouRulesetV6, fleeLeaderId: compiled.playerId },
+            },
+          }
+        : compiled,
+      restored,
+      compiled.unitAppearances,
+    );
   }
 
   runtimeSnapshot(): CombatV6TrainingRuntimeSnapshotV1 {

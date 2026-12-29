@@ -83,6 +83,7 @@ export type CompiledCombatV6TrainingEncounterV1 = {
   unitAppearances: NonNullable<CombatV6ReplayTimeline['unitAppearances']>;
   sourceProjectionVersions: CombatV6VersionStamp;
   enemySources: Record<string, import('./enemies.js').CompiledEnemy['source']>;
+  automaticOwners?: Record<string, FrozenAutoV2>;
   playerAutoStrategy?: FrozenAutoV2;
 };
 

@@ -104,6 +104,7 @@ export const TrainingPackShape = z.strictObject({
         id,
         name: text,
         playerSlot: number.int().max(9),
+        supportsAssistants: z.boolean().optional(),
         participants: z
           .array(
             z.strictObject({
@@ -149,6 +150,8 @@ export function loadTrainingPack(data: unknown) {
       if (Boolean(status.ticks) !== Boolean(status.onTick)) issue(['statusDefs', i, status.id], '周期触发时机与效果必须成对配置');
     });
     pack.encounters.forEach((encounter, i) => {
+      if (encounter.supportsAssistants && (encounter.playerSlot !== 0 || encounter.participants.some(p => p.side === 0)))
+        issue(['encounters', i, encounter.id], '助战训练须预留我方阵位');
       const slots = new Set([`0:${encounter.playerSlot}`]);
       encounter.participants.forEach((p, j) => {
         if (!pack.templates.some(t => t.id === p.combatantId)) issue(['encounters', i, encounter.id, 'participants', j], '模板引用不存在');

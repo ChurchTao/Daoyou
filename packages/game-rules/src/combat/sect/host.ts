@@ -33,7 +33,8 @@ import { projectCharacterToCombatV6 } from '../projection/project-character.js';
 
 import { characterBattleSkills } from '../projection/character-battle-skills.js';
 
-import { daoyouRulesetV6 } from '../daoyou/index.js';
+import { assistedBattle } from '../assistants.js';
+import { reinforceBattle } from '../enemies/reinforcements.js';
 
 
 import { realmEncounterBudget } from '../enemies/realm-budget.js';
@@ -102,19 +103,20 @@ export class SectBattleHost extends CombatV6PveHostSession {
         SECT_BATTLE_VERSIONS.contentVersion
     )
       throw new Error('宗门战斗版本无法恢复');
+    const battle = assistedBattle(source.input, source.playerId);
     super(
       {
         playerId: source.playerId,
-        battleInput: {
-          ...structuredClone(source.input),
-          ruleset: daoyouRulesetV6,
-        },
+        ...battle,
         enemyPlans: source.input.enemyPlans,
-        automaticOwners: Object.fromEntries(
-          source.input.units
-            .filter((unit) => unit.side === 1 && unit.kind === 'player')
-            .map((unit) => [unit.id!, undefined]),
-        ),
+        automaticOwners: {
+          ...battle.automaticOwners,
+          ...Object.fromEntries(
+            source.input.units
+              .filter((unit) => unit.side === 1 && unit.kind === 'player')
+              .map((unit) => [unit.id!, undefined]),
+          ),
+        },
         sourceProjectionVersions: COMBAT_V6_CHARACTER_BUILD_VERSIONS,
         playerAutoStrategy: source.input.autoStrategy,
       },
@@ -137,6 +139,7 @@ export function createSectBattleHost(
   opponent: SectBattleOpponent,
   resourcePolicy: SectBattleResourcePolicy,
   seed: number,
+  slots: readonly (string | null)[] = [],
 ): SectBattleHost {
   if (opponent.version !== 'sect-v6-opponent-v4')
     throw new Error('宗门战斗目标版本无效');
@@ -155,7 +158,8 @@ export function createSectBattleHost(
       projected.unit.id!,
       0,
       0,
-      projected.unit.level, 'persistent'
+      projected.unit.level,
+      'persistent',
     ),
     ...opponent.units.map((unit) =>
       unit.kind === 'player'
@@ -182,30 +186,41 @@ export function createSectBattleHost(
     }
     return [...result.values()];
   }
+  const coreId = opponent.units[0]?.id;
+  const scene =
+    coreId === 'sect.enemy.mine_patrol'
+      ? 'minePatrol'
+      : coreId === 'sect.enemy.weekly_bounty_battle'
+        ? 'sectBounty'
+        : undefined;
   return new SectBattleHost({
     version: 'sect-v6-battle-v2',
     playerId: projected.unit.id!,
     resourcePolicy,
-    input: structuredClone({
-      enemyPlans: opponent.enemyPlans,
-      enemySources: opponent.enemySources,
-      autoStrategy: player.autoStrategy,
-      unitAppearances: {
-        ...playerAppearances(player),
-        ...opponent.unitAppearances,
-      },
-      seed,
-      versions: SECT_BATTLE_VERSIONS,
-      units,
-      skills: merge([
-        ...battleSkills.values(),
-        ...(opponent.units[0]?.kind === 'player' ? [] : opponent.skills),
-      ]),
-      statusDefs: merge([
-        ...projected.statusDefs,
-        ...opponent.statusDefs,
-        ...BEAST_STATUS_DEFS,
-      ]),
-    }),
+    input: reinforceBattle(
+      structuredClone({
+        enemyPlans: opponent.enemyPlans,
+        enemySources: opponent.enemySources,
+        autoStrategy: player.autoStrategy,
+        unitAppearances: {
+          ...playerAppearances(player),
+          ...opponent.unitAppearances,
+        },
+        seed,
+        versions: SECT_BATTLE_VERSIONS,
+        units,
+        skills: merge([
+          ...battleSkills.values(),
+          ...(opponent.units[0]?.kind === 'player' ? [] : opponent.skills),
+        ]),
+        statusDefs: merge([
+          ...projected.statusDefs,
+          ...opponent.statusDefs,
+          ...BEAST_STATUS_DEFS,
+        ]),
+      }),
+      slots,
+      scene,
+    ),
   });
 }

@@ -1,3 +1,4 @@
+import { reinforceBattle } from '../../combat/enemies/reinforcements.js';
 import type { RealmType } from '@daoyou/constants/realms';
 import { BEAST_SKILLS, BEAST_STATUS_DEFS } from '@daoyou/game-content/beasts';
 import { DUEL_ARTS } from '@daoyou/game-content/combat/enemies';
@@ -96,6 +97,7 @@ export function createExorcismHost(
 export function createBaixiaoExaminerHost(
   player: CombatV6TrainingPlayerInput,
   seed: number,
+  slots: readonly (string | null)[] = [],
 ) {
   const { realm, realm_stage } = player.cultivator;
   const level = getRealmStageLevel(realm, realm_stage);
@@ -119,7 +121,13 @@ export function createBaixiaoExaminerHost(
       revision: 'baixiao-exam-v2',
     },
   );
-  return createExorcismBattle(player, assembleEnemies([examiner]), seed);
+  return createExorcismBattle(
+    player,
+    assembleEnemies([examiner]),
+    seed,
+    slots,
+    (input, seats) => reinforceBattle(input, seats, 'examiner'),
+  );
 }
 
 function createExorcismBattle(
@@ -127,6 +135,7 @@ function createExorcismBattle(
   compiled: ReturnType<typeof compileExorcismEncounter>,
   seed: number,
   slots: readonly (string | null)[] = [],
+  assemble = withAssistants,
 ) {
   const projected = projectCharacterToCombatV6({
     ...structuredClone(player),
@@ -147,7 +156,7 @@ function createExorcismBattle(
   return new ExorcismHost({
     version: 'exorcism-v6-v2',
     playerId: unit.id!,
-    input: withAssistants(
+    input: assemble(
       {
         enemyPlans: compiled.plans,
         enemySources: compiled.sources,

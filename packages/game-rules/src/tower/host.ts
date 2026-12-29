@@ -3,7 +3,7 @@ import { AUTO_POLICY_VERSION } from '@daoyou/game-domain/combat/auto';
 
 import { playerAppearances } from '../combat/unit-appearance.js';
 
-import { TOWER_BLESSINGS_PACK, compileTowerBlessingStrike } from '@daoyou/game-content/tower';
+import { TOWER_ENCOUNTER_PACK, TOWER_BLESSINGS_PACK, compileTowerBlessingStrike } from '@daoyou/game-content/tower';
 
 import {
   TOWER_CONTENT_VERSION,
@@ -30,7 +30,8 @@ import { CombatV6PveHostSession } from '../combat/encounter/host.js';
 
 import { projectCharacterToCombatV6 } from '../combat/projection/project-character.js';
 
-import { daoyouRulesetV6 } from '../combat/daoyou/index.js';
+import { assistedBattle } from '../combat/assistants.js';
+import { reinforceBattle } from '../combat/enemies/reinforcements.js';
 
 
 import { compileTowerEncounter } from './content.js';
@@ -137,10 +138,7 @@ export class TowerHost extends CombatV6PveHostSession {
     super(
       {
         playerId: source.playerId,
-        battleInput: {
-          ...structuredClone(source.input),
-          ruleset: daoyouRulesetV6,
-        },
+        ...assistedBattle(source.input, source.playerId),
         enemyPlans: source.input.enemyPlans,
         sourceProjectionVersions: COMBAT_V6_CHARACTER_BUILD_VERSIONS,
         playerAutoStrategy: source.input.autoStrategy,
@@ -165,6 +163,7 @@ export function createTowerHost(
   week: TowerWeek | undefined,
   seed: number,
   published?: PublishedTowerWeek,
+  slots: readonly (string | null)[] = [],
 ) {
   if (!published && !week) throw new Error('幻境周配置缺失');
   const projected = projectCharacterToCombatV6({
@@ -175,39 +174,63 @@ export function createTowerHost(
   });
   if (!projected.ok) throw new Error('请先完成新版宗门构筑');
   const unit = projected.unit;
-  const beasts = projectBeastRoster(player.beasts, unit.id!, 0, 0, unit.level, 'persistent');
+  const beasts = projectBeastRoster(
+    player.beasts,
+    unit.id!,
+    0,
+    0,
+    unit.level,
+    'persistent',
+  );
   const blessingSkills = applyTowerBlessings(unit, beasts, blessings);
   const enemies = published
     ? publishedTowerEncounter(published, realm, floor)
     : compileTowerEncounter(realm, floor, week!);
+  const { floors, baselines } = TOWER_ENCOUNTER_PACK;
+  const kind = floors[floor - 1].kind;
+  const scene =
+    kind === 'boss'
+      ? 'towerBoss'
+      : kind === 'elite'
+        ? 'towerElite'
+        : 'towerNormal';
   return new TowerHost({
     version: 'tower-v6-v10',
     playerId: unit.id!,
-    input: {
-      enemyPlans: enemies.plans,
-      enemySources: enemies.sources,
-      autoStrategy: player.autoStrategy,
-      unitAppearances: {
-        ...playerAppearances(player),
-        ...enemies.unitAppearances,
+    input: reinforceBattle(
+      {
+        enemyPlans: enemies.plans,
+        enemySources: enemies.sources,
+        autoStrategy: player.autoStrategy,
+        unitAppearances: {
+          ...playerAppearances(player),
+          ...enemies.unitAppearances,
+        },
+        seed,
+        versions: {
+          ...TOWER_V6_VERSIONS,
+          contentVersion: published?.contentVersion ?? week!.version,
+        },
+        units: [unit, ...beasts, ...enemies.units],
+        skills: [
+          ...projected.skills,
+          ...BEAST_SKILLS,
+          ...blessingSkills,
+          ...enemies.skills,
+        ],
+        statusDefs: [
+          ...projected.statusDefs,
+          ...BEAST_STATUS_DEFS,
+          ...enemies.statusDefs,
+        ],
       },
-      seed,
-      versions: {
-        ...TOWER_V6_VERSIONS,
-        contentVersion: published?.contentVersion ?? week!.version,
+      slots,
+      {
+        id: scene,
+        floor,
+        referencePhysicalDef:
+          baselines[realm as keyof typeof baselines].referencePhysicalDef,
       },
-      units: [unit, ...beasts, ...enemies.units],
-      skills: [
-        ...projected.skills,
-        ...BEAST_SKILLS,
-        ...blessingSkills,
-        ...enemies.skills,
-      ],
-      statusDefs: [
-        ...projected.statusDefs,
-        ...BEAST_STATUS_DEFS,
-        ...enemies.statusDefs,
-      ],
-    },
+    ),
   });
 }

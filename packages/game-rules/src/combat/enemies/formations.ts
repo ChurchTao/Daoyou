@@ -1,6 +1,8 @@
 import {
   FORMATION_PACK,
+  MAX_FORMATION_SIZE,
   type FormationId,
+  type ReinforcementId,
 } from '@daoyou/game-content/combat/formations';
 import {
   REINFORCEMENT_TAG,
@@ -21,7 +23,7 @@ export function planFormation(
   if (
     !Number.isInteger(coreCount) ||
     coreCount < 1 ||
-    coreCount > 5 ||
+    coreCount > MAX_FORMATION_SIZE ||
     (def.size && def.size[0] !== coreCount)
   )
     throw new Error(`${id} 核心人数不符`);
@@ -71,4 +73,30 @@ export function assembleFormation(
     maxWithSkillTag: { seal },
     maxWithEffect: { heal, revive },
   });
+}
+
+/** 已经冻结的敌阵只追加普通随从，原站位及行动计划不变。 */
+export function planReinforcements(
+  id: ReinforcementId,
+  partySize: number,
+  coreCount: number,
+) {
+  const config = FORMATION_PACK.reinforcements[id];
+  const i = partySize - 2;
+  if (!config || !Number.isInteger(i) || i < 0 || i > 2 || coreCount < 1)
+    throw new Error('增援阵型无效');
+  const count = Math.min(
+    config.count[i],
+    Math.max(0, MAX_FORMATION_SIZE - coreCount),
+  );
+  return {
+    count,
+    coreHp:
+      config.coreHp[i] +
+      (config.count[i] - count) *
+        config.hp[i] *
+        FORMATION_PACK.missingReinforcementHpRatio,
+    hp: config.hp[i],
+    output: config.output[i],
+  };
 }

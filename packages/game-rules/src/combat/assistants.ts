@@ -16,7 +16,7 @@ export function assistantPartySize(slots: readonly (string | null)[]) {
   return 1 + slots.filter((id) => id !== null).length;
 }
 
-/** 云游开战和恢复共用身份校验。恢复只读本场输入，不重新检查周免。 */
+/** 单人开战和恢复共用身份校验。恢复只读本场输入，不重新检查周免。 */
 export function assistedBattle(input: EnemyBattleInput, playerId: string) {
   const { assistantStrategies, ...battle } = structuredClone(input);
   const ids = Object.keys(assistantStrategies ?? {});
@@ -59,6 +59,7 @@ export function withAssistants(
   const actor = actors[0];
   if (actors.length !== 1 || actor.slot !== 0 || !actor.level)
     throw new Error('需要单人战斗队伍');
+  const unitAppearances = { ...input.unitAppearances };
   const people = new Set<string>();
   const units = [...input.units];
   const skills = new Map(input.skills?.map((s) => [s.id, s]));
@@ -76,6 +77,9 @@ export function withAssistants(
     if (people.has(personId) || units.some((u) => u.id === id))
       throw new Error(`助战不存在或重复：${id}`);
     people.add(personId);
+    unitAppearances[id] = {
+      icon: ASSISTANT_PACK.characters.find((c) => c.id === id)!.avatarIcon,
+    };
     units.push(unit);
     assistantStrategies[id] = strategy;
     for (const skill of unit.skillOverrides ?? []) {
@@ -103,6 +107,7 @@ export function withAssistants(
   return {
     ...input,
     units,
+    unitAppearances,
     skills: [...skills.values()],
     statusDefs: [...statuses.values()],
     assistantStrategies,

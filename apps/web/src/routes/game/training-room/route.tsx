@@ -1,3 +1,6 @@
+import { Switch } from '@app/components/design-system/choices';
+import { AssistantSeats } from '@app/components/feature/assistants/AssistantPresetCard';
+import { useAssistantDirectory } from '@app/components/feature/assistants/useAssistantDirectory';
 import { Card } from '@app/components/design-system/card';
 import {
   SelectField,
@@ -22,7 +25,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 
 type ContentView = {
   tiers: readonly (60 | 120 | 180)[];
-  encounters: Array<{ id: string; name: string }>;
+  encounters: Array<{ id: string; name: string; supportsAssistants: boolean }>;
 };
 
 function EncounterSelection({
@@ -32,11 +35,20 @@ function EncounterSelection({
 }: {
   content: ContentView;
   pending: boolean;
-  onCreate: (encounterId: string, tier: 60 | 120 | 180) => void;
+  onCreate: (
+    encounterId: string,
+    tier: 60 | 120 | 180,
+    useAssistants: boolean,
+  ) => void;
 }) {
   const [encounterId, setEncounterId] = useState(
     content.encounters[0]?.id ?? '',
   );
+  const [carry, setCarry] = useState(true);
+  const allowed = content.encounters.find(
+    (e) => e.id === encounterId,
+  )?.supportsAssistants;
+  const { directory, error } = useAssistantDirectory(!!allowed);
   const [tier, setTier] = useState<60 | 120 | 180>(60);
   return (
     <Card variant="elevated" padding="lg">
@@ -76,12 +88,36 @@ function EncounterSelection({
           </SelectField>
         </label>
       </div>
+      {allowed && (
+        <div className="mt-4 space-y-2">
+          <label className="flex items-center gap-3 text-sm">
+            <Switch checked={carry} onCheckedChange={setCarry} />
+            携带当前助战
+          </label>
+          {carry && (
+            <div className="text-ink-secondary max-w-64 text-sm">
+              {error ||
+                (!directory ? (
+                  '正在读取阵容……'
+                ) : directory.book.active === null ? (
+                  '未启用助战'
+                ) : (
+                  <AssistantSeats
+                    directory={directory}
+                    index={directory.book.active}
+                    disabled
+                  />
+                ))}
+            </div>
+          )}
+        </div>
+      )}
       <div className="mt-4">
         <Button
           variant="primary"
           loading={pending}
           disabled={!encounterId}
-          onClick={() => onCreate(encounterId, tier)}
+          onClick={() => onCreate(encounterId, tier, !!allowed && carry)}
         >
           开始训练
         </Button>
@@ -164,14 +200,18 @@ export default function TrainingRoomPage() {
           <EncounterSelection
             content={content}
             pending={pending}
-            onCreate={(encounterId, tier) =>
+            onCreate={(encounterId, tier, useAssistants) =>
               void run(async () => {
                 acceptSession(
                   await request<CombatV6TrainingSessionViewV1>(
                     '/api/combat-v6/training/sessions',
                     {
                       method: 'POST',
-                      body: JSON.stringify({ encounterId, tier }),
+                      body: JSON.stringify({
+                        encounterId,
+                        tier,
+                        useAssistants,
+                      }),
                     },
                   ),
                 );
