@@ -67,6 +67,8 @@ function Details({ person }: { person: Companion }) {
       <ContentState kind="error">暂时无法查阅神通，请稍后重试。</ContentState>
     );
   if (!info) return <p>正在查阅神通……</p>;
+  const fourActive =
+    info.skills.filter((skill) => skill.kind === 'active').length === 4;
   return (
     <div className="space-y-3 text-sm leading-5">
       <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 sm:gap-5">
@@ -129,7 +131,12 @@ function Details({ person }: { person: Companion }) {
           {(['active', 'passive'] as const).map((kind) => (
             <div
               key={kind}
-              className="grid grid-cols-[2rem_repeat(3,minmax(0,4.5rem))] items-center gap-1.5"
+              className={cn(
+                'grid items-center gap-1.5',
+                fourActive
+                  ? 'grid-cols-[2rem_repeat(4,minmax(0,4.5rem))]'
+                  : 'grid-cols-[2rem_repeat(3,minmax(0,4.5rem))]',
+              )}
             >
               <span className="text-ink-secondary">
                 {kind === 'active' ? '主动' : '被动'}
@@ -169,12 +176,12 @@ function AssistantSkillTile({
           <GameIcon
             value={skill.icon}
             className={
-              skill.name.length > 5
-                ? 'text-[min(30px,44cqw)] leading-none'
+              skill.name.length > 4
+                ? 'text-[min(30px,40cqw)] leading-none'
                 : 'text-[min(36px,52cqw)] leading-none'
             }
           />
-          <span className="max-w-full px-1 text-center text-xs leading-[1.15] text-balance">
+          <span className="max-w-full px-0.5 text-center text-[min(12px,21cqw)] leading-[1.15] text-balance">
             {skill.name}
           </span>
         </Button>

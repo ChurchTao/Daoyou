@@ -101,7 +101,7 @@
 
 编辑[名册 V2](../packages/game-content/src/combat/data/assistants.json)、[独立神通与状态](../packages/game-content/src/combat/data/assistant-skills.json)和[成长表](../packages/game-content/src/combat/data/assistant-growth.json)。三者任一变更都更新名册 `revision`，随包构建和发布。字段约束与周免判定见[独立模型](assistant-battle-model.md)。
 
-每人两至三个主动、一个被动。纯 `custom` 策略按顺序选招，条件不满足、费用不足或无合法目标时尝试下一条，普攻兜底。道友录只展示公开身份、行为、面板和神通摘要。真人宗门只参与推荐，不参与助战投影。下节阵型为设计示例。
+本版每人三至四个主动神通、两个被动。纯 `custom` 策略按顺序选招，条件不满足、费用不足或无合法目标时尝试下一条，普攻兜底。道友录只展示公开身份、行为、面板和神通摘要。真人宗门只参与推荐，不参与助战投影。下节阵型为设计示例。
 
 ### 阵型与玩法政策
 

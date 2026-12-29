@@ -22,6 +22,11 @@ function fixture() {
     effects: [],
     innate: { criticalExtraTakenFactor: 0.8 },
   };
+  const other = {
+    ...passive,
+    id: 'assistant.passive.guard',
+    innate: { sealHitTakenFactor: 0.9 },
+  };
   const characters = [...ASSISTANT_ROLES, 'physical', 'magical'].map(
     (role, i) => ({
       id: `assistant.test${i}`,
@@ -36,7 +41,7 @@ function fixture() {
       price: 300,
       behavior: '单攻',
       activeSkillIds: skills.map((s) => s.id),
-      passiveSkillIds: [passive.id],
+      passiveSkillIds: [passive.id, other.id],
       rules: skills.map((s, j) => ({
         id: `rule${j}`,
         enabled: true,
@@ -62,7 +67,7 @@ function fixture() {
   };
   const library = {
     formatVersion: 1,
-    skills: [...skills, passive],
+    skills: [...skills, passive, other],
     statuses: [],
   };
   return { roster, library, first: characters[0], attack: skills[0], passive };
@@ -177,6 +182,8 @@ describe('独立助战面板', () => {
       (f) => f.library.skills.push(f.attack),
       (f) => f.first.activeSkillIds.reverse().fill(f.attack.id),
       (f) => (f.first.activeSkillIds[0] = f.passive.id),
+      (f) => f.first.passiveSkillIds.fill(f.passive.id),
+      (f) => f.first.passiveSkillIds.pop(),
       (f) => (f.first.passiveSkillIds[0] = f.attack.id),
       (f) => Reflect.deleteProperty(f.passive, 'innate'),
       (f) => (f.attack.effects = []),

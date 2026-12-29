@@ -42,8 +42,8 @@ const character = z.strictObject({
   price: z.int().positive().max(1000000),
   earlyBehavior: z.string().trim().min(1).max(80).optional(),
   behavior: z.string().trim().min(1).max(80),
-  activeSkillIds: z.array(activeId).min(2).max(3),
-  passiveSkillIds: z.tuple([passiveId]),
+  activeSkillIds: z.array(activeId).min(2).max(4),
+  passiveSkillIds: z.tuple([passiveId, passiveId]),
   rules: AutoPlanV2Schema.shape.character.shape.rules,
 });
 const rosterShape = z.strictObject({
@@ -294,6 +294,7 @@ export function loadAssistantModel(input: unknown, definitions: unknown) {
   const ids = new Set(library.skills.map((s) => s.id));
   for (const c of roster.characters) {
     unique(c.activeSkillIds);
+    unique(c.passiveSkillIds);
     unique(c.rules.map((r) => r.id));
     for (const id of [...c.activeSkillIds, ...c.passiveSkillIds])
       if (!ids.has(id)) throw new Error(`${c.id} 未声明技能 ${id}`);
