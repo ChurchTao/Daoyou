@@ -108,7 +108,7 @@ export function reselectSectDefaultCommand(view: CommandPolicyView, policy: stri
   if (policy === YOUDU_PATH_ID.SoulJudge || policy === YOUDU_PATH_ID.PoisonMaster)
     return chooseYouduDefault(state, source, policy, options, skills, statusDefs);
   if (policy === TIANYAN_PATH_ID.Hetu || policy === TIANYAN_PATH_ID.Luoshu)
-    return chooseTianyanDefault(state, source, options, skills, statusDefs);
+    return chooseTianyanDefault(state, source, options, skills, statusDefs, view.pendingActionIds);
   if (isSpellPolicy(policy)) {
     const planned = source.command;
     if (planned?.type !== 'skill') return;

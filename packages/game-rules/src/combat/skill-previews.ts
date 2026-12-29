@@ -20,7 +20,7 @@ import type {
   CombatV6CommandOptionsView,
   CombatV6SkillPreview,
 } from '@daoyou/game-domain/combat';
-import { tianyanAttack, tianyanSpellValues, tianyanUltimateHeal } from './tianyan-estimates.js';
+import { tianyanAttack, tianyanFollowUp, tianyanSpellValues, tianyanUltimateHeal } from './tianyan-estimates.js';
 import { observeAutoBattle } from './auto-observation.js';
 import { WUXIANG_RESOURCE_ID, WUXIANG_SKILL_ID } from '@daoyou/game-content/sects/wuxiang';
 import { BAILU_SKILL_ID, BAILU_V6_ID } from '@daoyou/game-content/sects/bailu';
@@ -265,7 +265,8 @@ function previewWanqiao(actor: Unit, skill: SkillDef, model: SkillReadModel, opt
 }
 
 function previewTianyan(actor: Unit, skill: SkillDef, model: SkillReadModel, option: CombatV6SkillCommandOption,
-  round: number, statusDefs: Map<string, StatusDef>, skills: ReadonlyMap<string, SkillDef>): CombatV6SkillPreview {
+  state: BattleState, statusDefs: Map<string, StatusDef>, skills: ReadonlyMap<string, SkillDef>): CombatV6SkillPreview {
+  const { round } = state;
   const mark = tianyanMarkOf(actor);
   const currentMark = mark && statusDefs.get(tianyanMarkId(mark))?.name;
   const effects: string[] = [];
@@ -285,12 +286,17 @@ function previewTianyan(actor: Unit, skill: SkillDef, model: SkillReadModel, opt
   const reaction = tianyanReactionOf(actor, element);
   if (reaction) {
     const attack = tianyanAttack(actor, skill, model, round, statusDefs);
-    const env = { source: actor, skillLevel: skillLevelOf(actor, skill.id), targets: option.targetCount, statusDefs };
+    const target = state.units.find(unit => option.selectableTargetIds.includes(unit.id));
+    const env = { source: actor, target, actionTargetIds: target ? [target.id] : [], state,
+      skillLevel: skillLevelOf(actor, skill.id), targets: option.targetCount, statusDefs };
+    const followUp = attack && tianyanFollowUp(model, attack, env);
     if (attack && reaction.name === '淬锋')
       effects.push(`本次天锋忽视目标${percent(tianyanSpellValues(model, attack, env).ignore)}法防。`);
-    else if (attack && reaction.name === '蒸腾')
-      effects.push(`本次攻击的[[直接伤害]]提高${percent(tianyanSpellValues(model, attack, env).result - 1)}。`);
-    else if (attack && reaction.name === '滋荣') {
+    else if (attack && reaction.name === '蒸腾') {
+      const primary = tianyanSpellValues(model, attack, env).result - 1;
+      const secondary = tianyanSpellValues(model, attack, { ...env, actionTargetIds: [] }).result - 1;
+      effects.push(`本击对[[首目标]]增伤${percent(primary)}。${option.targetCount > 1 ? `对[[副目标]]增伤${percent(secondary)}。` : ''}`);
+    } else if (attack && reaction.name === '滋荣') {
       const group = model.list(attack.afterAttack).first('withTargets');
       const heal = model.list(group?.effects).first('applyStatus', effect => !!statusDefs.get(effect.statusId)?.periodicHeal);
       if (heal) effects.push(`有效命中后，为气血比例最低的可[[治疗]]友方附上持续${model.number(heal.duration, env)}回合的恢复。`);
@@ -305,11 +311,16 @@ function previewTianyan(actor: Unit, skill: SkillDef, model: SkillReadModel, opt
         else effects.push(detail);
       }
     }
+    if (attack && reaction.name === '裂土') {
+      const bonus = tianyanSpellValues(model, attack, env).result - 1;
+      if (bonus > 0) effects.push(`本击对[[首目标]]增伤${percent(bonus)}。`);
+    }
+    if (followUp) effects.push(`[[连生]]命中后，若[[首目标]]仍存活，追加1段系数为${percent(followUp.coeff)}的[[法术伤害]]。`);
+    else if (reaction.kind === 'generate' && readMemory(actor, TIANYAN_FACT.Generate) === round - 1)
+      effects.push('有效命中可完成[[连生]]。');
   }
   if (element === 'fire' && reaction?.kind === 'generate' && option.targetCount >= 3)
     effects.push('下回合若[[战意]]充足，可用[[五气归元]]对至多5名敌人造成[[法术伤害]]并立即[[治疗]]伤员，随后[[休息]]1回合。');
-  if (reaction?.kind === 'generate' && readMemory(actor, TIANYAN_FACT.Generate) === round - 1)
-    effects.push('有效命中可完成[[连生]]。');
   const nextMark = statusDefs.get(tianyanMarkId(element))?.name;
   return { currentMark, nextMark, reactionName: reaction?.name, effects };
 }
@@ -372,7 +383,7 @@ export function withCombatV6SkillPreviews(
       return [
         [
           option.skillId,
-          previewTianyan(actor, skill, model, option, state.round, statusDefs, skills),
+          previewTianyan(actor, skill, model, option, previewState, statusDefs, skills),
         ],
       ];
     }),

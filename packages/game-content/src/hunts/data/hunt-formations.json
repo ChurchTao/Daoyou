@@ -7,10 +7,10 @@
       "邪修术士"
     ],
     "icons": {
-      "elite": "icon:portrait-wanderer-m",
+      "elite": "icon:portrait-heretic-guard",
       "minions": [
-        "icon:portrait-disciple-m",
-        "icon:portrait-disciple-f"
+        "icon:portrait-heretic-blade",
+        "icon:portrait-heretic-caster"
       ]
     }
   },
@@ -22,10 +22,10 @@
       "魔焰侍从"
     ],
     "icons": {
-      "elite": "icon:portrait-manifest-demonic",
+      "elite": "icon:portrait-demon-eye-guard",
       "minions": [
-        "icon:portrait-yaoguai",
-        "icon:portrait-manifest-demonic"
+        "icon:portrait-demon-claw",
+        "icon:portrait-demon-fire"
       ]
     }
   },
@@ -36,7 +36,14 @@
     "minions": [
       "冥虎幼兽",
       "幽火虎妖"
-    ]
+    ],
+    "icons": {
+      "elite": "icon:portrait-demon-tiger",
+      "minions": [
+        "icon:portrait-demon-tiger",
+        "icon:portrait-demon-tiger"
+      ]
+    }
   },
   "bloodPython": {
     "bossScale": {
@@ -47,7 +54,14 @@
     "minions": [
       "血鳞幼蟒",
       "赤焰蛇妖"
-    ]
+    ],
+    "icons": {
+      "elite": "icon:portrait-demon-python-guard",
+      "minions": [
+        "icon:portrait-demon-serpent",
+        "icon:portrait-demon-serpent"
+      ]
+    }
   },
   "ironTurtle": {
     "bossScale": {
@@ -58,7 +72,14 @@
     "minions": [
       "铁甲幼鼋",
       "寒水鼋妖"
-    ]
+    ],
+    "icons": {
+      "elite": "icon:portrait-demon-iron-turtle",
+      "minions": [
+        "icon:portrait-demon-turtle",
+        "icon:portrait-demon-turtle"
+      ]
+    }
   },
   "mistToad": {
     "bossScale": {
@@ -71,7 +92,14 @@
     "minions": [
       "青皮蟾妖",
       "霞雾蟾妖"
-    ]
+    ],
+    "icons": {
+      "elite": "icon:portrait-demon-mist-toad",
+      "minions": [
+        "icon:portrait-demon-toad",
+        "icon:portrait-demon-mist-toad"
+      ]
+    }
   },
   "gildedCorpse": {
     "bossScale": {
@@ -83,7 +111,14 @@
     "minions": [
       "披甲行尸",
       "幽火尸卒"
-    ]
+    ],
+    "icons": {
+      "elite": "icon:portrait-demon-tomb-guard",
+      "minions": [
+        "icon:portrait-demon-tomb-guard",
+        "icon:portrait-demon-ghost-fire"
+      ]
+    }
   },
   "shadowMarten": {
     "bossScale": {

@@ -44,7 +44,7 @@ const coreDockSceneOrder = [
 ] as const;
 
 const expandedMenuColumns = [
-  ['cultivation', 'sect', 'adventure', 'combat', 'legacy'],
+  ['cultivation', 'sect', 'adventure', 'combat'],
   ['trade', 'social', 'message', 'service'],
 ] as const satisfies readonly (readonly GameSceneGroup[])[];
 
@@ -120,7 +120,6 @@ export const gameDockGroups: GameNavGroup[] = [
         id: 'enlightenment',
         sceneLabel: '悟道室',
         href: '/game/enlightenment',
-        expandedDockLabel: '📜 悟道室',
       },
       {
         id: 'manual-codex',
@@ -131,7 +130,6 @@ export const gameDockGroups: GameNavGroup[] = [
         id: 'inscriptions',
         sceneLabel: '阵纹室',
         href: '/game/inscriptions',
-        expandedDockLabel: '🔶 阵纹室',
       },
       { id: 'story', sceneLabel: '入世' },
       { id: 'story-preview', sceneLabel: '看演出' },
@@ -150,7 +148,13 @@ export const gameDockGroups: GameNavGroup[] = [
         sceneLabel: '育兽室',
         href: '/game/beast-room',
       },
-      { id: 'assistants', sceneLabel: '道友录', href: '/game/assistants', expandedDockLabel: '道友录' },
+      {
+        id: 'assistants',
+        sceneLabel: '道友录',
+        href: '/game/assistants',
+        expandedDockLabel: '道友录',
+        expandedDockIcon: '🤝',
+      },
       {
         id: 'beasts',
         sceneLabel: '灵兽袋',
@@ -166,7 +170,6 @@ export const gameDockGroups: GameNavGroup[] = [
         id: 'fate-reshape',
         sceneLabel: '重塑命格',
         href: '/game/fate-reshape',
-        expandedDockLabel: '🔮 重塑命格',
       },
       {
         id: 'beast-fusion',
@@ -205,7 +208,6 @@ export const gameDockGroups: GameNavGroup[] = [
         id: 'sect-methods',
         sceneLabel: '宗门心法',
         href: '/game/cultivator?tab=sect',
-        expandedDockLabel: '📜 宗门心法',
       },
       { id: 'sect-onboarding', sceneLabel: '诸宗山门' },
       { id: 'sect-transfer', sceneLabel: '欺天台 · 转宗' },
@@ -412,40 +414,6 @@ export const gameDockGroups: GameNavGroup[] = [
       {
         id: 'battle-replay',
         sceneLabel: '战斗回放',
-      },
-    ],
-  },
-  {
-    key: 'legacy',
-    title: '旧道具转化',
-    scenes: [
-      {
-        id: 'legacy-storage',
-        sceneLabel: '洞府宝库',
-        href: '/game/cave/storage',
-        expandedDockLabel: '旧藏宝库',
-        expandedDockIcon: '📦',
-      },
-      {
-        id: 'artifact-migration',
-        sceneLabel: '旧法宝焕新',
-        href: '/game/artifact-migration',
-        expandedDockLabel: '旧法宝焕新',
-        expandedDockIcon: '⚒️',
-      },
-      {
-        id: 'manual-migration',
-        sceneLabel: '旧功法传承',
-        href: '/game/manual-migration',
-        expandedDockLabel: '旧功法传承',
-        expandedDockIcon: '📜',
-      },
-      {
-        id: 'seed-migration',
-        sceneLabel: '旧灵种转化',
-        href: '/game/seed-migration',
-        expandedDockLabel: '旧灵种转化',
-        expandedDockIcon: '🌱',
       },
     ],
   },

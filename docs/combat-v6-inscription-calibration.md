@@ -71,7 +71,7 @@
 
 - [手游宝石属性表（2015）](https://xys.17173.com/news/04052015/154853456.shtml)：九类属性与部位的公开基准，不是当前正式服配置导出。实施前用同版本游戏道具说明或可靠资料复核每级和高等级成长，记录日期、等级、出处。出现冲突时先停下对应项，不取平均。
 - [方寸封印分析（2024）](https://xys.17173.com/news/01022024/234927745.shtml)：两颗 13 级红纹石共 156 点，按 15.6 个百分点估算；两颗 13 级神秘石按 10.4 个百分点估算。文章注明玩家分析，未给出完整样本和底层算法。固定分母 1000 是待验证的实测模型，不是官方公式。不能把该文特定角色的观测命中率直接写成技能底率。
-- [旧版设计记录](combat-v6-seal-hit-redesign.md)说明了自定义曲线的意图。当前运行参数以[调参表](../packages/game-content/src/combat/tuning.ts)和[战斗公式](../packages/game-rules/src/combat/daoyou/formulas.ts)为准，不能照搬旧文档中的候选参数。
+- 封印命中曲线的运行参数以[调参表](../packages/game-content/src/combat/tuning.ts)和[战斗公式](../packages/game-rules/src/combat/daoyou/formulas.ts)为准。
 
 ## 二、面板基准
 

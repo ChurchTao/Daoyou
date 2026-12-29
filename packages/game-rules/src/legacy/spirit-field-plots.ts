@@ -6,11 +6,11 @@ import type {
 import { z } from 'zod';
 import {
   createSpiritGarden,
+  getSpiritGardenSeedCandidates,
   parseSpiritGardenState,
   SPIRIT_GARDEN_SPECIES,
   SpiritGardenStateSchema,
 } from '../spirit-field/garden.js';
-import { drawLegacySeedConversion } from './seed-migration.js';
 
 const earlyGardenPlantSchema = z
   .object({
@@ -128,7 +128,11 @@ export function uprootLegacySpiritGardenPlant(
   if (!unknown || unknown.id !== plantId)
     throw new Error('灵植已经变化，请重新查看灵田');
   if (!unknown.quality) throw new Error('旧灵植品质异常，请联系管理员核对');
-  const [seed] = drawLegacySeedConversion(unknown.quality, 1, random);
+  const candidates = getSpiritGardenSeedCandidates(unknown.quality);
+  const roll = random();
+  if (!Number.isFinite(roll) || roll < 0 || roll >= 1)
+    throw new Error('灵种随机值无效');
+  const species = candidates[Math.floor(roll * candidates.length)]!;
   return {
     state: {
       ...state,
@@ -136,6 +140,6 @@ export function uprootLegacySpiritGardenPlant(
         plot.index === plotIndex ? { index: plot.index, plant: null } : plot,
       ),
     },
-    seed: { ...seed!, quantity: 1 },
+    seed: { speciesId: species.id, quality: unknown.quality, quantity: 1 },
   };
 }

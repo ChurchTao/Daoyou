@@ -18,4 +18,8 @@ export {
   ExorcismRewardPackShape,
   loadExorcismRewardPack,
 } from './reward-pack.js';
-export { EXORCISM_SKILLS, EXORCISM_STATUS_DEFS } from './skills.js';
+export {
+  EXORCISM_SKILLS,
+  EXORCISM_STATUS_DEFS,
+  exorcismSkillsForRound,
+} from './skills.js';

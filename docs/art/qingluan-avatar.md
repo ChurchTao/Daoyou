@@ -4,7 +4,7 @@
 
 - 首稿：`exec-19f5e35c-5939-4cba-815d-57a070695dfa.png`。
 - 采用稿：`exec-fa240fe5-53cf-41ab-8e35-1b35fd82023e.png`，原图保留在 `$CODEX_HOME/generated_images/01a10a89-6151-70a2-ad15-f27c3816464b/`，工作区副本为 `output/imagegen/qingluan/selected.png`。
-- 参考：`.agents/skills/daoyou-ink-portraits/references/male-baseline.webp`、`female-baseline.webp`。
+- 参考：`.agents/skills/daoyou-beast-design/references/male-baseline.webp`、`female-baseline.webp`。
 - 生产文件：`apps/web/public/assets/icons/beast-qingluan.webp`，注册为 `icon:beast-qingluan`。
 - 导出：可见 alpha ≥ 4 的边界 `(155,71)–(1003,1219)`；裁掉透明外圈，等比贴合 256×256，保留原始 alpha，WebP 质量90，25058字节。
 - 验收：纸色／深底及 24、30、48、72、256px 透明边缘无矩形底纹；桌面和 360px 图鉴、实际捕捉与兽栏洗炼页面均正常加载，双足、羽冠和尾羽完整。详细玩法结果见[再设计验收](../combat-v6-beast-rebalance-design.md#7-实施与验收结果)。

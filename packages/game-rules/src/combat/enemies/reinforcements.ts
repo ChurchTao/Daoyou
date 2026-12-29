@@ -3,9 +3,10 @@ import {
   type ReinforcementId,
 } from '@daoyou/game-content/combat/formations';
 import type { EnemyBattleInput } from '@daoyou/game-domain/combat';
+import { getLevelRealmStage } from '@daoyou/game-domain/progression';
 import { REINFORCEMENT_TAG } from '@daoyou/game-domain/combat/enemies';
 import { assistantPartySize, withAssistants } from '../assistants.js';
-import { planReinforcements } from './formations.js';
+import { planReinforcements, scaleCoreAttack } from './formations.js';
 import { compileEnemyPreset, rotationPlan } from './generator.js';
 import { realmEncounterBudget } from './realm-budget.js';
 
@@ -16,6 +17,7 @@ type Scene =
       id: TowerScene;
       floor: number;
       referencePhysicalDef: number;
+      referenceMagicDef: number;
     };
 
 export function reinforceBattle(
@@ -31,9 +33,19 @@ export function reinforceBattle(
   const core = result.units.filter((u) => u.side === 1 && !u.benched);
   const plan = planReinforcements(formation, party, core.length);
   const level = core[0].level!;
+  // 悬赏只按接单时冻结的主敌等级定标，增援和主敌各应用一次。
+  if (formation === 'sectBounty') {
+    const scale = FORMATION_PACK.sectBountyScale[getLevelRealmStage(level).realm];
+    plan.coreHp *= scale.hp;
+    plan.hp *= scale.hp;
+    plan.coreOutput *= scale.output;
+    plan.output *= scale.output;
+  }
   const base = realmEncounterBudget(level, { rounds: 1, output: 0 });
   const ref =
     typeof scene === 'string' ? base.physicalAtk : scene.referencePhysicalDef;
+  const magicRef =
+    typeof scene === 'string' ? base.magicAtk : scene.referenceMagicDef;
   const hpPool = core.reduce((n, u) => n + u.attrs.maxHp!, 0);
   // 只缩放相对参考防御的攻击差，避免直接乘物攻导致无法破防。
   const pressure = core.reduce(
@@ -41,6 +53,16 @@ export function reinforceBattle(
     0,
   );
   for (const unit of core) {
+    unit.attrs.physicalAtk = scaleCoreAttack(
+      unit.attrs.physicalAtk!,
+      ref,
+      plan.coreOutput,
+    );
+    unit.attrs.magicAtk = scaleCoreAttack(
+      unit.attrs.magicAtk!,
+      magicRef,
+      plan.coreOutput,
+    );
     unit.attrs.hp = unit.attrs.maxHp = Math.round(
       unit.attrs.maxHp! * plan.coreHp,
     );

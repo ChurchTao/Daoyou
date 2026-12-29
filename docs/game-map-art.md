@@ -41,7 +41,7 @@
 | 桂下丹房 | [guanghan-danfang-v1.webp](../apps/web/public/assets/sect/onboarding/guanghan-danfang-v1.webp) | `/assets/sect/onboarding/guanghan-danfang-v1.webp` | 1536×1024 | 621,114 bytes | 送药、取药与筑基丹 |
 | 淬冰坊 | [guanghan-cuibing-v1.webp](../apps/web/public/assets/sect/onboarding/guanghan-cuibing-v1.webp) | `/assets/sect/onboarding/guanghan-cuibing-v1.webp` | 1536×1024 | 680,048 bytes | 认炉、修器与借炉 |
 
-广寒宫的[设施落点与人物](../packages/game-content/src/sect-organization/guanghan/definition.ts)共用一套配置。照水亭闻溪、桂华殿陆砚秋、望月台许素简、观弦阁顾清商、试刃崖沈砺、桂下丹房秦晚与淬冰坊石钧使用 512×768 透明墨像。房间与剧情按角色取同一张图，见[人物对应表](../apps/web/src/components/feature/sect/room/sectRoomPortrait.ts)。
+广寒宫的[设施落点与人物](../packages/game-content/src/sect-organization/guanghan/definition.ts)共用一套配置。照水亭闻溪、桂华殿陆砚秋、望月台许素简、观弦阁顾清商、试刃崖沈砺、桂下丹房秦晚与淬冰坊石钧与大雷音六位具名 NPC 均使用 256×256 和 1024×1024 两档透明设色头像。房间与剧情共用角色映射，见[人物对应表](../apps/web/src/components/feature/sect/room/sectRoomPortrait.ts)。
 
 开发环境可通过 `/game/story/preview/mine-gate-study-guanghan` 查看主线接引。后续演出使用 `/game/story/preview/mine-gate-home?sectId=guanghan` 或将脚本名换为 `mine-lesson-morning`、`mine-sparring-watch` 等。指定宗门仅影响预览。实际拜师与核名从照水亭进入。
 

@@ -1,4 +1,5 @@
 import type { SkillDef } from '@daoyou/combat-core/types';
+import type { RealmType } from '@daoyou/constants/realms';
 import { ASSISTANT_GROWTH } from '@daoyou/game-content/combat/assistant-growth';
 import {
   assistantStatusDefs,
@@ -9,8 +10,23 @@ import {
   getLevelRealmStage,
   getRealmStageLevel,
 } from '@daoyou/game-domain/progression';
+import { bodyCultivationBenefits } from '../body-cultivation/benefits.js';
+import { getBodyCultivationLevelCapByCultivationRealm } from '../body-cultivation/config.js';
 import { autoCatalogV2, validateAutoPolicyV2 } from './auto-v2-catalog.js';
 import { characterBattleSkills } from './projection/character-battle-skills.js';
+
+// 后期即使玩家炼体上限不变，助战也随大境界继续成长。
+const ASSISTANT_TRAINING_LEVEL: Record<RealmType, number> = {
+  炼气: 5,
+  筑基: 7,
+  金丹: 11,
+  元婴: 15,
+  化神: 22,
+  炼虚: 28,
+  合体: 34,
+  大乘: 40,
+  渡劫: 45,
+};
 
 export function assistantPanel(
   actorLevel: number,
@@ -22,7 +38,36 @@ export function assistantPanel(
   const level = getRealmStageLevel(realm, stage);
   const row = ASSISTANT_GROWTH[profile]?.[level];
   if (!row) throw new Error(`助战成长档不存在 ${profile} ${level}`);
-  return { level, attrs: { ...row, hp: row.maxHp, mp: row.maxMp } };
+
+  const training = Math.min(
+    ASSISTANT_TRAINING_LEVEL[realm],
+    getBodyCultivationLevelCapByCultivationRealm(realm),
+  );
+  const benefits = bodyCultivationBenefits(
+    {
+      skin: training,
+      sinew_bone: training,
+      organs: training,
+      qi_blood: training,
+      primordial_spirit: training,
+    },
+    row.maxHp,
+  );
+  const maxHp = row.maxHp + benefits.maxHpBonus;
+  return {
+    level,
+    attrs: {
+      ...row,
+      maxHp,
+      hp: maxHp,
+      mp: row.maxMp,
+      healPower: row.healPower + benefits.healPowerBonus,
+      attackCultivate: benefits.attackCultivate,
+      defenseCultivate: benefits.defenseCultivate,
+      spellCultivate: benefits.spellCultivate,
+      resistSpellCultivate: benefits.resistSpellCultivate,
+    },
+  };
 }
 
 function policy(rules: AutoRuleV2[]) {

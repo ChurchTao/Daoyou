@@ -61,7 +61,7 @@ function enemyStats(host: Host) {
     .join(' ');
 }
 
-it('满编增援保留原始气血、物攻、速度及轮换顺序', () => {
+it('满编核心与增援的气血、物攻、速度及轮换顺序', () => {
   const player = towerReferenceBuild('bailu');
   const week = createTowerWeek(getTowerSeasonMeta(new Date('2026-09-23')));
   expect(
@@ -83,14 +83,14 @@ it('满编增援保留原始气血、物攻、速度及轮换顺序', () => {
     ].map(enemyStats),
   ).toMatchInlineSnapshot(`
     [
-      "岩牙矿兽/3024/678/293 幼年矿兽/378/531/293 幼年矿兽/378/531/293",
-      "悬赏修士/6435/757/293 持刀随从/882/545/293 护身随从/1058/545/249 持刀随从/882/545/293",
-      "百晓考官/3150/594/255 随堂弟子/378/455/255 随堂弟子/378/455/255",
-      "照妄影/8019/743/293 劫影/1604/541/293 劫影/1604/541/293 劫影/1604/541/293",
-      "负碑蜃卫/7655/588/242 幻影力士/2157/451/191 幻影刺客/1245/456/319",
-      "负碑蜃卫/3923/511/242 负碑蜃卫/3923/511/242 幻影刺客/1635/453/319 幻影剑侍/1853/456/242",
-      "照影镜主/10192/675/281 执灯幻侍/3495/473/217 幻影力士/4190/477/191 幻影刺客/2417/487/319",
-      "负碑蜃卫/8893/760/242 镜侍/2383/471/217 镜侍/2381/471/217 幻影刀客/1657/495/255 幻影力士/2154/489/191",
+      "岩牙矿兽/5418/678/293 幼年矿兽/378/522/293 幼年矿兽/378/522/293",
+      "悬赏修士/14310/1234/293 持刀随从/3047/747/293 护身随从/3656/747/249 持刀随从/3047/747/293",
+      "百晓考官/4158/594/255 随堂弟子/378/446/255 随堂弟子/378/446/255",
+      "照妄影/14969/795/293 劫影/1604/541/293 劫影/1604/541/293 劫影/1604/541/293",
+      "负碑蜃卫/7655/597/242 幻影力士/2157/451/191 幻影刺客/1245/456/319",
+      "负碑蜃卫/3923/516/242 负碑蜃卫/3923/516/242 幻影刺客/1635/453/319 幻影剑侍/1853/456/242",
+      "照影镜主/10192/704/281 执灯幻侍/3495/478/217 幻影力士/4190/477/191 幻影刺客/2417/487/319",
+      "负碑蜃卫/10410/844/242 镜侍/2789/481/217 镜侍/2787/481/217 幻影刀客/1657/495/255 幻影力士/2154/489/191",
     ]
   `);
 });
@@ -150,9 +150,33 @@ it('八场破境试炼保留清心、核心技能与快照，空席不增援', (
     const boss = (h: BreakthroughHost) =>
       h.state.units.find((u) => u.side === 1 && u.slot === 0)!;
     expect(boss(host).attrs.maxHp).toBe(
-      Math.round(boss(base).attrs.maxHp * 1.35),
+      Math.round(boss(base).attrs.maxHp * 2.25),
     );
     expect(boss(host).passives).toEqual(boss(base).passives);
+    const surge = 'breakthrough.surge';
+    expect(boss(base).skills).not.toContain(surge);
+    const empty = createBreakthroughHost(player, key, true, 17, [
+      null,
+      null,
+      null,
+    ]);
+    expect(empty.runtimeSnapshot().input).toEqual(base.runtimeSnapshot().input);
+    const input = host.runtimeSnapshot().input;
+    const enemyId = boss(host).id;
+    expect(input.enemyPlans[enemyId].actions[0]).toMatchObject({
+      skill: surge,
+      round: { every: 3, offset: 0 },
+    });
+    expect(input.unitAppearances?.[enemyId].enemyHints?.actions[0]).toContain(
+      '劫潮',
+    );
+    expect(input.enemyPlans[enemyId].actions[1]).toMatchObject({
+      skill: surge,
+      fromRound: 15,
+    });
+    expect(input.enemyPlans[enemyId].actions.slice(2)).toEqual(
+      base.runtimeSnapshot().input.enemyPlans[enemyId].actions,
+    );
     if (key === 'heart_demon_nascent')
       expect(
         boss(createBreakthroughHost(player, key, false, 17, party.slice(0, 2)))
@@ -170,7 +194,8 @@ it('蜃楼保留周阵，最多补至五人，祝福只作用于原有对象', (
   const week = createTowerWeek(getTowerSeasonMeta(new Date('2026-09-23')));
   expect(planReinforcements('towerBoss', 4, 4)).toMatchObject({
     count: 1,
-    coreHp: 1.38,
+    coreHp: expect.closeTo(1.6),
+    coreOutput: expect.closeTo(1.33),
   });
   for (const floor of [1, 5, 20]) {
     const player = towerReferenceBuild('jiujie');
@@ -208,6 +233,8 @@ it('蜃楼保留周阵，最多补至五人，祝福只作用于原有对象', (
     expect(helpers(host)).toEqual(helpers(plain));
     const restored = new TowerHost(snapshot, snapshot);
     finish(restored);
+    finish(host);
+    expect(restored.state).toEqual(host.state);
   }
 });
 it('通用训练可携带阵容并恢复，三项专项训练始终保留教学友军', () => {
@@ -312,7 +339,7 @@ it('四门派同种子对照各人数档，日常与破境、蜃楼的实战都�
     const maxMedian: Record<string, number> = {
       mine: 2,
       exam: 3,
-      bounty: 5,
+      bounty: 9,
       breakthrough: 7,
       tower: 13,
     };

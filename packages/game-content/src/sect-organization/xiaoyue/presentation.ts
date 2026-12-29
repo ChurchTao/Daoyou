@@ -92,23 +92,23 @@ export const XIAOYUE_SECT_PRESENTATION: SectPresentationTheme = {
   rooms: {
     hall: {
       actors: {
-        registry: { name: '掌籍门人', greeting: '弟子名册已经备妥，今日想经办哪一项？' },
+        registry: { id: 'xiaoyue-registry', name: '掌籍门人', greeting: '弟子名册已经备妥，今日想经办哪一项？' },
         stipend: { name: '司俸门人', greeting: '本周俸给已记入册，可在此核领。' },
       },
     },
     archive: {
       actors: {
-        keeper: { name: '守阁教习', greeting: '六门心法各取山林一份形意，今日想先观哪一门？' },
+        keeper: { id: 'xiaoyue-archive', name: '守阁教习', greeting: '六门心法各取山林一份形意，今日想先观哪一门？' },
       },
     },
     paths: {
       actors: {
-        guide: { name: '观形长老', greeting: '百相化形修己，灵兽同契同行。你想先参悟哪一脉？' },
+        guide: { id: 'xiaoyue-guide', name: '观形长老', greeting: '百相化形修己，灵兽同契同行。你想先参悟哪一脉？' },
       },
     },
     arena: {
       actors: {
-        instructor: { name: '演武教习', greeting: '观形要知出手与回气，结伴要听见彼此。先理清神通与战术吧。' },
+        instructor: { id: 'xiaoyue-instructor', name: '演武教习', greeting: '观形要知出手与回气，结伴要听见彼此。先理清神通与战术吧。' },
         marshal: { name: '值坪门人', greeting: '演武坪已经清过场，有小比记录便可开场。' },
       },
     },
@@ -119,7 +119,7 @@ export const XIAOYUE_SECT_PRESENTATION: SectPresentationTheme = {
     },
     gate: {
       actors: {
-        keeper: { name: '守门弟子', greeting: '山门往来与山中消息，都记在这里；路遇兽群，记得留出归林的道。' },
+        keeper: { id: 'xiaoyue-gate', name: '守门弟子', greeting: '山门往来与山中消息，都记在这里；路遇兽群，记得留出归林的道。' },
         facility: { name: '百兽崖山门', greeting: '赭色石阶沿崖壁盘旋，林间的兽迹与人的脚印同到山门。' },
       },
     },

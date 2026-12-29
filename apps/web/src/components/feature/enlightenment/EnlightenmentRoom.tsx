@@ -14,7 +14,7 @@ import {
 } from '@app/components/feature/items/inventoryFilterModel';
 import { GameSceneFrame } from '@app/components/game-shell/GameSceneFrame';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { GameImage } from '@app/components/ui/GameImage';
+import { CultivatorMeditation } from '@app/components/feature/cultivator/CultivatorMeditation';
 import { formatRatioPercent } from '@daoyou/game-rules/presentation/numbers';
 
 import { cn } from '@app/lib/cn';
@@ -200,13 +200,10 @@ export function EnlightenmentRoom({ ownerId }: { ownerId: string }) {
                   session.pending && 'motion-safe:animate-pulse',
                 )}
               >
-                <GameImage
-                  src={`/assets/manuals/cultivator-${session.view?.gender === '女' ? 'female' : 'male'}-meditation.webp`}
+                <CultivatorMeditation
+                  gender={session.view?.gender}
                   alt="静坐参悟的修士"
-                  width={960}
-                  height={960}
-                  draggable={false}
-                  className="size-full object-contain"
+                  className="size-full"
                 />
               </div>
               {positions.map((position, index) => {

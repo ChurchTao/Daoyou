@@ -568,6 +568,8 @@ it('重压下领队倒地，老药师花掉最后的法力复活，枯蓝后不�
   const input = setup(['yaoshi', 'maye', 'sumuzhe']);
   const foe = input.units[1];
   const attack = 'trial.overwhelm';
+  // 与元婴助战的防御修炼持平，维持重压场景的伤害。
+  foe.attrs.attackCultivate = 15;
   foe.skills = [attack];
   foe.skillLevels = { [attack]: 65 };
   foe.attrs.speed = 1;
@@ -599,6 +601,10 @@ it('重压下领队倒地，老药师花掉最后的法力复活，枯蓝后不�
   expect(get(h, 'leader').flags.downed).toBe(false);
   advance(h);
   expect(order(h, 'yaoshi')).toMatchObject({ type: 'attack' });
-  for (let i = 0; i < 12 && !h.finished; i++) advance(h);
+  // 新面板能支撑更久，持续核对耗尽法力后的行动直到战局结束。
+  for (let i = 0; i < 30 && !h.finished; i++) {
+    advance(h);
+    expect(order(h, 'yaoshi')).not.toMatchObject({ skillId: skill('rescue') });
+  }
   expect(h.state.result?.winner).toBe(1);
 });

@@ -12,7 +12,11 @@ import { compileExorcismEncounter } from '../../dungeon/exorcism/encounter.js';
 import { createExorcismHost } from '../../dungeon/exorcism/host.js';
 import { towerReferenceBuild } from '../../tower/reference-fixtures.js';
 import { compileDungeonEncounter, createDungeonHost } from '../dungeon/host.js';
-import { planFormation } from './formations.js';
+import {
+  planFormation,
+  planReinforcements,
+  scaleCoreAttack,
+} from './formations.js';
 
 const setup = { realm: '筑基', tier: 'normal' } as const;
 const sizes = [1, 2, 3, 4];
@@ -38,16 +42,63 @@ describe('按实际参战修士分档', () => {
     pack.missingReinforcementHpRatio = 0;
     expect(() => loadFormationPack(pack)).not.toThrow();
   });
-  it('拒绝未知曲线、人数跳档、核心缺失和非法规模', () => {
+  it('拒绝倒挂曲线、人数跳档、核心缺失和非法规模', () => {
     const pack = structuredClone(FORMATION_PACK);
-    pack.formations.normal.core = 'missing';
-    expect(() => loadFormationPack(pack)).toThrow(/气血曲线/);
-    pack.formations.normal.core = 'normal';
-    pack.formations.normal.size = [1, 3, 3, 4];
+    pack.formations.normal.coreOutput = [1, 1.3, 1.2];
+    expect(() => loadFormationPack(pack)).toThrow(/曲线倒挂/);
+    pack.formations.normal.coreOutput = [1, 1, 1];
+    pack.formations.normal.add!.count = [2, 3, 3];
     expect(() => loadFormationPack(pack)).toThrow(/相邻档/);
     for (const n of [0, 1.5, 5, NaN])
       expect(() => planFormation('normal', n, 1)).toThrow();
     expect(() => planFormation('ambush', 4, 1)).toThrow(/核心/);
+  });
+  it('不接受空位消耗预算、无效补偿或遗漏已接入阵型', () => {
+    const pack = structuredClone(FORMATION_PACK);
+    pack.formations.elitePair.add!.hp[0] = 0.1;
+    expect(() => loadFormationPack(pack)).toThrow(/份额/);
+    pack.formations.elitePair.add!.hp[0] = 0;
+    pack.reinforcements.towerBoss.add.hp[2] = 0.01;
+    expect(() => loadFormationPack(pack)).toThrow(/总份额倒挂/);
+    pack.reinforcements.towerBoss.add.hp[2] = 0.18;
+    pack.missingReinforcementOutputRatio = 1.1;
+    expect(() => loadFormationPack(pack)).toThrow();
+    pack.missingReinforcementOutputRatio = 0.5;
+    pack.formations.single.coreCount = null;
+    expect(() => loadFormationPack(pack)).toThrow(/动态核心/);
+    pack.formations.single.coreCount = 1;
+    Reflect.deleteProperty(pack.formations, 'single');
+    expect(() => loadFormationPack(pack)).toThrow();
+  });
+  it('五个单位封顶时按缺席数折算两项预算，独行与负攻防差不放大', () => {
+    expect(planFormation('single', 1, 1)).toMatchObject({
+      coreHp: 1,
+      coreOutput: 1,
+      additions: [],
+    });
+    expect(scaleCoreAttack(85, 100, 1.5)).toBe(85);
+    expect(scaleCoreAttack(130, 100, 1.5)).toBe(145);
+    for (const n of [0, 1.5, 6, NaN])
+      expect(() => planReinforcements('towerBoss', 4, n)).toThrow();
+    const config = FORMATION_PACK.reinforcements.towerBoss;
+    for (const cores of sizes.concat(5)) {
+      expect(planReinforcements('towerBoss', 1, cores)).toMatchObject({
+        coreHp: 1,
+        coreOutput: 1,
+        count: 0,
+      });
+      for (const party of [2, 3, 4]) {
+        const plan = planReinforcements('towerBoss', party, cores);
+        const missing = Math.max(0, cores + party - 1 - 5);
+        expect(plan.count).toBe(party - 1 - missing);
+        expect(plan.coreHp).toBeCloseTo(
+          config.coreHp[party - 2] + missing * 0.18 * 0.5,
+        );
+        expect(plan.coreOutput).toBeCloseTo(
+          config.coreOutput[party - 2] + missing * 0.15 * 0.5,
+        );
+      }
+    }
   });
   it('四档探秘不重抽核心，随从只普攻，独体首领不加人', () => {
     for (const template of ['normal', 'elite', 'boss'] as const) {
@@ -62,8 +113,16 @@ describe('按实际参战修士分档', () => {
         for (const prev of last.units) {
           const next = enemies.units.find((u) => u.id === prev.id)!;
           expect(next.attrs.maxHp).toBeGreaterThanOrEqual(prev.attrs.maxHp);
+          expect(next.attrs.physicalAtk).toBeGreaterThanOrEqual(
+            prev.attrs.physicalAtk!,
+          );
+          expect(next.attrs.magicAtk).toBeGreaterThanOrEqual(
+            prev.attrs.magicAtk!,
+          );
           expect(next.attrs).toEqual({
             ...prev.attrs,
+            physicalAtk: next.attrs.physicalAtk,
+            magicAtk: next.attrs.magicAtk,
             hp: next.attrs.maxHp,
             maxHp: next.attrs.maxHp,
           });
@@ -77,6 +136,14 @@ describe('按实际参战修士分档', () => {
           );
         }
         last = enemies;
+      }
+      if (template === 'boss') {
+        expect(last.units[0].attrs.physicalAtk).toBeGreaterThan(
+          solo.units[0].attrs.physicalAtk!,
+        );
+        expect(last.units[0].attrs.magicAtk).toBeGreaterThan(
+          solo.units[0].attrs.magicAtk!,
+        );
       }
       expect(compileDungeonEncounter(input, 17, 1)).toEqual(solo);
     }

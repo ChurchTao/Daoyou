@@ -1,70 +1,132 @@
 {
-  "formatVersion": 1,
-  "profiles": {
-    "normal": [0.9, 0.95, 1, 1],
-    "ambush": [0.65, 0.72, 0.85, 1],
-    "endurance": [0.58, 0.72, 0.86, 1],
-    "elite": [0.75, 0.85, 0.95, 1],
-    "guarded": [0.6, 0.75, 0.9, 1],
-    "single": [0.4, 0.6, 0.8, 1]
-  },
+  "formatVersion": 2,
   "formations": {
     "normal": {
-      "core": "normal",
-      "size": [1, 2, 3, 4],
-      "add": { "profile": "normal", "hp": 0.48, "output": 0.23 },
-      "limits": { "seal": 0, "heal": 0, "revive": 0 }
+      "coreCount": 1,
+      "coreHp": [1.06, 1.11, 1.11],
+      "coreOutput": [1, 1, 1],
+      "limits": {
+        "seal": 0,
+        "heal": 0,
+        "revive": 0
+      },
+      "add": {
+        "count": [1, 2, 3],
+        "hp": [0.456, 0.48, 0.48],
+        "output": [0.23, 0.23, 0.23]
+      }
     },
     "elitePair": {
-      "core": "elite",
-      "size": [2, 2, 3, 4],
-      "add": { "profile": "normal", "hp": 0.42, "output": 0.18 },
-      "limits": { "seal": 1, "heal": 1, "revive": 0 }
+      "coreCount": 2,
+      "coreHp": [1.2, 1.34, 1.48],
+      "coreOutput": [1.03, 1.06, 1.1],
+      "limits": {
+        "seal": 1,
+        "heal": 1,
+        "revive": 0
+      },
+      "add": {
+        "count": [0, 1, 2],
+        "hp": [0, 0.42, 0.45],
+        "output": [0, 0.18, 0.2]
+      }
     },
     "single": {
-      "core": "single",
-      "size": [1, 1, 1, 1],
-      "limits": { "seal": 1, "heal": 1, "revive": 1 }
+      "coreCount": 1,
+      "coreHp": [1.6, 2.2, 2.95],
+      "coreOutput": [1.06, 1.12, 1.2],
+      "limits": {
+        "seal": 1,
+        "heal": 1,
+        "revive": 1
+      }
     },
     "scout": {
-      "core": "normal",
-      "size": [1, 2, 3, 3],
-      "add": { "profile": "normal", "hp": 0.48, "output": 0.23 },
-      "limits": { "seal": 0, "heal": 0, "revive": 0 }
+      "coreCount": 1,
+      "coreHp": [1.06, 1.11, 1.11],
+      "coreOutput": [1, 1, 1],
+      "limits": {
+        "seal": 0,
+        "heal": 0,
+        "revive": 0
+      },
+      "add": {
+        "count": [1, 2, 2],
+        "hp": [0.456, 0.48, 0.48],
+        "output": [0.23, 0.23, 0.23]
+      }
     },
     "ambush": {
-      "core": "ambush",
-      "size": [2, 3, 4, 5],
-      "add": { "profile": "normal", "hp": 0.34, "output": 0.17 },
-      "limits": { "seal": 0, "heal": 0, "revive": 0 }
+      "coreCount": 2,
+      "coreHp": [1.11, 1.31, 1.54],
+      "coreOutput": [1.02, 1.05, 1.08],
+      "limits": {
+        "seal": 0,
+        "heal": 0,
+        "revive": 0
+      },
+      "add": {
+        "count": [1, 2, 3],
+        "hp": [0.323, 0.34, 0.34],
+        "output": [0.17, 0.17, 0.17]
+      }
     },
     "guardian": {
-      "core": "elite",
-      "size": [1, 2, 3, 4],
-      "add": { "profile": "normal", "hp": 0.35, "output": 0.17 },
-      "limits": { "seal": 1, "heal": 1, "revive": 0 }
+      "coreCount": 1,
+      "coreHp": [1.2, 1.4, 1.6],
+      "coreOutput": [1.05, 1.1, 1.15],
+      "limits": {
+        "seal": 1,
+        "heal": 1,
+        "revive": 0
+      },
+      "add": {
+        "count": [1, 2, 3],
+        "hp": [0.33, 0.35, 0.35],
+        "output": [0.17, 0.17, 0.17]
+      }
     },
     "guardedBoss": {
-      "core": "guarded",
-      "size": [1, 2, 3, 4],
-      "add": { "profile": "normal", "hp": 0.25, "output": 0.14 },
-      "limits": { "seal": 1, "heal": 1, "revive": 1 }
+      "coreCount": 1,
+      "coreHp": [1.35, 1.72, 2.05],
+      "coreOutput": [1.08, 1.16, 1.24],
+      "limits": {
+        "seal": 1,
+        "heal": 1,
+        "revive": 1
+      },
+      "add": {
+        "count": [1, 2, 3],
+        "hp": [0.24, 0.25, 0.25],
+        "output": [0.14, 0.15, 0.16]
+      }
     },
     "endurance": {
-      "core": "endurance",
-      "size": [1, 1, 1, 1],
-      "limits": { "seal": 1, "heal": 1, "revive": 1 }
+      "coreCount": 1,
+      "coreHp": [1.3, 1.62, 1.95],
+      "coreOutput": [1.04, 1.09, 1.14],
+      "limits": {
+        "seal": 1,
+        "heal": 1,
+        "revive": 1
+      }
     },
     "fixed": {
-      "core": "single",
-      "limits": { "seal": 1, "heal": 1, "revive": 1 }
+      "coreCount": null,
+      "coreHp": [1.58, 2.15, 2.85],
+      "coreOutput": [1.06, 1.12, 1.18],
+      "limits": {
+        "seal": 1,
+        "heal": 1,
+        "revive": 1
+      }
     }
   },
   "missingReinforcementHpRatio": 0.5,
   "reinforcementTemplates": {
     "youngBoar": {
       "name": "幼年矿兽",
-      "portrait": "icon:beast-rock-boar",
+      "portrait": "icon:portrait-demon-mine-boar",
       "hpWeight": 1,
       "attackWeight": 1,
       "speedMultiplier": 1
@@ -92,7 +154,7 @@
     },
     "shadow": {
       "name": "劫影",
-      "portrait": "icon:cultivator-male-avatar",
+      "portrait": "icon:breakthrough-heart_demon_nascent",
       "hpWeight": 1,
       "attackWeight": 1,
       "speedMultiplier": 1
@@ -126,77 +188,95 @@
       "speedMultiplier": 0.95
     }
   },
+  "sectBountyScale": {
+    "炼气": { "hp": 1, "output": 1 },
+    "筑基": { "hp": 0.95, "output": 0.89 },
+    "金丹": { "hp": 0.98, "output": 0.98 },
+    "元婴": { "hp": 1, "output": 1.07 },
+    "化神": { "hp": 1.1, "output": 1.5 },
+    "炼虚": { "hp": 1.16, "output": 1.8 },
+    "合体": { "hp": 1.24, "output": 2.15 },
+    "大乘": { "hp": 1.36, "output": 2.4 },
+    "渡劫": { "hp": 1.38, "output": 2.48 }
+  },
   "reinforcements": {
     "minePatrol": {
       "selection": "ordered",
       "roster": ["youngBoar"],
-      "coreHp": [1.05, 1.15, 1.2],
-      "count": [1, 1, 2],
-      "hp": [0.16, 0.18, 0.15],
-      "output": [0.12, 0.15, 0.15]
+      "coreHp": [1.5, 1.9, 2.15],
+      "coreOutput": [1, 1, 1],
+      "add": {
+        "count": [1, 1, 2],
+        "hp": [0.16, 0.18, 0.15],
+        "output": [0.08, 0.1, 0.1]
+      }
     },
     "examiner": {
       "selection": "ordered",
       "roster": ["disciple"],
-      "coreHp": [1.05, 1.15, 1.25],
-      "count": [1, 1, 2],
-      "hp": [0.16, 0.18, 0.15],
-      "output": [0.12, 0.15, 0.15]
+      "coreHp": [1.25, 1.55, 1.65],
+      "coreOutput": [1, 1, 1],
+      "add": {
+        "count": [1, 1, 2],
+        "hp": [0.16, 0.18, 0.15],
+        "output": [0.08, 0.1, 0.1]
+      }
     },
     "sectBounty": {
       "selection": "ordered",
       "roster": ["bladeGuard", "shieldGuard", "bladeGuard"],
-      "coreHp": [1.1, 1.2, 1.3],
-      "count": [1, 2, 3],
-      "hp": [0.22, 0.22, 0.19],
-      "output": [0.16, 0.16, 0.16]
+      "coreHp": [1.85, 2.45, 2.95],
+      "coreOutput": [2, 2.55, 2.95],
+      "add": {
+        "count": [1, 2, 3],
+        "hp": [0.6, 0.63, 0.67],
+        "output": [0.94, 0.96, 0.98]
+      }
     },
     "breakthrough": {
       "selection": "ordered",
       "roster": ["shadow"],
-      "coreHp": [1.2, 1.35, 1.5],
-      "count": [1, 2, 3],
-      "hp": [0.3, 0.3, 0.3],
-      "output": [0.15, 0.15, 0.15]
+      "coreHp": [1.65, 2.25, 2.8],
+      "coreOutput": [1.08, 1.14, 1.22],
+      "add": {
+        "count": [1, 2, 3],
+        "hp": [0.3, 0.3, 0.3],
+        "output": [0.15, 0.15, 0.15]
+      }
     },
     "towerNormal": {
       "selection": "floorRotation",
-      "roster": [
-        "phantomBlade",
-        "phantomBrute",
-        "phantomAssassin",
-        "phantomSword"
-      ],
+      "roster": ["phantomBlade", "phantomBrute", "phantomAssassin", "phantomSword"],
       "coreHp": [1.1, 1.25, 1.35],
-      "count": [1, 1, 2],
-      "hp": [0.25, 0.3, 0.3],
-      "output": [0.12, 0.15, 0.15]
+      "coreOutput": [1.02, 1.04, 1.06],
+      "add": {
+        "count": [1, 1, 2],
+        "hp": [0.25, 0.3, 0.3],
+        "output": [0.12, 0.15, 0.15]
+      }
     },
     "towerElite": {
       "selection": "floorRotation",
-      "roster": [
-        "phantomBlade",
-        "phantomBrute",
-        "phantomAssassin",
-        "phantomSword"
-      ],
+      "roster": ["phantomBlade", "phantomBrute", "phantomAssassin", "phantomSword"],
       "coreHp": [1.15, 1.25, 1.45],
-      "count": [1, 2, 2],
-      "hp": [0.3, 0.3, 0.35],
-      "output": [0.15, 0.15, 0.18]
+      "coreOutput": [1.04, 1.08, 1.12],
+      "add": {
+        "count": [1, 2, 2],
+        "hp": [0.3, 0.3, 0.35],
+        "output": [0.15, 0.15, 0.18]
+      }
     },
     "towerBoss": {
       "selection": "floorRotation",
-      "roster": [
-        "phantomBlade",
-        "phantomBrute",
-        "phantomAssassin",
-        "phantomSword"
-      ],
-      "coreHp": [1.08, 1.14, 1.2],
-      "count": [1, 2, 3],
-      "hp": [0.18, 0.18, 0.18],
-      "output": [0.15, 0.15, 0.15]
+      "roster": ["phantomBlade", "phantomBrute", "phantomAssassin", "phantomSword"],
+      "coreHp": [1.15, 1.22, 1.42],
+      "coreOutput": [1.05, 1.11, 1.18],
+      "add": {
+        "count": [1, 2, 3],
+        "hp": [0.18, 0.18, 0.18],
+        "output": [0.15, 0.15, 0.15]
+      }
     }
-  }
+  },
+  "missingReinforcementOutputRatio": 0.5
 }

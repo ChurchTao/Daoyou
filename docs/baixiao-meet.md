@@ -97,7 +97,7 @@
 
 ### 图像生成提示
 
-四项素材均使用内置 ImageGen。固定男修基准用于校准暖灰墨色与宽笔笔触，已采用的稀有异兽白泽用于校准轮廓的完整度与细节疏密。 [男修基准](../.agents/skills/daoyou-ink-portraits/references/male-baseline.webp) · [白泽墨像](../apps/web/public/assets/icons/beast-baize.webp)
+四项素材均使用内置 ImageGen。固定男修基准用于校准暖灰墨色与宽笔笔触，已采用的稀有异兽白泽用于校准轮廓的完整度与细节疏密。 [白泽墨像](../apps/web/public/assets/icons/beast-baize.webp)
 
 四项素材共用的笔墨提示
 

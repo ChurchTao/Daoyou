@@ -52,7 +52,8 @@ pnpm run db:migrate
 - `daoyou-game-ui`: `GameViewportLayout` main-flow scene UI structure and review rules.
 - `daoyou-story-narrative`：设计、续写、修改或评审本项目的细纲、剧情正文、游戏演出和剧情内教程时，先读[万界道友叙事规范](.agents/skills/daoyou-story-narrative/SKILL.md)。核对关键行动前的可见依据、视角与揭露顺序，以及真实玩法结果的续接。
 - `daoyou-item-preview`: 新增道具或调整物品预览字段、文案、层级、交互与适配器时，遵循 [.agents/skills/daoyou-item-preview/SKILL.md](.agents/skills/daoyou-item-preview/SKILL.md) 的固定展示规范和分类基线，避免恢复已删除的冗余信息。
-- `daoyou-ink-portraits`: 玩家、NPC、BOSS 与灵兽写意墨像立绘的固定笔墨基准、物种设计方法、彩墨与视觉验收；见 `.agents/skills/daoyou-ink-portraits/SKILL.md`。
+- 宗门主要人物按各宗角色 ID 配专属头像，次要人物按身份复用通用头像，缺合适形象时补入通用库。邪修按身份区分，同一角色跨玩法共用头像。见[宗门与邪修立绘](docs/sect-heretic-portraits.md)。
+- 人类立绘以 [修士头像](apps/api/src/prompts/cultivator-avatar.md) 和新版助战头像为准，默认头肩，最多半身。玩家动作插画例外：装备、功法、闭关、悟道与炼体均复用男女各一张盘膝打坐全身像。妖魔保留全身，笔墨与设色对齐新版。新版人物与妖魔立绘均从原稿导出透明 WebP 小图（256×256）和大图（1024×1024，键名加 `-large`），两档均注册。灵兽独立遵循 [灵兽头像](.agents/skills/daoyou-beast-design/references/beast-avatar.md)。
 - `daoyou-skill-totems`: 技能图标的水墨图腾构形、机制辨识、固定验收参考与小尺寸防漂移；见 [.agents/skills/daoyou-skill-totems/SKILL.md](.agents/skills/daoyou-skill-totems/SKILL.md)。
 - `daoyou-map-art`: 世界总览与独立区域地图的国画水墨、彩墨、地域辨识、空间尺度及素材交付；见 [.agents/skills/daoyou-map-art/SKILL.md](.agents/skills/daoyou-map-art/SKILL.md)。
 - `daoyou-scene-art`: 云游探秘按地貌共用的淡墨插画，覆盖题签、案情板和秘境介绍，规范透明底与实际容器中的裁切验收。见 [.agents/skills/daoyou-scene-art/SKILL.md](.agents/skills/daoyou-scene-art/SKILL.md)。

@@ -85,6 +85,7 @@ export function publishedTowerEncounter(
   pack: PublishedTowerWeek,
   realm: string,
   floor: number,
+  assistantCount = 0,
 ) {
   if (
     pack.schemaVersion !== 3 ||
@@ -98,6 +99,7 @@ export function publishedTowerEncounter(
     realm as RealmType,
     pack.floors[floor - 1],
     pack.contentVersion,
+    assistantCount,
   );
 }
 

@@ -93,23 +93,23 @@ export const WANQIAO_SECT_PRESENTATION: SectPresentationTheme = {
   rooms: {
     hall: {
       actors: {
-        registry: { name: '掌籍门人', greeting: '弟子名册已备妥，今日想经办哪一项？' },
+        registry: { id: 'wanqiao-registry', name: '掌籍门人', greeting: '弟子名册已备妥，今日想经办哪一项？' },
         stipend: { name: '司俸门人', greeting: '本周俸给已经记下，可在此核领。' },
       },
     },
     archive: {
       actors: {
-        keeper: { name: '传音师', greeting: '先听一听自己的气息，再看今日要从哪门心法修起。' },
+        keeper: { id: 'wanqiao-archive', name: '传音师', greeting: '先听一听自己的气息，再看今日要从哪门心法修起。' },
       },
     },
     paths: {
       actors: {
-        guide: { name: '听风长老', greeting: '众窍相应，余音入微，今日想往哪一处继续听？' },
+        guide: { id: 'wanqiao-guide', name: '听风长老', greeting: '众窍相应，余音入微，今日想往哪一处继续听？' },
       },
     },
     arena: {
       actors: {
-        instructor: { name: '试音师', greeting: '先理清每一声的用处，再试着将它们接在一起。' },
+        instructor: { id: 'wanqiao-instructor', name: '试音师', greeting: '先理清每一声的用处，再试着将它们接在一起。' },
         marshal: { name: '值坪门人', greeting: '鸣石坪已备妥，有小比记录便可开场。' },
       },
     },
@@ -120,7 +120,7 @@ export const WANQIAO_SECT_PRESENTATION: SectPresentationTheme = {
     },
     gate: {
       actors: {
-        keeper: { name: '引路门人', greeting: '山门往来与山中消息，都记在这里。' },
+        keeper: { id: 'wanqiao-gate', name: '引路门人', greeting: '山门往来与山中消息，都记在这里。' },
         facility: { name: '万窍山门', greeting: '石隙中清声时断时续，竹影落在入山的小径上。' },
       },
     },

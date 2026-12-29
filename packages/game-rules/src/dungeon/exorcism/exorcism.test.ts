@@ -179,8 +179,21 @@ describe('除祟战斗', () => {
     expect(restored.state.round).toBeGreaterThanOrEqual(host.state.round);
   });
 
-  it('祟蚀第 10 回合起生效：无视防御掉血并降低受疗', () => {
-    const snapshotHost = tanky(hostFor('mirror_lord'));
+  it.each([
+    ['boss', [], 10],
+    ['easy', ['assistant.sumuzhe'], 10],
+    ['normal', ['assistant.sumuzhe'], 9],
+    ['hard', ['assistant.sumuzhe'], 8],
+    ['elite', ['assistant.sumuzhe'], 7],
+    ['boss', ['assistant.sumuzhe'], 6],
+  ] as const)('%s %j 快照恢复后第 %i 回合末首次触发祟蚀', (tier, slots, start) => {
+    const snapshotHost = tanky(createExorcismHost(
+      towerReferenceBuild('jiujie', '金丹', '中期'),
+      { realm: '金丹', tier },
+      { bossId: 'mirror_lord', lineageId: 'grass', wins: 3 },
+      11,
+      slots,
+    ));
     const snapshot = snapshotHost.runtimeSnapshot();
     for (const unit of snapshot.input.units) {
       if (unit.side !== 1 || !unit.attrs) continue;
@@ -191,13 +204,15 @@ describe('除祟战斗', () => {
       (u) => u.id === snapshot.playerId,
     )!;
     player.attrs = { ...player.attrs, hp: 1_000_000, maxHp: 1_000_000 };
-    const host = new ExorcismHost({
+    const initial = new ExorcismHost({
       version: snapshot.version,
       playerId: snapshot.playerId,
       input: snapshot.input,
     });
-    fight(host, 9);
-    const hpAt9 = host.state.units.find((u) => u.id === host.playerId)!.attrs
+    fight(initial, start - 1);
+    const saved = initial.runtimeSnapshot();
+    const host = new ExorcismHost(saved, saved);
+    const before = host.state.units.find((u) => u.id === host.playerId)!.attrs
       .hp;
     const marked = () =>
       statusesOf(host.state.units
@@ -205,9 +220,9 @@ describe('除祟战斗', () => {
         ).some((s) => s.id === 'exorcism.corrosion.mark');
     expect(marked()).toBe(false);
     fight(host, 1);
-    const hpAt10 = host.state.units.find((u) => u.id === host.playerId)!.attrs
+    const after = host.state.units.find((u) => u.id === host.playerId)!.attrs
       .hp;
-    expect(hpAt9 - hpAt10).toBeGreaterThanOrEqual(
+    expect(before - after).toBeGreaterThanOrEqual(
       1_000_000 * EXORCISM_ENCOUNTER_PACK.corrosion.hpRatio - 1,
     );
     expect(marked()).toBe(true);

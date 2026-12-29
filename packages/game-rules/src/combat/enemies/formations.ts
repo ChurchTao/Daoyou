@@ -10,36 +10,76 @@ import {
 } from '@daoyou/game-domain/combat/enemies';
 import { assembleEnemies } from './generator.js';
 
-/** 原编队为不可拆核心。用独行锚点还原四人参考气血，入场时只取一次人数系数。 */
+type Budget =
+  | (typeof FORMATION_PACK.formations)[FormationId]
+  | (typeof FORMATION_PACK.reinforcements)[ReinforcementId];
+
+/** 以独行整场为基准。缺位只折给原核心，绝不再次放大到现有随从。 */
+function partyBudget(def: Budget, partySize: number, coreCount: number) {
+  if (!Number.isInteger(partySize) || partySize < 1 || partySize > 4)
+    throw new Error('参战修士人数无效');
+  if (
+    !Number.isInteger(coreCount) ||
+    coreCount < 1 ||
+    coreCount > MAX_FORMATION_SIZE ||
+    ('coreCount' in def &&
+      def.coreCount !== null &&
+      def.coreCount !== coreCount)
+  )
+    throw new Error('阵型核心人数不符');
+  if (partySize === 1)
+    return { count: 0, coreHp: 1, coreOutput: 1, hp: 0, output: 0 };
+  const i = partySize - 2;
+  const requested = def.add?.count[i] ?? 0;
+  const count = Math.min(requested, MAX_FORMATION_SIZE - coreCount);
+  const missing = requested - count;
+  const hp = def.add?.hp[i] ?? 0;
+  const output = def.add?.output[i] ?? 0;
+  return {
+    count,
+    hp,
+    output,
+    coreHp:
+      def.coreHp[i] + missing * hp * FORMATION_PACK.missingReinforcementHpRatio,
+    coreOutput:
+      def.coreOutput[i] +
+      missing * output * FORMATION_PACK.missingReinforcementOutputRatio,
+  };
+}
+
+// 只放大可造成伤害的正差额。未达到参考防御的核心不会因增援反而降攻。
+export function scaleCoreAttack(
+  attack: number,
+  reference: number,
+  factor: number,
+) {
+  return Math.round(attack + Math.max(0, attack - reference) * (factor - 1));
+}
+
 export function planFormation(
   id: FormationId,
   partySize: number,
   coreCount: number,
 ) {
-  if (!Number.isInteger(partySize) || partySize < 1 || partySize > 4)
-    throw new Error('参战修士人数无效');
-  const { profiles, formations } = FORMATION_PACK;
-  const def = formations[id];
-  if (
-    !Number.isInteger(coreCount) ||
-    coreCount < 1 ||
-    coreCount > MAX_FORMATION_SIZE ||
-    (def.size && def.size[0] !== coreCount)
-  )
-    throw new Error(`${id} 核心人数不符`);
-  const size = def.size?.[partySize - 1] ?? coreCount;
-  const curve = profiles[def.core];
-  const coreHp = curve[partySize - 1] / curve[0];
-  const additions = Array.from({ length: size - coreCount }, (_, index) => {
-    const add = def.add!;
-    return {
-      slot: coreCount + index,
-      key: `extra.${index}`,
-      hp: add.hp * profiles[add.profile][partySize - 1],
-      output: add.output,
-    };
-  });
-  return { size, coreHp, additions, limits: def.limits };
+  const def = FORMATION_PACK.formations[id];
+  const { count, coreHp, coreOutput, hp, output } = partyBudget(
+    def,
+    partySize,
+    coreCount,
+  );
+  const additions = Array.from({ length: count }, (_, index) => ({
+    slot: coreCount + index,
+    key: `extra.${index}`,
+    hp,
+    output,
+  }));
+  return {
+    size: coreCount + count,
+    coreHp,
+    coreOutput,
+    additions,
+    limits: def.limits,
+  };
 }
 
 /** 新增的行动位只承载普攻，不复制核心的场地被动、封印、治疗或召唤。 */
@@ -81,22 +121,5 @@ export function planReinforcements(
   partySize: number,
   coreCount: number,
 ) {
-  const config = FORMATION_PACK.reinforcements[id];
-  const i = partySize - 2;
-  if (!config || !Number.isInteger(i) || i < 0 || i > 2 || coreCount < 1)
-    throw new Error('增援阵型无效');
-  const count = Math.min(
-    config.count[i],
-    Math.max(0, MAX_FORMATION_SIZE - coreCount),
-  );
-  return {
-    count,
-    coreHp:
-      config.coreHp[i] +
-      (config.count[i] - count) *
-        config.hp[i] *
-        FORMATION_PACK.missingReinforcementHpRatio,
-    hp: config.hp[i],
-    output: config.output[i],
-  };
+  return partyBudget(FORMATION_PACK.reinforcements[id], partySize, coreCount);
 }

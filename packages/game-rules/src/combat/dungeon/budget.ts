@@ -1,6 +1,6 @@
 import {
-  REALM_VALUES,
   REALM_STAGE_VALUES,
+  REALM_VALUES,
   type RealmStage,
   type RealmType,
 } from '@daoyou/constants/realms';
@@ -13,6 +13,7 @@ export interface DungeonBudgetInput {
   stage: RealmStage;
   tier: DungeonDifficultyTier;
   template: DungeonTemplate;
+  partySize?: number;
 }
 
 function feel(scale: number, intensity: number) {
@@ -28,12 +29,23 @@ function budgetAt(input: DungeonBudgetInput) {
   const count = kind.count;
   const stage = DUNGEON_ENEMY_PACK.stages[input.stage];
   const tier = DUNGEON_ENEMY_PACK.tiers[input.tier];
+  // 探秘双卫与结案对决在平分和阶段限幅前调整整场预算，随从按同一基准取份额。
+  const partySize = input.partySize ?? 1;
+  const pressure =
+    partySize > 1 && input.template !== 'normal'
+      ? DUNGEON_ENEMY_PACK.assisted[input.tier]
+      : undefined;
   const hpScale =
-    feel(stage, intensity) * feel(tier, intensity) * feel(kind.hp, intensity);
+    feel(stage, intensity) *
+    feel(tier, intensity) *
+    feel(kind.hp, intensity) *
+    (pressure?.hp ?? 1);
   const outputScale =
     feel(stage, intensity) *
     feel(tier, intensity) *
-    feel(kind.output, intensity);
+    feel(kind.output, intensity) *
+    // 一助、双助、三助分别承担额外输出的 50%、75%、100%。
+    feel(pressure?.output ?? 1, partySize / 4);
   const defenseScale = feel(
     stage,
     intensity * DUNGEON_ENEMY_PACK.defenseWeight,

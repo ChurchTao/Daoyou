@@ -6,7 +6,7 @@
 
 - 像素参考提供紫色兽躯和赭金卷鬃、尾簇的色形灵感；紫金配色属于创作选择。
 - 《西游记》第五十八回的凝神辨听意象用于神韵；虎首、犬耳、独角、狮尾整合为本次形态。原设计来源及各来源核读范围保存在本地候选目录的 README.md，不将其作为《山海经》原设或唯一传统形制。
-- 固定笔墨参考：`.agents/skills/daoyou-ink-portraits/references/male-baseline.webp`、`female-baseline.webp`；人物只作笔墨参考。
+- 固定笔墨参考：`.agents/skills/daoyou-beast-design/references/male-baseline.webp`、`female-baseline.webp`；人物只作笔墨参考。
 - 生成工具：内置 image_gen。原稿：`/Users/churcht/.codex/generated_images/01a10ace-a15d-7711-b227-53458fc5ed4b/exec-af3d22d3-f418-47a4-a3bc-dd0dc462d1e8.png`。
 - 项目选稿：`output/imagegen/diting-purple-redesign/diting-purple-v1.png`。
 - 生产资源：`apps/web/public/assets/icons/beast-diting.webp`；稳定注册：`icon:beast-diting`。

@@ -14,7 +14,7 @@
 
 使用内置image_gen一次全新生成并请求透明背景，未用CLI、程序化改色、补画或抠图。完整实际提示词保存在`output/imagegen/mingshe-copper-redesign/prompt.txt`，下文逐字保留。
 
-生成输入依次为`output/imagegen/zhuyan-cinnabar-redesign/pixel-reference.png`、`.agents/skills/daoyou-ink-portraits/references/male-baseline.webp`和同目录`female-baseline.webp`。
+生成输入依次为`output/imagegen/zhuyan-cinnabar-redesign/pixel-reference.png`、`.agents/skills/daoyou-beast-design/references/male-baseline.webp`和同目录`female-baseline.webp`。
 
 - 原出处：`/Users/churcht/.codex/generated_images/01a10b03-ffb0-7b20-be3a-33aeaa94b738/exec-324f6a54-7dc7-464e-87db-d4f027f6aed6.png`。
 - 原样项目副本：`output/imagegen/mingshe-copper-redesign/mingshe-copper-v1.png`，1254×1254 RGBA，SHA-256为`f0d1deb3f4636db003822614a7c3976227811427f5a5ce1cc497b5c8013a358b`。

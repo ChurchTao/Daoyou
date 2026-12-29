@@ -107,14 +107,12 @@ export function CultivatorAvatar({
 }: CultivatorAvatarProps) {
   const alt = decorative ? '' : `${name}的墨像`;
   const imageClass = cn('size-full', className);
+  const defaultIcon =
+    gender === '女' ? 'icon:cultivator-female-avatar' : 'icon:cultivator-male-avatar';
   const fallback = (
     <GameIcon
       purpose="artwork"
-      value={
-        gender === '女'
-          ? 'icon:cultivator-female-avatar'
-          : 'icon:cultivator-male-avatar'
-      }
+      value={size === '1024' ? `${defaultIcon}-large` : defaultIcon}
       label={alt}
       className={imageClass}
     />

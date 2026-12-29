@@ -1,0 +1,36 @@
+{
+  "$schema": "./combat-definitions.schema.json",
+  "formatVersion": 1,
+  "effectImports": ["common"],
+  "skills": [
+    {
+      "id": "mystery.surge.ready",
+      "name": "聚气压阵",
+      "tags": ["support"],
+      "targeting": { "side": "self" },
+      "effects": [
+        { "type": "applyStatus", "statusId": "mystery.surge.ready", "duration": 2, "self": true }
+      ]
+    },
+    {
+      "id": "mystery.surge",
+      "name": "灵潮迸发",
+      "tags": ["spell"],
+      "targeting": { "side": "enemy", "mode": "all", "count": 8 },
+      "effects": [
+        { "type": "strike", "kind": "spell", "coeff": 1.25, "power": "level * (round - 9)" },
+        { "use": "common.consumeSelfStatus", "args": { "statusId": "mystery.surge.ready" } }
+      ]
+    }
+  ],
+  "statuses": [
+    {
+      "id": "mystery.surge.ready",
+      "kind": "mystery.surge.ready",
+      "name": "聚气压阵",
+      "description": "下一回合以灵潮攻击全体，交战越久伤害越高。可驱散。",
+      "category": "buff",
+      "dispellable": true
+    }
+  ]
+}

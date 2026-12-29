@@ -1,7 +1,7 @@
 {
   "$schema": "./dungeon-enemies.schema.json",
   "formatVersion": 1,
-  "contentRevision": 3,
+  "contentRevision": 4,
   "defenseWeight": 0.45,
   "stages": {
     "初期": 0.92,
@@ -15,6 +15,13 @@
     "hard": 1.1,
     "elite": 1.18,
     "boss": 1.28
+  },
+  "assisted": {
+    "easy": { "hp": 1, "output": 1 },
+    "normal": { "hp": 1.1, "output": 1.35 },
+    "hard": { "hp": 1.18, "output": 1.85 },
+    "elite": { "hp": 1.26, "output": 2.3 },
+    "boss": { "hp": 1.35, "output": 2.8 }
   },
   "kinds": {
     "normal": { "hp": 1, "output": 1, "count": 1 },

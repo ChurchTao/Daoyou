@@ -117,6 +117,7 @@ export const BAILU_SECT_PRESENTATION: SectPresentationTheme = {
     hall: {
       actors: {
         registry: {
+          id: 'bailu-registry',
           name: '掌籍先生',
           greeting: '学籍与修习记录都已收齐，今日想经办哪一项？',
         },
@@ -129,6 +130,7 @@ export const BAILU_SECT_PRESENTATION: SectPresentationTheme = {
     archive: {
       actors: {
         keeper: {
+          id: 'bailu-archive',
           name: '授业先生',
           greeting: '修习须从已有根基往下读，先展开你的六部经卷吧。',
         },
@@ -137,6 +139,7 @@ export const BAILU_SECT_PRESENTATION: SectPresentationTheme = {
     paths: {
       actors: {
         guide: {
+          id: 'bailu-guide',
           name: '问学先生',
           greeting: '正言执律，浩气文章，你想从哪一处继续求索？',
         },
@@ -145,6 +148,7 @@ export const BAILU_SECT_PRESENTATION: SectPresentationTheme = {
     arena: {
       actors: {
         instructor: {
+          id: 'bailu-instructor',
           name: '论道教习',
           greeting: '言令各有所用，先整理神通与战术，再到场中试验。',
         },
@@ -157,6 +161,7 @@ export const BAILU_SECT_PRESENTATION: SectPresentationTheme = {
     cultivation: {
       actors: {
         keeper: {
+          id: 'bailu-cultivation',
           name: '养气先生',
           greeting: '静斋已经扫净，要先查灵效，还是收心静修？',
         },
@@ -165,6 +170,7 @@ export const BAILU_SECT_PRESENTATION: SectPresentationTheme = {
     gate: {
       actors: {
         keeper: {
+          id: 'bailu-gate',
           name: '值门学子',
           greeting: '山门往来与院中消息都记在这里。',
         },

@@ -38,7 +38,7 @@
   "archetypes": {
     "warrior": {
       "name": "负碑蜃卫",
-      "icon": "icon:portrait-puppet",
+      "icon": "icon:portrait-demon-stele",
       "multiply": {
         "hp": 1,
         "physicalDef": 1,
@@ -72,7 +72,7 @@
     },
     "attendant": {
       "name": "幻侍",
-      "icon": "icon:portrait-servant-m",
+      "icon": "icon:portrait-demon-lantern",
       "multiply": {
         "hp": 1,
         "physicalDef": 0.8125,
@@ -166,7 +166,7 @@
       "archetypes": ["warrior", "mage", "binder", "attendant"],
       "presentation": {
         "name": "执灯幻侍",
-        "icon": "icon:portrait-servant-f"
+        "icon": "icon:portrait-demon-lantern"
       }
     },
     "last_stand": {

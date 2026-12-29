@@ -1,4 +1,4 @@
-import { Button, ButtonLink } from '@app/components/design-system/button';
+import { Button } from '@app/components/design-system/button';
 import { ChoiceButton } from '@app/components/design-system/choices';
 import { ContentState } from '@app/components/design-system/content-state';
 import {
@@ -13,7 +13,6 @@ import {
 import { Drawer } from '@app/components/design-system/drawer';
 import { Notice } from '@app/components/design-system/notice';
 import { Toast } from '@app/components/design-system/toast';
-import { VaultWithdrawalList } from '@app/components/feature/forging/VaultWithdrawal';
 import { CraftInventoryPanel } from '@app/components/feature/items/CraftInventoryPanel';
 import { InventoryItems } from '@app/components/feature/items/InventoryItems';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
@@ -89,7 +88,7 @@ type Panel = (
     } & PlantTarget)
   | { view: 'mature-batch' | 'branch-batch'; targets: BatchPlantTarget[] }
   | { view: 'sow'; plotIndex: number }
-  | { view: 'inventory' | 'vault'; target: ItemTarget }
+  | { view: 'inventory'; target: ItemTarget }
   | { view: 'collection' | 'codex' }
   | {
       view: 'receipt';
@@ -108,7 +107,6 @@ const titles = {
   evolve: '灵植蜕变',
   sow: '栽种新灵植',
   inventory: '选择物品',
-  vault: '洞府宝库 · 取出药材',
   collection: '灵植暂存',
   codex: '灵植图鉴',
   retire: '永久移除灵植',
@@ -131,7 +129,6 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
   const { add: addToast } = Toast.useToastManager();
   const bag = useInventoryBag();
   const currency = useCultivatorCurrency();
-  const [withdrawing, setWithdrawing] = useState(false);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [evolutionResult, setEvolutionResult] = useState<{
@@ -149,7 +146,7 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
   const [filter, setFilter] = useState<InventoryFilter>({ kind: 'seed' });
   const storage = useCraftStorage(
     filter,
-    (panel?.view === 'inventory' || panel?.view === 'vault') &&
+    (panel?.view === 'inventory') &&
       source === 'storage',
   );
   const [selection, setSelection] = useState<{
@@ -536,7 +533,7 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
       ? validPanelPlant
       : null;
   const inventoryTarget =
-    panel?.view === 'inventory' || panel?.view === 'vault'
+    panel?.view === 'inventory'
       ? panel.target
       : null;
   const inventoryPlantCandidate =
@@ -629,7 +626,7 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
                 matchesInventoryFilters(item, filter) &&
                 canChoose(panel.target, item);
               const unavailableReason = legacySeed
-                ? '旧灵种无法播种，请前往旧灵种转化。'
+                ? '旧灵种无法播种。'
                 : panel.target.purpose === 'sow'
                   ? seedFacts?.success
                     ? !canPlantSpiritGardenSeed(
@@ -657,14 +654,6 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
                             {unavailableReason}
                           </p>
                         ) : null}
-                        {legacySeed ? (
-                          <ButtonLink
-                            href="/game/seed-migration"
-                            variant="secondary"
-                          >
-                            旧灵种转化
-                          </ButtonLink>
-                        ) : null}
                         <Button
                           variant="primary"
                           disabled={
@@ -686,22 +675,6 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
               };
             }}
           />
-          {panel.target.purpose === 'sow' ? (
-            <ButtonLink
-              href="/game/seed-migration"
-              variant="secondary"
-              disabled={locked}
-            >
-              旧灵种转化
-            </ButtonLink>
-          ) : (
-            <Button
-              disabled={locked}
-              onClick={() => openChild({ view: 'vault', target: panel.target })}
-            >
-              从洞府宝库取出药材
-            </Button>
-          )}
         </CraftInventoryPanel>
       </>
     ) : null;
@@ -741,7 +714,7 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
       />
       <Drawer.Root
         open={panel !== null}
-        busy={garden.busy || withdrawing}
+        busy={garden.busy}
         onOpenChange={(open, event) => {
           if (open) return;
           if (panel?.parent || confirmation) event.cancel();
@@ -981,18 +954,6 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
             className="spirit-garden outline-none"
           >
             {!confirmation ? notice : null}
-            {panel?.view === 'vault' && !missingInventoryPlant ? (
-              <div className="space-y-4">
-                <VaultWithdrawalList
-                  onPending={setWithdrawing}
-                  onChanged={() => {
-                    bag.invalidate();
-                    storage.reload();
-                    void garden.refresh();
-                  }}
-                />
-              </div>
-            ) : null}
             {batchPanel ? (
               <div className="space-y-6 text-base leading-7">
                 <p className="text-ink-secondary">

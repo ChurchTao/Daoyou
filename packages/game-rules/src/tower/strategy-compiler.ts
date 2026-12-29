@@ -11,6 +11,7 @@ import type { RealmType } from '@daoyou/constants/realms';
 import {
   TOWER_ENCOUNTER_PACK as pack,
   TOWER_CATALOG,
+  towerAssistantPressure,
   TOWER_NORMAL_SKILLS,
   TOWER_SKILLS,
   TOWER_STATUS_DEFS,
@@ -43,6 +44,7 @@ export function compileTowerStrategy(
   realm: RealmType,
   f: TowerFloorStrategy,
   version: string,
+  assistantCount = 0,
 ): CompiledTowerEncounter {
   if (version !== TOWER_STRATEGY_VERSION)
     throw new Error('幻境内容已更新，请重新进入');
@@ -62,6 +64,15 @@ export function compileTowerStrategy(
       new Set(e.traits.flatMap((t) => TOWER_CATALOG.traits[t.id].passives)),
     ]),
   );
+  const mist = assistantCount > 0
+    ? structuredClone(towerAssistantPressure(f.floor, f.enemies.length, assistantCount))
+    : undefined;
+  if (mist) {
+    skills.push(mist.skill);
+    statusDefs.push(mist.status);
+    const leader = f.enemies.find(e => e.role === 'leader')!;
+    passives.get(leader.id)!.add(mist.skill.id);
+  }
   const relations = new Set<string>();
   for (const enemy of f.enemies) {
     for (const trait of enemy.traits) {
@@ -147,7 +158,7 @@ export function compileTowerStrategy(
         ...passives.get(e.id)!,
       ]);
       const mp = behavior.maxMp ?? TOWER_CATALOG.defaults.maxMp;
-      return compileEnemyPreset({
+      const enemy = compileEnemyPreset({
         unitId: id,
         portrait: preview.members[slot].icon,
         plan,
@@ -223,6 +234,10 @@ export function compileTowerStrategy(
             ...(f.kind === 'boss' && e.role !== 'support' ? ['enemy.boss'] : [])],
         },
       });
+      if (mist && e.role === 'leader') {
+        enemy.appearance.enemyHints = { traits: [], actions: [mist.description] };
+      }
+      return enemy;
     }),
   );
   const { appearances, ...battle } = encounter;

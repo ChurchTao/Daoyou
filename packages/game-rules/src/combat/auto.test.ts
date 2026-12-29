@@ -195,6 +195,10 @@ function tianyanAutoFixture(pathIndex: 0 | 1, mark: string) {
   player.beasts = undefined;
   opponent.beasts = undefined;
   const input = compileRankingBattle([player, opponent], 42);
+  input.statusDefs!.push(
+    { id: 'test.dot', kind: 'test.dot', name: '持续伤害', category: 'dot' },
+    { id: 'test.debuff', kind: 'test.debuff', name: '减益', category: 'debuff' },
+  );
   const battle = createBattle({ ...input, ruleset: daoyouRulesetV6 });
   const ownerId = player.cultivator.id;
   Object.assign(battle.unit(ownerId).attrs, { hp: 3000, maxHp: 10000, mp: 10000, maxMp: 10000 });
@@ -211,7 +215,7 @@ function tianyanAutoFixture(pathIndex: 0 | 1, mark: string) {
     battle.lockAndResolve();
     return command;
   };
-  return { battle, ownerId, select, resolve };
+  return { battle, ownerId, enemyId: opponent.cultivator.id, select, resolve };
 }
 describe('当前场次托管', () => {
   it('九劫两派依据可用目标净化、打蓝和群攻，法力不足回退普通攻击', () => {
@@ -316,6 +320,23 @@ describe('当前场次托管', () => {
     expect(SaveAutoStrategySchema.safeParse(strategy(11)).success).toBe(false);
     expect(AutoStrategySchema.safeParse(strategy(12)).success).toBe(true);
     expect(AutoStrategySchema.safeParse(strategy(13)).success).toBe(false);
+  });
+  it('天衍仅为危险的持续伤害解厄，能直接结束战斗时先收尾', () => {
+    const { battle, ownerId, enemyId, select } = tianyanAutoFixture(0, 'wood');
+    battle.applyStatus(ownerId, 'test.debuff', 3, enemyId);
+    expect(select()).not.toMatchObject({ skillId: 'tianyan.skill.clarity' });
+    battle.applyStatus(ownerId, 'test.dot', 3, enemyId);
+    expect(select()).toMatchObject({ skillId: 'tianyan.skill.clarity', targets: [ownerId] });
+    battle.unit(enemyId).attrs.hp = 1;
+    expect(select()).toMatchObject({ type: 'skill', targets: [enemyId] });
+  });
+  it('天衍推演不改变法印和战斗事实，也不依据对方法防和速度选招', () => {
+    const { battle, enemyId, select } = tianyanAutoFixture(1, 'water');
+    const before = battle.snapshot();
+    const command = select();
+    expect(battle.snapshot()).toEqual(before);
+    Object.assign(battle.unit(enemyId).attrs, { magicDef: 99999, speed: 99999, resistSpellCultivate: 99 });
+    expect(select()).toEqual(command);
   });
   it('天衍默认战术按当前法印估值，执行时仍只指定一个主目标', () => {
     for (const pathIndex of [0, 1] as const) {

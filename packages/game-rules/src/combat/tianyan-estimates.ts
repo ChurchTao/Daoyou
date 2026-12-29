@@ -31,6 +31,16 @@ export function tianyanSpellValues(model: ReadModel, effect: SpellEffect, env: E
   };
 }
 
+// The caller accounts for primary survival after the direct hit.
+export function tianyanFollowUp(model: ReadModel, attack: SpellEffect, env: ExprEnv) {
+  const onHit = model.list(attack.afterStrike).first('withTargets');
+  const group = model.list(onHit?.effects).first('withTargets', effect =>
+    effect.effects.some(child => child.type === 'emitMechanic' && child.mechanicId === 'tianyan.heaven'));
+  if (!group?.when?.expression || !model.number(group.when.expression, env)) return;
+  const strike = model.list(group.effects).first('strike');
+  if (strike?.kind === 'spell') return tianyanSpellValues(model, strike, env);
+}
+
 export function tianyanAfterAttackHealing(healing: readonly HealEffect[], wounded: Unit[], env: ExprEnv) {
   return healing.flatMap(effect => {
     if (!effect.targeting) return [];

@@ -43,6 +43,27 @@ const ACCOUNT_POLICY = {
   challenge: DEFAULT_CHALLENGE,
 } as const;
 
+const INVISIBLE_POLICY = {
+  interaction: 'invisible',
+  challengeTtlMs: 2 * 60_000,
+  tokenTtlMs: 5 * 60_000,
+  challenge: {
+    ...DEFAULT_CHALLENGE,
+    hashwxDifficulty: 500_000,
+    instrumentation: {
+      blockAutomatedBrowsers: true,
+      detectAutomatedInteractions: true,
+      blockAutomatedInteractions: true,
+    },
+    behavior: {
+      block: true,
+      requireInteraction: false,
+      blockAgents: 'all',
+      allowVerifiedAgents: false,
+    },
+  },
+} as const satisfies Omit<CapScenePolicy, 'label'>;
+
 export const CAP_SCENES = {
   'sign-in': {
     ...ACCOUNT_POLICY,
@@ -66,24 +87,11 @@ export const CAP_SCENES = {
   },
   'baixiao-meet': {
     label: '百晓盛会赛中抽检',
-    interaction: 'invisible',
-    challengeTtlMs: 2 * 60_000,
-    tokenTtlMs: 5 * 60_000,
-    challenge: {
-      ...DEFAULT_CHALLENGE,
-      hashwxDifficulty: 500_000,
-      instrumentation: {
-        blockAutomatedBrowsers: true,
-        detectAutomatedInteractions: true,
-        blockAutomatedInteractions: true,
-      },
-      behavior: {
-        block: true,
-        requireInteraction: false,
-        blockAgents: 'all',
-        allowVerifiedAgents: false,
-      },
-    },
+    ...INVISIBLE_POLICY,
+  },
+  'play-verification': {
+    label: '在线玩法验证',
+    ...INVISIBLE_POLICY,
   },
 } satisfies Record<string, CapScenePolicy> &
   Record<AuthCapAction, CapScenePolicy & { authPath: string }>;

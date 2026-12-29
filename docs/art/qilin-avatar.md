@@ -8,7 +8,7 @@
 - 项目`combat.wild.species.qilin`当前为鹿形长躯、细密鳞甲、分枝长角与舒展牛尾，步态稳健。本稿以青绿墨面形成头颈、肩背、长躯和四肢，金赭强调角鬃与部分鳞缘，用一前蹄抬起、三足落稳的缓步姿态表现温和而有精神的瑞兽；不修改物种文案、数值、技能或玩法。
 - [《尔雅·释兽》](https://www.gutenberg.org/cache/epub/51620/pg51620-images.html)记“麐，麕身，牛尾，一角”；[《说文解字》鹿部](https://zh.wikisource.org/wiki/說文解字/10#鹿部)有仁兽、鹿类身体和牛尾的描述；[《礼记·礼运》](https://ctext.org/liji/li-yun/zh)将麟列为四灵。此稿取鹿身、牛尾和温润瑞兽的形神意象，不将仁兽解释追加成游戏能力。原典的一角与项目分枝长角分开处理，本稿采用双分枝角，不宣称古籍规定了双角或精确复原唯一外貌。
 - 固定男女墨像只提供宽笔、浓淡、干湿飞白与留白的尺度。旧麒麟灰白毛兽、分枝角与长鬃仅作前后对照，不作为生成输入；其他已采用灵兽不作形态模板。
-- 使用内置image_gen一次全新生成、一次针对最高角尖的画布修正，未用CLI、程序化改色、补画或抠图。v1输入依次为项目根目录下`output/imagegen/zhuyan-cinnabar-redesign/pixel-reference.png`、`.agents/skills/daoyou-ink-portraits/references/male-baseline.webp`和同目录`female-baseline.webp`；v2唯一输入为本地v1。
+- 使用内置image_gen一次全新生成、一次针对最高角尖的画布修正，未用CLI、程序化改色、补画或抠图。v1输入依次为项目根目录下`output/imagegen/zhuyan-cinnabar-redesign/pixel-reference.png`、`.agents/skills/daoyou-beast-design/references/male-baseline.webp`和同目录`female-baseline.webp`；v2唯一输入为本地v1。
 - v1原出处：`/Users/churcht/.codex/generated_images/01a10b03-ffb0-7b20-be3a-33aeaa94b738/exec-75929904-37bb-4c7f-a020-17944b327b82.png`；项目副本`output/imagegen/qilin-jade-gold-redesign/qilin-jade-gold-v1.png`。
 - v2原出处：`/Users/churcht/.codex/generated_images/01a10b03-ffb0-7b20-be3a-33aeaa94b738/exec-a5ccad62-c1a8-4f4b-b6b6-555ea6894bc1.png`；项目选稿`output/imagegen/qilin-jade-gold-redesign/qilin-jade-gold-v2.png`。两轮默认目录原稿均保留，项目副本与原稿一致。
 - 正式素材为`apps/web/public/assets/icons/beast-qilin.webp`，沿用`icon:beast-qilin`注册。从1254×1254选稿按alpha≥4边界`(225,35)—(1180,1210)`裁掉透明外边距，Lanczos3等比贴合256×256透明画布，WebP质量90、alpha质量100，30730字节；保留内部负形与半透明笔触。

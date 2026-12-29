@@ -58,7 +58,7 @@ export const MysteryEventEffectSchema = z.discriminatedUnion('kind', [
 export type MysteryEventEffect = z.infer<typeof MysteryEventEffectSchema>;
 
 /**
- * 通用人物立绘：类别加性别（男 m／女 f），非人形不分性别。案卷人物与守卫各选其一，
+ * 通用人物立绘：男女成对的类别加性别（男 m／女 f），僧人按职责区分。案卷人物与守卫各选其一，
  * 素材按此键名交付；没有对应素材时界面显示姓氏印章。
  */
 export const MYSTERY_PORTRAIT_VALUES = [
@@ -68,6 +68,12 @@ export const MYSTERY_PORTRAIT_VALUES = [
   'elder-f',
   'wanderer-m',
   'wanderer-f',
+  'monk-novice',
+  'monk-clerk',
+  'monk-worker',
+  'monk-healer',
+  'heretic-m',
+  'heretic-f',
   'merchant-m',
   'merchant-f',
   'servant-m',

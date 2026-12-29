@@ -8,10 +8,12 @@ export function compileTowerEncounter(
   realm: RealmType,
   floor: number,
   week: TowerWeek,
+  assistantCount = 0,
 ) {
   return compileTowerStrategy(
     realm,
     expandTowerFloor(week, floor),
     TOWER_STRATEGY_VERSION,
+    assistantCount,
   );
 }

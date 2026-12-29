@@ -109,8 +109,9 @@ export const seedAdapter: ItemAdapter = (item) => {
     preview: (options) => ({
       header: [
         field('类型', `${plant.quality} · ${legacy ? '旧灵种' : '灵种'}`),
-        field('功能', legacy ? '材料转化' : '灵田培育'),
-        ...(!legacy ? [field('要求', `${plant.minRealm}及以上`)] : []),
+        ...(legacy
+          ? [field('状态', '无法播种')]
+          : [field('功能', '灵田培育'), field('要求', `${plant.minRealm}及以上`)]),
         quantity(item, options),
       ],
       sections: [
@@ -124,14 +125,7 @@ export const seedAdapter: ItemAdapter = (item) => {
           ],
         },
         ...(legacy
-          ? [
-              {
-                title: '转化用途',
-                entries: lines(
-                  '旧灵种无法播种，可在旧灵种转化中等量换取同品质的新种子。',
-                ),
-              },
-            ]
+          ? []
           : species
             ? [
                 {

@@ -1,7 +1,7 @@
 import { Button } from '@app/components/design-system/button';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { GameImage } from '@app/components/ui/GameImage';
+import { CultivatorMeditation } from '@app/components/feature/cultivator/CultivatorMeditation';
 
 import type { ReactNode } from 'react';
 import type { InventoryView } from '@daoyou/contracts/inventory';
@@ -106,12 +106,10 @@ export function EquipmentRack({
     >
       <div className="relative mx-auto h-64 max-w-80 lg:h-full lg:min-h-[21rem] lg:max-w-none">
         {gender ? (
-          <GameImage
-            src={`/assets/inventory/cultivator-${gender === '女' ? 'female' : 'male'}-ink.webp`}
-            alt=""
-            width={640}
-            height={960}
-            className="pointer-events-none absolute inset-0 h-full w-full object-contain"
+          <CultivatorMeditation
+            gender={gender}
+            sizes="(min-width: 1024px) 320px, 192px"
+            className="absolute inset-y-0 inset-x-16 h-full w-[calc(100%-8rem)] lg:inset-x-[4.5rem] lg:w-[calc(100%-9rem)]"
           />
         ) : null}
         {columns.map((slots, column) => (

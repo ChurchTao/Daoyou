@@ -50,7 +50,7 @@
 
 ## 美术素材
 
-生产文件：`apps/web/public/assets/inscriptions/drawing-board.webp`，960×960，保留真实alpha。生成依据为 `.agents/skills/daoyou-ink-portraits` 的男女冻结参考，只沿用暖灰宽笔、飞白和留白语言。
+生产文件：`apps/web/public/assets/inscriptions/drawing-board.webp`，960×960，保留真实alpha。生成依据为旧墨像规范的男女冻结参考，只沿用暖灰宽笔、飞白和留白语言。
 
 采用提示词：略俯视的古朴圆形绘阵盘，疏朗断续的同心墨线与少量抽象阵纹，中间留白，斜置符笔与小砚收在右下；四角留给材料格。宽笔暖灰墨面，少量浓墨强调笔砚，中淡墨、飞白与透明留白构形。独立透明底，不画文字、印章、室内建筑、人物、光环、发光符文、粒子或写实材质。
 

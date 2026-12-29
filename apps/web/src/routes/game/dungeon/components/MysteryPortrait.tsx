@@ -46,9 +46,12 @@ export function MysteryPortrait({
 }) {
   const icon = mysteryPortraitIcon(portrait);
   if (!icon) return <MysterySeal name={name} muted={muted} />;
+  const largeIcon = `${icon}-large`;
+  const useLarge =
+    (size === 'lg' || size === 'xl') && GameIcon.resolveSource(largeIcon);
   return (
     <GameIcon
-      value={icon}
+      value={useLarge ? largeIcon : icon}
       purpose="artwork"
       className={cn(SIZE[size], muted && 'opacity-50 grayscale')}
     />

@@ -1,4 +1,5 @@
 import { ATTR_NAMES } from '@daoyou/combat-core/constants';
+import { ASSISTANT_GROWTH } from '@daoyou/game-content/combat/assistant-growth';
 import { ASSISTANT_ROLES } from '@daoyou/game-domain/assistants';
 import { describe, expect, it } from 'vitest';
 import { assistantPanel, compileAssistantModel } from './assistant-model.js';
@@ -74,6 +75,38 @@ function fixture() {
 }
 
 describe('独立助战面板', () => {
+  it('所有定位的炼体随大境界递增，渡劫封顶 45 级', () => {
+    expect(assistantPanel(181, 'physical').attrs.attackCultivate).toBe(45);
+    const trainingByRealm = [5, 7, 11, 15, 22, 28, 34, 40, 45];
+    for (const role of ASSISTANT_ROLES) {
+      for (const [index, training] of trainingByRealm.entries()) {
+        for (const level of [index * 20 + 5, index * 20 + 20]) {
+          const { attrs } = assistantPanel(level, role);
+          expect(attrs).toMatchObject({
+            attackCultivate: training,
+            defenseCultivate: training,
+            spellCultivate: training,
+            resistSpellCultivate: training,
+          });
+        }
+      }
+    }
+  });
+
+  it('六种定位的入战属性在全部 36 档中保持非递减', () => {
+    for (const role of ASSISTANT_ROLES) {
+      let previous = assistantPanel(5, role).attrs;
+      for (let level = 10; level <= 180; level += 5) {
+        const { attrs } = assistantPanel(level, role);
+        for (const key of ATTR_NAMES) {
+          if (attrs[key] < previous[key])
+            throw new Error(`${role} 在 ${level} 级的 ${key} 低于上一档`);
+        }
+        previous = attrs;
+      }
+    }
+  });
+
   it('按境界向上取档，超出上限封顶，每次生成独立满状态', () => {
     for (const [actor, expected] of [
       [1, 5],
@@ -97,12 +130,15 @@ describe('独立助战面板', () => {
         });
       }
     expect(assistantPanel(15, 'physical').attrs).toMatchObject({
-      hp: 758,
-      mp: 450,
-      physicalAtk: 144,
-      speed: 82,
+      hp: 962,
+      physicalDef: 127,
+      magicDef: 138,
+      healPower: 50,
+      mp: 419,
+      physicalAtk: 266,
+      speed: 87,
     });
-    expect(assistantPanel(10, 'magical').attrs.sealResist).toBe(8);
+    expect(assistantPanel(10, 'magical').attrs.sealResist).toBe(6);
     for (const n of [0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1])
       expect(() => assistantPanel(n, 'control')).toThrow();
   });
@@ -188,11 +224,12 @@ describe('独立助战面板', () => {
       (f) => Reflect.deleteProperty(f.passive, 'innate'),
       (f) => (f.attack.effects = []),
       (f) => (f.attack.costMp = -1),
-      (f) => (f.attack.costMp = 351),
+      (f) => (f.attack.costMp = ASSISTANT_GROWTH.physical[5].maxMp + 1),
       (f) => (f.attack.effects[0].power = 'hpDamage'),
       (f) => (f.attack.effects[0].power = 'known.lingxiao.skill.triple'),
       (f) => (f.attack.effects[0].power = 'fact.strength'),
-      (f) => Object.assign(f.attack, { costHp: 578 }),
+      (f) =>
+        Object.assign(f.attack, { costHp: ASSISTANT_GROWTH.physical[5].maxHp }),
       (f) => Object.assign(f.attack, { costMp: 'skillLevel' }),
       (f) => Object.assign(f.attack, { resourceCosts: [] }),
       (f) => Object.assign(f.attack.targeting, { requireOwnedPet: true }),

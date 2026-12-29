@@ -2,7 +2,7 @@
   "templates": {
     "mine_patrol": {
       "name": "岩牙矿兽",
-      "icon": "icon:beast-rock-boar",
+      "icon": "icon:portrait-demon-mine-boar",
       "isCharacter": 0,
       "budget": {
         "rounds": 2.8,

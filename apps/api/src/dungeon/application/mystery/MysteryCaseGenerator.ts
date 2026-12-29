@@ -363,7 +363,7 @@ function outlineSchema(
         portrait: z
           .enum(MYSTERY_PORTRAIT_VALUES)
           .describe(
-            '通用立绘：按此人的外貌身份选最贴近的一类，-m 男、-f 女。disciple 年轻弟子与闯关者，elder 年长修士（长老、前辈、执事），wanderer 散修游侠与寻宝人，merchant 商贾掮客，servant 仆役匠人与采药人，noble 世家子弟与传人；非人形选 spirit 器灵残魂、yaoguai 精怪妖物、puppet 傀儡守兽',
+            '通用立绘：只按已公开的外貌身份选择，不用立绘暴露隐瞒的身份，-m 男、-f 女。disciple 年轻弟子与闯关者，elder 年长修士（长老、前辈、执事），wanderer 散修游侠与寻宝人，heretic 明示的邪修或魔修，monk-novice 沙弥、monk-clerk 知客僧、monk-worker 劳作僧、monk-healer 药僧，merchant 商贾掮客，servant 仆役匠人与采药人，noble 世家子弟与传人；非人形选 spirit 器灵残魂、yaoguai 精怪妖物、puppet 傀儡守兽',
           ),
       }),
     ),

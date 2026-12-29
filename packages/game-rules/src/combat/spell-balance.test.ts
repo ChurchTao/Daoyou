@@ -30,6 +30,7 @@ const schools = [
   'lingxiao',
   'xiaoyue',
   'guanghan',
+  'tianyan',
 ] as const;
 const paths = Array.from({ length: 8 }, (_, i) => i);
 // Vitest injects the report flag. Routine runs use a small deterministic sample.
@@ -42,7 +43,7 @@ function build(i: number, id: number, level = 120, pet = 0, lane = 2) {
   const sect = schools[Math.floor(i / 2)];
   const index = (i % 2) as 0 | 1;
   const p = towerReferenceBuild(sect, realm, stage, index);
-  if (i < 8)
+  if (i < 8 || sect === 'tianyan')
     p.cultivator.attributes = towerReferenceBuild(
       'jiujie',
       realm,
@@ -459,6 +460,57 @@ it.each(paths.flatMap((i) => [120, 180].map((level) => [i, level])))(
     }
   },
   600000,
+);
+
+// Keep the two Tianyan paths out of the rotations specific to the original four schools.
+const tianyanPaths = [0, 1].map(path => 2 * schools.indexOf('tianyan') + path);
+it('衍法对高法防单敌用土印接淬锋，法力只够一招时直接点杀', () => {
+  const m = fixture(tianyanPaths[0], 120);
+  const enemy = dummy(0, 1450);
+  const b = createBattle({ ...m, units: [m.units[0], enemy], seed: 100003, ruleset: daoyouRulesetV6 });
+  const actor = b.unit(m.units[0].id!);
+  b.applyStatus(actor.id, 'tianyan.status.mark.water', 1);
+  const select = () => auto(b, m)[0].command;
+  actor.attrs.mp = 100;
+  expect(select()).toMatchObject({ skillId: 'tianyan.skill.metal' });
+  actor.attrs.mp = actor.attrs.maxMp;
+  const first = select();
+  expect(first).toMatchObject({ skillId: 'tianyan.skill.earth' });
+  b.submit(actor.id, first);
+  b.lockAndResolve();
+  expect(select()).toMatchObject({ skillId: 'tianyan.skill.metal' });
+});
+it.each(tianyanPaths.flatMap(i => [120, 180].map(level => [i, level])))(
+  '天衍自动战斗 %i %i', (i, level) => {
+    const m = fixture(i, level, 2, level === 180);
+    for (const [scene, n] of [[1, 7], [2, 3]]) {
+      const runs = Array.from({ length: full ? 40 : 4 }, (_, k) =>
+        trial(m, i, n, 850, 0, 100003 + 7919 * k, scene));
+      const wins = runs.filter(run => run.win);
+      record('tianyan', level, i, scene, wins.length, mean(wins.map(run => run.rounds)),
+        runs.filter(run => run.hp <= 0).length, runs.find(run => !run.win)?.actions, runs[0].actions);
+      // Keep the 120 Hetu boss design target and the existing Luoshu regression floor.
+      const baseline = scene === 1 || level === 180 ? 40 : i === tianyanPaths[0] ? 32 : 38;
+      expect(wins.length).toBeGreaterThanOrEqual(full ? baseline : runs.length / 2);
+    }
+    if (!full) return;
+    for (const pet of [0, 1]) {
+      const counts = [0, 0, 0];
+      for (const opponent of paths.slice(0, 6)) {
+        for (const side of [0, 1]) {
+          const match = compileRankingBattle([
+            contestant(side ? opponent : i, 1, level, pet),
+            contestant(side ? i : opponent, 2, level, pet),
+          ], 1);
+          for (let k = 0; k < 10; k++) {
+            const winner = fight(match, 100003 + 7919 * k).result!.winner;
+            counts[winner === side ? 0 : winner === 1 - side ? 1 : 2]++;
+          }
+        }
+      }
+      record('tianyan-duel', level, i, pet, ...counts);
+    }
+  }, 60000,
 );
 
 function team(i: number, reverse: boolean, level: number) {

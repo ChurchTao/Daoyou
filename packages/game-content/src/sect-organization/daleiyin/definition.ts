@@ -185,7 +185,7 @@ export const DALEIYIN_SECT_PRESENTATION: SectPresentationTheme = {
         },
       },
     },
-    treasury: { actors: { keeper: { name: '库僧' } } },
+    treasury: { actors: { keeper: { id: 'daleiyin-treasury', name: '库僧' } } },
     refinery: { actors: { keeper: { name: '钟匠' } } },
     herbGarden: { actors: { keeper: { name: '看圃弟子' } } },
     gate: {

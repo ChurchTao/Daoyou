@@ -71,10 +71,16 @@
       ],
       "additionalProperties": false
     },
-    "kinds": {
+    "assisted": {
       "type": "object",
       "properties": {
+        "easy": {
+          "$ref": "#/$defs/__schema1"
+        },
         "normal": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "hard": {
           "$ref": "#/$defs/__schema1"
         },
         "elite": {
@@ -82,6 +88,28 @@
         },
         "boss": {
           "$ref": "#/$defs/__schema1"
+        }
+      },
+      "required": [
+        "easy",
+        "normal",
+        "hard",
+        "elite",
+        "boss"
+      ],
+      "additionalProperties": false
+    },
+    "kinds": {
+      "type": "object",
+      "properties": {
+        "normal": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "elite": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "boss": {
+          "$ref": "#/$defs/__schema2"
         }
       },
       "required": [
@@ -157,31 +185,31 @@
       "type": "object",
       "properties": {
         "炼气": {
-          "$ref": "#/$defs/__schema2"
+          "$ref": "#/$defs/__schema3"
         },
         "筑基": {
-          "$ref": "#/$defs/__schema2"
+          "$ref": "#/$defs/__schema3"
         },
         "金丹": {
-          "$ref": "#/$defs/__schema2"
+          "$ref": "#/$defs/__schema3"
         },
         "元婴": {
-          "$ref": "#/$defs/__schema2"
+          "$ref": "#/$defs/__schema3"
         },
         "化神": {
-          "$ref": "#/$defs/__schema2"
+          "$ref": "#/$defs/__schema3"
         },
         "炼虚": {
-          "$ref": "#/$defs/__schema2"
+          "$ref": "#/$defs/__schema3"
         },
         "合体": {
-          "$ref": "#/$defs/__schema2"
+          "$ref": "#/$defs/__schema3"
         },
         "大乘": {
-          "$ref": "#/$defs/__schema2"
+          "$ref": "#/$defs/__schema3"
         },
         "渡劫": {
-          "$ref": "#/$defs/__schema2"
+          "$ref": "#/$defs/__schema3"
         }
       },
       "required": [
@@ -204,6 +232,7 @@
     "defenseWeight",
     "stages",
     "tiers",
+    "assisted",
     "kinds",
     "intensity",
     "baselines"
@@ -216,6 +245,24 @@
       "maximum": 3
     },
     "__schema1": {
+      "type": "object",
+      "properties": {
+        "hp": {
+          "minimum": 1,
+          "$ref": "#/$defs/__schema0"
+        },
+        "output": {
+          "minimum": 1,
+          "$ref": "#/$defs/__schema0"
+        }
+      },
+      "required": [
+        "hp",
+        "output"
+      ],
+      "additionalProperties": false
+    },
+    "__schema2": {
       "type": "object",
       "properties": {
         "hp": {
@@ -237,38 +284,38 @@
       ],
       "additionalProperties": false
     },
-    "__schema2": {
+    "__schema3": {
       "type": "object",
       "properties": {
         "maxHp": {
-          "$ref": "#/$defs/__schema3"
+          "$ref": "#/$defs/__schema4"
         },
         "physicalAtk": {
-          "$ref": "#/$defs/__schema3"
+          "$ref": "#/$defs/__schema4"
         },
         "magicAtk": {
-          "$ref": "#/$defs/__schema3"
+          "$ref": "#/$defs/__schema4"
         },
         "physicalDef": {
-          "$ref": "#/$defs/__schema3"
+          "$ref": "#/$defs/__schema4"
         },
         "magicDef": {
-          "$ref": "#/$defs/__schema3"
+          "$ref": "#/$defs/__schema4"
         },
         "speed": {
-          "$ref": "#/$defs/__schema3"
+          "$ref": "#/$defs/__schema4"
         },
         "hit": {
-          "$ref": "#/$defs/__schema3"
+          "$ref": "#/$defs/__schema4"
         },
         "dodge": {
-          "$ref": "#/$defs/__schema3"
+          "$ref": "#/$defs/__schema4"
         },
         "referencePhysicalDef": {
-          "$ref": "#/$defs/__schema3"
+          "$ref": "#/$defs/__schema4"
         },
         "referenceMagicDef": {
-          "$ref": "#/$defs/__schema3"
+          "$ref": "#/$defs/__schema4"
         }
       },
       "required": [
@@ -285,7 +332,7 @@
       ],
       "additionalProperties": false
     },
-    "__schema3": {
+    "__schema4": {
       "type": "number",
       "exclusiveMinimum": 0,
       "maximum": 1000000

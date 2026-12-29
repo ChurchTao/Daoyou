@@ -1,6 +1,8 @@
 # 功法打坐墨像素材记录
 
-2026-09-11，使用内置 image_gen 生成，按用户授权用本地 Sharp 去白底、保留真实 alpha；未使用 Python。笔墨参考固定为 `.agents/skills/daoyou-ink-portraits/references/male-baseline.webp` 与 `female-baseline.webp`，不是身份或姿态编辑目标。
+> 旧稿记录。人物重绘遵循[新版头像](../apps/api/src/prompts/cultivator-avatar.md)，妖魔保留全身并对齐新版设色。
+
+2026-09-11，使用内置 image_gen 生成，按用户授权用本地 Sharp 去白底、保留真实 alpha；未使用 Python。笔墨参考固定为历史男女修参考图，不是身份或姿态编辑目标。
 
 ## 生产素材
 

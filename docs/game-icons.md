@@ -1,6 +1,6 @@
 # 统一图标
 
-灵兽头像的美术方向、固定参考、生成与视觉验收见 [写意墨像技能](../.agents/skills/daoyou-ink-portraits/SKILL.md)。本文负责渲染和资源管理约定。
+灵兽头像的美术方向、固定参考、生成与视觉验收见 [灵兽头像规范](../.agents/skills/daoyou-beast-design/references/beast-avatar.md)。本文负责渲染和资源管理约定。
 
 技能图标的美术设计与风格验收遵循 [水墨技能图腾](../.agents/skills/daoyou-skill-totems/SKILL.md)，以已验收的三枚固定参考保持构形与笔墨一致。两批共 41 枚技能图腾已验收并接入，覆盖 65 条技能配置；生产素材使用 `-totem-v2.webp` 版本路径，业务图标名称保持不变。
 
@@ -60,7 +60,7 @@ Phaser 等 Canvas 渲染器通过 `GameIcon.resolveSource(iconValue)` 获取同�
 - CSS 场景背景迁移为同级独立 `GameImage`，文字和按钮不要包入图片效果层。宣纸底纹、Phaser 画布、登录与启动画面暂不受影响。
 
 ```tsx
-<GameImage src="/assets/manuals/cultivator-male-meditation.webp" alt="静坐修士" />
+<CultivatorMeditation gender="男" alt="静坐修士" className="size-56" />
 <GameIcon value="icon:earthfire-furnace" purpose="artwork" />
 <GameIcon value="icon:map-market" />
 ```

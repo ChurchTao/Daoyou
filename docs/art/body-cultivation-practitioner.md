@@ -1,6 +1,8 @@
 # 炼体修士墨像
 
-2026-10-22 第二轮：使用内置 image_gen 编辑现有玩家墨像，制作男女举鼎炼体姿态。身份参考为 `apps/web/public/assets/inventory/cultivator-{male,female}-ink.webp`；固定笔墨参考遵循写意墨像技能。女修稿同时以男修举鼎稿对齐动作与石鼎构图。
+> 旧稿记录。装备与炼体已统一使用[男女盘坐立绘](../portrait-redraw-inventory.md)，不再使用站姿或举鼎素材。
+
+2026-10-22 第二轮：使用内置 image_gen 编辑现有玩家墨像，制作男女举鼎炼体姿态。身份参考为 `apps/web/public/assets/inventory/cultivator-{male,female}-ink.webp`；当时使用旧墨像规范，重绘遵循[新版头像](../../apps/api/src/prompts/cultivator-avatar.md)。女修稿同时以男修举鼎稿对齐动作与石鼎构图。
 
 | 素材 | 用途 | 规格 |
 | --- | --- | --- |

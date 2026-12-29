@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "contentRevision": 2,
+  "contentRevision": 3,
   "stages": [
     {
       "stage": 1,
@@ -26,23 +26,43 @@
   "tiers": {
     "easy": {
       "factor": 0.6,
-      "enemyStage": "初期"
+      "enemyStage": "初期",
+      "assisted": {
+        "ambushOutput": 1,
+        "corrosionStartRound": 10
+      }
     },
     "normal": {
       "factor": 1,
-      "enemyStage": "中期"
+      "enemyStage": "中期",
+      "assisted": {
+        "ambushOutput": 1.04,
+        "corrosionStartRound": 9
+      }
     },
     "hard": {
       "factor": 1.15,
-      "enemyStage": "中期"
+      "enemyStage": "中期",
+      "assisted": {
+        "ambushOutput": 1.09,
+        "corrosionStartRound": 8
+      }
     },
     "elite": {
       "factor": 1.3,
-      "enemyStage": "后期"
+      "enemyStage": "后期",
+      "assisted": {
+        "ambushOutput": 1.14,
+        "corrosionStartRound": 7
+      }
     },
     "boss": {
       "factor": 1.55,
-      "enemyStage": "圆满"
+      "enemyStage": "圆满",
+      "assisted": {
+        "ambushOutput": 1.18,
+        "corrosionStartRound": 6
+      }
     }
   },
   "corrosion": {

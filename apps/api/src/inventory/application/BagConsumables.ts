@@ -81,7 +81,7 @@ export async function consumeBagConsumable(
     )
     .for('update');
   if (!row || row.quantity < quantity)
-    throw new Error('随身消耗品不足，请先从洞府宝库或储藏室取出');
+    throw new Error('随身消耗品不足，请先从储藏室取出');
   await assertInventoryIdle(owner, q, options);
   const filter = and(
     eq(inventoryItems.id, id),
