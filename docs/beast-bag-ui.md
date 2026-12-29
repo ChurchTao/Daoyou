@@ -68,7 +68,7 @@
 
 ## 拍卖与邮件领取
 
-[寄售服务](../apps/api/src/auction/application/AuctionService.ts)检查所有权、占用和[灵兽锁定](beast-lock.md)。成交、下架或到期退回的灵兽通过邮件交付。[领取附件](../apps/api/src/mail/application/MailBeastDelivery.ts)时检查灵兽袋空位，领取后加入携带编组，原首发不变。袋满时保留附件，腾出位置后再领。
+[寄售服务](../apps/api/src/auction/application/AuctionService.ts)检查所有权、占用和灵兽锁定状态。成交、下架或到期退回的灵兽通过邮件交付。[领取附件](../apps/api/src/mail/application/MailBeastDelivery.ts)时检查灵兽袋空位，领取后加入携带编组，原首发不变。袋满时保留附件，腾出位置后再领。
 
 2026 年 9 月的本地验收覆盖公开和好友专属成交、下架及领取。第三人访问专属货单、余额不足、捕获未结算、购买与下架或到期竞争、携带及培养并发未在该轮实测。
 
