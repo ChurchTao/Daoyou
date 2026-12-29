@@ -216,6 +216,56 @@ describe('名册投影与首轮决策', () => {
     expect(order(h, key)).toMatchObject({ type: 'attack' });
   });
 });
+describe('回合末持续伤害', () => {
+  it.each([
+    ['xiaoyixian', 'powder', '七彩毒粉', 2, [20000, 84]],
+    ['xuangu', 'soul_fire', '玄魂阴火', 3, [30001]],
+  ] as const)(
+    '%s 按各目标气血上限结算，重施只刷新持续时间',
+    (person, move, name, percent, amounts) => {
+      for (const level of [5, 180]) {
+        const input = setup([person], amounts.length, level);
+        const foes = input.units.filter((u) => u.side === 1);
+        foes.forEach((foe, i) => {
+          const maxHp = i === 0 ? 1_000_037 : 4_240;
+          Object.assign(foe.attrs, { maxHp, hp: Math.floor(maxHp * 0.8) });
+        });
+        const caster = input.units.find((u) => u.id === aid(person))!;
+        // 低境只够施放一次，高境连续两次，随后普攻以观察自然到期。
+        const casts = level === 5 ? 1 : 2;
+        caster.attrs.mp =
+          50 * amounts.length * casts + (person === 'xiaoyixian' ? 100 : 0);
+        const description = caster.skillOverrides!.find(
+          (s) => s.id === skill(move),
+        )!.description;
+        expect(description, name).toContain('气血上限 ' + percent + '%');
+        expect(description).toContain('持续 2 回合');
+        const h = hostFor(input);
+        for (let turn = 1; turn <= casts + 2; turn++) {
+          const before = h.trace().events.length;
+          if (turn <= casts) cast(h, person, move);
+          else advance(h);
+          const ticks = h
+            .trace()
+            .events.slice(before)
+            .flatMap((e) =>
+              e.type === 'damage' &&
+              e.kind === 'fixed' &&
+              e.sourceId === aid(person)
+                ? [[e.targetId, e.amount]]
+                : [],
+            );
+          expect(ticks, name + ' 第 ' + turn + ' 回合').toEqual(
+            turn <= casts + 1
+              ? amounts.map((amount, i) => [foes[i].id, amount])
+              : [],
+          );
+        }
+      }
+    },
+  );
+});
+
 describe('比例减益与先后手', () => {
   it.each([
     ['maye', 1, 'weaken', 'physicalAtk', -117],

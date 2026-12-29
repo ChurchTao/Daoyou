@@ -537,7 +537,7 @@
           "duration": 2
         }
       ],
-      "description": "以阴火灼烧 1 个敌人，法术威力为 {power}%。每回合末造成技能等级 × 1.5 的灼烧伤害，持续 2 回合。"
+      "description": "以阴火灼烧 1 个敌人，法术威力为 {power}%。每回合末造成目标气血上限 3% 的灼烧伤害，持续 2 回合。"
     },
     {
       "id": "assistant.skill.siphon",
@@ -1224,7 +1224,7 @@
           "duration": 2
         }
       ],
-      "description": "对至多 {count} 个敌人发动基础威力为 {power}% 的法术攻击。每回合末造成 {level} 点毒伤，持续 2 回合。",
+      "description": "对至多 {count} 个敌人发动基础威力为 {power}% 的法术攻击。每回合末对每个目标造成其气血上限 2% 的毒伤，持续 2 回合。",
       "splash": {
         "perTarget": 0.1,
         "floor": 0.5
@@ -2405,7 +2405,7 @@
       "onTick": {
         "type": "dot",
         "affectsBarriers": true,
-        "hpPower": "skillLevel"
+        "ratioOfMaxHp": 0.02
       }
     },
     {
@@ -2418,7 +2418,7 @@
       "onTick": {
         "type": "dot",
         "affectsBarriers": true,
-        "hpPower": "skillLevel * 1.5"
+        "ratioOfMaxHp": 0.03
       }
     },
     {
