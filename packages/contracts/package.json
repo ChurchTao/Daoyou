@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./assistants": "./dist/assistants.js",
     "./party": {
       "types": "./dist/party.d.ts",
       "default": "./dist/party.js"

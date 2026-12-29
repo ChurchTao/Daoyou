@@ -44,6 +44,7 @@ const status = z.discriminatedUnion('by', [
       'dot',
       'buff',
       'debuff',
+      'immuneToSeal',
       'blocksRevive',
       'revival',
       'ice',
@@ -173,6 +174,7 @@ const priority = z.discriminatedUnion('key', [
   z.strictObject({ key: z.literal('smart') }),
 ]);
 const target = z.strictObject({
+  reserveForRevive: id.optional(),
   scope,
   where,
   order: z

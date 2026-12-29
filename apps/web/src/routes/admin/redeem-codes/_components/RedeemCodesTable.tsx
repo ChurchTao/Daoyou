@@ -1,18 +1,17 @@
 import { StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
-import { ContentState } from '@app/components/design-system/content-state';
-import { InputField } from '@app/components/design-system/input';
-import { Notice } from '@app/components/design-system/notice';
-import { Pagination } from '@app/components/design-system/pagination';
 import {
-  SelectField,
-  SelectOption,
-} from '@app/components/design-system/select';
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
+import { Drawer } from '@app/components/design-system/drawer';
+import { Input } from '@app/components/design-system/input';
+import { OptionStrip } from '@app/components/design-system/tabs';
 import { Toast } from '@app/components/design-system/toast';
 import { apiFetch } from '@app/lib/api/fetch';
 import { MailAttachmentsSchema } from '@daoyou/game-rules/mail';
 import { useEffect, useState } from 'react';
-import { AdminDialog } from '../../_components/AdminDialog';
+import { AdminList } from '../../_components/AdminList';
 import { RewardSelectionPreview } from '../../_components/RewardSelectionEditor';
 import type { RewardSelectionDraft } from '../../_components/RewardSelectionEditor.helpers';
 
@@ -86,6 +85,8 @@ function statusLabel(item: RedeemCodeItem) {
 export function RedeemCodesTable() {
   const { add: addToast } = Toast.useToastManager();
   const [status, setStatus] = useState('all');
+  const [loadError, setLoadError] = useState('');
+  const [confirm, setConfirm] = useState(false);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [items, setItems] = useState<RedeemCodeItem[]>([]);
@@ -100,6 +101,7 @@ export function RedeemCodesTable() {
     const controller = new AbortController();
     const load = async () => {
       setLoading(true);
+      setLoadError('');
       try {
         const params = new URLSearchParams();
         if (status !== 'all') params.set('status', status);
@@ -111,17 +113,14 @@ export function RedeemCodesTable() {
         if (!controller.signal.aborted) setItems(data.redeemCodes ?? []);
       } catch (e) {
         if (!controller.signal.aborted)
-          addToast({
-            title: e instanceof Error ? e.message : '加载失败',
-            type: 'danger',
-          });
+          setLoadError(e instanceof Error ? e.message : '加载兑换码失败');
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
     };
     void load();
     return () => controller.abort();
-  }, [addToast, status, revision]);
+  }, [status, revision]);
   const toggleStatus = async (item: RedeemCodeItem) => {
     setDetailError('');
     setPending(true);
@@ -140,6 +139,7 @@ export function RedeemCodesTable() {
     } catch (e) {
       setDetailError(e instanceof Error ? e.message : '切换状态失败');
     } finally {
+      setConfirm(false);
       setPending(false);
     }
   };
@@ -148,154 +148,209 @@ export function RedeemCodesTable() {
   );
   const totalPages = Math.max(1, Math.ceil(filtered.length / 12));
   const currentPage = Math.min(page, totalPages);
+  function refresh() {
+    setRevision((v) => v + 1);
+  }
+  function reset() {
+    setQuery('');
+    setStatus('all');
+    setPage(1);
+  }
+  const action = selected?.status === 'active' ? '停用' : '启用';
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end gap-4">
-        <InputField
-          label="搜索兑换码"
-          value={query}
-          onValueChange={(v) => {
-            setQuery(v);
-            setPage(1);
-          }}
-        />
-        <SelectField
-          label="状态"
-          value={status}
-          onValueChange={(v) => {
-            setStatus(v);
-            setPage(1);
-          }}
-        >
-          <SelectOption value="all">全部</SelectOption>
-          <SelectOption value="active">已启用</SelectOption>
-          <SelectOption value="disabled">已停用</SelectOption>
-        </SelectField>
-      </div>
-      {loading ? (
-        <Notice>加载中…</Notice>
-      ) : !filtered.length ? (
-        <ContentState kind="no-results">没有匹配的兑换码</ContentState>
-      ) : (
-        <div>
-          <div className="border-ink/15 text-ink-secondary hidden grid-cols-[minmax(0,2fr)_1fr_1fr_auto] gap-6 border-b py-2 text-xs md:grid">
-            <span>兑换码 / 有效期</span>
-            <span>状态</span>
-            <span>已领 / 名额</span>
-            <span>操作</span>
-          </div>
-          {filtered
-            .slice((currentPage - 1) * 12, currentPage * 12)
-            .map((item) => (
-              <article
-                key={item.id}
-                className="border-ink/10 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-3 border-b py-4 md:grid-cols-[minmax(0,2fr)_1fr_1fr_auto]"
-              >
-                <div className="col-span-2 min-w-0 md:col-span-1">
-                  <p className="font-mono text-sm font-semibold break-all">
-                    {item.code}
-                  </p>
-                  <p className="text-ink-secondary mt-1 text-xs">
-                    {item.endsAt
-                      ? `有效至 ${formatTime(item.endsAt)}`
-                      : '长期有效'}
-                  </p>
-                </div>
-                <StatusLabel>{statusLabel(item)}</StatusLabel>
-                <span className="text-right font-mono text-sm md:text-left">
-                  {item.claimedCount} / {item.totalLimit ?? '不限'}
-                </span>
-                <div className="col-span-2 text-right md:col-span-1">
-                  <Button
-                    onClick={() => {
-                      setDetailError('');
-                      setCopiedCode('');
-                      setSelectedId(item.id);
-                    }}
-                  >
-                    查看详情
-                  </Button>
-                </div>
-              </article>
-            ))}
+    <div className="space-y-4">
+      <OptionStrip
+        label="启用状态"
+        value={status}
+        options={[
+          { value: 'all', label: '全部' },
+          { value: 'active', label: '已启用' },
+          { value: 'disabled', label: '已停用' },
+        ]}
+        onValueChange={(value) => {
+          setStatus(value);
+          setPage(1);
+        }}
+      />
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="min-w-0 flex-1 sm:max-w-80">
+          <Input
+            size="sm"
+            type="search"
+            aria-label="搜索兑换码"
+            placeholder="搜索兑换码…"
+            value={query}
+            onValueChange={(v) => {
+              setQuery(v);
+              setPage(1);
+            }}
+          />
         </div>
-      )}
-      {totalPages > 1 && (
-        <Pagination.Root>
-          <Pagination.Previous
-            disabled={loading || currentPage <= 1}
-            onClick={() => setPage(currentPage - 1)}
-          />
-          <Pagination.Count>
-            {currentPage} / {totalPages}
-          </Pagination.Count>
-          <Pagination.Next
-            disabled={loading || currentPage >= totalPages}
-            onClick={() => setPage(currentPage + 1)}
-          />
-        </Pagination.Root>
-      )}
-      <AdminDialog
-        error={detailError}
-        open={!!selected}
-        onClose={() => setSelectedId(null)}
-        busy={pending}
-        title="兑换码详情"
-        size="wide"
-        footer={
-          selected && (
-            <>
-              <Button
-                disabled={pending}
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(selected.code);
-                    setCopiedCode(selected.code);
-                  } catch {
-                    setDetailError('复制失败，请手动复制');
-                  }
-                }}
-              >
-                {copiedCode === selected.code ? '已复制' : '复制兑换码'}
-              </Button>
-              <Button
-                loading={pending}
-                onClick={() => void toggleStatus(selected)}
-              >
-                {selected.status === 'active' ? '停用兑换码' : '启用兑换码'}
-              </Button>
-            </>
-          )
+        <Button variant="secondary" onClick={reset}>
+          重置
+        </Button>
+        <Button className="ml-auto" onClick={refresh}>
+          刷新
+        </Button>
+      </div>
+      <AdminList
+        label="兑换码"
+        loading={loading}
+        error={loadError}
+        retry={refresh}
+        reset={query || status !== 'all' ? reset : undefined}
+        total={filtered.length}
+        page={currentPage}
+        pages={totalPages}
+        onPageChange={setPage}
+        headings={
+          <>
+            <th>兑换码</th>
+            <th className="w-28">领取状态</th>
+            <th className="w-1/5">已领 / 名额</th>
+            <th className="w-1/4">结束时间</th>
+            <th className="w-20">操作</th>
+          </>
         }
       >
-        {selected && (
-          <div className="space-y-6">
-            <div>
-              <p className="font-mono text-xl break-all">{selected.code}</p>
-              <p className="text-ink-secondary mt-2 text-sm">
-                {statusLabel(selected)} · 已领取 {selected.claimedCount} /{' '}
-                {selected.totalLimit ?? '不限'}
-              </p>
+        {filtered
+          .slice((currentPage - 1) * 12, currentPage * 12)
+          .map((item) => (
+            <tr key={item.id} className="max-md:grid-cols-[minmax(0,1fr)_auto]">
+              <td className="font-mono font-semibold break-all max-md:col-span-full">
+                {item.code}
+              </td>
+              <td>
+                <StatusLabel>{statusLabel(item)}</StatusLabel>
+              </td>
+              <td className="font-mono max-md:text-right">
+                {item.claimedCount} / {item.totalLimit ?? '不限'}
+              </td>
+              <td className="text-ink-secondary font-mono">
+                {item.endsAt ? (
+                  <>
+                    <span className="md:hidden">有效至 </span>
+                    {formatTime(item.endsAt)}
+                  </>
+                ) : (
+                  '长期有效'
+                )}
+              </td>
+              <td className="max-md:text-right">
+                <Button
+                  aria-label={`查看兑换码：${item.code}`}
+                  onClick={() => {
+                    setDetailError('');
+                    setCopiedCode('');
+                    setSelectedId(item.id);
+                  }}
+                >
+                  查看
+                </Button>
+              </td>
+            </tr>
+          ))}
+      </AdminList>
+      {selected && (
+        <Drawer.Root
+          open
+          busy={pending}
+          onOpenChange={(open) => {
+            if (!open) setSelectedId(null);
+          }}
+        >
+          <Drawer.Surface
+            title="兑换码详情"
+            size="md"
+            footer={
+              <>
+                {detailError && (
+                  <p role="alert" className="text-crimson text-sm">
+                    {detailError}
+                  </p>
+                )}
+                <DialogActions>
+                  <Button
+                    disabled={pending}
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(selected.code);
+                        setCopiedCode(selected.code);
+                      } catch {
+                        setDetailError('复制失败，请手动复制');
+                      }
+                    }}
+                  >
+                    {copiedCode === selected.code ? '已复制' : '复制兑换码'}
+                  </Button>
+                  <Button loading={pending} onClick={() => setConfirm(true)}>
+                    {action}兑换码
+                  </Button>
+                </DialogActions>
+              </>
+            }
+          >
+            <div className="space-y-6">
+              <div>
+                <p className="font-mono text-xl break-all">{selected.code}</p>
+                <p className="text-ink-secondary mt-2 text-sm">
+                  {statusLabel(selected)} · 已领取 {selected.claimedCount} /{' '}
+                  {selected.totalLimit ?? '不限'}
+                </p>
+              </div>
+              <section className="space-y-3">
+                <h4 className="text-sm font-semibold">兑换奖励</h4>
+                <RewardPreview item={selected} />
+              </section>
+              <dl className="border-ink/10 grid grid-cols-[auto_1fr] gap-x-5 gap-y-3 border-t pt-4 text-sm">
+                <dt className="text-ink-secondary">生效时间</dt>
+                <dd>
+                  {selected.startsAt
+                    ? formatTime(selected.startsAt)
+                    : '立即生效'}
+                </dd>
+                <dt className="text-ink-secondary">结束时间</dt>
+                <dd>
+                  {selected.endsAt ? formatTime(selected.endsAt) : '长期有效'}
+                </dd>
+                <dt className="text-ink-secondary">创建时间</dt>
+                <dd>{formatTime(selected.createdAt)}</dd>
+              </dl>
             </div>
-            <section className="space-y-3">
-              <h4 className="text-sm font-semibold">兑换奖励</h4>
-              <RewardPreview item={selected} />
-            </section>
-            <dl className="border-ink/10 grid grid-cols-[auto_1fr] gap-x-5 gap-y-3 border-t pt-4 text-sm">
-              <dt className="text-ink-secondary">生效时间</dt>
-              <dd>
-                {selected.startsAt ? formatTime(selected.startsAt) : '立即生效'}
-              </dd>
-              <dt className="text-ink-secondary">结束时间</dt>
-              <dd>
-                {selected.endsAt ? formatTime(selected.endsAt) : '长期有效'}
-              </dd>
-              <dt className="text-ink-secondary">创建时间</dt>
-              <dd>{formatTime(selected.createdAt)}</dd>
-            </dl>
-          </div>
-        )}
-      </AdminDialog>
+
+            <AlertDialog.Root
+              open={confirm}
+              busy={pending}
+              onOpenChange={setConfirm}
+            >
+              <AlertDialog.Surface
+                title={`确认${action}兑换码？`}
+                footer={
+                  <DialogActions>
+                    <AlertDialog.Close render={<Button variant="secondary" />}>
+                      取消
+                    </AlertDialog.Close>
+                    <Button
+                      variant="primary"
+                      loading={pending}
+                      onClick={() => void toggleStatus(selected)}
+                    >
+                      确认{action}
+                    </Button>
+                  </DialogActions>
+                }
+              >
+                <p className="font-mono break-all">{selected.code}</p>
+                <p>
+                  {selected.status === 'active'
+                    ? '停用后玩家将无法继续领取，已领取的奖励不受影响。'
+                    : '启用后，符合有效期、名额和奖励条件的兑换码将恢复领取。'}
+                </p>
+              </AlertDialog.Surface>
+            </AlertDialog.Root>
+          </Drawer.Surface>
+        </Drawer.Root>
+      )}
     </div>
   );
 }

@@ -1,22 +1,18 @@
 import { Button } from '@app/components/design-system/button';
 import { Checkbox } from '@app/components/design-system/choices';
-import { ContentState } from '@app/components/design-system/content-state';
 import {
-  Disclosure,
-  DisclosureSummary,
-} from '@app/components/design-system/disclosure';
-import { InputField } from '@app/components/design-system/input';
-import { Notice } from '@app/components/design-system/notice';
-import { Pagination } from '@app/components/design-system/pagination';
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
+import { Drawer } from '@app/components/design-system/drawer';
+import { Fieldset } from '@app/components/design-system/form';
+import { InputField, TextareaField } from '@app/components/design-system/input';
 import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
+import { OptionStrip } from '@app/components/design-system/tabs';
 import { Toast } from '@app/components/design-system/toast';
-import {
-  InventoryGrid,
-  ItemSlot,
-} from '@app/components/feature/items/ItemSlot';
 import { apiFetch } from '@app/lib/api/fetch';
 import { ELEMENT_VALUES } from '@daoyou/constants/elements';
 import { QUALITY_VALUES, type Quality } from '@daoyou/constants/qualities';
@@ -38,6 +34,8 @@ import {
 import { getSpiritGardenSeedCandidates } from '@daoyou/game-rules/spirit-field';
 import { useCallback, useEffect, useState } from 'react';
 import { AdminDialog } from '../_components/AdminDialog';
+import { AdminItemCell } from '../_components/AdminItemCell';
+import { AdminList } from '../_components/AdminList';
 import { AdminPageHeader } from '../_components/AdminPage';
 import {
   buildItemLibrarySubmitBody,
@@ -48,6 +46,7 @@ import {
 interface ItemLibraryResponse {
   items?: ItemLibraryEntry[];
   item?: ItemLibraryEntry;
+  total?: number;
   totalPages?: number;
   generated?: number;
   error?: string;
@@ -71,6 +70,14 @@ export default function ItemLibraryAdminPage() {
   const [generationKind, setGenerationKind] = useState('material');
   const [materialFilter, setMaterialFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('published');
+  const [total, setTotal] = useState(0);
+  const [quality, setQuality] = useState('');
+  const [loadError, setLoadError] = useState('');
+  const [revision, setRevision] = useState(0);
+  const [confirmation, setConfirmation] = useState<'archive' | 'save' | null>(
+    null,
+  );
+  const [dailyLoadFailed, setDailyLoadFailed] = useState(false);
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -95,6 +102,11 @@ export default function ItemLibraryAdminPage() {
 
   const openPanel = (next: typeof panel) => {
     setDialogError('');
+    setConfirmation(null);
+    if (next === 'daily') {
+      setDailySettingsLoading(true);
+      setDailyLoadFailed(false);
+    }
     setPanel(next);
   };
 
@@ -106,6 +118,7 @@ export default function ItemLibraryAdminPage() {
       if (query.trim()) params.set('q', query.trim());
       params.set('page', String(page));
       params.set('pageSize', '24');
+      if (quality) params.set('quality', quality);
       if (materialFilter) params.set('materialType', materialFilter);
 
       const response = await apiFetch(
@@ -117,24 +130,28 @@ export default function ItemLibraryAdminPage() {
         throw new Error(data.error ?? '加载道具库失败');
       }
       if (signal?.aborted) return;
+      setTotal(data.total ?? 0);
+      if (page > (data.totalPages ?? 1)) {
+        setPage(data.totalPages ?? 1);
+        return;
+      }
       setItems(data.items ?? []);
       setTotalPages(data.totalPages ?? 1);
     },
-    [page, query, statusFilter, materialFilter],
+    [page, query, statusFilter, materialFilter, quality],
   );
-
   useEffect(() => {
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       setLoading(true);
+      setLoadError('');
       try {
         await loadItems(controller.signal);
       } catch (error) {
         if (!controller.signal.aborted)
-          addToast({
-            title: error instanceof Error ? error.message : '加载材料库失败',
-            type: 'danger',
-          });
+          setLoadError(
+            error instanceof Error ? error.message : '加载材料库失败',
+          );
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
@@ -143,8 +160,7 @@ export default function ItemLibraryAdminPage() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [loadItems, addToast]);
-
+  }, [loadItems, revision]);
   useEffect(() => {
     if (panel !== 'daily') return;
     let cancelled = false;
@@ -163,6 +179,7 @@ export default function ItemLibraryAdminPage() {
         if (!cancelled) setDailySettings(data.settings);
       } catch (error) {
         if (!cancelled) {
+          setDailyLoadFailed(true);
           setDialogError(
             error instanceof Error ? error.message : '加载每日生成配置失败',
           );
@@ -222,7 +239,7 @@ export default function ItemLibraryAdminPage() {
       }
 
       setDraft(entryToDraft(data.item));
-      await loadItems();
+      refresh();
       openPanel(null);
       addToast({ title: '材料已保存', type: 'success' });
     } catch (error) {
@@ -246,7 +263,7 @@ export default function ItemLibraryAdminPage() {
         throw new Error(data.error ?? '归档道具失败');
       }
       setDraft(entryToDraft(data.item));
-      await loadItems();
+      refresh();
       openPanel(null);
       addToast({ title: '材料已归档', type: 'success' });
     } catch (error) {
@@ -288,7 +305,7 @@ export default function ItemLibraryAdminPage() {
         title: generated > 0 ? `已生成 ${generated} 个材料` : '本次未生成材料',
         type: generated > 0 ? 'success' : 'default',
       });
-      await loadItems();
+      refresh();
       openPanel(null);
     } catch (error) {
       setDialogError(
@@ -335,7 +352,7 @@ export default function ItemLibraryAdminPage() {
       });
       setQuery('');
       setPage(1);
-      await loadItems();
+      refresh();
       openPanel(null);
     } catch (error) {
       setDialogError(
@@ -380,16 +397,18 @@ export default function ItemLibraryAdminPage() {
     }
   };
 
-  const available = items.flatMap((entry) => {
-    try {
-      return [{ entry, item: rewardDisplayItem(libraryMaterialGrant(entry)) }];
-    } catch {
-      return [];
-    }
-  });
-  const unavailable = items.filter(
-    (entry) => !available.some((value) => value.entry.id === entry.id),
-  );
+  function refresh() {
+    setLoading(true);
+    setRevision((v) => v + 1);
+  }
+  function resetFilters() {
+    setQuery('');
+    setQuality('');
+    setMaterialFilter('');
+    setStatusFilter('published');
+    setPage(1);
+    refresh();
+  }
   return (
     <div className="space-y-6">
       <AdminPageHeader
@@ -413,9 +432,24 @@ export default function ItemLibraryAdminPage() {
           </>
         }
       />
+      <OptionStrip
+        label="发布状态"
+        value={statusFilter}
+        options={[
+          { value: 'published', label: '已发布' },
+          { value: 'archived', label: '已归档' },
+        ]}
+        onValueChange={(v) => {
+          setStatusFilter(v);
+          setPage(1);
+          refresh();
+        }}
+      />
       <div className="flex flex-wrap items-end gap-4">
         <InputField
           label="搜索材料"
+          placeholder="名称或 ID"
+          type="search"
           value={query}
           onValueChange={(v) => {
             setQuery(v);
@@ -438,183 +472,286 @@ export default function ItemLibraryAdminPage() {
           ))}
           <SelectOption value="seed">灵种</SelectOption>
         </SelectField>
+
         <SelectField
-          label="状态"
-          value={statusFilter}
+          label="品阶"
+          value={quality}
           onValueChange={(v) => {
-            setStatusFilter(v);
+            setQuality(v);
             setPage(1);
           }}
         >
-          <SelectOption value="published">已发布</SelectOption>
-          <SelectOption value="archived">已归档</SelectOption>
+          <SelectOption value="">全部品阶</SelectOption>
+          {QUALITY_VALUES.map((v) => (
+            <SelectOption key={v} value={v}>
+              {v}
+            </SelectOption>
+          ))}
         </SelectField>
+        <Button variant="secondary" onClick={resetFilters}>
+          重置
+        </Button>
+        <Button className="ml-auto" onClick={refresh} disabled={loading}>
+          刷新
+        </Button>
       </div>
-      {loading ? (
-        <Notice>加载中…</Notice>
-      ) : (
-        <>
-          {!available.length && (
-            <ContentState kind="no-results">
-              当前条件下没有可用材料
-            </ContentState>
-          )}
-          <InventoryGrid className="grid-cols-3 sm:grid-cols-6 lg:grid-cols-8">
-            {available.map(({ entry, item }) => (
-              <ItemSlot key={entry.id} item={item} quantityLabel="库存">
-                {(close) => (
+      <AdminList
+        label="材料"
+        page={page}
+        total={total}
+        pages={totalPages}
+        onPageChange={(p) => {
+          setPage(p);
+          refresh();
+        }}
+        loading={loading}
+        error={loadError}
+        retry={refresh}
+        reset={
+          query || quality || materialFilter || statusFilter !== 'published'
+            ? resetFilters
+            : undefined
+        }
+        headings={
+          <>
+            <th>材料 / ID</th>
+            <th className="w-28">分类</th>
+            <th className="w-24">品阶</th>
+            <th className="w-24">五行</th>
+            <th className="w-24">操作</th>
+          </>
+        }
+      >
+        {items.map((entry) => {
+          if (entry.type !== 'material') return null;
+          let item;
+          try {
+            item = rewardDisplayItem(libraryMaterialGrant(entry));
+          } catch {
+            /* 旧材料只读展示。 */
+          }
+          return (
+            <tr
+              key={entry.id}
+              className="max-md:grid-cols-[auto_auto_minmax(0,1fr)_auto]"
+            >
+              <td className="max-md:col-span-full">
+                <AdminItemCell
+                  item={item}
+                  name={entry.name}
+                  quantityLabel="库存"
+                >
+                  <p className="text-ink-secondary font-mono text-xs">
+                    {entry.itemId}
+                  </p>
+                  {!item && (
+                    <p className="text-crimson text-xs">
+                      旧材料，不能用于新版发放
+                    </p>
+                  )}
+                </AdminItemCell>
+              </td>
+              <td>
+                {entry.payload.type === 'seed'
+                  ? '灵种'
+                  : MATERIAL_TYPE_NAMES[entry.payload.type]}
+              </td>
+              <td>{entry.payload.rank}</td>
+              <td>{entry.payload.element ?? '—'}</td>
+              <td>
+                {item ? (
                   <Button
                     onClick={() => {
-                      close();
                       setDraft(entryToDraft(entry));
                       openPanel('edit');
                     }}
                   >
-                    编辑材料
+                    编辑
+                  </Button>
+                ) : (
+                  '已弃用'
+                )}
+              </td>
+            </tr>
+          );
+        })}
+      </AdminList>
+      <Drawer.Root
+        open={panel === 'edit'}
+        busy={saving}
+        onOpenChange={(open) => {
+          if (!open) openPanel(null);
+        }}
+      >
+        <Drawer.Surface
+          size="lg"
+          title={draft.rowId ? '编辑材料' : '新增材料'}
+          footer={
+            <>
+              {dialogError && (
+                <p role="alert" className="text-crimson text-sm">
+                  {dialogError}
+                </p>
+              )}
+              <DialogActions>
+                {draft.rowId && draft.status !== 'archived' && (
+                  <Button
+                    disabled={saving}
+                    className="mr-auto"
+                    onClick={() => setConfirmation('archive')}
+                  >
+                    归档材料
                   </Button>
                 )}
-              </ItemSlot>
-            ))}
-          </InventoryGrid>
-          {unavailable.length > 0 && (
-            <Disclosure className="text-ink-secondary border-ink/10 border-t pt-4 text-sm">
-              <DisclosureSummary>
-                本页另有 {unavailable.length} 项弃用材料
-              </DisclosureSummary>
-              <p className="mt-2">这些旧材料不能用于新版发放。</p>
-              <ul className="mt-2 space-y-1">
-                {unavailable.map((entry) => (
-                  <li key={entry.id}>{entry.name}</li>
-                ))}
-              </ul>
-            </Disclosure>
-          )}
-        </>
-      )}
-      <Pagination.Root className="border-ink/10 border-t pt-3">
-        <Pagination.Previous
-          disabled={loading || page <= 1}
-          onClick={() => setPage((p) => p - 1)}
-        />
-        <Pagination.Count>
-          {page} / {totalPages}
-        </Pagination.Count>
-        <Pagination.Next
-          disabled={loading || page >= totalPages}
-          onClick={() => setPage((p) => p + 1)}
-        />
-      </Pagination.Root>
-      <AdminDialog
-        closeLabel="取消"
-        size="wide"
-        error={dialogError}
-        open={panel === 'edit'}
-        onClose={() => openPanel(null)}
-        busy={saving}
-        title={draft.rowId ? '编辑材料' : '新增材料'}
-        footer={
-          <>
-            {draft.rowId && draft.status !== 'archived' && (
-              <Button
-                disabled={saving}
-                className="mr-auto"
-                onClick={() => void archive()}
-              >
-                归档材料
-              </Button>
-            )}
-            <Button
-              variant="primary"
-              loading={saving}
-              onClick={() => void save()}
+                <Drawer.Close render={<Button variant="secondary" />}>
+                  取消
+                </Drawer.Close>
+                <Button
+                  variant="primary"
+                  loading={saving}
+                  onClick={() =>
+                    draft.status === 'archived' &&
+                    items.some(
+                      (i) => i.id === draft.rowId && i.status === 'published',
+                    )
+                      ? setConfirmation('save')
+                      : void save()
+                  }
+                >
+                  保存材料
+                </Button>
+              </DialogActions>
+            </>
+          }
+        >
+          <Fieldset.Root
+            disabled={saving}
+            className="grid min-w-0 gap-4 sm:grid-cols-2"
+          >
+            <Fieldset.Legend className="sr-only">材料属性</Fieldset.Legend>
+            <InputField
+              label="材料 ID"
+              value={draft.itemId}
+              disabled={Boolean(draft.rowId)}
+              onValueChange={(v) => setDraftField('itemId', v)}
+            />
+            <InputField
+              label="名称"
+              value={draft.name}
+              disabled={draft.materialType === 'seed'}
+              onValueChange={(v) => setDraftField('name', v)}
+            />
+            <SelectField
+              label="种类"
+              value={draft.materialType}
+              disabled={draft.materialType === 'seed'}
+              onValueChange={(v) =>
+                setDraftField(
+                  'materialType',
+                  v as ItemLibraryDraft['materialType'],
+                )
+              }
             >
-              保存材料
-            </Button>
-          </>
-        }
-      >
-        <fieldset disabled={saving} className="grid gap-4 sm:grid-cols-2">
-          <InputField
-            label="材料 ID"
-            value={draft.itemId}
-            disabled={Boolean(draft.rowId)}
-            onValueChange={(v) => setDraftField('itemId', v)}
-          />
-          <InputField
-            label="名称"
-            value={draft.name}
-            disabled={draft.materialType === 'seed'}
-            onValueChange={(v) => setDraftField('name', v)}
-          />
-          <SelectField
-            label="种类"
-            value={draft.materialType}
-            disabled={draft.materialType === 'seed'}
-            onValueChange={(v) =>
-              setDraftField(
-                'materialType',
-                v as ItemLibraryDraft['materialType'],
-              )
-            }
+              {INVENTORY_MATERIAL_TYPES.map((v) => (
+                <SelectOption key={v} value={v}>
+                  {MATERIAL_TYPE_NAMES[v]}
+                </SelectOption>
+              ))}
+              {draft.materialType === 'seed' && (
+                <SelectOption value="seed">灵种</SelectOption>
+              )}
+            </SelectField>
+            <SelectField
+              label="品阶"
+              value={draft.materialRank}
+              disabled={draft.materialType === 'seed'}
+              onValueChange={(v) =>
+                setDraftField(
+                  'materialRank',
+                  v as ItemLibraryDraft['materialRank'],
+                )
+              }
+            >
+              {QUALITY_VALUES.map((v) => (
+                <SelectOption key={v}>{v}</SelectOption>
+              ))}
+            </SelectField>
+            <SelectField
+              label="五行"
+              value={draft.materialElement}
+              disabled={draft.materialType === 'seed'}
+              onValueChange={(v) =>
+                setDraftField(
+                  'materialElement',
+                  v as ItemLibraryDraft['materialElement'],
+                )
+              }
+            >
+              <SelectOption value="">无</SelectOption>
+              {ELEMENT_VALUES.map((v) => (
+                <SelectOption key={v}>{v}</SelectOption>
+              ))}
+            </SelectField>
+            <SelectField
+              label="发布状态"
+              value={draft.status}
+              onValueChange={(v) =>
+                setDraftField('status', v as ItemLibraryDraft['status'])
+              }
+            >
+              <SelectOption value="published">已发布</SelectOption>
+              <SelectOption value="archived">已归档</SelectOption>
+            </SelectField>
+            <div className="sm:col-span-2">
+              <TextareaField
+                label="描述"
+                rows={4}
+                value={draft.description}
+                disabled={draft.materialType === 'seed'}
+                onChange={(event) =>
+                  setDraftField('description', event.currentTarget.value)
+                }
+              />
+            </div>
+          </Fieldset.Root>
+          <AlertDialog.Root
+            open={!!confirmation}
+            busy={saving}
+            onOpenChange={(open) => {
+              if (!open) setConfirmation(null);
+            }}
           >
-            {INVENTORY_MATERIAL_TYPES.map((v) => (
-              <SelectOption key={v} value={v}>
-                {MATERIAL_TYPE_NAMES[v]}
-              </SelectOption>
-            ))}
-            {draft.materialType === 'seed' && (
-              <SelectOption value="seed">灵种</SelectOption>
-            )}
-          </SelectField>
-          <SelectField
-            label="品阶"
-            value={draft.materialRank}
-            disabled={draft.materialType === 'seed'}
-            onValueChange={(v) =>
-              setDraftField(
-                'materialRank',
-                v as ItemLibraryDraft['materialRank'],
-              )
-            }
-          >
-            {QUALITY_VALUES.map((v) => (
-              <SelectOption key={v}>{v}</SelectOption>
-            ))}
-          </SelectField>
-          <SelectField
-            label="五行"
-            value={draft.materialElement}
-            disabled={draft.materialType === 'seed'}
-            onValueChange={(v) =>
-              setDraftField(
-                'materialElement',
-                v as ItemLibraryDraft['materialElement'],
-              )
-            }
-          >
-            <SelectOption value="">无</SelectOption>
-            {ELEMENT_VALUES.map((v) => (
-              <SelectOption key={v}>{v}</SelectOption>
-            ))}
-          </SelectField>
-          <SelectField
-            label="发布状态"
-            value={draft.status}
-            onValueChange={(v) =>
-              setDraftField('status', v as ItemLibraryDraft['status'])
-            }
-          >
-            <SelectOption value="published">已发布</SelectOption>
-            <SelectOption value="archived">已归档</SelectOption>
-          </SelectField>
-          <InputField
-            label="描述"
-            value={draft.description}
-            disabled={draft.materialType === 'seed'}
-            onValueChange={(v) => setDraftField('description', v)}
-          />
-        </fieldset>
-      </AdminDialog>
+            <AlertDialog.Surface
+              title="确认归档材料？"
+              footer={
+                <DialogActions>
+                  <AlertDialog.Close render={<Button variant="secondary" />}>
+                    取消
+                  </AlertDialog.Close>
+                  <Button
+                    variant="primary"
+                    loading={saving}
+                    onClick={() => {
+                      setConfirmation(null);
+                      if (confirmation === 'save') void save();
+                      else void archive();
+                    }}
+                  >
+                    确认归档
+                  </Button>
+                </DialogActions>
+              }
+            >
+              <p className="wrap-anywhere">
+                归档后，「{draft.itemId}」将移出已发布列表。
+                {confirmation === 'archive'
+                  ? '本次编辑的其他修改不会保存。'
+                  : '本次编辑将一并保存。'}
+              </p>
+            </AlertDialog.Surface>
+          </AlertDialog.Root>
+        </Drawer.Surface>
+      </Drawer.Root>
       <AdminDialog
         closeLabel="取消"
         size="wide"
@@ -637,7 +774,7 @@ export default function ItemLibraryAdminPage() {
           </Button>
         }
       >
-        <fieldset disabled={saving} className="space-y-5">
+        <Fieldset.Root disabled={saving} className="space-y-5">
           <SelectField
             label="生成内容"
             value={generationKind}
@@ -722,7 +859,7 @@ export default function ItemLibraryAdminPage() {
               </SelectField>
             </div>
           )}
-        </fieldset>
+        </Fieldset.Root>
       </AdminDialog>
       <AdminDialog
         closeLabel="取消"
@@ -734,7 +871,7 @@ export default function ItemLibraryAdminPage() {
         footer={
           <Button
             variant="primary"
-            disabled={dailySettingsLoading}
+            disabled={dailyLoadFailed || dailySettingsLoading}
             loading={dailySettingsSaving}
             onClick={() => void saveDailySettings()}
           >
@@ -742,12 +879,16 @@ export default function ItemLibraryAdminPage() {
           </Button>
         }
       >
-        <fieldset disabled={dailySettingsLoading || dailySettingsSaving}>
+        <Fieldset.Root
+          disabled={
+            dailyLoadFailed || dailySettingsLoading || dailySettingsSaving
+          }
+        >
           <div className="flex flex-wrap items-center gap-3">
             <label>
               <Checkbox
                 checked={dailySettings.enabled}
-                disabled={dailySettingsLoading}
+                disabled={dailyLoadFailed || dailySettingsLoading}
                 onCheckedChange={(checked) =>
                   setDailySettings((s) => ({ ...s, enabled: checked }))
                 }
@@ -762,7 +903,7 @@ export default function ItemLibraryAdminPage() {
               }
             />
           </div>
-        </fieldset>
+        </Fieldset.Root>
       </AdminDialog>
     </div>
   );

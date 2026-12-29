@@ -525,6 +525,7 @@
         "name": {
           "$ref": "#/$defs/__schema4"
         },
+        "supportsAssistants": { "type": "boolean" },
         "playerSlot": {
           "type": "integer",
           "minimum": 0,

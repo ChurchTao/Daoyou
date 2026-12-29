@@ -3,6 +3,7 @@ import { ItemPreviewView } from './ItemPreviewView';
 import { itemPreviewModel } from './itemPreviewModel';
 import type { DisplayItem, PreviewOptions } from './presentation/types';
 type PreviewChrome = {
+  headerAction?: ReactNode;
   actions?: ReactNode;
   context?: string;
 };

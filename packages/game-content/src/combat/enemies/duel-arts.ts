@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { enemyPackSchema } from '@daoyou/game-domain/combat/enemies';
 import { loadCombatDefinitions, validateCombatContent } from '../../sects/asset-combat.js';
 import { loadEnemyCatalog } from './catalog.js';
@@ -12,3 +13,7 @@ export const DUEL_ARTS = loadEnemyCatalog({
   templates: [],
   kits: DUEL_KITS,
 }, DUEL_DEFINITIONS, '单人试招');
+
+export const duelKitIds = z.array(
+  z.string().refine(id => DUEL_KITS.some(kit => kit.id === id), '未知试招技能包'),
+).min(1);

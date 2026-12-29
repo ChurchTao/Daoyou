@@ -3,6 +3,7 @@ import { ItemSlot } from '@app/components/feature/items/ItemSlot';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { GameImage } from '@app/components/ui/GameImage';
 
+import type { ReactNode } from 'react';
 import type { InventoryView } from '@daoyou/contracts/inventory';
 import { compileDaoEquipmentSpecialLoadoutV1 } from '@daoyou/game-rules/equipment/projection';
 import type {
@@ -81,12 +82,14 @@ export function EquipmentRack({
   level,
   onSlot,
   onUnequip,
+  renderLock,
 }: {
   items: Item[];
   gender?: '男' | '女';
   pending: boolean;
   level?: number;
   onSlot: (slot: DaoEquipmentSlot) => void;
+  renderLock: (item: Item) => ReactNode;
   onUnequip: (item: Item) => Promise<void>;
 }) {
   const bySlot = new Map(
@@ -122,6 +125,7 @@ export function EquipmentRack({
                 <div key={slot}>
                   <ItemSlot
                     item={item}
+                    headerAction={item && renderLock(item)}
                     emptyLabel={EQUIPMENT_SLOT_NAMES[slot]}
                     emptyIcon={
                       <GameIcon value={icons[slot]} className="opacity-30" />

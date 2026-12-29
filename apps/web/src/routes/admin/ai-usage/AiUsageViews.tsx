@@ -1,17 +1,22 @@
+import { Button } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
 import {
   Disclosure,
   DisclosureButton,
   DisclosureSummary,
 } from '@app/components/design-system/disclosure';
-import { Pagination } from '@app/components/design-system/pagination';
+import { Drawer } from '@app/components/design-system/drawer';
+import { HorizontalScroll } from '@app/components/design-system/scroll-area';
 import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
+import { AdminList } from '../_components/AdminList';
+import { AdminMetric, AdminMetrics } from '../_components/AdminMetrics';
+import styles from '../_components/trend.module.css';
 
 import type { AdminAiUsageSnapshot } from '@daoyou/contracts/admin/ai-usage';
-import { Fragment, useState, type ReactNode } from 'react';
+import { useState, type PointerEvent } from 'react';
 
 type Totals = AdminAiUsageSnapshot['overview'];
 type UsageEvent = AdminAiUsageSnapshot['events'][number];
@@ -86,38 +91,16 @@ function Costs({ totals }: { totals: Totals }) {
   );
 }
 
-function OverviewStat({
-  label,
-  children,
-  hint,
-}: {
-  label: string;
-  children: ReactNode;
-  hint?: ReactNode;
-}) {
-  return (
-    <div className="border-ink/15 min-w-0 border-l pl-4">
-      <p className="text-ink-secondary text-sm">{label}</p>
-      <div className="mt-2 text-xl font-semibold tracking-tight">
-        {children}
-      </div>
-      {hint ? (
-        <p className="text-ink-secondary mt-2 text-xs leading-5">{hint}</p>
-      ) : null}
-    </div>
-  );
-}
-
 export function UsageOverview({ totals }: { totals: Totals }) {
   return (
-    <section
-      aria-label="用量概览"
-      className="grid gap-x-5 gap-y-6 sm:grid-cols-2 xl:grid-cols-5"
+    <AdminMetrics
+      label="用量概览"
+      className="grid-cols-2 md:grid-cols-3 xl:grid-cols-5"
     >
-      <OverviewStat label="已完成步骤" hint="一个模型步骤计一条记录">
+      <AdminMetric label="已完成步骤" hint="一个模型步骤计一条记录">
         <span className="font-mono">{numbers.format(totals.steps)}</span>
-      </OverviewStat>
-      <OverviewStat
+      </AdminMetric>
+      <AdminMetric
         label="输入 tokens"
         hint={
           <>
@@ -129,8 +112,8 @@ export function UsageOverview({ totals }: { totals: Totals }) {
         }
       >
         <span className="font-mono">{numbers.format(totals.inputTokens)}</span>
-      </OverviewStat>
-      <OverviewStat
+      </AdminMetric>
+      <AdminMetric
         label="输出 tokens"
         hint={
           <>
@@ -142,11 +125,11 @@ export function UsageOverview({ totals }: { totals: Totals }) {
         }
       >
         <span className="font-mono">{numbers.format(totals.outputTokens)}</span>
-      </OverviewStat>
-      <OverviewStat label="估算费用" hint="各币种分别展示，不换算汇总">
+      </AdminMetric>
+      <AdminMetric label="估算费用" hint="各币种分别展示，不换算汇总">
         <Costs totals={totals} />
-      </OverviewStat>
-      <OverviewStat
+      </AdminMetric>
+      <AdminMetric
         label="计价覆盖"
         hint={
           <>
@@ -161,8 +144,8 @@ export function UsageOverview({ totals }: { totals: Totals }) {
         <span className="font-mono">
           {numbers.format(totals.pricedSteps)} / {numbers.format(totals.steps)}
         </span>
-      </OverviewStat>
-    </section>
+      </AdminMetric>
+    </AdminMetrics>
   );
 }
 
@@ -174,13 +157,17 @@ export function SceneUsageTable({
   const [expanded, setExpanded] = useState<string[]>([]);
   return (
     <section className="space-y-3">
-      <h3 className="font-heading text-xl">按场景汇总</h3>
+      <h3 className="text-lg font-semibold">按场景汇总</h3>
       {scenes.length === 0 ? (
         <ContentState kind="no-results">所选范围暂无场景记录。</ContentState>
       ) : (
-        <div className="border-ink/15 overflow-x-auto border">
+        <HorizontalScroll
+          ariaLabel="场景汇总"
+          indicator="scrollbar"
+          className="border-ink/15 rounded-lg border"
+        >
           <table className="w-full min-w-[720px] text-sm">
-            <thead className="bg-ink/5 text-ink-secondary">
+            <thead className="bg-paper-2 text-ink-secondary">
               <tr>
                 <th className={cell}>场景 / 模型</th>
                 <th className={numberCell}>步骤</th>
@@ -274,7 +261,7 @@ export function SceneUsageTable({
               );
             })}
           </table>
-        </div>
+        </HorizontalScroll>
       )}
     </section>
   );
@@ -291,7 +278,7 @@ function DailyChart({
     ? [
         {
           label: currency,
-          color: 'stroke-crimson',
+          color: 'var(--series-primary)',
           values: daily.map((day) => {
             const cost = day.costs.find((item) => item.currency === currency);
             if (cost) return Number(cost.estimatedCost);
@@ -302,12 +289,12 @@ function DailyChart({
     : [
         {
           label: '输入 tokens',
-          color: 'stroke-ink',
+          color: 'var(--series-primary)',
           values: daily.map((day) => day.inputTokens),
         },
         {
           label: '输出 tokens',
-          color: 'stroke-crimson',
+          color: 'var(--series-secondary)',
           values: daily.map((day) => day.outputTokens),
         },
       ];
@@ -317,117 +304,133 @@ function DailyChart({
       item.values.filter((value): value is number => value !== null),
     ),
   );
-  const ceiling = maximum || 1;
-  const x = (index: number) =>
-    daily.length <= 1 ? 365 : 60 + (index / (daily.length - 1)) * 610;
-  const y = (value: number) => 125 - (value / ceiling) * 110;
+  // Round the upper tick up so compact axis labels never understate the peak.
+  const unit = maximum ? 10 ** Math.floor(Math.log10(maximum)) : 1;
+  const ceiling = maximum ? Math.ceil(maximum / unit) * unit : 1;
+  const [hover, setHover] = useState<number | null>(null);
+  const index = Math.min(hover ?? daily.length - 1, daily.length - 1);
+  function inspectDate(event: PointerEvent<HTMLDivElement>) {
+    const box = event.currentTarget.getBoundingClientRect();
+    setHover(
+      Math.max(
+        0,
+        Math.round(
+          ((event.clientX - box.left) / box.width) * (daily.length - 1),
+        ),
+      ),
+    );
+  }
+  const day = daily[index];
+  if (!day) return null;
+  const x = (i: number) =>
+    daily.length === 1 ? 50 : (100 * i) / (daily.length - 1);
+  const y = (value: number) => 100 - (100 * value) / ceiling;
+  const title = currency ? `每日估算费用 · ${currency}` : '每日 tokens';
   return (
-    <div className="min-w-0">
-      <div className="mb-2 flex flex-wrap justify-between gap-2 text-sm">
-        <h4>{currency ? `每日估算费用 · ${currency}` : '每日 tokens'}</h4>
-        {!currency ? (
-          <p className="text-ink-secondary">
-            <span className="text-ink">━ 输入</span>
-            <span className="text-crimson ml-4">━ 输出</span>
-          </p>
-        ) : null}
+    <div className={`${styles.plot} min-w-0 space-y-3`}>
+      <h4 className="font-semibold">{title}</h4>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
+        <time className="font-mono">{day.date}</time>
+        {series.map((item, i) => {
+          const value = item.values[index];
+          return (
+            <span key={item.label} className="inline-flex items-center gap-2">
+              {!currency && (
+                <span
+                  aria-hidden
+                  className={`w-5 border-t-2 ${i ? 'border-dashed' : ''}`}
+                  style={{ borderColor: item.color }}
+                />
+              )}
+              {item.label}{' '}
+              <strong className="font-mono">
+                {value === null
+                  ? '—'
+                  : currency
+                    ? decimal(
+                        day.costs.find((c) => c.currency === currency)
+                          ?.estimatedCost ?? '0',
+                      )
+                    : numbers.format(value)}
+              </strong>
+            </span>
+          );
+        })}
+        {currency && day.unpricedSteps > 0 && (
+          <span className="text-ink-secondary text-xs">
+            另有 {numbers.format(day.unpricedSteps)} 步未计价
+          </span>
+        )}
       </div>
-      <div className="overflow-x-auto">
-        <svg
-          viewBox="0 0 690 155"
-          className="w-full min-w-[360px]"
-          role="img"
-          aria-label={
-            currency
-              ? `${currency} 每日估算费用趋势`
-              : '每日输入与输出 tokens 趋势'
-          }
-        >
-          <desc>
-            日期按北京时间。悬停数据点或展开每日数值查看明细；未计价步骤不计入费用曲线。
-          </desc>
-          {[0, 0.5, 1].map((fraction) => (
-            <g key={fraction}>
-              <line
-                x1="60"
-                x2="670"
-                y1={y(ceiling * fraction)}
-                y2={y(ceiling * fraction)}
-                className="stroke-ink/10"
-              />
-              <text
-                x="52"
-                y={y(ceiling * fraction) + 3}
-                textAnchor="end"
-                className="fill-ink-secondary font-mono text-[10px]"
-              >
-                {axisNumbers.format(maximum * fraction)}
-              </text>
-            </g>
+      <div className="flex gap-3 pt-2 pr-2">
+        <div className="text-ink-secondary -my-2 flex h-[13rem] flex-col justify-between text-right font-mono text-xs">
+          {[1, 0.5, 0].map((f) => (
+            <span key={f}>{axisNumbers.format(ceiling * f)}</span>
           ))}
-          {series.map((item) => (
-            <g key={item.label}>
-              <path
-                d={item.values
-                  .map((value, index) =>
-                    value === null
-                      ? ''
-                      : `${index > 0 && item.values[index - 1] !== null ? 'L' : 'M'}${x(index)},${y(value)}`,
-                  )
-                  .join(' ')}
-                fill="none"
-                strokeWidth="2"
-                className={item.color}
-              />
-              {daily.map((day, index) => {
-                const value = item.values[index];
-                if (value === null) return null;
-                return (
-                  <circle
-                    key={day.date}
-                    cx={x(index)}
-                    cy={y(value)}
-                    r={daily.length > 31 ? 2 : 3}
-                    strokeWidth="2"
-                    className={`${item.color} fill-paper`}
-                  >
-                    <title>
-                      {day.date} · {item.label}{' '}
-                      {currency
-                        ? decimal(
-                            day.costs.find((cost) => cost.currency === currency)
-                              ?.estimatedCost ?? '0',
-                          )
-                        : numbers.format(value)}
-                      {currency && day.unpricedSteps > 0
-                        ? `；另有 ${numbers.format(day.unpricedSteps)} 步未计价`
-                        : ''}
-                    </title>
-                  </circle>
-                );
-              })}
-            </g>
-          ))}
-          {daily.length > 0 ? (
-            <>
-              <text
-                x="60"
-                y="148"
-                className="fill-ink-secondary font-mono text-[10px]"
-              >
-                {daily[0].date}
-              </text>
-              <text
-                x="670"
-                y="148"
-                textAnchor="end"
-                className="fill-ink-secondary font-mono text-[10px]"
-              >
-                {daily[daily.length - 1].date}
-              </text>
-            </>
-          ) : null}
-        </svg>
+        </div>
+        <div className="min-w-0 flex-1">
+          <div
+            className="border-ink/15 relative h-48 cursor-crosshair touch-pan-y border-y"
+            onPointerLeave={(e) => {
+              if (e.pointerType === 'mouse') setHover(null);
+            }}
+            onPointerMove={inspectDate}
+            onPointerDown={inspectDate}
+          >
+            <div className="border-ink/15 absolute inset-x-0 top-1/2 border-t border-dashed" />
+            <div
+              className="border-ink/40 absolute inset-y-0 border-l"
+              style={{ left: `${x(index)}%` }}
+            />
+            <svg
+              className="absolute inset-0 h-full w-full overflow-visible"
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              role="img"
+              aria-label={title}
+            >
+              {series.map((item, i) => (
+                <path
+                  key={item.label}
+                  fill="none"
+                  stroke={item.color}
+                  strokeWidth={2}
+                  strokeDasharray={i ? '6 4' : undefined}
+                  vectorEffect="non-scaling-stroke"
+                  d={item.values
+                    .map((v, j) =>
+                      v === null
+                        ? ''
+                        : `${j && item.values[j - 1] !== null ? 'L' : 'M'}${x(j)},${y(v)}`,
+                    )
+                    .join(' ')}
+                />
+              ))}
+            </svg>
+            {series.map((item, i) =>
+              item.values.map((v, j) =>
+                v === null ||
+                (j !== index &&
+                  (item.values[j - 1] != null ||
+                    item.values[j + 1] != null)) ? null : (
+                  <span
+                    key={`${i}-${j}`}
+                    className={`ring-paper pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 ring-2 ${i ? 'rotate-45' : 'rounded-full'}`}
+                    style={{
+                      left: `${x(j)}%`,
+                      top: `${y(v)}%`,
+                      background: item.color,
+                    }}
+                  />
+                ),
+              ),
+            )}
+          </div>
+          <div className="text-ink-secondary mt-2 flex justify-between font-mono text-xs">
+            <span>{daily[0].date}</span>
+            {daily.length > 1 && <span>{daily[daily.length - 1].date}</span>}
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -444,7 +447,7 @@ export function DailyUsageTrend({
   return (
     <section className="space-y-4">
       <div>
-        <h3 className="font-heading text-xl">每日趋势</h3>
+        <h3 className="text-lg font-semibold">每日趋势</h3>
         <p className="text-ink-secondary mt-1 text-xs">
           北京时间；费用曲线仅含已计价部分，各币种独立展示。缺少定价的日期留空。
         </p>
@@ -460,10 +463,12 @@ export function DailyUsageTrend({
         </ContentState>
       )}
       <Disclosure className="border-ink/10 border-t pt-3">
-        <DisclosureSummary>
-          查看每日数值
-        </DisclosureSummary>
-        <div className="mt-3 overflow-x-auto">
+        <DisclosureSummary>查看每日数值</DisclosureSummary>
+        <HorizontalScroll
+          ariaLabel="每日数值"
+          indicator="scrollbar"
+          className="border-ink/15 mt-3 rounded-lg border"
+        >
           <table className="w-full min-w-[650px] text-sm">
             <thead className="text-ink-secondary">
               <tr>
@@ -496,7 +501,7 @@ export function DailyUsageTrend({
               ))}
             </tbody>
           </table>
-        </div>
+        </HorizontalScroll>
       </Disclosure>
     </section>
   );
@@ -504,6 +509,19 @@ export function DailyUsageTrend({
 
 function EventDetails({ event }: { event: UsageEvent }) {
   const rows = [
+    ['时间（北京）', beijingTime.format(new Date(event.recordedAt))],
+    ['场景', event.sceneId],
+    ['供应商', event.provider],
+    [
+      '输入 / 输出 tokens',
+      `${numbers.format(event.inputTokens)} / ${numbers.format(event.outputTokens)}`,
+    ],
+    [
+      '估算费用',
+      event.estimatedCost !== null && event.currency
+        ? `${event.currency} ${decimal(event.estimatedCost)}`
+        : '未计价',
+    ],
     ['实际模型', event.modelId],
     ['模型别名', event.modelAlias ?? '未设置'],
     ['缓存读取 tokens', numbers.format(event.cachedInputTokens)],
@@ -541,7 +559,7 @@ function EventDetails({ event }: { event: UsageEvent }) {
     if (pricing.condition) rows.push(['计价说明', pricing.condition]);
   }
   return (
-    <dl className="grid gap-x-6 gap-y-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
+    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
       {rows.map(([label, value]) => (
         <div key={label} className="min-w-0">
           <dt className="text-ink-secondary text-xs">{label}</dt>
@@ -565,97 +583,12 @@ export function UsageEventTable({
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: number) => void;
 }) {
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = events.find((event) => event.id === selectedId);
   return (
     <section className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="font-heading text-xl">步骤明细</h3>
-        <p className="text-ink-secondary text-sm">
-          共{' '}
-          <span className="font-mono">{numbers.format(pagination.total)}</span>{' '}
-          条
-        </p>
-      </div>
-      {events.length === 0 ? (
-        <ContentState kind="no-results">所选条件暂无已完成步骤。</ContentState>
-      ) : (
-        <div className="border-ink/15 overflow-x-auto border">
-          <table className="w-full min-w-[780px] text-sm">
-            <thead className="bg-ink/5 text-ink-secondary">
-              <tr>
-                <th className={cell}>时间（北京）</th>
-                <th className={cell}>场景</th>
-                <th className={cell}>供应商 / 实际模型</th>
-                <th className={numberCell}>输入 / 输出 tokens</th>
-                <th className={numberCell}>估算费用</th>
-                <th className={cell}>详情</th>
-              </tr>
-            </thead>
-            <tbody>
-              {events.map((event) => (
-                <Fragment key={event.id}>
-                  <tr className="border-ink/10 border-t">
-                    <td
-                      className={`${cell} font-mono text-xs whitespace-nowrap`}
-                    >
-                      <time dateTime={event.recordedAt}>
-                        {beijingTime.format(new Date(event.recordedAt))}
-                      </time>
-                    </td>
-                    <td className={`${cell} max-w-44 break-words`}>
-                      {event.sceneId}
-                    </td>
-                    <td className={`${cell} max-w-60 break-all`}>
-                      <p className="text-ink-secondary text-xs">
-                        {event.provider}
-                      </p>
-                      <p>{event.modelId}</p>
-                      {event.modelAlias ? (
-                        <p className="text-ink-secondary mt-1 text-xs">
-                          别名：{event.modelAlias}
-                        </p>
-                      ) : null}
-                    </td>
-                    <td className={numberCell}>
-                      {numbers.format(event.inputTokens)} /{' '}
-                      {numbers.format(event.outputTokens)}
-                    </td>
-                    <td className={`${cell} text-right`}>
-                      {event.estimatedCost !== null && event.currency ? (
-                        <span className="font-mono">
-                          {event.currency} {decimal(event.estimatedCost)}
-                        </span>
-                      ) : (
-                        <span className="text-ink-secondary">未计价</span>
-                      )}
-                    </td>
-                    <td className={cell}>
-                      <DisclosureButton
-                        expanded={expandedId === event.id}
-                        onClick={() =>
-                          setExpandedId((previous) =>
-                            previous === event.id ? null : event.id,
-                          )
-                        }
-                      >
-                        详情
-                      </DisclosureButton>
-                    </td>
-                  </tr>
-                  {expandedId === event.id ? (
-                    <tr className="bg-ink/[0.025]">
-                      <td colSpan={6}>
-                        <EventDetails event={event} />
-                      </td>
-                    </tr>
-                  ) : null}
-                </Fragment>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex items-center justify-between">
+        <h3 className="text-lg font-semibold">步骤明细</h3>
         <SelectField
           aria-label="每页条数"
           size="sm"
@@ -668,24 +601,78 @@ export function UsageEventTable({
           <SelectOption value="50">每页 50 条</SelectOption>
           <SelectOption value="100">每页 100 条</SelectOption>
         </SelectField>
-        <Pagination.Root>
-          <Pagination.Previous
-            disabled={disabled || pagination.page <= 1}
-            onClick={() => onPageChange(pagination.page - 1)}
-          />
-          <Pagination.Count>
-            第 <span className="font-mono">{pagination.page}</span> /{' '}
-            <span className="font-mono">
-              {Math.max(1, pagination.totalPages)}
-            </span>{' '}
-            页
-          </Pagination.Count>
-          <Pagination.Next
-            disabled={disabled || pagination.page >= pagination.totalPages}
-            onClick={() => onPageChange(pagination.page + 1)}
-          />
-        </Pagination.Root>
       </div>
+      <AdminList
+        label="步骤"
+        loading={disabled}
+
+        page={pagination.page}
+        pages={Math.max(1, pagination.totalPages)}
+        total={pagination.total}
+        onPageChange={onPageChange}
+        headings={
+          <>
+            <th>场景 / 北京时间</th>
+            <th>供应商 / 实际模型</th>
+            <th className="text-right">输入 / 输出 tokens</th>
+            <th className="text-right">估算费用</th>
+            <th className="w-24 text-right">操作</th>
+          </>
+        }
+      >
+        {events.map((event) => (
+          <tr
+            key={event.id}
+            className="wrap-anywhere max-md:grid-cols-[1fr_auto]"
+          >
+            <td className="max-md:col-span-full">
+              <strong>{event.sceneId}</strong>
+              <time
+                className="text-ink-secondary block font-mono text-xs"
+                dateTime={event.recordedAt}
+              >
+                {beijingTime.format(new Date(event.recordedAt))}
+              </time>
+            </td>
+            <td className="max-md:col-span-full">
+              {event.provider} / {event.modelId}
+              {event.modelAlias && (
+                <p className="text-ink-secondary text-xs">
+                  别名：{event.modelAlias}
+                </p>
+              )}
+            </td>
+            <td className="font-mono md:text-right">
+              <span className="block text-xs md:hidden">
+                输入 / 输出 tokens
+              </span>
+              {numbers.format(event.inputTokens)} /{' '}
+              {numbers.format(event.outputTokens)}
+            </td>
+            <td className="text-right font-mono">
+              <span className="block text-xs md:hidden">估算费用</span>
+              {event.estimatedCost !== null && event.currency
+                ? `${event.currency} ${decimal(event.estimatedCost)}`
+                : '未计价'}
+            </td>
+            <td className="text-right max-md:col-span-full">
+              <Button onClick={() => setSelectedId(event.id)}>详情</Button>
+            </td>
+          </tr>
+        ))}
+      </AdminList>
+      {selected && (
+        <Drawer.Root
+          open
+          onOpenChange={(open) => {
+            if (!open) setSelectedId(null);
+          }}
+        >
+          <Drawer.Surface size="lg" title="模型步骤详情">
+            <EventDetails event={selected} />
+          </Drawer.Surface>
+        </Drawer.Root>
+      )}
     </section>
   );
 }

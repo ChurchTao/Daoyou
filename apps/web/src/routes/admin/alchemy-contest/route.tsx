@@ -1,6 +1,10 @@
 import { Button } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
 import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
+import {
   Disclosure,
   DisclosureSummary,
 } from '@app/components/design-system/disclosure';
@@ -60,7 +64,7 @@ function PaperData({ label, paper }: { label: string; paper: Paper | null }) {
   const strength = (value: number) =>
     percentage ? `${Number((value * 100).toFixed(2))}%` : value;
   return (
-    <Disclosure className="border-ink/15 rounded-sm border px-4 py-2">
+    <Disclosure className="border-ink/15 border-t py-2">
       <DisclosureSummary>
         {label} · {question.title}
       </DisclosureSummary>
@@ -137,6 +141,8 @@ export default function AlchemyContestAdminPage() {
     source: 'read' | 'action';
   }>();
   const [result, setResult] = useState('');
+  const [target, setTarget] = useState<string | null>(null);
+  const selected = data?.rounds.find((r) => r.week === target);
   const [pending, setPending] = useState<string | null>(null);
 
   useEffect(() => {
@@ -241,70 +247,119 @@ export default function AlchemyContestAdminPage() {
           本环境已停用模型生成。有可用备用题时仍可手动启用。
         </p>
       )}
-      {data?.rounds.map((round, index) => {
-        const status = round.settledAt
-          ? '已封榜'
-          : round.preparationClosed
-            ? round.paper
-              ? '配置已锁定'
-              : '开赛时间已过，正选题缺失'
-            : round.paper
-              ? round.reserve
-                ? '正选与备用均就绪'
-                : '正选已就绪，缺备用题'
-              : '待准备';
-        return (
-          <section
-            key={round.week}
-            className="border-ink/15 space-y-3 rounded-sm border p-4"
-          >
-            <header className="flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <h3 className="text-lg font-semibold">
-                  {index === 0 ? '本期' : '下期'}{' '}
-                  <span className="font-mono">{round.week}</span>
-                </h3>
-                <p className="text-ink-secondary text-sm">{status}</p>
-              </div>
-              {round.canPrepare && (
-                <Button
-                  variant="primary"
-                  loading={pending === round.week}
-                  loadingLabel="准备中…"
-                  disabled={
-                    loading || (pending !== null && pending !== round.week)
-                  }
-                  onClick={() => void prepare(round.week)}
-                >
-                  {data.generationEnabled
-                    ? round.paper
-                      ? '补跑备用题'
-                      : '补跑正选题'
-                    : '启用往期备用题'}
-                </Button>
-              )}
-            </header>
-            <p className="text-ink-secondary text-sm">
-              {date.format(new Date(round.opensAt))} 开赛，
-              {date.format(new Date(round.closesAt))} 截止
-            </p>
-            {round.announcedAt && (
+      <div className="grid items-start gap-5 xl:grid-cols-2">
+        {data?.rounds.map((round, index) => {
+          const status = round.settledAt
+            ? '已封榜'
+            : round.preparationClosed
+              ? round.paper
+                ? '配置已锁定'
+                : '开赛时间已过，正选题缺失'
+              : round.paper
+                ? round.reserve
+                  ? '正选与备用均就绪'
+                  : '正选已就绪，缺备用题'
+                : '待准备';
+          return (
+            <section
+              key={round.week}
+              className="border-ink/15 min-w-0 space-y-4 rounded-lg border p-4 sm:p-5"
+            >
+              <header className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h3 className="text-lg font-semibold">
+                    {index === 0 ? '本期' : '下期'}{' '}
+                    <span className="font-mono">{round.week}</span>
+                  </h3>
+                  <p className="text-ink-secondary text-sm">{status}</p>
+                </div>
+                {round.canPrepare && (
+                  <Button
+                    variant="primary"
+                    loading={pending === round.week}
+                    loadingLabel="准备中…"
+                    disabled={
+                      loading ||
+                      error?.source === 'read' ||
+                      (pending !== null && pending !== round.week)
+                    }
+                    onClick={() => setTarget(round.week)}
+                  >
+                    {data.generationEnabled
+                      ? round.paper
+                        ? '补跑备用题'
+                        : '补跑正选题'
+                      : '启用往期备用题'}
+                  </Button>
+                )}
+              </header>
               <p className="text-ink-secondary text-sm">
-                传闻已发布于 {date.format(new Date(round.announcedAt))}
+                {date.format(new Date(round.opensAt))} 开赛，
+                {date.format(new Date(round.closesAt))} 截止
               </p>
-            )}
-            {round.canUseReserve &&
-              round.canPrepare &&
-              data.generationEnabled && (
+              {round.announcedAt && (
                 <p className="text-ink-secondary text-sm">
-                  正选生成失败时可使用往期备用题。
+                  传闻已发布于 {date.format(new Date(round.announcedAt))}
                 </p>
               )}
-            <PaperData label="正选题" paper={round.paper} />
-            <PaperData label="备用题" paper={round.reserve} />
-          </section>
-        );
-      })}
+              {round.canUseReserve &&
+                round.canPrepare &&
+                data.generationEnabled && (
+                  <p className="text-ink-secondary text-sm">
+                    正选生成失败时可使用往期备用题。
+                  </p>
+                )}
+              <PaperData label="正选题" paper={round.paper} />
+              <PaperData label="备用题" paper={round.reserve} />
+            </section>
+          );
+        })}
+      </div>
+      <AlertDialog.Root
+        open={!!selected}
+        busy={!!pending}
+        onOpenChange={(open) => {
+          if (!open) setTarget(null);
+        }}
+      >
+        <AlertDialog.Surface
+          title={
+            data?.generationEnabled ? '确认补跑赛题？' : '确认启用往期备用题？'
+          }
+          footer={
+            <DialogActions>
+              <AlertDialog.Close render={<Button variant="secondary" />}>
+                取消
+              </AlertDialog.Close>
+              <Button
+                variant="primary"
+                disabled={!selected?.canPrepare || loading}
+                onClick={() => {
+                  if (selected) {
+                    setTarget(null);
+                    void prepare(selected.week);
+                  }
+                }}
+              >
+                {data?.generationEnabled ? '确认补跑' : '确认启用'}
+              </Button>
+            </DialogActions>
+          }
+        >
+          {selected && (
+            <p>
+              赛期 <span className="font-mono">{selected.week}</span>。
+              {data?.generationEnabled
+                ? `本次将尝试生成${selected.paper ? '备用题' : '正选题'}，可能产生模型费用。`
+                : '本次将把往期备用题用作本期正选题。'}
+              {data?.generationEnabled &&
+                selected.canUseReserve &&
+                !selected.paper &&
+                '生成失败时可能启用往期备用题。'}
+            </p>
+          )}
+        </AlertDialog.Surface>
+      </AlertDialog.Root>
     </div>
   );
 }

@@ -105,7 +105,11 @@ export async function autoStrategySettings(
 export function readCombatAutoStrategy(owner: string) {
   return autoStrategySettings(owner, db);
 }
-function validate(view: View, plan: AutoPlanV2, previous: AutoPlanV2 | null) {
+function validateAndFilterPlan(
+  view: View,
+  plan: AutoPlanV2,
+  previous: AutoPlanV2 | null,
+): AutoPlanV2 {
   type Policy = AutoPlanV2['character'] | AutoPlanV2['beasts']['common'];
   function check(
     label: string,
@@ -134,12 +138,19 @@ function validate(view: View, plan: AutoPlanV2, previous: AutoPlanV2 | null) {
   }
   check('人物', plan.character, view.character, previous?.character);
   check('灵兽通用', plan.beasts.common, view.common, previous?.beasts.common);
-  for (const [id, policy] of Object.entries(plan.beasts.byInstance)) {
-    const beast = view.beasts.find((b) => b.id === id);
-    if (!beast)
-      throw new AutoStrategyError('存在已不属于你的灵兽，请移除失效设置');
-    check(beast.name, policy, beast.catalog, previous?.beasts.byInstance[id]);
+  const byInstance: AutoPlanV2['beasts']['byInstance'] = {};
+  for (const beast of view.beasts) {
+    const policy = plan.beasts.byInstance[beast.id];
+    if (!policy) continue;
+    check(
+      beast.name,
+      policy,
+      beast.catalog,
+      previous?.beasts.byInstance[beast.id],
+    );
+    byInstance[beast.id] = policy;
   }
+  return { ...plan, beasts: { ...plan.beasts, byInstance } };
 }
 export function checkStrategyRevision(
   view: View,
@@ -167,8 +178,7 @@ export function updateCombatAutoStrategy(owner: string, input: AutoMutation) {
       const previous = book.slots[input.slot];
       const plan = input.op === 'activate' ? previous : input.plan;
       if (!plan) throw new AutoStrategyError('请先保存这套战术');
-      validate(view, plan, previous);
-      book.slots[input.slot] = plan;
+      book.slots[input.slot] = validateAndFilterPlan(view, plan, previous);
       book.activeSlot = input.slot;
     }
     book.revision++;

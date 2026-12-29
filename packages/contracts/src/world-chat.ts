@@ -45,7 +45,7 @@ export const WorldChatCombatV6ReplayMessageSchema = z.strictObject({
 export const WorldChatRedPacketMessageSchema = z.strictObject({
   clientMessageId: z.uuid(),
   messageType: z.literal('red_packet'),
-  amount: z.number().int().min(50_000).max(10_000_000),
+  amount: z.number().int().min(50_000).max(2_000_000),
   count: z.number().int().min(1).max(100),
   mode: z.enum(['random', 'equal']),
   maxRealm: z.enum(RED_PACKET_REALM_LIMITS).optional(),

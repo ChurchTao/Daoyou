@@ -1,9 +1,6 @@
-import { autoDecision } from '@server/combat/application/auto-decision.js';
-import type { ResourceChange } from '@daoyou/contracts/resources';
-import { publishResourceEvents } from '@server/realtime/infrastructure/playerStateBroadcaster.js';
-import { recoverPersistentBattleCondition, settlePersistentBattle } from '@server/combat/application/CombatV6PersistentCondition.js';
 import type { RealmType } from '@daoyou/constants/realms';
 import type { DungeonSessionView } from '@daoyou/contracts/combat/dungeon';
+import type { ResourceChange } from '@daoyou/contracts/resources';
 import { EXORCISM_ENCOUNTER_PACK } from '@daoyou/game-content/dungeon/exorcism';
 import { getMapNode } from '@daoyou/game-content/world/map';
 import type { CombatV6CommandGroup } from '@daoyou/game-domain/combat';
@@ -17,9 +14,7 @@ import {
 } from '@daoyou/game-rules/beasts/growth';
 import { publicUnitAppearances } from '@daoyou/game-rules/combat/appearance';
 import {
-  compileDungeonEncounter,
-  DUNGEON_VERSIONS,
-  dungeonBattleParty,
+  createDungeonHost,
   DungeonHost,
 } from '@daoyou/game-rules/combat/dungeon/host';
 import { liveReplayDelta } from '@daoyou/game-rules/combat/playback';
@@ -34,9 +29,9 @@ import { projectCharacterToCombatV6 } from '@daoyou/game-rules/combat/projection
 import { createCombatV6Replay } from '@daoyou/game-rules/combat/replay';
 import {
   applyExorcismBattle,
-  compileExorcismEncounter,
-  EXORCISM_VERSIONS,
+  createExorcismHost,
   exorcismCurrentStage,
+  exorcismEncounterDef,
   ExorcismHost,
   planExorcismWinReward,
 } from '@daoyou/game-rules/dungeon/exorcism';
@@ -45,7 +40,14 @@ import {
   clampDungeonEnemyRealmStage,
   resolveDungeonMapConfig,
 } from '@daoyou/game-rules/world/dungeon';
+import { activeAssistantSlots } from '@server/assistants/assistants.service.js';
+import { autoDecision } from '@server/combat/application/auto-decision.js';
 import { assembleCombatV6WildPlayer } from '@server/combat/application/CombatV6BuildService.js';
+import {
+  recoverPersistentBattleCondition,
+  settlePersistentBattle,
+} from '@server/combat/application/CombatV6PersistentCondition.js';
+import { recordGrowthObserved } from '@server/cultivator/application/GrowthDomainEvents.js';
 import { hasDungeonBattle } from '@server/dungeon/application/flow/occupancy.js';
 import {
   resolveDungeonReward,
@@ -55,12 +57,12 @@ import type {
   BattleSession,
   DungeonState,
 } from '@server/dungeon/application/flow/types.js';
-import { db, type DbExecutor, type DbTransaction } from '@server/lib/drizzle/db.js';
-import { recordGrowthObserved } from '@server/cultivator/application/GrowthDomainEvents.js';
 import {
-  cultivatorBeasts,
-  dungeonRuns,
-} from '@server/lib/drizzle/schema.js';
+  db,
+  type DbExecutor,
+  type DbTransaction,
+} from '@server/lib/drizzle/db.js';
+import { cultivatorBeasts, dungeonRuns } from '@server/lib/drizzle/schema.js';
 import { redisLockKeys, withRedisLock } from '@server/lib/redis/lock.js';
 import {
   beastFromRow,
@@ -69,8 +71,10 @@ import {
 import { archiveCombatV6Replay } from '@server/lib/repositories/combatV6ReplayRepository.js';
 import { lockCultivatorForStateMutation } from '@server/lib/repositories/playerStateRepository.js';
 import { ResourceEventCommitter } from '@server/player/application/state/ResourceEventCommitter.js';
+import { publishResourceEvents } from '@server/realtime/infrastructure/playerStateBroadcaster.js';
 import { and, eq, ne } from 'drizzle-orm';
 import { randomInt, randomUUID } from 'node:crypto';
+import { restoreDungeonState } from './DungeonRunStore.js';
 
 type AnyDungeonSnapshot = DungeonBattleSnapshot | ExorcismBattleSnapshot;
 
@@ -93,10 +97,18 @@ export interface DungeonBattlePayload {
   startedAt: string;
   settled: boolean;
 }
+type Narration = {
+  template: 'elite' | 'boss';
+  enemyName: string;
+  description: string;
+  portrait?: string;
+};
 export interface DungeonEncounterPayload {
-  encounter:
-    | Pick<DungeonBattleSnapshot, 'version' | 'playerId' | 'input'>
-    | Pick<ExorcismBattleSnapshot, 'version' | 'playerId' | 'input'>;
+  seed: number;
+  opponent?: Pick<
+    Parameters<typeof createDungeonHost>[1],
+    'template' | 'enemyName' | 'enemyIcon'
+  >;
   preview: DungeonEncounterView;
 }
 export async function dungeonPlayer(owner: string, tx: DbExecutor = db) {
@@ -110,10 +122,16 @@ export async function dungeonPlayer(owner: string, tx: DbExecutor = db) {
   if (!projection.ok || !assembled.player.cultivator.condition)
     throw new Error('角色战斗数据或资源尚未初始化');
   if (!(await hasDungeonBattle(owner, tx))) {
-    assembled.player.cultivator.condition = await recoverPersistentBattleCondition(
-      owner, assembled.player.cultivator.condition,
-      { maxHp: projection.unit.attrs.maxHp!, maxMp: projection.unit.attrs.maxMp! }, tx,
-    );
+    assembled.player.cultivator.condition =
+      await recoverPersistentBattleCondition(
+        owner,
+        assembled.player.cultivator.condition,
+        {
+          maxHp: projection.unit.attrs.maxHp!,
+          maxMp: projection.unit.attrs.maxMp!,
+        },
+        tx,
+      );
   }
   return {
     ...assembled,
@@ -139,59 +157,24 @@ function dungeonBattleSetup(state: DungeonState) {
   return { realm: map.realm_requirement as RealmType, stage, tier };
 }
 
-/** Freeze just the opposing side at preview. Opening the fight refreshes the player's build. */
-async function freezeDungeonEncounter(state: DungeonState, enemies: ReturnType<typeof compileDungeonEncounter>, seed: number, description: string): Promise<DungeonEncounterPayload> {
-  const { player } = await dungeonPlayer(state.cultivatorId);
-  const party = dungeonBattleParty(player);
-  return {
-    encounter: {
-      version: state.exorcism ? 'exorcism-v6-v2' : 'dungeon-v6-v2',
-      playerId: party.playerId,
-      input: {
-        seed,
-        versions: state.exorcism ? EXORCISM_VERSIONS : DUNGEON_VERSIONS,
-        units: enemies.units,
-        skills: enemies.skills,
-        statusDefs: enemies.statusDefs,
-        enemyPlans: enemies.plans,
-        enemySources: enemies.sources,
-        unitAppearances: enemies.appearances,
-      },
-    },
-    preview: {
-      id: randomUUID(),
-      description,
-      enemies: enemies.units.map((unit) => unit.name!),
-      beast:
-        party.units.find(
-          (unit) => unit.ownerId === party.playerId && !unit.benched,
-        )?.name ?? null,
-    },
-  };
-}
-
 export function prepareDungeonEncounter(
-  state: DungeonState,
-  narration: {
-    template: 'elite' | 'boss';
-    enemyName: string;
-    description: string;
-    portrait?: string;
-  },
-) {
-  const seed = randomInt(0, 0x7fffffff);
-  const enemies = compileDungeonEncounter(
-    {
-      ...dungeonBattleSetup(state),
+  narration: Narration,
+): DungeonEncounterPayload {
+  return {
+    seed: randomInt(0, 0x7fffffff),
+    opponent: {
       template: narration.template,
       enemyName: narration.enemyName,
       enemyIcon: narration.portrait
         ? `icon:portrait-${narration.portrait}`
         : undefined,
     },
-    seed,
-  );
-  return freezeDungeonEncounter(state, enemies, seed, narration.description);
+    preview: {
+      id: randomUUID(),
+      description: narration.description,
+      enemies: [narration.enemyName],
+    },
+  };
 }
 
 const EXORCISM_STAGE_LINES = [
@@ -202,25 +185,21 @@ const EXORCISM_STAGE_LINES = [
 ];
 
 /** 除祟的下一场：种子由本局种子和场次决定，刷新或重开不会换敌人。 */
-export async function prepareExorcismEncounter(
+export function prepareExorcismEncounter(
   state: DungeonState,
-): Promise<DungeonEncounterPayload> {
+): DungeonEncounterPayload {
   const run = state.exorcism;
   if (!run || state.rewardSeed === undefined) throw new Error('除祟状态缺失');
   const stage = exorcismCurrentStage(run);
-  const seed = (state.rewardSeed + stage * 7919) >>> 0;
-  const enemies = compileExorcismEncounter({
-    ...dungeonBattleSetup(state),
-    stage,
-    bossId: run.bossId,
-    lineageId: run.lineageId,
-  });
-  return freezeDungeonEncounter(
-    state,
-    enemies,
-    seed,
-    EXORCISM_STAGE_LINES[stage - 1],
-  );
+  const def = exorcismEncounterDef(stage, run.bossId, run.lineageId);
+  return {
+    seed: (state.rewardSeed + stage * 7919) >>> 0,
+    preview: {
+      id: randomUUID(),
+      description: EXORCISM_STAGE_LINES[stage - 1],
+      enemies: def.enemies.map((enemy) => enemy.name),
+    },
+  };
 }
 
 /** 以本场终局状态评定除祟评级。 */
@@ -262,26 +241,17 @@ async function settleExorcismBattle(
 export async function beginDungeonBattle(
   state: DungeonState,
   prepared: DungeonEncounterPayload,
+  tx: DbTransaction,
 ) {
-  const { player } = await dungeonPlayer(state.cultivatorId);
-  const input = prepared.encounter.input;
+  const { player } = await dungeonPlayer(state.cultivatorId, tx);
+  // 在同一事务中只解析一次，敌方编排与友方投影共用实际出战席位。
+  const slots = await activeAssistantSlots(tx, state.cultivatorId);
+  const { seed, opponent } = prepared;
   const encounter = dungeonBattleSetup(state);
-  const party = dungeonBattleParty(player);
-  const restored = hostOf({
-    ...prepared.encounter,
-    playerId: party.playerId,
-    input: {
-      ...input,
-      autoStrategy: party.autoStrategy,
-      units: [...party.units, ...input.units],
-      skills: [...party.skills, ...(input.skills ?? [])],
-      statusDefs: [...party.statusDefs, ...(input.statusDefs ?? [])],
-      unitAppearances: {
-        ...input.unitAppearances,
-        ...party.unitAppearances,
-      },
-    },
-  });
+  if (!state.exorcism && !opponent) throw new Error('探秘遭遇输入缺失');
+  const host = state.exorcism
+    ? createExorcismHost(player, encounter, state.exorcism, seed, slots)
+    : createDungeonHost(player, { ...encounter, ...opponent! }, seed, slots);
   const payload: DungeonBattlePayload = {
     session: {
       battleId: randomUUID(),
@@ -295,7 +265,7 @@ export async function beginDungeonBattle(
         difficulty: 1,
       },
     },
-    snapshot: restored.runtimeSnapshot(),
+    snapshot: host.runtimeSnapshot(),
     revision: 0,
     startedAt: new Date().toISOString(),
     settled: false,
@@ -321,7 +291,11 @@ async function readRun(owner: string, battleId?: string, tx: DbExecutor = db) {
     payload?.snapshot?.version !== 'exorcism-v6-v2'
   )
     throw new Error('旧秘境会话不可续跑，请由维护流程处理');
-  return { run, payload, state: run.runState as DungeonState };
+  return {
+    run,
+    payload,
+    state: restoreDungeonState(run.runState),
+  };
 }
 function view(payload: DungeonBattlePayload, after = -1): DungeonSessionView {
   const host = hostOf(payload.snapshot, payload.snapshot);
@@ -422,8 +396,16 @@ export async function changeDungeonBattle(
           playback.capture(host.state, payload.snapshot.events.length - 1);
         let changes: ResourceChange[] = [];
         if (host.finished && !payload.settled) {
-          await settlePersistentBattle(tx, actor.cultivatorId, host.state, payload.snapshot.events,
-            host.playerId, payload.snapshot.input.units.find((unit) => unit.id === host.playerId)?.attrs);
+          await settlePersistentBattle(
+            tx,
+            actor.cultivatorId,
+            host.state,
+            payload.snapshot.events,
+            host.playerId,
+            payload.snapshot.input.units.find(
+              (unit) => unit.id === host.playerId,
+            )?.attrs,
+          );
           if (state.exorcism) {
             if (!(host instanceof ExorcismHost))
               throw new Error('除祟战斗宿主不匹配');
@@ -494,7 +476,10 @@ export async function changeDungeonBattle(
           .set({ battlePayload: payload, runState: state })
           .where(eq(dungeonRuns.id, run.id));
         return {
-          battle: { ...view(payload, after), ...(!command ? { playback: playback.playback } : {}) },
+          battle: {
+            ...view(payload, after),
+            ...(!command ? { playback: playback.playback } : {}),
+          },
           changes,
         };
       }),
@@ -536,7 +521,10 @@ export async function grantDungeonBeastExperience(
       })
       .where(eq(cultivatorBeasts.id, beastId));
   }
-  if (observedLevel > 0) await recordGrowthObserved(tx, {
-    cultivatorId: state.cultivatorId, discipline: 'beasts', value: observedLevel,
-  });
+  if (observedLevel > 0)
+    await recordGrowthObserved(tx, {
+      cultivatorId: state.cultivatorId,
+      discipline: 'beasts',
+      value: observedLevel,
+    });
 }

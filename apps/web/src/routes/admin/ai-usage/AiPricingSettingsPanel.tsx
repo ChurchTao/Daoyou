@@ -1,8 +1,9 @@
 import { Button } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
-import { Collapsible } from '@app/components/design-system/disclosure';
+import { Drawer } from '@app/components/design-system/drawer';
 import { Form } from '@app/components/design-system/form';
 import { InputField } from '@app/components/design-system/input';
+import { AdminUnsavedChanges } from '../_components/AdminUnsavedChanges';
 
 import { apiFetch } from '@app/lib/api/fetch';
 import type {
@@ -112,12 +113,16 @@ async function requestPricing(
 }
 
 export function AiPricingSettingsPanel() {
+  const [open, setOpen] = useState(false);
+  const [discard, setDiscard] = useState(false);
+  const [original, setOriginal] = useState<PricingDraft[]>([]);
   const [saved, setSaved] = useState<AdminAiPricingResponse | null>(null);
   const [drafts, setDrafts] = useState<PricingDraft[]>([]);
   const [pending, setPending] = useState<'load' | 'save' | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const request = useRef<AbortController | null>(null);
+  const dirty = JSON.stringify(drafts) !== JSON.stringify(original);
   const providerListId = useId();
 
   useEffect(() => () => request.current?.abort(), []);
@@ -142,7 +147,9 @@ export function AiPricingSettingsPanel() {
       const data = await requestPricing(controller.signal, settings);
       if (controller.signal.aborted) return;
       setSaved(data);
-      setDrafts(data.settings.models.map(draftModel));
+      const next = data.settings.models.map(draftModel);
+      setDrafts(next);
+      setOriginal(next);
       if (settings)
         setNotice('已保存。请重启 API 后生效，历史用量与费用不会重算。');
     } catch (cause) {
@@ -167,190 +174,204 @@ export function AiPricingSettingsPanel() {
   };
 
   return (
-    <Collapsible.Root
-      className="border-ink/15 border-y py-4"
-      onOpenChange={(open) => {
-        if (open && !saved && !pending) void send();
+    <Drawer.Root
+      open={open}
+      busy={pending === 'save'}
+      onOpenChange={(next) => {
+        if (!next && dirty) {
+          setDiscard(true);
+          return;
+        }
+        setOpen(next);
+        if (next && !pending) {
+          setSaved(null);
+          void send();
+        }
       }}
     >
-      <Collapsible.Trigger>
-        模型价格规则 · 保存后重启 API 生效
-      </Collapsible.Trigger>
-      <Collapsible.Panel keepMounted className="hidden:mt-0 mt-4 space-y-4">
-        <p className="text-ink-secondary text-sm leading-6">
-          按供应商实际名称与精确模型 ID 匹配，价格单位为每百万 tokens。
-          未配置的模型默认按人民币输入 <span className="font-mono">1</span>
-          、输出 <span className="font-mono">2</span>{' '}
-          估算；缓存输入未填时按普通输入价计算。 保存后须重启
-          API，历史用量与费用不会重算。
-        </p>
-        {error ? (
-          <p role="alert" className="text-crimson text-sm leading-6">
-            {error}
+      <Drawer.Trigger render={<Button variant="secondary" />}>
+        模型价格规则
+      </Drawer.Trigger>
+      <Drawer.Surface title="模型价格规则" size="xl">
+        <div className="space-y-4">
+          <AdminUnsavedChanges
+            dirty={dirty}
+            busy={pending === 'save'}
+            cancelReturn={() => setDiscard(false)}
+            onReturn={
+              discard
+                ? () => {
+                    setDrafts(original);
+                    setDiscard(false);
+                    setOpen(false);
+                  }
+                : undefined
+            }
+          />
+          <p className="text-ink-secondary text-sm leading-6">
+            按供应商实际名称与精确模型 ID 匹配，价格单位为每百万 tokens。
+            未配置的模型默认按人民币输入 <span className="font-mono">1</span>
+            、输出 <span className="font-mono">2</span>{' '}
+            估算；缓存输入未填时按普通输入价计算。 保存后须重启
+            API，历史用量与费用不会重算。
           </p>
-        ) : null}
-        {notice ? (
-          <p role="status" className="text-ink text-sm leading-6">
-            {notice}
-          </p>
-        ) : null}
-        <Form onSubmit={save} noValidate aria-busy={Boolean(pending)}>
-          <div className="mb-4 flex flex-wrap items-center gap-3">
-            <Button
-              onClick={() => void send()}
-              disabled={pending === 'save'}
-              loading={pending === 'load'}
-              loadingLabel="加载中……"
-            >
-              {saved ? '重新加载（丢弃未保存修改）' : '加载价格规则'}
-            </Button>
-            {saved ? (
-              <>
-                <Button
-                  disabled={Boolean(pending) || drafts.length >= 200}
-                  onClick={() => {
-                    setDrafts((previous) => [
-                      ...previous,
-                      draftModel({
-                        provider: '',
-                        modelId: '',
-                        ...saved.defaults,
-                      }),
-                    ]);
-                    setNotice('');
-                  }}
-                >
-                  添加规则
-                </Button>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  disabled={pending === 'load'}
-                  loading={pending === 'save'}
-                  loadingLabel="保存中……"
-                >
-                  保存全部规则
-                </Button>
-              </>
-            ) : null}
-          </div>
-          {saved ? (
-            drafts.length ? (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[1020px] text-left text-sm">
-                  <thead className="text-ink-secondary">
-                    <tr>
-                      {[
-                        '供应商实际名称',
-                        '精确模型 ID',
-                        '币种',
-                        '输入价',
-                        '输出价',
-                        '缓存输入价',
-                        '操作',
-                      ].map((label) => (
-                        <th key={label} className="px-2 pb-3 font-normal">
-                          {label}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {drafts.map((draft, index) => (
-                      <tr key={draft.id} className="border-ink/10 border-t">
-                        <td className="w-52 px-2 py-3">
-                          <InputField
-                            aria-label={`第 ${index + 1} 条供应商实际名称`}
-                            value={draft.provider}
-                            onValueChange={(provider) =>
-                              updateDraft(draft.id, { provider })
-                            }
-                            placeholder="alibaba.chat"
-                            list={providerListId}
-                            maxLength={120}
-                            disabled={Boolean(pending)}
-                            required
-                          />
-                        </td>
-                        <td className="min-w-60 px-2 py-3">
-                          <InputField
-                            aria-label={`第 ${index + 1} 条精确模型 ID`}
-                            value={draft.modelId}
-                            onValueChange={(modelId) =>
-                              updateDraft(draft.id, { modelId })
-                            }
-                            placeholder="qwen3.7-flash"
-                            maxLength={240}
-                            disabled={Boolean(pending)}
-                            required
-                          />
-                        </td>
-                        <td className="w-24 px-2 py-3">
-                          <InputField
-                            aria-label={`第 ${index + 1} 条币种`}
-                            value={draft.currency}
-                            onValueChange={(currency) =>
-                              updateDraft(draft.id, {
-                                currency: currency.toUpperCase(),
-                              })
-                            }
-                            maxLength={3}
-                            placeholder="CNY"
-                            disabled={Boolean(pending)}
-                            required
-                          />
-                        </td>
-                        {(['input', 'output', 'cachedInput'] as const).map(
-                          (field) => (
-                            <td key={field} className="w-36 px-2 py-3">
-                              <InputField
-                                aria-label={`第 ${index + 1} 条${field === 'input' ? '输入价' : field === 'output' ? '输出价' : '缓存输入价'}`}
-                                value={draft[field]}
-                                onValueChange={(value) =>
-                                  updateDraft(draft.id, { [field]: value })
-                                }
-                                inputMode="decimal"
-                                placeholder={
-                                  field === 'cachedInput'
-                                    ? '按输入价'
-                                    : undefined
-                                }
-                                disabled={Boolean(pending)}
-                                required={field !== 'cachedInput'}
-                              />
-                            </td>
-                          ),
-                        )}
-                        <td className="px-2 py-3">
-                          <Button
-                            disabled={Boolean(pending)}
-                            onClick={() => {
-                              setDrafts((previous) =>
-                                previous.filter((row) => row.id !== draft.id),
-                              );
-                              setNotice('');
-                            }}
-                          >
-                            删除
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                <datalist id={providerListId}>
-                  <option value="alibaba.chat" />
-                  <option value="deepseek.chat" />
-                </datalist>
-              </div>
-            ) : (
-              <ContentState kind="empty">
-                暂无模型规则。可添加规则覆盖默认估算价。
-              </ContentState>
-            )
+          {error ? (
+            <p role="alert" className="text-crimson text-sm leading-6">
+              {error}
+            </p>
           ) : null}
-        </Form>
-      </Collapsible.Panel>
-    </Collapsible.Root>
+          {notice ? (
+            <p role="status" className="text-ink text-sm leading-6">
+              {notice}
+            </p>
+          ) : null}
+          <Form onSubmit={save} noValidate aria-busy={Boolean(pending)}>
+            <div className="mb-4 flex flex-wrap items-center gap-3">
+              <Button
+                onClick={() => void send()}
+                disabled={dirty || pending === 'save'}
+                loading={pending === 'load'}
+                loadingLabel="加载中……"
+              >
+                {saved ? '重新加载' : '加载价格规则'}
+              </Button>
+              {saved ? (
+                <>
+                  <Button
+                    disabled={Boolean(pending) || drafts.length >= 200}
+                    onClick={() => {
+                      setDrafts((previous) => [
+                        ...previous,
+                        draftModel({
+                          provider: '',
+                          modelId: '',
+                          ...saved.defaults,
+                        }),
+                      ]);
+                      setNotice('');
+                    }}
+                  >
+                    添加规则
+                  </Button>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    disabled={!dirty || pending === 'load'}
+                    loading={pending === 'save'}
+                    loadingLabel="保存中……"
+                  >
+                    保存全部规则
+                  </Button>
+                </>
+              ) : null}
+            </div>
+            {saved ? (
+              drafts.length ? (
+                <div className="divide-ink/15 divide-y">
+                  {drafts.map((draft, index) => (
+                    <div
+                      key={draft.id}
+                      className="grid grid-cols-2 items-end gap-3 py-4 sm:grid-cols-4"
+                    >
+                      <InputField
+                        label="供应商实际名称"
+                        containerClassName="col-span-2"
+                        aria-label={`第 ${index + 1} 条供应商实际名称`}
+                        value={draft.provider}
+                        onValueChange={(provider) =>
+                          updateDraft(draft.id, { provider })
+                        }
+                        placeholder="alibaba.chat"
+                        list={providerListId}
+                        maxLength={120}
+                        disabled={Boolean(pending)}
+                        required
+                      />
+
+                      <InputField
+                        label="精确模型 ID"
+                        containerClassName="col-span-2"
+                        aria-label={`第 ${index + 1} 条精确模型 ID`}
+                        value={draft.modelId}
+                        onValueChange={(modelId) =>
+                          updateDraft(draft.id, { modelId })
+                        }
+                        placeholder="qwen3.7-flash"
+                        maxLength={240}
+                        disabled={Boolean(pending)}
+                        required
+                      />
+
+                      <InputField
+                        label="币种"
+                        containerClassName=""
+                        aria-label={`第 ${index + 1} 条币种`}
+                        value={draft.currency}
+                        onValueChange={(currency) =>
+                          updateDraft(draft.id, {
+                            currency: currency.toUpperCase(),
+                          })
+                        }
+                        maxLength={3}
+                        placeholder="CNY"
+                        disabled={Boolean(pending)}
+                        required
+                      />
+
+                      {(['input', 'output', 'cachedInput'] as const).map(
+                        (field) => (
+                          <InputField
+                            key={field}
+                            label={
+                              field === 'input'
+                                ? '输入价'
+                                : field === 'output'
+                                  ? '输出价'
+                                  : '缓存输入价'
+                            }
+                            aria-label={`第 ${index + 1} 条${field === 'input' ? '输入价' : field === 'output' ? '输出价' : '缓存输入价'}`}
+                            value={draft[field]}
+                            onValueChange={(value) =>
+                              updateDraft(draft.id, { [field]: value })
+                            }
+                            inputMode="decimal"
+                            placeholder={
+                              field === 'cachedInput' ? '按输入价' : undefined
+                            }
+                            disabled={Boolean(pending)}
+                            required={field !== 'cachedInput'}
+                          />
+                        ),
+                      )}
+
+                      <Button
+                        disabled={Boolean(pending)}
+                        onClick={() => {
+                          setDrafts((previous) =>
+                            previous.filter((row) => row.id !== draft.id),
+                          );
+                          setNotice('');
+                        }}
+                      >
+                        删除
+                      </Button>
+                    </div>
+                  ))}
+
+                  <datalist id={providerListId}>
+                    <option value="alibaba.chat" />
+                    <option value="deepseek.chat" />
+                  </datalist>
+                </div>
+              ) : (
+                <ContentState kind="empty">
+                  暂无模型规则。可添加规则覆盖默认估算价。
+                </ContentState>
+              )
+            ) : null}
+          </Form>
+        </div>
+      </Drawer.Surface>
+    </Drawer.Root>
   );
 }

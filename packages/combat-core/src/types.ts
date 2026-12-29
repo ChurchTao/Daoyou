@@ -467,6 +467,8 @@ export type LineupUnit = {
 };
 
 export type SkillTargeting = {
+  maxHpRatio?: number;
+  excludeBarrier?: boolean;
   fillPriority?: 'speed' | 'recoverableHp' | 'playerThenRecoverableHp';
   /** Fill available slots on targets that lack this status before refreshing it. */
   fillWithoutStatusKind?: string;
@@ -1487,6 +1489,8 @@ export type Ruleset = {
   name: string;
   /** Intent can be submitted before a player is revived or regains resources. */
   deferredPlayerCommands?: boolean;
+  /** 指定单位逃跑成功时，同侧全员随其离场。 */
+  fleeLeaderId?: UnitId;
   maxRounds: number;
   formulas: FormulaSet;
   hpZeroOutcome(unit: Unit): HpZeroOutcome;

@@ -59,11 +59,7 @@ export function ExorcismEncounter({
   const reveal = useCallback(() => setRevealed(true), []);
   const grade = exorcismProgressGrade(run.wins);
   const stage = EXORCISM_STAGES[run.wins];
-  const defs = exorcismStageFoes(run, run.wins + 1);
-  const foes = encounter.enemies.map((name) => ({
-    name,
-    portrait: defs.find((def) => def.name === name)?.portrait,
-  }));
+  const foes = exorcismStageFoes(run, run.wins + 1);
   const counterLine = run.countered
     ? `${boss.counterLine}打赢它能多掷一次额外奖励。`
     : null;
@@ -96,8 +92,11 @@ export function ExorcismEncounter({
             第 {run.wins + 1} 战 · {stage}
           </div>
           <div className="mt-3 flex flex-wrap items-end justify-center gap-x-8 gap-y-3 lg:justify-start">
-            {foes.map((foe) => (
-              <div key={foe.name} className="flex flex-col items-center gap-2">
+            {foes.map((foe, index) => (
+              <div
+                key={`${foe.name}-${index}`}
+                className="flex flex-col items-center gap-2"
+              >
                 <MysteryPortrait
                   portrait={foe.portrait}
                   name={foe.name}
@@ -162,6 +161,7 @@ export function ExorcismEncounter({
         <Button
           variant="primary"
           loading={processing}
+          disabled={processing}
           onClick={() => void onBegin()}
         >
           迎战

@@ -1,3 +1,5 @@
+import { projectAssistant, assistantPartySize } from '../assistants.js';
+import { ASSISTANT_PACK } from '@daoyou/game-content/combat/assistants';
 import { withAutoPermissions } from '../auto-v2-command.js';
 import type { RankingBattleInput } from '@daoyou/game-domain/combat/challenges';
 
@@ -36,12 +38,18 @@ import { COMBAT_V6_CHARACTER_BUILD_VERSIONS } from '@daoyou/game-domain/combat';
 export function compileRankingBattle(
   players: [CombatV6TrainingPlayerInput, CombatV6TrainingPlayerInput],
   seed: number,
+  formations: [readonly (string | null)[], readonly (string | null)[]] = [
+    [],
+    [],
+  ],
 ): RankingBattleInput {
   if (players[0].cultivator.id === players[1].cultivator.id)
     throw new Error('不能挑战自己');
   const units: CreateBattleInput['units'] = [];
   const skills = new Map<string, SkillDef>(BEAST_SKILLS.map((s) => [s.id, s]));
-  const statuses = new Map<string, StatusDef>(BEAST_STATUS_DEFS.map(s => [s.id, s]));
+  const statuses = new Map<string, StatusDef>(
+    BEAST_STATUS_DEFS.map((s) => [s.id, s]),
+  );
   const autoStrategies: Record<string, FrozenAutoV2> = {};
   function merge<T extends { id: string }>(map: Map<string, T>, values: T[]) {
     for (const value of values) {
@@ -53,6 +61,10 @@ export function compileRankingBattle(
       map.set(value.id, value);
     }
   }
+  const unitAppearances = {
+    ...playerAppearances(players[0]),
+    ...playerAppearances(players[1]),
+  };
   players.forEach((player, index) => {
     const side = index as 0 | 1;
     const p = projectCharacterToCombatV6({
@@ -75,9 +87,27 @@ export function compileRankingBattle(
       ).filter((b) => !b.benched),
     );
     merge(statuses, p.statusDefs);
+    const slots = formations[side];
+    assistantPartySize(slots);
+    const people = new Set<string>();
+    for (const [i, id] of slots.entries()) {
+      if (!id) continue;
+      const a = projectAssistant(p.unit.level!, id, i + 1);
+      if (people.has(a.personId)) throw new Error('助战重复');
+      people.add(a.personId);
+      const unitId = `${id}.side${side}`;
+      units.push(
+        characterBattleSkills({ ...a.unit, id: unitId, side }, [], skills),
+      );
+      merge(statuses, a.statusDefs);
+      autoStrategies[unitId] = a.strategy;
+      unitAppearances[unitId] = {
+        icon: ASSISTANT_PACK.characters.find((c) => c.id === id)!.avatarIcon,
+      };
+    }
   });
   return structuredClone({
-    unitAppearances: Object.assign({}, ...players.map(playerAppearances)),
+    unitAppearances,
     seed,
     units,
     skills: [...skills.values()],

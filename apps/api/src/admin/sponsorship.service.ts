@@ -1,4 +1,7 @@
-import { SponsorshipSubscriptionTransferSchema } from '@daoyou/contracts/sponsorship';
+import {
+  SponsorshipSubscriptionTransferSchema,
+  SubscriptionGiftSchema,
+} from '@daoyou/contracts/sponsorship';
 import {
   AfdianSponsorshipConfigSchema,
   SPONSORSHIP_TIER_IDS,
@@ -19,8 +22,11 @@ import {
   updateSponsorshipConfigAsAdmin,
 } from '@server/sponsorship/application/SponsorshipApplicationService.js';
 import {
+  grantSubscriptionGift,
   inspectSubscriptionSettlement,
   listSponsorshipSubscriptionsForAdmin,
+  revokeSubscriptionGift,
+  subscriptionGiftOverview,
   SubscriptionPassError,
   transferSponsorshipSubscription,
 } from '@server/sponsorship/application/SubscriptionPassService.js';
@@ -64,6 +70,8 @@ const ManualGrantSchema = z
   })
   .strict();
 function sponsorshipErrorResponse(error: unknown) {
+  if (error instanceof SubscriptionPassError)
+    throw new HttpException({ error: error.message }, error.status);
   if (error instanceof SponsorshipApplicationError) {
     throw new HttpException(
       { error: error.message, code: error.code },
@@ -227,11 +235,29 @@ export class AdminSponsorshipService {
       });
       return { success: true };
     } catch (error) {
-      if (error instanceof SubscriptionPassError) {
-        throw new HttpException({ error: error.message }, error.status);
-      }
       return sponsorshipErrorResponse(error);
     }
+  }
+  gifts(id: string) {
+    return subscriptionGiftOverview(z.uuid().parse(id)).catch(
+      sponsorshipErrorResponse,
+    );
+  }
+  gift(userId: string, body: unknown) {
+    return grantSubscriptionGift(
+      userId,
+      SubscriptionGiftSchema.parse(body),
+    ).catch(sponsorshipErrorResponse);
+  }
+  revokeGift(userId: string, id: string, body: unknown) {
+    const { cultivatorId } = z
+      .strictObject({ cultivatorId: z.uuid() })
+      .parse(body);
+    return revokeSubscriptionGift(
+      userId,
+      z.uuid().parse(id),
+      cultivatorId,
+    ).catch(sponsorshipErrorResponse);
   }
   async grant(userId: string, inputBody: unknown) {
     const parsed = ManualGrantSchema.safeParse(inputBody);

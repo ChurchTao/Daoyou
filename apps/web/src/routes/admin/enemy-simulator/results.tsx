@@ -1,12 +1,15 @@
+import { Button } from '@app/components/design-system/button';
 import {
   Disclosure,
   DisclosureSummary,
 } from '@app/components/design-system/disclosure';
 import { Progress } from '@app/components/design-system/progress';
+import { HorizontalScroll } from '@app/components/design-system/scroll-area';
 import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
+import { Tabs, TabStrip } from '@app/components/design-system/tabs';
 import { GameIcon } from '@app/components/ui/GameIcon';
 
 import type {
@@ -93,7 +96,7 @@ function StatTable<T extends Stat>({
   columns: Array<{ label: string; cell: (id: T) => string }>;
 }) {
   return (
-    <div className="overflow-x-auto">
+    <HorizontalScroll ariaLabel="属性对照" indicator="scrollbar">
       <table className="w-full text-left text-sm">
         <thead className="text-ink-secondary">
           <tr className="border-ink/15 border-b">
@@ -132,7 +135,7 @@ function StatTable<T extends Stat>({
           ))}
         </tbody>
       </table>
-    </div>
+    </HorizontalScroll>
   );
 }
 
@@ -197,7 +200,7 @@ function SamplingOverview({
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <section
-        className="border-ink/15 min-w-0 border p-4"
+        className="border-ink/15 min-w-0 rounded-lg border p-4"
         aria-label="面板范围"
       >
         <h4 className="font-heading text-lg">数值范围</h4>
@@ -206,14 +209,12 @@ function SamplingOverview({
         </p>
         <StatTable ids={mainStats} columns={columns} />
         <Disclosure className="border-ink/15 mt-3 border-t pt-3">
-          <DisclosureSummary>
-            命中、抗封与修炼属性
-          </DisclosureSummary>
+          <DisclosureSummary>命中、抗封与修炼属性</DisclosureSummary>
           <StatTable ids={extraStats} columns={columns} />
         </Disclosure>
       </section>
       <section
-        className="border-ink/15 min-w-0 space-y-3 border p-4"
+        className="border-ink/15 min-w-0 space-y-3 rounded-lg border p-4"
         aria-label="技能与变体分布"
       >
         <h4 className="font-heading text-lg">技能与变体分布</h4>
@@ -233,9 +234,7 @@ function SamplingOverview({
           />
         ) : null}
         <Disclosure className="border-ink/15 border-t pt-3 text-sm">
-          <DisclosureSummary>
-            模板技能池与权重
-          </DisclosureSummary>
+          <DisclosureSummary>模板技能池与权重</DisclosureSummary>
           <dl className="mt-3 space-y-2">
             <div>
               <dt className="font-semibold">固定技能包</dt>
@@ -314,7 +313,11 @@ function InvasionOverview({
         <SelectOption value="panel">主要面板</SelectOption>
         <SelectOption value="training">四项修炼</SelectOption>
       </SelectField>
-      <div className="border-ink/15 overflow-x-auto border">
+      <HorizontalScroll
+        ariaLabel="敌阵对照"
+        indicator="scrollbar"
+        className="border-ink/15 rounded-lg border"
+      >
         <table className="w-full text-sm">
           <caption className="border-ink/15 border-b px-4 py-3 text-left">
             {result.realm} · 第 {result.wave} 波 · 整阵气血{' '}
@@ -345,16 +348,12 @@ function InvasionOverview({
                   scope="row"
                   className="px-3 py-2 text-left whitespace-nowrap"
                 >
-                  <button
-                    type="button"
-                    className="hover:text-crimson cursor-pointer text-left underline underline-offset-4"
-                    onClick={() => onSelect(index)}
-                  >
+                  <Button type="button" onClick={() => onSelect(index)}>
                     <span className="text-ink-secondary font-mono">
                       {index + 1}
                     </span>{' '}
                     {entry.unit.name}
-                  </button>
+                  </Button>
                   {entry.source.kind === 'template' && entry.source.rank ? (
                     <span className="text-ink-secondary ml-2 text-xs">
                       {catalog?.ranks[entry.source.rank]?.name ??
@@ -371,11 +370,9 @@ function InvasionOverview({
             ))}
           </tbody>
         </table>
-      </div>
+      </HorizontalScroll>
       <Disclosure className="border-ink/15 border-t pt-2">
-        <DisclosureSummary>
-          敌阵抽样分布
-        </DisclosureSummary>
+        <DisclosureSummary>敌阵抽样分布</DisclosureSummary>
         <p className="text-ink-secondary mt-2 text-sm">
           {sample.count} 个样本 · {sample.distinct} 种编队 · 整阵气血{' '}
           <span className="font-mono">
@@ -472,16 +469,19 @@ function SkillCard({ skill, passive }: { skill: Skill; passive: boolean }) {
       [
         ...skill.effects,
         ...(skill.hooks ?? []).flatMap(({ effects: triggered }) => triggered),
-      ].flatMap(effect => {
+      ].flatMap((effect) => {
         if (effect.type === 'changeStatuses') {
           const { change } = effect;
           if (change?.operation === 'transfer') return ['转移状态'];
           if (change?.operation === 'copy') return ['复制状态'];
           return [change?.reason === 'consumed' ? '移除状态' : '驱散'];
         }
-        const label = effect.type === 'strike'
-          ? { physical: '物理伤害', spell: '法术伤害', fixed: '固定伤害' }[effect.kind]
-          : effectLabels[effect.type];
+        const label =
+          effect.type === 'strike'
+            ? { physical: '物理伤害', spell: '法术伤害', fixed: '固定伤害' }[
+                effect.kind
+              ]
+            : effectLabels[effect.type];
         return label ? [label] : [];
       }),
     ),
@@ -498,7 +498,9 @@ function SkillCard({ skill, passive }: { skill: Skill; passive: boolean }) {
         </span>
       </DisclosureSummary>
       {skill.description ? (
-        <p className="text-ink-secondary mt-2 text-xs">{combatDescriptionText(skill.description)}</p>
+        <p className="text-ink-secondary mt-2 text-xs">
+          {combatDescriptionText(skill.description)}
+        </p>
       ) : null}
       <pre className="bg-paper-2 mt-2 max-h-64 overflow-auto p-2 font-mono text-xs">
         {JSON.stringify(skill, null, 2)}
@@ -631,9 +633,7 @@ function ExampleDetails({
         </section>
       ) : null}
       <Disclosure className="border-ink/15 border-t py-2">
-        <DisclosureSummary>
-          完整面板与计算明细
-        </DisclosureSummary>
+        <DisclosureSummary>完整面板与计算明细</DisclosureSummary>
         <StatTable
           ids={allStats}
           columns={[
@@ -741,13 +741,14 @@ export function EnemySimulationResults({
   catalog?: AdminEnemySimulatorCatalog;
 }) {
   const [index, setIndex] = useState(0);
+  const [tab, setTab] = useState('overview');
   const selected = result.entries[index] ?? result.entries[0];
   const skillLabels = new Map(result.skills.map(({ id, name }) => [id, name]));
 
   return (
     <section className="space-y-4" aria-label="模拟结果">
       <header className="border-ink/15 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b pb-2">
-        <h3 className="font-heading text-xl">
+        <h3 className="text-lg font-semibold">
           {result.kind === 'sampling'
             ? `${result.template.name} · ${result.entries.length} 个样本`
             : '古魔敌阵 · 8 个单位'}
@@ -756,95 +757,117 @@ export function EnemySimulationResults({
           种子 {result.seed} · {result.revision}
         </p>
       </header>
-      {result.kind === 'sampling' ? (
-        <SamplingOverview
-          result={result}
-          skillName={(id) => skillLabels.get(id) ?? id}
+      <Tabs.Root value={tab} onValueChange={(v) => setTab(String(v))}>
+        <TabStrip
+          label="上次模拟结果"
+          options={[
+            {
+              value: 'overview',
+              label: result.kind === 'sampling' ? '抽样概览' : '敌阵对照',
+            },
+            { value: 'example', label: '实例详情' },
+            ...((result.skills.length && result.kind === 'sampling') ||
+            result.statuses.length
+              ? [{ value: 'definitions', label: '技能与状态' }]
+              : []),
+          ]}
         />
-      ) : (
-        <InvasionOverview
-          result={result}
-          onSelect={setIndex}
-          catalog={catalog}
-        />
-      )}
-      <section
-        className="border-ink/15 min-w-0 space-y-4 border p-4 sm:p-5"
-        aria-label="实例详情"
-      >
-        <div className="grid items-center gap-3 sm:grid-cols-2">
-          <h4 className="font-heading text-lg">实例详情</h4>
-          <SelectField
-            label={result.kind === 'sampling' ? '查看样本' : '查看站位'}
-            value={String(index)}
-            onValueChange={(value) => setIndex(Number(value))}
-          >
-            {result.entries.map((entry, i) => (
-              <SelectOption value={i} key={entry.unit.id}>
-                {i + 1} · {entry.unit.name} · {entry.unit.level} 级
-                {entry.source.kind === 'template' && entry.source.variantId
-                  ? ` · ${entry.source.variantId}`
-                  : ''}
-              </SelectOption>
-            ))}
-          </SelectField>
-        </div>
-        <ExampleDetails
-          entry={selected}
-          skills={result.skills}
-          statuses={result.statuses}
-          statTraits={result.statTraits}
-          rankName={
-            selected.source.kind === 'template' && selected.source.rank
-              ? (catalog?.ranks[selected.source.rank]?.name ??
-                selected.source.rank)
-              : undefined
-          }
-        />
-      </section>
-      {result.kind === 'sampling' && result.skills.length ? (
-        <Disclosure className="border-ink/15 border-t pt-3">
-          <DisclosureSummary>
-            模板可用的技能定义（{result.skills.length}）
-          </DisclosureSummary>
-          <div className="mt-3 grid gap-2 sm:grid-cols-2">
-            {result.skills.map((skill) => (
-              <SkillCard
-                key={skill.id}
-                skill={skill}
-                passive={skill.tags.includes('passive')}
-              />
-            ))}
+        <Tabs.Panel value="overview" className="pt-4" keepMounted>
+          {result.kind === 'sampling' ? (
+            <SamplingOverview
+              result={result}
+              skillName={(id) => skillLabels.get(id) ?? id}
+            />
+          ) : (
+            <InvasionOverview
+              result={result}
+              onSelect={(i) => {
+                setIndex(i);
+                setTab('example');
+              }}
+              catalog={catalog}
+            />
+          )}
+        </Tabs.Panel>
+        <Tabs.Panel
+          value="example"
+          className="space-y-4 pt-4"
+          aria-label="实例详情"
+        >
+          <div className="grid items-center gap-3 sm:grid-cols-2">
+            <h4 className="font-heading text-lg">实例详情</h4>
+            <SelectField
+              label={result.kind === 'sampling' ? '查看样本' : '查看站位'}
+              value={String(index)}
+              onValueChange={(value) => setIndex(Number(value))}
+            >
+              {result.entries.map((entry, i) => (
+                <SelectOption value={i} key={entry.unit.id}>
+                  {i + 1} · {entry.unit.name} · {entry.unit.level} 级
+                  {entry.source.kind === 'template' && entry.source.variantId
+                    ? ` · ${entry.source.variantId}`
+                    : ''}
+                </SelectOption>
+              ))}
+            </SelectField>
           </div>
-        </Disclosure>
-      ) : null}
-      {result.statuses.length ? (
-        <Disclosure className="border-ink/15 border-t pt-3">
-          <DisclosureSummary>
-            状态与效果定义（{result.statuses.length}）
-          </DisclosureSummary>
-          <div className="mt-3 grid gap-2 sm:grid-cols-2">
-            {result.statuses.map((status) => (
-              <Disclosure
-                key={status.id}
-                className="border-ink/15 min-w-0 border px-3 py-2 text-sm"
-              >
-                <DisclosureSummary>
-                  {status.name}
-                </DisclosureSummary>
-                {status.description ? (
-                  <p className="text-ink-secondary mt-1 text-xs">
-                    {combatDescriptionText(status.description)}
-                  </p>
-                ) : null}
-                <pre className="bg-paper-2 mt-2 max-h-64 overflow-auto p-2 font-mono text-xs">
-                  {JSON.stringify(status, null, 2)}
-                </pre>
-              </Disclosure>
-            ))}
-          </div>
-        </Disclosure>
-      ) : null}
+          <ExampleDetails
+            entry={selected}
+            skills={result.skills}
+            statuses={result.statuses}
+            statTraits={result.statTraits}
+            rankName={
+              selected.source.kind === 'template' && selected.source.rank
+                ? (catalog?.ranks[selected.source.rank]?.name ??
+                  selected.source.rank)
+                : undefined
+            }
+          />
+        </Tabs.Panel>
+        <Tabs.Panel value="definitions" className="space-y-3 pt-4">
+          {result.kind === 'sampling' && result.skills.length ? (
+            <Disclosure className="border-ink/15 border-t pt-3">
+              <DisclosureSummary>
+                模板可用的技能定义（{result.skills.length}）
+              </DisclosureSummary>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {result.skills.map((skill) => (
+                  <SkillCard
+                    key={skill.id}
+                    skill={skill}
+                    passive={skill.tags.includes('passive')}
+                  />
+                ))}
+              </div>
+            </Disclosure>
+          ) : null}
+          {result.statuses.length ? (
+            <Disclosure className="border-ink/15 border-t pt-3">
+              <DisclosureSummary>
+                状态与效果定义（{result.statuses.length}）
+              </DisclosureSummary>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {result.statuses.map((status) => (
+                  <Disclosure
+                    key={status.id}
+                    className="border-ink/15 min-w-0 border px-3 py-2 text-sm"
+                  >
+                    <DisclosureSummary>{status.name}</DisclosureSummary>
+                    {status.description ? (
+                      <p className="text-ink-secondary mt-1 text-xs">
+                        {combatDescriptionText(status.description)}
+                      </p>
+                    ) : null}
+                    <pre className="bg-paper-2 mt-2 max-h-64 overflow-auto p-2 font-mono text-xs">
+                      {JSON.stringify(status, null, 2)}
+                    </pre>
+                  </Disclosure>
+                ))}
+              </div>
+            </Disclosure>
+          ) : null}
+        </Tabs.Panel>
+      </Tabs.Root>{' '}
     </section>
   );
 }

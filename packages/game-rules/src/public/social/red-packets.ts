@@ -1,5 +1,6 @@
 /** Public social/red-packets capabilities. Keep implementation files private. */
 export {
+  RED_PACKET_DAILY_SEND_LIMIT,
   RED_PACKET_MAX_AMOUNT,
   RED_PACKET_MAX_COUNT,
   RED_PACKET_MIN_AMOUNT,

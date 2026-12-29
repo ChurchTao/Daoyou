@@ -390,6 +390,9 @@ export type EnemyPlan = {
   actions: Omit<EnemyAction, 'optIn'>[];
   bindings: Readonly<Record<string, string>>;
 };
+/** 仅随战斗规模追加，不增加按击杀结算的收益。 */
+export const REINFORCEMENT_TAG = 'enemy.reinforcement';
+
 export type CompiledEnemy = {
   unit: LineupUnit & { id: string; attrs: Attrs };
   appearance: CombatV6UnitAppearance;

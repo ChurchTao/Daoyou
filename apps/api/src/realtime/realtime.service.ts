@@ -28,25 +28,22 @@ import { subscribeWorldChatMessages } from '@server/realtime/infrastructure/worl
 import { subscribeSocialNotifications } from '@server/social/social-notifications.js';
 import { fromNodeHeaders } from 'better-auth/node';
 import { and, eq } from 'drizzle-orm';
-import { randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import { WebSocket } from 'ws';
 import { SessionService } from '../auth/session.service.js';
 import { PlayVerificationService } from '../play-verification/play.service.js';
+import {
+  reserveConnection,
+  type ConnectionLease,
+} from './infrastructure/connectionLease.js';
 import { subscribeRedPacketUpdates } from './infrastructure/redPacketBroadcaster.js';
 
-const ACCOUNT_LIMIT = 3;
-const IP_LIMIT = 40;
-
 type Reservation = {
-  id: string;
-  replace?: () => void;
-  previous?: Reservation;
+  lease: ConnectionLease;
   sessionId: string;
   userId: string;
   cultivatorId: string | null;
   sectId: string | null;
-  release: () => void;
 };
 
 type Admission<Granted> = (
@@ -68,9 +65,6 @@ type AdmissionCheck = Admission<{ available: true }>;
 
 @Injectable()
 export class RealtimeService {
-  private readonly users = new Map<string, Set<Reservation>>();
-  private readonly cultivators = new Map<string, number>();
-  private readonly ips = new Map<string, number>();
   private readonly pending = new WeakMap<IncomingMessage, Reservation>();
 
   constructor(
@@ -87,11 +81,11 @@ export class RealtimeService {
     if ('status' in result) return result;
     const { reservation } = result;
     if (request.socket.destroyed) {
-      reservation.release();
+      reservation.lease.release();
       return { status: 400, message: 'Connection closed' };
     }
     this.pending.set(request, reservation);
-    request.socket.once('close', reservation.release);
+    request.socket.once('close', reservation.lease.release);
     return result;
   }
 
@@ -130,97 +124,62 @@ export class RealtimeService {
     if (upgrade?.socket.destroyed)
       return { status: 400, message: 'Connection closed' };
     const ip = getRequestIp(headers) ?? 'unknown';
-    const ipCount = this.ips.get(ip) ?? 0;
-    const slots = this.users.get(user.id) ?? new Set<Reservation>();
-    const actorCount = active ? (this.cultivators.get(active.id) ?? 0) : 0;
-    const rejectLimit = (
-      code: RealtimeLimitCode,
-      count: number,
-      limit: number,
-      replaceId?: string,
-    ) => {
+    const sessionId = session.response!.session.id;
+    const result = await reserveConnection(user.id, {
+      sessionId,
+      ip,
+      cultivatorId: active?.id ?? null,
+      probe: !upgrade,
+      replace: upgrade
+        ? new URL(upgrade.url ?? '/', 'http://localhost').searchParams.get(
+            'replace',
+          )
+        : null,
+    }).catch((error) => {
+      console.warn('[realtime] admission unavailable', error);
+      return null;
+    });
+    if (!result)
+      return {
+        status: 503,
+        message: 'Realtime unavailable',
+        headers: session.headers,
+      };
+    if (result.kind !== 'ok') {
+      const code =
+        result.kind === 'ip' ? 'REALTIME_IP_FULL' : 'REALTIME_ACCOUNT_FULL';
       if (upgrade)
         console.warn('[realtime] admission denied', {
           code,
           userId: user.id,
-          count,
-          limit,
-          ...(code === 'REALTIME_IP_FULL' ? { ip } : {}),
+          count: result.count,
+          limit: result.limit,
         });
       const message = REALTIME_LIMIT_MESSAGES[code];
       return {
         status: 429,
         message,
-        body: { success: false as const, error: message, code, replaceId },
+        body: {
+          success: false,
+          error: message,
+          code,
+          replaceId: result.replaceId,
+        },
         headers: session.headers,
       };
-    };
-    if (ipCount >= IP_LIMIT)
-      return rejectLimit('REALTIME_IP_FULL', ipCount, IP_LIMIT);
-
-    let previous: Reservation | undefined;
-    if (slots.size >= ACCOUNT_LIMIT || actorCount >= ACCOUNT_LIMIT) {
-      // A pending handoff counts until its upgrade completes or the transport closes.
-      const candidates =
-        slots.size === ACCOUNT_LIMIT
-          ? [...slots].filter(
-              (slot) =>
-                slot.replace &&
-                (actorCount < ACCOUNT_LIMIT ||
-                  slot.cultivatorId === active?.id),
-            )
-          : [];
-      const counts = new Map<string, number>();
-      for (const slot of candidates)
-        counts.set(slot.sessionId, (counts.get(slot.sessionId) ?? 0) + 1);
-      // Set insertion order breaks ties in favour of the oldest connection.
-      const target = candidates.sort(
-        (a, b) => counts.get(b.sessionId)! - counts.get(a.sessionId)!,
-      )[0];
-      const requested =
-        upgrade &&
-        new URL(upgrade.url ?? '/', 'http://localhost').searchParams.get(
-          'replace',
-        );
-      if (!target || target.id !== requested) {
-        return rejectLimit(
-          'REALTIME_ACCOUNT_FULL',
-          slots.size,
-          ACCOUNT_LIMIT,
-          target?.id,
-        );
-      }
-      previous = target;
     }
-
     if (!upgrade) return { available: true, headers: session.headers };
-
-    const counters: [Map<string, number>, string][] = [[this.ips, ip]];
-    if (active) counters.push([this.cultivators, active.id]);
     const reservation: Reservation = {
-      id: randomUUID(),
-      previous,
-      sessionId: session.response!.session.id,
+      lease: result.lease,
+      sessionId,
       userId: user.id,
       cultivatorId: active?.id ?? null,
       sectId: sect?.sectId ?? null,
-      release: () => {
-        if (!slots.delete(reservation)) return;
-        if (!slots.size) this.users.delete(user.id);
-        for (const [map, key] of counters) {
-          const next = map.get(key)! - 1;
-          if (next === 0) map.delete(key);
-          else map.set(key, next);
-        }
-      },
     };
-    for (const [map, key] of counters) map.set(key, (map.get(key) ?? 0) + 1);
-    slots.add(reservation);
-    this.users.set(user.id, slots);
     return { reservation, headers: session.headers };
   }
 
-  connect(socket: WebSocket, request: IncomingMessage): void {
+  async connect(socket: WebSocket, request: IncomingMessage): Promise<void> {
     const reservation = this.pending.get(request);
     this.pending.delete(request);
     if (!reservation) {
@@ -256,7 +215,8 @@ export class RealtimeService {
     let heartbeat: ReturnType<typeof setInterval> | undefined;
     const setup = new AbortController();
     const unsubscribers: (() => void)[] = [];
-    const connectionId = reservation.id;
+    const connectionId = reservation.lease.id;
+    let activated = false;
     let pendingClock = Promise.resolve();
     const updatePlayClock = (online: boolean) => {
       if (!cultivatorId || !this.play.enabled) return;
@@ -278,7 +238,6 @@ export class RealtimeService {
     const cleanup = () => {
       if (closed) return;
       closed = true;
-      delete reservation.replace;
       setup.abort();
       if (heartbeat) clearInterval(heartbeat);
       for (const unsubscribe of unsubscribers) {
@@ -291,7 +250,8 @@ export class RealtimeService {
           });
         }
       }
-      reservation.release();
+      reservation.lease.release();
+      if (!activated) return;
       updatePlayClock(false);
       if (cultivatorId) this.presence.recordConnectionClose(cultivatorId);
     };
@@ -372,15 +332,21 @@ export class RealtimeService {
       }
       lastActivityAt = Date.now();
     });
-    // Commit the handoff only after ws has actually upgraded the new transport.
-    if (reservation.previous?.replace) {
-      reservation.previous.replace();
-      console.info('[realtime] connection replaced', {
-        userId: reservation.userId,
-      });
+    // Commit the handoff only after ws has upgraded the new transport.
+    try {
+      const accepted = await reservation.lease.activate(() =>
+        close(1008, REALTIME_REPLACED_REASON),
+      );
+      if (closed) return;
+      if (!accepted) return close(1011, 'Connection lease expired');
+    } catch (error) {
+      if (!closed) {
+        console.warn('[realtime] lease activation failed', error);
+        close(1011, 'Connection setup failed');
+      }
+      return;
     }
-    delete reservation.previous;
-    reservation.replace = () => close(1008, REALTIME_REPLACED_REASON);
+    activated = true;
     updatePlayClock(true);
     if (cultivatorId) {
       this.presence.recordConnectionOpen(cultivatorId);
@@ -449,6 +415,14 @@ export class RealtimeService {
         );
       }
       heartbeat = setInterval(() => {
+        void reservation.lease
+          .renew()
+          .then((status) => {
+            if (closed || !status) return;
+            if (status === 'replaced') close(1008, REALTIME_REPLACED_REASON);
+            else close(1011, 'Connection lease expired');
+          })
+          .catch(() => close(1011, 'Connection lease unavailable'));
         if (Date.now() - lastActivityAt > 50_000) {
           close(4000, 'heartbeat timeout');
           return;

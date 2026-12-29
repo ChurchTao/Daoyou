@@ -1,4 +1,11 @@
 import {
+  CombatV6TrainingCommandRequestSchema,
+  CombatV6TrainingEventsQuerySchema,
+  CombatV6TrainingRevisionRequestSchema,
+} from '@daoyou/contracts/combat';
+import { CombatAutoRequestSchema } from '@daoyou/contracts/combat/auto';
+import { DungeonBeginBattleRequestSchema } from '@daoyou/contracts/combat/dungeon';
+import {
   Controller,
   Get,
   HttpCode,
@@ -9,19 +16,13 @@ import {
   UseFilters,
 } from '@nestjs/common';
 import type { ActiveCultivatorRef } from '@server/lib/auth/types.js';
-import { CombatAutoRequestSchema } from '@daoyou/contracts/combat/auto';
-import {
-  CombatV6TrainingCommandRequestSchema,
-  CombatV6TrainingEventsQuerySchema,
-  CombatV6TrainingRevisionRequestSchema,
-} from '@daoyou/contracts/combat';
-import { DungeonBeginBattleRequestSchema } from '@daoyou/contracts/combat/dungeon';
 import { z } from 'zod';
 import { Access, CurrentCultivator } from '../auth/access.js';
 import { AutoErrors } from '../combat/auto-errors.js';
 import { FirstQuery } from '../http/first-query.js';
 import { JsonBody } from '../http/json-body.js';
 import { ZodPipe } from '../http/zod.pipe.js';
+import { StoryGate } from '../story/story-gate.guard.js';
 import {
   DungeonBeginErrors,
   DungeonCompleteErrors,
@@ -29,7 +30,6 @@ import {
   DungeonSubmitErrors,
 } from './dungeon-errors.js';
 import { DungeonService } from './dungeon.service.js';
-import { StoryGate } from '../story/story-gate.guard.js';
 
 const BattleIdSchema = z.object({
   battleId: z.string().min(1),
@@ -99,7 +99,6 @@ export class DungeonBattleController {
     return this.dungeon.resolve(actor, id, input.expectedRevision);
   }
 
-
   @Post('begin')
   @HttpCode(200)
   @UseFilters(DungeonBeginErrors)
@@ -111,7 +110,6 @@ export class DungeonBattleController {
     return this.dungeon.execute(actor, { kind: 'battle-begin', ...input });
   }
 
-
   @Post('complete')
   @HttpCode(200)
   @UseFilters(DungeonCompleteErrors)
@@ -122,5 +120,4 @@ export class DungeonBattleController {
   ) {
     return this.dungeon.execute(actor, { kind: 'battle-execute', ...input });
   }
-
 }

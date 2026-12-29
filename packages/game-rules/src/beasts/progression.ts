@@ -10,6 +10,7 @@ export const BeastAllocationSchema = createBeastAllocationSchema(
 );
 
 import type { BattleEvent } from '@daoyou/combat-core/types';
+import { REINFORCEMENT_TAG } from '@daoyou/game-domain/combat/enemies';
 
 import { SkillTag, TargetMode, TargetSide } from '@daoyou/combat-core/enums';
 
@@ -213,7 +214,7 @@ export function beastVictoryExperience(
   );
   if (!pet?.id.startsWith('beast:')) return;
   const amount = state.units
-    .filter((u) => u.side !== owner.side && u.kind === 'npc' && u.flags.dead)
+    .filter((u) => u.side !== owner.side && u.kind === 'npc' && u.flags.dead && !u.tags.includes(REINFORCEMENT_TAG))
     .reduce(
       (sum, u) =>
         sum + BEAST_PROGRESSION.experience.victoryPerEnemyLevel * u.level,

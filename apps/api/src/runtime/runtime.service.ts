@@ -16,6 +16,7 @@ import {
 import type { Server } from 'node:http';
 import { DatabaseService } from '../database/database.service.js';
 import { RequestWorkService } from '../http/request-work.service.js';
+import { startRuntimeMetrics } from './runtime-metrics.js';
 import { CronService } from './cron.service.js';
 import { InternalCronService } from './internal-cron.service.js';
 import { createBackgroundCommandHandlers } from './messaging/backgroundCommandConsumer.js';
@@ -27,6 +28,7 @@ export class RuntimeService
     BeforeApplicationShutdown,
     OnApplicationShutdown
 {
+  private stopMetrics?: () => void;
   private drainTimer?: ReturnType<typeof setTimeout>;
 
   constructor(
@@ -47,10 +49,13 @@ export class RuntimeService
     );
     this.cron.start();
     this.invasion.start();
+    this.stopMetrics = startRuntimeMetrics(this.work);
   }
 
   async beforeApplicationShutdown(): Promise<void> {
     console.info('[runtime] stopping scheduled work; draining HTTP requests');
+    this.work.startDraining();
+    this.stopMetrics?.();
     await Promise.all([this.cron.stop(), this.invasion.stop()]);
     this.drainTimer = setTimeout(() => {
       console.warn(

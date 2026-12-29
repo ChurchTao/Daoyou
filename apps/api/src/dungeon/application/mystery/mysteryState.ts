@@ -34,7 +34,11 @@ export function toClientDungeonState(state: DungeonState): DungeonState {
 }
 
 function isDungeonState(value: unknown): value is DungeonState {
-  return Boolean(value && typeof value === 'object' && 'mystery' in value);
+  return Boolean(
+    value &&
+    typeof value === 'object' &&
+    ('mystery' in value || 'exorcism' in value),
+  );
 }
 
 /** 处理命令结果中可能携带完整状态的字段。 */

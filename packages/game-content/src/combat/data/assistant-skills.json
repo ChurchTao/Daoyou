@@ -1,0 +1,2565 @@
+{
+  "formatVersion": 1,
+  "skills": [
+    {
+      "id": "assistant.skill.mountains",
+      "icon": "🏞️",
+      "name": "剑履山河",
+      "tags": ["physical"],
+      "targeting": {
+        "side": "enemy",
+        "count": 1
+      },
+      "costMp": 50,
+      "cooldownRounds": 2,
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "physical",
+          "coeff": 1.35,
+          "power": "skillLevel"
+        }
+      ],
+      "description": "将 14 路剑招合为 1 式，对 1 个敌人发动威力为 {power}% 的物理攻击。"
+    },
+    {
+      "id": "assistant.skill.qi_sword",
+      "icon": "🗡️",
+      "name": "元气运剑",
+      "tags": ["physical"],
+      "targeting": {
+        "side": "enemy",
+        "count": 1
+      },
+      "costMp": 50,
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "physical",
+          "power": "skillLevel"
+        }
+      ],
+      "description": "以元气引剑，对 1 个敌人发动威力为 {power}% 的物理攻击。"
+    },
+    {
+      "id": "assistant.skill.chart",
+      "name": "开剑图",
+      "icon": "⚔️",
+      "tags": ["physical"],
+      "description": "对至多 {count} 个敌人发动威力为 {power}% 的物理攻击，自身物理暴击率提高 10 个百分点，持续 3 回合。",
+      "targeting": {
+        "side": "enemy",
+        "count": 2,
+        "mode": "fill"
+      },
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "physical",
+          "coeff": 0.72,
+          "power": "skillLevel"
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "assistant.status.chart",
+          "duration": 3,
+          "self": true
+        }
+      ],
+      "costMp": "50 * targets",
+      "cooldownRounds": 4,
+      "growth": {
+        "minEnemies": 2
+      }
+    },
+    {
+      "id": "assistant.passive.sword_chart",
+      "icon": "📜",
+      "name": "剑图",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "description": "物理暴击率提高 6 个百分点。",
+      "modifiers": [
+        {
+          "critChanceAdd": 0.06,
+          "when": {
+            "requireKind": "physical"
+          }
+        }
+      ]
+    },
+    {
+      "id": "assistant.passive.break_form",
+      "name": "破式",
+      "icon": "💥",
+      "description": "物理打击忽视目标 8% 物防。",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "modifiers": [
+        {
+          "defenseIgnoreAdd": 0.08,
+          "when": {
+            "requireKind": "physical"
+          }
+        }
+      ]
+    },
+    {
+      "id": "assistant.skill.weather",
+      "icon": "🌧️",
+      "name": "天象共鸣",
+      "tags": ["physical"],
+      "targeting": {
+        "side": "enemy",
+        "mode": "fill",
+        "count": 3
+      },
+      "costMp": "50 * targets",
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "physical",
+          "power": "skillLevel",
+          "coeff": 0.64
+        }
+      ],
+      "description": "引动风雨，对至多 {count} 个敌人发动威力为 {power}% 的物理攻击。",
+      "growth": {
+        "coefficients": [0.74, 0.64],
+        "minEnemies": 2
+      }
+    },
+    {
+      "id": "assistant.skill.snow_peak",
+      "icon": "⛰️",
+      "name": "登坪问战",
+      "tags": ["physical"],
+      "targeting": {
+        "side": "enemy",
+        "count": 1
+      },
+      "costMp": 50,
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "physical",
+          "power": "skillLevel",
+          "coeff": 1.06
+        }
+      ],
+      "description": "拂袖迎战，对 1 个敌人发动威力为 {power}% 的物理攻击。"
+    },
+    {
+      "id": "assistant.skill.storm",
+      "name": "风雨满楼",
+      "icon": "🌊",
+      "tags": ["physical"],
+      "description": "对至多 {count} 个敌人发动威力为 {power}% 的物理攻击，自身受到的物理与法术打击伤害降低 12%，持续 3 回合。",
+      "targeting": {
+        "side": "enemy",
+        "count": 1
+      },
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "physical",
+          "coeff": 0.85,
+          "power": "skillLevel"
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "assistant.status.storm",
+          "duration": 3,
+          "self": true
+        }
+      ],
+      "costMp": 50,
+      "cooldownRounds": 4
+    },
+    {
+      "id": "assistant.passive.last_thunder",
+      "icon": "⚡",
+      "name": "强入儒圣",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "sourceIsSelf": true,
+          "requireKind": "physical",
+          "when": {
+            "sourceHpRatioBelow": 0.3,
+            "oncePerBattle": true
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": 1.5
+            }
+          ]
+        }
+      ],
+      "description": "每场自身气血低于 30% 时首次物理打击增伤 50%。"
+    },
+    {
+      "id": "assistant.passive.patience",
+      "name": "厚积",
+      "icon": "📚",
+      "description": "第 3 回合起，物理打击伤害提高 6%。",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "when": {
+            "expression": "round >= 3"
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": 1.06
+            }
+          ],
+          "requireKind": "physical",
+          "sourceIsSelf": true
+        }
+      ]
+    },
+    {
+      "id": "assistant.skill.knock",
+      "icon": "💥",
+      "name": "叩关",
+      "tags": ["physical"],
+      "targeting": {
+        "side": "enemy",
+        "count": 1,
+        "excludeStatusKinds": ["assistant_sunder"]
+      },
+      "costMp": 50,
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "physical",
+          "power": "skillLevel",
+          "coeff": 0.88
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "assistant.status.sunder",
+          "duration": 2
+        }
+      ],
+      "description": "肩撞 1 个敌人，物理威力为 {power}%，使其物防降低 8%，持续 2 回合。"
+    },
+    {
+      "id": "assistant.skill.chase",
+      "icon": "🦅",
+      "name": "逐鹿追锋",
+      "tags": ["physical"],
+      "targeting": {
+        "side": "enemy",
+        "mode": "fill",
+        "count": 2
+      },
+      "costMp": "50 * targets",
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "physical",
+          "power": "skillLevel",
+          "coeff": 0.76
+        }
+      ],
+      "description": "乘势追击，对至多 {count} 个敌人发动威力为 {power}% 的物理攻击。"
+    },
+    {
+      "id": "assistant.skill.banner",
+      "name": "举旗",
+      "icon": "🚩",
+      "tags": ["physical"],
+      "description": "对至多 {count} 个敌人发动威力为 {power}% 的物理攻击，自身物攻提高 8%，持续 3 回合。",
+      "targeting": {
+        "side": "enemy",
+        "count": 1
+      },
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "physical",
+          "coeff": 0.95,
+          "power": "skillLevel"
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "assistant.status.banner",
+          "duration": 3,
+          "self": true
+        }
+      ],
+      "costMp": 50,
+      "cooldownRounds": 4
+    },
+    {
+      "id": "assistant.passive.gold_armor",
+      "icon": "🛡️",
+      "name": "黄金战衣",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "targetIsSelf": true,
+          "requireKind": "physical",
+          "when": {
+            "sourceHpRatioAbove": 0.5
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": 0.85
+            }
+          ]
+        }
+      ],
+      "description": "自身气血高于 50% 时，受到的物理打击伤害降低 15%。"
+    },
+    {
+      "id": "assistant.passive.vanguard",
+      "name": "破阵先锋",
+      "icon": "⚔️",
+      "description": "逐鹿追锋伤害提高 8%。",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "when": {
+            "skillIds": ["assistant.skill.chase"]
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": 1.08
+            }
+          ],
+          "sourceIsSelf": true
+        }
+      ]
+    },
+    {
+      "id": "assistant.skill.bamboo",
+      "icon": "🎋",
+      "name": "竹刀过路",
+      "tags": ["physical"],
+      "targeting": {
+        "side": "enemy",
+        "mode": "fill",
+        "count": 2
+      },
+      "costMp": "50 * targets",
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "physical",
+          "power": "skillLevel",
+          "coeff": 0.78
+        }
+      ],
+      "description": "横扫竹刀，对至多 {count} 个敌人发动威力为 {power}% 的物理攻击。",
+      "growth": {
+        "coefficients": [0.78],
+        "minEnemies": 2
+      }
+    },
+    {
+      "id": "assistant.skill.drinker",
+      "icon": "🍶",
+      "name": "饮者",
+      "tags": ["physical"],
+      "targeting": {
+        "side": "enemy",
+        "count": 1
+      },
+      "costMp": 50,
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "physical",
+          "coeff": 1.14,
+          "power": "skillLevel"
+        }
+      ],
+      "description": "飞剑直取 1 个敌人，物理威力为 {power}%。"
+    },
+    {
+      "id": "assistant.skill.draw",
+      "name": "解下竹刀",
+      "icon": "🗡️",
+      "tags": ["physical"],
+      "description": "对至多 {count} 个敌人发动威力为 {power}% 的物理攻击，自身物理暴击率提高 12 个百分点，持续 3 回合。",
+      "targeting": {
+        "side": "enemy",
+        "count": 1
+      },
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "physical",
+          "coeff": 1,
+          "power": "skillLevel"
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "assistant.status.draw",
+          "duration": 3,
+          "self": true
+        }
+      ],
+      "costMp": 50,
+      "cooldownRounds": 4
+    },
+    {
+      "id": "assistant.passive.intent",
+      "icon": "🌬️",
+      "name": "剑意",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "sourceIsSelf": true,
+          "requireKind": "physical",
+          "when": {
+            "oncePerBattle": true
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": 1.25
+            }
+          ]
+        }
+      ],
+      "description": "每场首次物理打击增伤 25%。"
+    },
+    {
+      "id": "assistant.passive.hidden",
+      "name": "藏锋",
+      "icon": "🎍",
+      "description": "饮者忽视目标 8% 物防。",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "modifiers": [
+        {
+          "defenseIgnoreAdd": 0.08,
+          "when": {
+            "skillIds": ["assistant.skill.drinker"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "assistant.skill.asura",
+      "icon": "🔥",
+      "name": "修罗圣火",
+      "tags": ["spell"],
+      "targeting": {
+        "side": "enemy",
+        "mode": "fill",
+        "count": 3
+      },
+      "costMp": "50 * targets",
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "coeff": 1.2,
+          "power": "skillLevel"
+        }
+      ],
+      "description": "消耗自身气血上限的 12%，对至多 {count} 个敌人发动基础威力为 {power}% 的法术攻击。",
+      "requireFullHpCost": true,
+      "costHp": "floor(maxHp * 0.12)",
+      "growth": {
+        "minEnemies": 2
+      },
+      "requireHpAboveRatio": 0.5,
+      "cooldownRounds": 2,
+      "splash": {
+        "perTarget": 0.1,
+        "floor": 0.5
+      }
+    },
+    {
+      "id": "assistant.skill.soul_fire",
+      "icon": "🕯️",
+      "name": "玄魂阴火",
+      "tags": ["spell"],
+      "targeting": {
+        "side": "enemy",
+        "count": 1
+      },
+      "costMp": 50,
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "power": "skillLevel",
+          "coeff": 0.82
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "assistant.status.embers",
+          "duration": 2
+        }
+      ],
+      "description": "以阴火灼烧 1 个敌人，法术威力为 {power}%。每回合末造成目标气血上限 3% 的灼烧伤害，持续 2 回合。"
+    },
+    {
+      "id": "assistant.skill.siphon",
+      "name": "摄火归元",
+      "icon": "🌀",
+      "tags": ["spell"],
+      "description": "对至多 {count} 个敌人发动威力为 {power}% 的法术攻击，自身获得自身气血上限 10% 的护盾，持续 2 回合。",
+      "targeting": {
+        "side": "enemy",
+        "count": 1
+      },
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "coeff": 0.85,
+          "power": "skillLevel"
+        },
+        {
+          "type": "applyBarrier",
+          "id": "assistant.barrier.siphon",
+          "kind": "assistant_siphon",
+          "name": "摄火归元",
+          "power": "floor(source.maxHp * 0.10)",
+          "duration": 2,
+          "self": true
+        }
+      ],
+      "costMp": 50,
+      "cooldownRounds": 4
+    },
+    {
+      "id": "assistant.passive.ghost",
+      "icon": "👻",
+      "name": "玄魂炼妖",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "targetIsSelf": true,
+          "requireKind": "spell",
+          "when": {
+            "sourceHpRatioBelow": 0.4
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": 0.78
+            }
+          ]
+        }
+      ],
+      "description": "自身气血低于 40% 时，受到的法术打击伤害降低 22%。"
+    },
+    {
+      "id": "assistant.passive.erosion",
+      "name": "阴火蚀骨",
+      "icon": "💀",
+      "description": "玄魂阴火忽视目标 8% 法防。",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "modifiers": [
+        {
+          "defenseIgnoreAdd": 0.08,
+          "when": {
+            "skillIds": ["assistant.skill.soul_fire"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "assistant.skill.vermilion",
+      "icon": "🐦‍🔥",
+      "name": "朱雀真火",
+      "tags": ["spell"],
+      "targeting": {
+        "side": "enemy",
+        "mode": "fill",
+        "count": 6
+      },
+      "costMp": "50 * targets",
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "coeff": 1,
+          "power": "skillLevel"
+        }
+      ],
+      "description": "朱雀展翼，对至多 {count} 个敌人发动基础威力为 {power}% 的法术攻击。",
+      "growth": {
+        "minEnemies": 4
+      },
+      "cooldownRounds": 3,
+      "splash": {
+        "perTarget": 0.1,
+        "floor": 0.5
+      }
+    },
+    {
+      "id": "assistant.skill.fire_seed",
+      "icon": "🔥",
+      "name": "凝火为种",
+      "tags": ["spell"],
+      "targeting": {
+        "side": "enemy",
+        "count": 1
+      },
+      "costMp": 50,
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "power": "skillLevel",
+          "coeff": 1.04
+        }
+      ],
+      "description": "收束真火，对 1 个敌人发动威力为 {power}% 的法术攻击。"
+    },
+    {
+      "id": "assistant.skill.summon",
+      "name": "引凰",
+      "icon": "🪶",
+      "tags": ["spell"],
+      "description": "对至多 {count} 个敌人发动威力为 {power}% 的法术攻击，自身法攻提高 8%，持续 3 回合。",
+      "targeting": {
+        "side": "enemy",
+        "count": 1
+      },
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "coeff": 0.95,
+          "power": "skillLevel"
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "assistant.status.summon",
+          "duration": 3,
+          "self": true
+        }
+      ],
+      "costMp": 50,
+      "cooldownRounds": 4
+    },
+    {
+      "id": "assistant.passive.emperor",
+      "icon": "📕",
+      "name": "圣皇经",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "description": "首回合法术打击增伤 15%。",
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "sourceIsSelf": true,
+          "requireKind": "spell",
+          "when": {
+            "expression": "round == 1"
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": 1.15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "assistant.passive.spark",
+      "name": "薪火",
+      "icon": "🕯️",
+      "description": "凝火为种的法术暴击率提高 8 个百分点。",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "modifiers": [
+        {
+          "critChanceAdd": 0.08,
+          "when": {
+            "skillIds": ["assistant.skill.fire_seed"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "assistant.skill.winter",
+      "icon": "❄️",
+      "name": "冰海凝霜",
+      "tags": ["spell"],
+      "targeting": {
+        "side": "enemy",
+        "count": 4,
+        "mode": "fill"
+      },
+      "costMp": "50 * targets",
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "coeff": 0.9,
+          "power": "skillLevel"
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "assistant.status.frost",
+          "duration": 2
+        }
+      ],
+      "description": "寒霜覆盖至多 {count} 个敌人，法术基础威力为 {power}%，使其速度降低 10%，持续 2 回合。",
+      "growth": {
+        "minEnemies": 3
+      },
+      "cooldownRounds": 2,
+      "splash": {
+        "perTarget": 0.1,
+        "floor": 0.5
+      }
+    },
+    {
+      "id": "assistant.skill.rift",
+      "icon": "🌌",
+      "name": "撕破空间",
+      "tags": ["spell"],
+      "targeting": {
+        "side": "enemy",
+        "count": 1
+      },
+      "costMp": 50,
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "power": "skillLevel",
+          "coeff": 1.04
+        }
+      ],
+      "description": "穿过裂隙，对 1 个敌人发动威力为 {power}% 的法术攻击。"
+    },
+    {
+      "id": "assistant.skill.wings",
+      "name": "振翼",
+      "icon": "🌬️",
+      "tags": ["spell"],
+      "description": "对至多 {count} 个敌人发动威力为 {power}% 的法术攻击，自身速度提高 12%，持续 3 回合。",
+      "targeting": {
+        "side": "enemy",
+        "count": 1
+      },
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "coeff": 0.95,
+          "power": "skillLevel"
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "assistant.status.wings",
+          "duration": 3,
+          "self": true
+        }
+      ],
+      "costMp": 50,
+      "cooldownRounds": 4
+    },
+    {
+      "id": "assistant.passive.phoenix",
+      "icon": "🪽",
+      "name": "冰凤真身",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "targetIsSelf": true,
+          "requireKind": "spell",
+          "when": {
+            "oncePerRound": true
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": 0.82
+            }
+          ]
+        }
+      ],
+      "description": "每回合首次受到的法术打击伤害降低 18%。"
+    },
+    {
+      "id": "assistant.passive.fissure",
+      "name": "裂隙",
+      "icon": "🌀",
+      "description": "撕破空间忽视目标 8% 法防。",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "modifiers": [
+        {
+          "defenseIgnoreAdd": 0.08,
+          "when": {
+            "skillIds": ["assistant.skill.rift"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "assistant.skill.black_wind",
+      "icon": "🌪️",
+      "name": "呼风",
+      "tags": ["spell"],
+      "targeting": {
+        "side": "enemy",
+        "mode": "fill",
+        "count": 5
+      },
+      "costMp": "50 * targets",
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "coeff": 1.05,
+          "power": "skillLevel"
+        }
+      ],
+      "description": "卷起黑风，对至多 {count} 个敌人发动基础威力为 {power}% 的法术攻击。",
+      "growth": {
+        "minEnemies": 3
+      },
+      "cooldownRounds": 2,
+      "splash": {
+        "perTarget": 0.1,
+        "floor": 0.5
+      }
+    },
+    {
+      "id": "assistant.skill.dragon",
+      "icon": "🐉",
+      "name": "黑龙噬",
+      "tags": ["spell"],
+      "targeting": {
+        "side": "enemy",
+        "count": 1
+      },
+      "costMp": 50,
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "power": "skillLevel",
+          "coeff": 1.05
+        }
+      ],
+      "description": "凝风成龙，对 1 个敌人发动威力为 {power}% 的法术攻击。"
+    },
+    {
+      "id": "assistant.skill.gale",
+      "name": "聚风",
+      "icon": "🌬️",
+      "tags": ["spell"],
+      "description": "对至多 {count} 个敌人发动威力为 {power}% 的法术攻击，自身法术暴击率提高 10 个百分点，持续 3 回合。",
+      "targeting": {
+        "side": "enemy",
+        "count": 1
+      },
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "coeff": 0.95,
+          "power": "skillLevel"
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "assistant.status.gale",
+          "duration": 3,
+          "self": true
+        }
+      ],
+      "costMp": 50,
+      "cooldownRounds": 4
+    },
+    {
+      "id": "assistant.passive.extreme",
+      "icon": "🔴",
+      "name": "极境",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "sourceIsSelf": true,
+          "requireKind": "spell",
+          "when": {
+            "targetHpRatioBelow": 0.3
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": 1.2
+            }
+          ]
+        }
+      ],
+      "description": "对气血低于 30% 的敌人造成的法术打击伤害提高 20%。"
+    },
+    {
+      "id": "assistant.passive.wind_wall",
+      "name": "风障",
+      "icon": "🌫️",
+      "description": "自身气血低于 50% 时，受到的物理打击伤害降低 10%。",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "when": {
+            "sourceHpRatioBelow": 0.5
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": 0.9
+            }
+          ],
+          "requireKind": "physical",
+          "targetIsSelf": true
+        }
+      ]
+    },
+    {
+      "id": "assistant.skill.rescue",
+      "icon": "💊",
+      "name": "回生丹",
+      "tags": ["support"],
+      "targeting": {
+        "side": "ally",
+        "requireKind": "player",
+        "onlyDowned": true,
+        "includeDowned": true,
+        "requireRevivable": true,
+        "count": 1
+      },
+      "costMp": 150,
+      "cooldownRounds": 3,
+      "effects": [
+        {
+          "type": "revive",
+          "hpRatio": 0.3
+        }
+      ],
+      "description": "救起 1 名倒地修士，恢复其气血上限的 30%。"
+    },
+    {
+      "id": "assistant.skill.remedy",
+      "icon": "🌿",
+      "name": "辨药解毒",
+      "tags": ["support"],
+      "targeting": {
+        "side": "ally",
+        "mode": "explicit",
+        "count": 2,
+        "recoveryTarget": "injured",
+        "preferInjured": true,
+        "maxHpRatio": 0.8
+      },
+      "costMp": "100 * targets",
+      "effects": [
+        {
+          "type": "heal",
+          "power": "skillLevel * 4 + source.healPower"
+        },
+        {
+          "type": "changeStatuses",
+          "selection": {
+            "match": {
+              "dispellable": true,
+              "categories": ["dot"]
+            }
+          }
+        }
+      ],
+      "description": "治疗至多 {count} 名伤者，每人恢复技能等级 × 4 + 治疗强度的气血，并清除可驱散的持续伤害。"
+    },
+    {
+      "id": "assistant.skill.silver_dart",
+      "icon": "🪡",
+      "name": "淬药飞针",
+      "tags": ["spell"],
+      "targeting": {
+        "side": "enemy",
+        "count": 2,
+        "mode": "fill"
+      },
+      "costMp": "50 * targets",
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "coeff": 0.55,
+          "power": "skillLevel"
+        }
+      ],
+      "description": "对至多 {count} 个敌人发动基础威力为 {power}% 的法术攻击。",
+      "splash": {
+        "perTarget": 0.1,
+        "floor": 0.5
+      }
+    },
+    {
+      "id": "assistant.skill.antidote",
+      "name": "辟毒散",
+      "icon": "🍵",
+      "tags": ["support"],
+      "description": "清除一名同伴可驱散的持续伤害状态。",
+      "targeting": {
+        "side": "ally",
+        "count": 1
+      },
+      "effects": [
+        {
+          "type": "changeStatuses",
+          "selection": {
+            "match": {
+              "dispellable": true,
+              "categories": ["dot"]
+            }
+          },
+          "requireCandidates": true
+        }
+      ],
+      "costMp": 50,
+      "cooldownRounds": 3,
+      "growth": {
+        "unlockLevel": 45
+      }
+    },
+    {
+      "id": "assistant.passive.dosage",
+      "icon": "⚗️",
+      "name": "药性相济",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "hooks": [
+        {
+          "on": "onHealCalc",
+          "sourceIsSelf": true,
+          "when": {
+            "skillIds": ["assistant.skill.remedy"],
+            "expression": "target.hp * 100 <= target.maxHp * 30"
+          },
+          "effects": [
+            {
+              "type": "modifyHeal",
+              "add": "skillLevel * 2"
+            }
+          ]
+        }
+      ],
+      "description": "施展辨药解毒时，气血不高于 30% 的目标额外恢复技能等级 × 2 的气血。"
+    },
+    {
+      "id": "assistant.passive.herbal",
+      "name": "辨百草",
+      "icon": "🍃",
+      "description": "自身受到的治疗提高 10%。",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "hooks": [
+        {
+          "on": "onHealCalc",
+          "when": {},
+          "effects": [
+            {
+              "type": "modifyHeal",
+              "factor": 1.1
+            }
+          ],
+          "targetIsSelf": true
+        }
+      ]
+    },
+    {
+      "id": "assistant.skill.spring",
+      "icon": "🌸",
+      "name": "万药回春",
+      "tags": ["support"],
+      "targeting": {
+        "side": "ally",
+        "mode": "explicit",
+        "count": 4,
+        "preferInjured": true,
+        "recoveryTarget": "injured",
+        "maxHpRatio": 0.6
+      },
+      "costMp": "100 * targets",
+      "effects": [
+        {
+          "type": "heal",
+          "power": "floor(skillLevel * 2.5 + source.healPower * 0.9)"
+        }
+      ],
+      "description": "药雾笼罩至多 {count} 名伤者，每人恢复技能等级 × 2.5 + 治疗强度 × 0.9 的气血。",
+      "growth": {
+        "unlockLevel": 65
+      },
+      "cooldownRounds": 3
+    },
+    {
+      "id": "assistant.skill.valley",
+      "icon": "🩹",
+      "name": "山谷伤药",
+      "tags": ["support"],
+      "targeting": {
+        "side": "ally",
+        "mode": "explicit",
+        "count": 3,
+        "recoveryTarget": "injured",
+        "preferInjured": true,
+        "maxHpRatio": 0.8
+      },
+      "costMp": "100 * targets",
+      "effects": [
+        {
+          "type": "heal",
+          "power": "skillLevel * 3 + source.healPower"
+        }
+      ],
+      "description": "为至多 {count} 名伤者敷药，每人恢复技能等级 × 3 + 治疗强度的气血。"
+    },
+    {
+      "id": "assistant.skill.powder",
+      "icon": "🧪",
+      "name": "七彩毒粉",
+      "tags": ["spell"],
+      "targeting": {
+        "side": "enemy",
+        "count": 2,
+        "mode": "fill"
+      },
+      "costMp": "50 * targets",
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "power": "skillLevel",
+          "coeff": 0.5
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "assistant.status.venom",
+          "duration": 2
+        }
+      ],
+      "description": "对至多 {count} 个敌人发动基础威力为 {power}% 的法术攻击。每回合末对每个目标造成其气血上限 2% 的毒伤，持续 2 回合。",
+      "splash": {
+        "perTarget": 0.1,
+        "floor": 0.5
+      }
+    },
+    {
+      "id": "assistant.skill.garden",
+      "name": "药谷春生",
+      "icon": "🌱",
+      "tags": ["support"],
+      "description": "为一名同伴持续疗伤 2 回合，每回合恢复技能等级 × 2 的气血。",
+      "targeting": {
+        "side": "ally",
+        "count": 1
+      },
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "assistant.status.garden",
+          "duration": 2
+        }
+      ],
+      "costMp": 100,
+      "cooldownRounds": 3
+    },
+    {
+      "id": "assistant.passive.poison_body",
+      "icon": "🌈",
+      "name": "厄难毒体",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "description": "七彩毒粉的法术打击忽视目标 8% 法防。",
+      "modifiers": [
+        {
+          "defenseIgnoreAdd": 0.08,
+          "when": {
+            "skillIds": ["assistant.skill.powder"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "assistant.passive.alchemy",
+      "name": "以毒入药",
+      "icon": "⚗️",
+      "description": "自身气血低于 50% 时，直接治疗量提高 10%。",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "hooks": [
+        {
+          "on": "onHealCalc",
+          "when": {
+            "sourceHpRatioBelow": 0.5
+          },
+          "effects": [
+            {
+              "type": "modifyHeal",
+              "factor": 1.1
+            }
+          ],
+          "sourceIsSelf": true
+        }
+      ]
+    },
+    {
+      "id": "assistant.skill.recall",
+      "icon": "🪷",
+      "name": "还魂术",
+      "tags": ["support"],
+      "targeting": {
+        "side": "ally",
+        "requireKind": "player",
+        "onlyDowned": true,
+        "includeDowned": true,
+        "requireRevivable": true,
+        "count": 1
+      },
+      "costMp": 150,
+      "cooldownRounds": 3,
+      "effects": [
+        {
+          "type": "revive",
+          "hpRatio": 0.4
+        }
+      ],
+      "description": "消耗 50 气血，救起 1 名倒地修士，恢复其气血上限的 40%。",
+      "requireFullHpCost": true,
+      "costHp": 50
+    },
+    {
+      "id": "assistant.skill.soul_wood",
+      "icon": "🪵",
+      "name": "养魂木",
+      "tags": ["support"],
+      "targeting": {
+        "side": "ally",
+        "mode": "explicit",
+        "count": 1,
+        "recoveryTarget": "injured",
+        "preferInjured": true,
+        "maxHpRatio": 0.6
+      },
+      "costMp": 100,
+      "effects": [
+        {
+          "type": "heal",
+          "power": "skillLevel * 7 + source.healPower * 2"
+        }
+      ],
+      "description": "温养 1 名伤者，恢复技能等级 × 7 + 治疗强度 × 2 的气血。"
+    },
+    {
+      "id": "assistant.skill.soul_wisp",
+      "icon": "🕯️",
+      "name": "幽火引",
+      "tags": ["spell"],
+      "targeting": {
+        "side": "enemy",
+        "count": 2,
+        "mode": "fill"
+      },
+      "costMp": "50 * targets",
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "coeff": 0.55,
+          "power": "skillLevel"
+        }
+      ],
+      "description": "对至多 {count} 个敌人发动基础威力为 {power}% 的法术攻击。",
+      "splash": {
+        "perTarget": 0.1,
+        "floor": 0.5
+      }
+    },
+    {
+      "id": "assistant.skill.lamp",
+      "name": "安魂灯",
+      "icon": "🏮",
+      "tags": ["support"],
+      "description": "为一名同伴提供其气血上限 10% 的护盾，持续 2 回合。",
+      "targeting": {
+        "side": "ally",
+        "count": 1,
+        "maxHpRatio": 0.75,
+        "excludeBarrier": true
+      },
+      "effects": [
+        {
+          "type": "applyBarrier",
+          "id": "assistant.barrier.lamp",
+          "kind": "assistant_lamp",
+          "name": "安魂灯",
+          "power": "floor(target.maxHp * 0.10)",
+          "duration": 2
+        }
+      ],
+      "costMp": 100,
+      "cooldownRounds": 3,
+      "growth": {
+        "unlockLevel": 45
+      }
+    },
+    {
+      "id": "assistant.passive.cloak",
+      "icon": "🥷",
+      "name": "黑袍藏形",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "innate": {
+        "criticalExtraTakenFactor": 0.75
+      },
+      "description": "受到暴击时，暴击带来的额外伤害降低 25%。"
+    },
+    {
+      "id": "assistant.passive.guardian",
+      "name": "守魂",
+      "icon": "🪬",
+      "description": "养魂木对气血不高于 40% 的同伴治疗量提高 15%。",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "hooks": [
+        {
+          "on": "onHealCalc",
+          "when": {
+            "skillIds": ["assistant.skill.soul_wood"],
+            "expression": "target.hp * 100 <= target.maxHp * 40"
+          },
+          "effects": [
+            {
+              "type": "modifyHeal",
+              "factor": 1.15
+            }
+          ],
+          "sourceIsSelf": true
+        }
+      ]
+    },
+    {
+      "id": "assistant.skill.needle",
+      "icon": "🪡",
+      "name": "银针定魂",
+      "tags": ["seal", "spell"],
+      "sealBase": 70,
+      "targeting": {
+        "side": "enemy",
+        "excludeSealed": true,
+        "count": 1
+      },
+      "costMp": 80,
+      "cooldownRounds": 2,
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "assistant.status.silence",
+          "duration": 2,
+          "hit": "seal"
+        }
+      ],
+      "description": "银针定魂，尝试封住 1 个敌人的神通，持续 2 回合，基础命中率 70%。"
+    },
+    {
+      "id": "assistant.skill.thread",
+      "icon": "🧵",
+      "name": "裁皮引线",
+      "tags": ["spell"],
+      "targeting": {
+        "side": "enemy",
+        "count": 1
+      },
+      "costMp": 50,
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "power": "skillLevel"
+        }
+      ],
+      "description": "牵动银线，对 1 个敌人发动威力为 {power}% 的法术攻击。"
+    },
+    {
+      "id": "assistant.skill.shift",
+      "name": "移形换面",
+      "icon": "🪞",
+      "tags": ["support"],
+      "description": "解除一名同伴的一项可驱散封印。",
+      "targeting": {
+        "side": "ally",
+        "count": 1
+      },
+      "effects": [
+        {
+          "type": "changeStatuses",
+          "selection": {
+            "match": {
+              "dispellable": true,
+              "includeStatusFlags": ["isSeal"]
+            },
+            "maxCount": 1
+          },
+          "requireCandidates": true
+        }
+      ],
+      "costMp": 80,
+      "cooldownRounds": 3
+    },
+    {
+      "id": "assistant.passive.disguise",
+      "icon": "🎭",
+      "name": "天魔造化功",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "innate": {
+        "sealHitTakenFactor": 0.9
+      },
+      "description": "敌人对自身的封印命中率乘以 90%。"
+    },
+    {
+      "id": "assistant.passive.hand",
+      "name": "巧手穿针",
+      "icon": "🪢",
+      "description": "裁皮引线的法术暴击率提高 8 个百分点。",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "modifiers": [
+        {
+          "critChanceAdd": 0.08,
+          "when": {
+            "skillIds": ["assistant.skill.thread"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "assistant.skill.reflection",
+      "icon": "🪞",
+      "name": "月婵·元神镜像",
+      "tags": ["seal", "spell"],
+      "sealBase": 75,
+      "targeting": {
+        "side": "enemy",
+        "excludeSealed": true,
+        "count": 1
+      },
+      "costMp": 80,
+      "cooldownRounds": 3,
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "assistant.status.silence",
+          "duration": 2,
+          "hit": "seal"
+        }
+      ],
+      "description": "映出元神，尝试封住 1 个敌人的神通，持续 2 回合，基础命中率 75%。"
+    },
+    {
+      "id": "assistant.skill.azure",
+      "icon": "🌙",
+      "name": "清漪·青月焰",
+      "tags": ["spell"],
+      "targeting": {
+        "side": "enemy",
+        "count": 1
+      },
+      "costMp": 50,
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "power": "skillLevel",
+          "coeff": 0.84
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "assistant.status.mirror",
+          "duration": 2
+        }
+      ],
+      "description": "青焰灼烧 1 个敌人，法术威力为 {power}%，使其法防降低 8%，持续 2 回合。"
+    },
+    {
+      "id": "assistant.skill.moonlight",
+      "name": "月华照影",
+      "icon": "🌕",
+      "tags": ["support"],
+      "description": "为一名同伴抵挡一次封印，持续 2 回合。",
+      "targeting": {
+        "side": "ally",
+        "count": 1
+      },
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "assistant.status.moonlight",
+          "duration": 2
+        }
+      ],
+      "costMp": 80,
+      "cooldownRounds": 3
+    },
+    {
+      "id": "assistant.passive.twins",
+      "icon": "🌗",
+      "name": "同源双身",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "targetIsSelf": true,
+          "requireKind": "spell",
+          "when": {
+            "oncePerBattle": true
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": 0.65
+            }
+          ]
+        }
+      ],
+      "description": "每场战斗首次受到的法术打击伤害降低 35%。"
+    },
+    {
+      "id": "assistant.passive.phase",
+      "name": "月相轮转",
+      "icon": "☯️",
+      "description": "清漪·青月焰忽视目标 6% 法防。",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "modifiers": [
+        {
+          "defenseIgnoreAdd": 0.06,
+          "when": {
+            "skillIds": ["assistant.skill.azure"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "assistant.skill.hell_scroll",
+      "icon": "📜",
+      "name": "十八幅地狱图",
+      "tags": ["seal", "spell"],
+      "sealBase": 52,
+      "targeting": {
+        "side": "enemy",
+        "excludeSealed": true,
+        "count": 1
+      },
+      "costMp": 80,
+      "cooldownRounds": 3,
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "assistant.status.bind",
+          "duration": 2,
+          "hit": "seal"
+        }
+      ],
+      "description": "展开画卷，尝试封住 1 个敌人的普攻与神通，持续 2 回合，基础命中率 52%。"
+    },
+    {
+      "id": "assistant.skill.ink",
+      "icon": "🖌️",
+      "name": "泼墨成军",
+      "tags": ["spell"],
+      "targeting": {
+        "side": "enemy",
+        "count": 2,
+        "mode": "fill"
+      },
+      "costMp": "50 * targets",
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "coeff": 0.8,
+          "power": "skillLevel"
+        }
+      ],
+      "description": "画中兵马出卷，对至多 {count} 个敌人发动基础威力为 {power}% 的法术攻击。",
+      "splash": {
+        "perTarget": 0.1,
+        "floor": 0.5
+      }
+    },
+    {
+      "id": "assistant.skill.scroll",
+      "name": "画地为牢",
+      "icon": "🖼️",
+      "tags": ["support"],
+      "description": "使一名同伴受到的物理打击伤害降低 12%，持续 2 回合。",
+      "targeting": {
+        "side": "ally",
+        "count": 1
+      },
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "assistant.status.scroll",
+          "duration": 2
+        }
+      ],
+      "costMp": 80,
+      "cooldownRounds": 3
+    },
+    {
+      "id": "assistant.passive.iron_ear",
+      "icon": "👂",
+      "name": "摘耳静心",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "hooks": [
+        {
+          "on": "afterDamage",
+          "sourceIsSelf": true,
+          "when": {
+            "skillIds": ["assistant.skill.ink"]
+          },
+          "effects": [
+            {
+              "type": "applyStatus",
+              "statusId": "assistant.status.ink_slow",
+              "duration": 2
+            }
+          ]
+        }
+      ],
+      "description": "泼墨成军使目标速度降低 5%，持续 2 回合。"
+    },
+    {
+      "id": "assistant.passive.canvas",
+      "name": "画中山河",
+      "icon": "🏞️",
+      "description": "每回合首次受到的物理打击伤害降低 10%。",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "when": {
+            "oncePerRound": true
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": 0.9
+            }
+          ],
+          "requireKind": "physical",
+          "targetIsSelf": true
+        }
+      ]
+    },
+    {
+      "id": "assistant.skill.joint",
+      "icon": "⚙️",
+      "name": "勘破机括",
+      "tags": ["support"],
+      "targeting": {
+        "side": "enemy",
+        "count": 1
+      },
+      "costMp": 50,
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "assistant.status.fracture",
+          "duration": 3
+        }
+      ],
+      "description": "看破甲隙，使 1 个敌人的物防降低 12%，持续 3 回合。",
+      "cooldownRounds": 3
+    },
+    {
+      "id": "assistant.skill.puppets",
+      "icon": "🪆",
+      "name": "分神御傀",
+      "tags": ["spell"],
+      "targeting": {
+        "side": "enemy",
+        "count": 2,
+        "mode": "fill"
+      },
+      "costMp": "50 * targets",
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "coeff": 0.85,
+          "power": "skillLevel"
+        }
+      ],
+      "description": "驱使傀儡，对至多 {count} 个敌人发动基础威力为 {power}% 的法术攻击。",
+      "splash": {
+        "perTarget": 0.1,
+        "floor": 0.5
+      }
+    },
+    {
+      "id": "assistant.skill.decoy",
+      "name": "替身傀",
+      "icon": "🛡️",
+      "tags": ["support"],
+      "description": "为一名同伴提供其气血上限 12% 的护盾，持续 2 回合。",
+      "targeting": {
+        "side": "ally",
+        "count": 1,
+        "maxHpRatio": 0.4,
+        "excludeBarrier": true
+      },
+      "effects": [
+        {
+          "type": "applyBarrier",
+          "id": "assistant.barrier.decoy",
+          "kind": "assistant_decoy",
+          "name": "替身傀",
+          "power": "floor(target.maxHp * 0.12)",
+          "duration": 2
+        }
+      ],
+      "costMp": 100,
+      "cooldownRounds": 3
+    },
+    {
+      "id": "assistant.skill.guide",
+      "name": "引灵傀",
+      "icon": "🧿",
+      "tags": ["support"],
+      "description": "使至多 {count} 名修士物攻和法攻提高 6%，持续 2 回合。",
+      "targeting": {
+        "side": "ally",
+        "count": 2,
+        "mode": "explicit"
+      },
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "assistant.status.guide",
+          "duration": 2
+        }
+      ],
+      "costMp": "50 * targets",
+      "cooldownRounds": 4,
+      "growth": {
+        "unlockLevel": 45
+      }
+    },
+    {
+      "id": "assistant.passive.dayan_art",
+      "icon": "📖",
+      "name": "大衍诀",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "targetIsSelf": true,
+          "requireKind": "spell",
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": 0.9
+            }
+          ]
+        }
+      ],
+      "description": "受到的法术打击伤害降低 10%。"
+    },
+    {
+      "id": "assistant.passive.split",
+      "name": "分念",
+      "icon": "🎭",
+      "description": "分神御傀的法术暴击率提高 8 个百分点。",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "modifiers": [
+        {
+          "critChanceAdd": 0.08,
+          "when": {
+            "skillIds": ["assistant.skill.puppets"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "assistant.skill.weapon",
+      "icon": "⚔️",
+      "name": "兵字诀",
+      "tags": ["support"],
+      "targeting": {
+        "side": "enemy",
+        "count": 1
+      },
+      "costMp": 50,
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "assistant.status.disarm",
+          "duration": 3
+        }
+      ],
+      "description": "扰乱兵器，使 1 个敌人的物攻降低 12%，持续 3 回合。",
+      "cooldownRounds": 3
+    },
+    {
+      "id": "assistant.skill.crossing",
+      "icon": "🎶",
+      "name": "渡劫仙曲",
+      "tags": ["spell"],
+      "targeting": {
+        "side": "enemy",
+        "count": 3,
+        "mode": "fill"
+      },
+      "costMp": "50 * targets",
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "coeff": 0.8,
+          "power": "skillLevel"
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "assistant.status.discord",
+          "duration": 2
+        }
+      ],
+      "description": "仙曲震荡至多 {count} 个敌人，法术基础威力为 {power}%，使其法攻降低 6%，持续 2 回合。",
+      "splash": {
+        "perTarget": 0.1,
+        "floor": 0.5
+      }
+    },
+    {
+      "id": "assistant.skill.song",
+      "name": "护道余音",
+      "icon": "🔔",
+      "tags": ["support"],
+      "description": "使至多 {count} 名同伴受到的物理与法术打击伤害降低 10%，持续 2 回合。",
+      "targeting": {
+        "side": "ally",
+        "count": 2,
+        "mode": "explicit"
+      },
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "assistant.status.song",
+          "duration": 2
+        }
+      ],
+      "costMp": "50 * targets",
+      "cooldownRounds": 4
+    },
+    {
+      "id": "assistant.skill.interrupt",
+      "name": "截音",
+      "icon": "🔕",
+      "tags": ["support"],
+      "description": "驱散一个敌人的一项可驱散增益。",
+      "targeting": {
+        "side": "enemy",
+        "count": 1
+      },
+      "effects": [
+        {
+          "type": "changeStatuses",
+          "selection": {
+            "match": {
+              "dispellable": true,
+              "categories": ["buff"]
+            },
+            "maxCount": 1
+          },
+          "requireCandidates": true
+        }
+      ],
+      "costMp": 80,
+      "cooldownRounds": 3,
+      "growth": {
+        "unlockLevel": 45
+      }
+    },
+    {
+      "id": "assistant.passive.old_sage",
+      "icon": "🕯️",
+      "name": "病骨撑天",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "targetIsSelf": true,
+          "requireKind": "physical",
+          "when": {
+            "sourceHpRatioBelow": 0.3,
+            "oncePerBattle": true
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": 0.55
+            }
+          ]
+        }
+      ],
+      "description": "每场战斗中，自身气血低于 30% 时首次受到的物理打击伤害降低 45%。"
+    },
+    {
+      "id": "assistant.passive.echo",
+      "name": "余韵",
+      "icon": "🎵",
+      "description": "自身气血低于 50% 时，受到的法术打击伤害降低 10%。",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "when": {
+            "sourceHpRatioBelow": 0.5
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": 0.9
+            }
+          ],
+          "requireKind": "spell",
+          "targetIsSelf": true
+        }
+      ]
+    },
+    {
+      "id": "assistant.skill.nine_dragons",
+      "icon": "🐲",
+      "name": "九龙驭风雷",
+      "tags": ["support"],
+      "targeting": {
+        "side": "ally",
+        "excludeSelf": true,
+        "count": 1,
+        "maxHpRatio": 0.4,
+        "excludeBarrier": true,
+        "mode": "explicit"
+      },
+      "costMp": 100,
+      "effects": [
+        {
+          "type": "applyBarrier",
+          "id": "assistant.barrier.dragons",
+          "kind": "assistant_dragons",
+          "name": "九龙护身",
+          "power": "100 + skillLevel * 5",
+          "duration": 3
+        }
+      ],
+      "description": "龙影护住 1 名其他同伴，提供 100 + 技能等级 × 5 的护盾，持续 3 回合。"
+    },
+    {
+      "id": "assistant.skill.thunder_guard",
+      "icon": "⚡",
+      "name": "雷音护阵",
+      "tags": ["support"],
+      "targeting": {
+        "side": "ally",
+        "mode": "explicit",
+        "count": 3,
+        "maxHpRatio": 0.7,
+        "excludeBarrier": true
+      },
+      "costMp": "100 * targets",
+      "effects": [
+        {
+          "type": "applyBarrier",
+          "id": "assistant.barrier.thunder_guard",
+          "kind": "assistant_thunder_guard",
+          "name": "雷音护阵",
+          "power": "45 + skillLevel * 3",
+          "duration": 2
+        }
+      ],
+      "description": "雷音护住至多 {count} 名友方，每人获得 45 + 技能等级 × 3 的护盾，持续 2 回合。",
+      "growth": {
+        "unlockLevel": 45
+      },
+      "cooldownRounds": 3
+    },
+    {
+      "id": "assistant.skill.thunder_fist",
+      "icon": "👊",
+      "name": "雷音八式",
+      "tags": ["physical"],
+      "targeting": {
+        "side": "enemy",
+        "count": 1
+      },
+      "costMp": 50,
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "physical",
+          "power": "skillLevel"
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "assistant.status.weaken",
+          "duration": 2
+        }
+      ],
+      "description": "拳击 1 个敌人，物理威力为 {power}%，使其物攻降低 8%，持续 2 回合。"
+    },
+    {
+      "id": "assistant.passive.mahayana",
+      "icon": "📿",
+      "name": "如来大乘经",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "description": "每回合首次受到的物理打击伤害降低 10%。",
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "when": {
+            "oncePerRound": true
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": 0.9
+            }
+          ],
+          "requireKind": "physical",
+          "targetIsSelf": true
+        }
+      ]
+    },
+    {
+      "id": "assistant.passive.pillar",
+      "name": "独臂擎山",
+      "icon": "⛰️",
+      "description": "九龙驭风雷对气血不高于 30% 的同伴提供的护盾提高 20%。",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "hooks": [
+        {
+          "on": "onBarrierCalc",
+          "when": {
+            "skillIds": ["assistant.skill.nine_dragons"],
+            "expression": "target.hp * 100 <= target.maxHp * 30"
+          },
+          "effects": [
+            {
+              "type": "modifyBarrier",
+              "factor": 1.2
+            }
+          ],
+          "sourceIsSelf": true
+        }
+      ]
+    },
+    {
+      "id": "assistant.skill.bloom",
+      "icon": "🌺",
+      "name": "神王花开",
+      "tags": ["support"],
+      "targeting": {
+        "side": "ally",
+        "mode": "explicit",
+        "count": 4,
+        "maxHpRatio": 0.7,
+        "excludeBarrier": true
+      },
+      "costMp": "100 * targets",
+      "effects": [
+        {
+          "type": "applyBarrier",
+          "id": "assistant.barrier.bloom",
+          "kind": "assistant_bloom",
+          "name": "神王花开",
+          "power": "35 + skillLevel * 3",
+          "duration": 2
+        }
+      ],
+      "description": "神花绽放，护住至多 {count} 名友方，每人获得 35 + 技能等级 × 3 的护盾，持续 2 回合。",
+      "cooldownRounds": 3,
+      "growth": {
+        "unlockLevel": 45
+      }
+    },
+    {
+      "id": "assistant.skill.pure_land",
+      "icon": "🌸",
+      "name": "神王净土",
+      "tags": ["support"],
+      "targeting": {
+        "side": "ally",
+        "excludeSelf": true,
+        "count": 2,
+        "mode": "explicit",
+        "maxHpRatio": 0.7,
+        "excludeBarrier": true
+      },
+      "costMp": "100 * targets",
+      "effects": [
+        {
+          "type": "applyBarrier",
+          "id": "assistant.barrier.flowers",
+          "kind": "assistant_flowers",
+          "name": "净土花雨",
+          "power": "65 + skillLevel * 3",
+          "duration": 2
+        }
+      ],
+      "description": "净土花雨护住至多 {count} 名其他同伴，每人获得 65 + 技能等级 × 3 的护盾，持续 2 回合。",
+      "cooldownRounds": 2
+    },
+    {
+      "id": "assistant.skill.battle_art",
+      "icon": "🗡️",
+      "name": "斗字秘",
+      "tags": ["physical"],
+      "targeting": {
+        "side": "enemy",
+        "count": 1
+      },
+      "costMp": 50,
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "physical",
+          "power": "skillLevel",
+          "coeff": 1.12
+        }
+      ],
+      "description": "演化攻伐之法，对 1 个敌人发动威力为 {power}% 的物理攻击。"
+    },
+    {
+      "id": "assistant.passive.white_king",
+      "icon": "🌳",
+      "name": "白衣护道",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "targetIsSelf": true,
+          "requireKind": "physical",
+          "when": {
+            "oncePerRound": true
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "factor": 0.88
+            }
+          ]
+        }
+      ],
+      "description": "每回合首次受到的物理打击伤害降低 12%。"
+    },
+    {
+      "id": "assistant.passive.shelter",
+      "name": "护道真意",
+      "icon": "🛡️",
+      "description": "神王净土的护盾提高 10%。",
+      "tags": ["passive"],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "hooks": [
+        {
+          "on": "onBarrierCalc",
+          "when": {
+            "skillIds": ["assistant.skill.pure_land"]
+          },
+          "effects": [
+            {
+              "type": "modifyBarrier",
+              "factor": 1.1
+            }
+          ],
+          "sourceIsSelf": true
+        }
+      ]
+    }
+  ],
+  "statuses": [
+    {
+      "id": "assistant.status.silence",
+      "kind": "assistant_silence",
+      "name": "禁术",
+      "category": "control",
+      "isSeal": true,
+      "sealScope": "skills"
+    },
+    {
+      "id": "assistant.status.sunder",
+      "kind": "assistant_sunder",
+      "name": "破甲",
+      "category": "debuff",
+      "attrMods": {
+        "physicalDef": "-floor(target.physicalDef * 0.08)"
+      },
+      "priority": 8
+    },
+    {
+      "id": "assistant.status.weaken",
+      "kind": "assistant_weaken",
+      "name": "折锋",
+      "category": "debuff",
+      "attrMods": {
+        "physicalAtk": "-floor(target.physicalAtk * 0.08)"
+      },
+      "priority": 8
+    },
+    {
+      "id": "assistant.status.bind",
+      "kind": "assistant_bind",
+      "name": "缚手",
+      "category": "control",
+      "isSeal": true,
+      "sealScope": "attackAndSkills"
+    },
+    {
+      "id": "assistant.status.frost",
+      "kind": "assistant_frost",
+      "name": "凝霜",
+      "category": "debuff",
+      "attrMods": {
+        "speed": "-floor(target.speed * 0.1)"
+      },
+      "priority": 10
+    },
+    {
+      "id": "assistant.status.discord",
+      "kind": "assistant_discord",
+      "name": "乱兵",
+      "category": "debuff",
+      "attrMods": {
+        "magicAtk": "-floor(target.magicAtk * 0.06)"
+      },
+      "priority": 6
+    },
+    {
+      "id": "assistant.status.mirror",
+      "kind": "assistant_mirror",
+      "name": "镜痕",
+      "category": "debuff",
+      "attrMods": {
+        "magicDef": "-floor(target.magicDef * 0.08)"
+      },
+      "priority": 8
+    },
+    {
+      "id": "assistant.status.venom",
+      "kind": "assistant_venom",
+      "name": "七彩毒粉",
+      "category": "dot",
+      "ticks": "roundEnd",
+      "expireSameRound": true,
+      "onTick": {
+        "type": "dot",
+        "affectsBarriers": true,
+        "ratioOfMaxHp": 0.02
+      }
+    },
+    {
+      "id": "assistant.status.embers",
+      "kind": "assistant_embers",
+      "name": "玄魂阴火",
+      "category": "dot",
+      "ticks": "roundEnd",
+      "expireSameRound": true,
+      "onTick": {
+        "type": "dot",
+        "affectsBarriers": true,
+        "ratioOfMaxHp": 0.03
+      }
+    },
+    {
+      "id": "assistant.status.fracture",
+      "kind": "assistant_sunder",
+      "name": "破甲",
+      "category": "debuff",
+      "attrMods": {
+        "physicalDef": "-floor(target.physicalDef * 0.12)"
+      },
+      "priority": 12
+    },
+    {
+      "id": "assistant.status.disarm",
+      "kind": "assistant_weaken",
+      "name": "折锋",
+      "category": "debuff",
+      "attrMods": {
+        "physicalAtk": "-floor(target.physicalAtk * 0.12)"
+      },
+      "priority": 12
+    },
+    {
+      "id": "assistant.status.ink_slow",
+      "kind": "assistant_frost",
+      "name": "凝霜",
+      "category": "debuff",
+      "attrMods": {
+        "speed": "-floor(target.speed * 0.05)"
+      },
+      "priority": 5
+    },
+    {
+      "id": "assistant.status.chart",
+      "kind": "assistant_chart",
+      "name": "开剑图",
+      "category": "buff",
+      "expireSameRound": true,
+      "attrMods": {
+        "critRate": 0.1
+      }
+    },
+    {
+      "id": "assistant.status.storm",
+      "kind": "assistant_storm",
+      "name": "风雨满楼",
+      "category": "buff",
+      "expireSameRound": true,
+      "damageTakenSpell": 0.88,
+      "damageTakenPhysical": 0.88
+    },
+    {
+      "id": "assistant.status.banner",
+      "kind": "assistant_banner",
+      "name": "举旗",
+      "category": "buff",
+      "expireSameRound": true,
+      "attrMods": {
+        "physicalAtk": "floor(target.physicalAtk * 0.08)"
+      }
+    },
+    {
+      "id": "assistant.status.draw",
+      "kind": "assistant_draw",
+      "name": "解下竹刀",
+      "category": "buff",
+      "expireSameRound": true,
+      "attrMods": {
+        "critRate": 0.12
+      }
+    },
+    {
+      "id": "assistant.status.summon",
+      "kind": "assistant_summon",
+      "name": "引凰",
+      "category": "buff",
+      "expireSameRound": true,
+      "attrMods": {
+        "magicAtk": "floor(target.magicAtk * 0.08)"
+      }
+    },
+    {
+      "id": "assistant.status.wings",
+      "kind": "assistant_wings",
+      "name": "振翼",
+      "category": "buff",
+      "expireSameRound": true,
+      "attrMods": {
+        "speed": "floor(target.speed * 0.12)"
+      }
+    },
+    {
+      "id": "assistant.status.gale",
+      "kind": "assistant_gale",
+      "name": "聚风",
+      "category": "buff",
+      "expireSameRound": true,
+      "attrMods": {
+        "spellCritRate": 0.1
+      }
+    },
+    {
+      "id": "assistant.status.garden",
+      "kind": "assistant_garden",
+      "name": "药谷春生",
+      "category": "buff",
+      "periodicHeal": {
+        "power": "skillLevel * 2"
+      }
+    },
+    {
+      "id": "assistant.status.moonlight",
+      "kind": "assistant_moonlight",
+      "name": "月华照影",
+      "category": "buff",
+      "consumeToBlockSeal": true
+    },
+    {
+      "id": "assistant.status.scroll",
+      "kind": "assistant_scroll",
+      "name": "画地为牢",
+      "category": "buff",
+      "damageTakenPhysical": 0.88
+    },
+    {
+      "id": "assistant.status.guide",
+      "kind": "assistant_guide",
+      "name": "引灵傀",
+      "category": "buff",
+      "attrMods": {
+        "physicalAtk": "floor(target.physicalAtk * 0.06)",
+        "magicAtk": "floor(target.magicAtk * 0.06)"
+      }
+    },
+    {
+      "id": "assistant.status.song",
+      "kind": "assistant_song",
+      "name": "护道余音",
+      "category": "buff",
+      "damageTakenPhysical": 0.9,
+      "damageTakenSpell": 0.9
+    }
+  ]
+}

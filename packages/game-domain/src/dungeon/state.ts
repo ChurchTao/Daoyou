@@ -208,35 +208,10 @@ export function createDungeonSettlementSchema(
   return DungeonSettlementSchema;
 }
 
-export const PlayerInfoSchema = z.object({
-  id: z.string().optional(),
-  name: z.string(),
-  realm: z.string(),
-  gender: z.string(),
-  age: z.number(),
-  lifespan: z.number(),
-  personality: z.string(),
-  attributes: z.object({
-    vitality: z.number(),
-    strength: z.number(),
-    spirit: z.number(),
-    endurance: z.number(),
-    speed: z.number(),
-    willpower: z.number(),
-  }),
-  spiritual_roots: z.array(z.string()),
-  fates: z.array(z.string()),
-  skills: z.array(z.string()),
-  spirit_stones: z.number(),
-  background: z.string(),
-  inventory_summary: z.string().optional(),
-  resourceCaps: z.object({
-    maxHp: z.number(),
-    maxMp: z.number(),
-  }),
-});
-
-export type PlayerInfo = z.infer<typeof PlayerInfoSchema>;
+/** 入场境界和阶段用于本局奖励，人物实时状态由角色系统提供。 */
+export interface PlayerInfo {
+  realm: string;
+}
 
 export type DungeonOption = z.infer<typeof DungeonOptionSchema>;
 

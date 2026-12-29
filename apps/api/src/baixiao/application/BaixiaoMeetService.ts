@@ -1,3 +1,4 @@
+import { activeAssistantSlots } from '@server/assistants/assistants.service.js';
 import type { RealmType } from '@daoyou/constants/realms';
 import type { BaixiaoResolveCommand } from '@daoyou/contracts/baixiao/meet';
 import {
@@ -479,7 +480,7 @@ export class BaixiaoMeetService {
               actor,
               week: command.week,
               position: command.position,
-            });
+            }, await activeAssistantSlots(tx, actor.cultivatorId));
             const [challenging] = await tx
               .update(entries)
               .set({ challengeId: id })

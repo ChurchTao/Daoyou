@@ -125,24 +125,37 @@ export class AvatarWorkerService implements OnModuleDestroy {
       .limit(1);
     if (unrefunded) await this.refund(unrefunded.id, unrefunded.userId);
     if (!this.storage.configured) return;
+    const now = new Date();
+    const pendingCleanup = and(
+      eq(cultivatorAvatars.status, 'failed'),
+      eq(cultivatorAvatars.cleanupPending, true),
+      or(
+        isNull(cultivatorAvatars.leaseUntil),
+        lte(cultivatorAvatars.leaseUntil, now),
+      ),
+    );
     const [orphan] = await this.database
       .select({ id: cultivatorAvatars.id })
       .from(cultivatorAvatars)
-      .where(
-        and(
-          eq(cultivatorAvatars.status, 'failed'),
-          eq(cultivatorAvatars.cleanupPending, true),
-        ),
-      )
+      .where(pendingCleanup)
       .limit(1);
     if (orphan) {
+      // Claim before object storage I/O. A crashed cleaner leaves a retryable lease.
+      const leaseUntil = new Date(now.getTime() + LEASE_MS);
+      const id = eq(cultivatorAvatars.id, orphan.id);
+      const [claimed] = await this.database
+        .update(cultivatorAvatars)
+        .set({ leaseUntil })
+        .where(and(id, pendingCleanup))
+        .returning({ id: cultivatorAvatars.id });
+      if (!claimed) return;
       await Promise.all(
         AVATAR_SIZES.map((size) => this.storage.remove(orphan.id, size)),
       );
       await this.database
         .update(cultivatorAvatars)
-        .set({ cleanupPending: false })
-        .where(eq(cultivatorAvatars.id, orphan.id));
+        .set({ cleanupPending: false, leaseUntil: null })
+        .where(and(id, eq(cultivatorAvatars.leaseUntil, leaseUntil)));
     }
   }
 

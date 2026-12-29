@@ -22,6 +22,7 @@ export interface ExorcismEnemyDef {
 }
 
 export interface ExorcismEncounterDef {
+  formation?: 'single' | 'endurance' | 'guardedBoss' | 'guardian' | 'fixed';
   /** 多敌编组的整场气血折价，默认 1。 */
   hpScale?: number;
   enemies: ExorcismEnemyDef[];
@@ -560,6 +561,7 @@ export const EXORCISM_BOSSES: Record<ExorcismBossId, ExorcismBossDef> = {
       ],
     },
     boss: {
+      formation: 'endurance',
       enemies: [
         {
           name: '血河妖蟒',
@@ -663,9 +665,3 @@ export const EXORCISM_BOSSES: Record<ExorcismBossId, ExorcismBossDef> = {
     },
   },
 };
-
-export const BAIXIAO_EXAMINER = {
-  name: '百晓考官', portrait: 'icon:portrait-elder-m',
-  budget: { rounds: 3.6, output: 0.78 },
-  kits: ['set-shield', 'measured-bolt'],
-} as const;

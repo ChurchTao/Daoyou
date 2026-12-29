@@ -30,5 +30,4 @@ export interface DungeonEncounterView {
   id: string;
   description: string;
   enemies: string[];
-  beast: string | null;
 }

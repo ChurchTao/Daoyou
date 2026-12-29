@@ -1,0 +1,3472 @@
+{
+  "formatVersion": 2,
+  "revision": "roster-9",
+  "weekly": {
+    "size": 8,
+    "pinned": [],
+    "fallback": [
+      "assistant.sumuzhe",
+      "assistant.huolinger",
+      "assistant.yaoshi",
+      "assistant.sipopo",
+      "assistant.dayan",
+      "assistant.maye",
+      "assistant.aliang",
+      "assistant.xuangu"
+    ]
+  },
+  "characters": [
+    {
+      "id": "assistant.sumuzhe",
+      "personId": "sumuzhe",
+      "avatarIcon": "icon:assistant-sumuzhe",
+      "name": "老剑神",
+      "specialty": "暴击破防",
+      "summary": "剑破坚甲，双敌开图，残血追斩。",
+      "role": "physical",
+      "profile": "physical",
+      "status": "active",
+      "price": 300,
+      "behavior": "独敌或有敌人气血低于 40% 时优先剑履山河。双敌以上开剑图，其余用元气运剑。",
+      "activeSkillIds": [
+        "assistant.skill.mountains",
+        "assistant.skill.qi_sword",
+        "assistant.skill.chart"
+      ],
+      "passiveSkillIds": [
+        "assistant.passive.sword_chart",
+        "assistant.passive.break_form"
+      ],
+      "rules": [
+        {
+          "id": "mountains",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.mountains"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "enemy",
+                      "kind": "any",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "hpRatio",
+                        "test": {
+                          "op": "lt",
+                          "value": 40
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "enemy",
+                      "kind": "any",
+                      "life": "standing"
+                    },
+                    "where": [],
+                    "quantifier": {
+                      "count": {
+                        "op": "eq",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "chart",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.chart"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "self",
+                      "kind": "player",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "status",
+                        "status": {
+                          "by": "kind",
+                          "kind": "assistant_chart"
+                        },
+                        "present": false
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "qi_sword",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.qi_sword"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "assistant.xuanyuan_jingcheng",
+      "personId": "xuanyuan_jingcheng",
+      "avatarIcon": "icon:assistant-xuanyuan-jingcheng",
+      "name": "风雨书生",
+      "specialty": "绝境一击",
+      "summary": "风雨护身，久战增伤，绝境奋起。",
+      "role": "physical",
+      "profile": "physical",
+      "status": "active",
+      "price": 300,
+      "behavior": "自身气血在 30% 至 55% 时优先风雨满楼。双敌以上用天象共鸣，否则登坪问战。",
+      "activeSkillIds": [
+        "assistant.skill.weather",
+        "assistant.skill.snow_peak",
+        "assistant.skill.storm"
+      ],
+      "passiveSkillIds": [
+        "assistant.passive.last_thunder",
+        "assistant.passive.patience"
+      ],
+      "rules": [
+        {
+          "id": "storm",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.storm"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "self",
+                      "kind": "player",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "hpRatio",
+                        "test": {
+                          "op": "gte",
+                          "value": 30
+                        }
+                      },
+                      {
+                        "type": "hpRatio",
+                        "test": {
+                          "op": "lte",
+                          "value": 55
+                        }
+                      },
+                      {
+                        "type": "status",
+                        "status": {
+                          "by": "kind",
+                          "kind": "assistant_storm"
+                        },
+                        "present": false
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "weather",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.weather"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        },
+        {
+          "id": "snow_peak",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.snow_peak"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "assistant.nvzhanshen",
+      "personId": "nvzhanshen",
+      "avatarIcon": "icon:assistant-nvzhanshen",
+      "name": "女战神",
+      "specialty": "破甲追击",
+      "summary": "先破甲，再举旗强攻或追击双敌。",
+      "role": "physical",
+      "profile": "physical",
+      "status": "active",
+      "price": 300,
+      "behavior": "叩关优先攻击未破甲者。第二回合起，独敌气血不低于 60% 且已破甲时举旗，其余用逐鹿追锋。",
+      "activeSkillIds": [
+        "assistant.skill.knock",
+        "assistant.skill.chase",
+        "assistant.skill.banner"
+      ],
+      "passiveSkillIds": [
+        "assistant.passive.gold_armor",
+        "assistant.passive.vanguard"
+      ],
+      "rules": [
+        {
+          "id": "knock",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.knock"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "status",
+                "status": {
+                  "by": "kind",
+                  "kind": "assistant_sunder"
+                },
+                "present": false
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "desc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        },
+        {
+          "id": "banner",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.banner"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "hpRatio",
+                "test": {
+                  "op": "gte",
+                  "value": 60
+                }
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "round",
+                    "test": {
+                      "op": "gte",
+                      "value": 2
+                    }
+                  },
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "self",
+                      "kind": "player",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "status",
+                        "status": {
+                          "by": "kind",
+                          "kind": "assistant_banner"
+                        },
+                        "present": false
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  },
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "enemy",
+                      "kind": "any",
+                      "life": "standing"
+                    },
+                    "where": [],
+                    "quantifier": {
+                      "count": {
+                        "op": "eq",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "chase",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.chase"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "assistant.aliang",
+      "personId": "aliang",
+      "avatarIcon": "icon:assistant-aliang",
+      "name": "竹刀客",
+      "specialty": "先声夺人",
+      "summary": "群敌挥刀，独敌拔剑，首击更强。",
+      "role": "physical",
+      "profile": "physical",
+      "status": "active",
+      "price": 300,
+      "behavior": "双敌以上竹刀过路。第二回合起对气血不低于 60% 的敌人解下竹刀，其余用饮者。",
+      "activeSkillIds": [
+        "assistant.skill.bamboo",
+        "assistant.skill.drinker",
+        "assistant.skill.draw"
+      ],
+      "passiveSkillIds": [
+        "assistant.passive.intent",
+        "assistant.passive.hidden"
+      ],
+      "rules": [
+        {
+          "id": "bamboo",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.bamboo"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        },
+        {
+          "id": "draw",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.draw"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "hpRatio",
+                "test": {
+                  "op": "gte",
+                  "value": 60
+                }
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "round",
+                    "test": {
+                      "op": "gte",
+                      "value": 2
+                    }
+                  },
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "self",
+                      "kind": "player",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "status",
+                        "status": {
+                          "by": "kind",
+                          "kind": "assistant_draw"
+                        },
+                        "present": false
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "drinker",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.drinker"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "assistant.xuangu",
+      "personId": "xuangu",
+      "avatarIcon": "icon:assistant-xuangu",
+      "name": "极阴祖师",
+      "specialty": "燃血续战",
+      "summary": "耗血群攻，半血时摄火护身。",
+      "role": "magical",
+      "profile": "magical",
+      "status": "active",
+      "price": 300,
+      "behavior": "自身气血不高于 50% 时优先摄火归元。气血充足且双敌以上用修罗圣火，否则玄魂阴火。",
+      "activeSkillIds": [
+        "assistant.skill.asura",
+        "assistant.skill.soul_fire",
+        "assistant.skill.siphon"
+      ],
+      "passiveSkillIds": [
+        "assistant.passive.ghost",
+        "assistant.passive.erosion"
+      ],
+      "rules": [
+        {
+          "id": "siphon",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.siphon"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "self",
+                      "kind": "player",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "hpRatio",
+                        "test": {
+                          "op": "lte",
+                          "value": 50
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "asura",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.asura"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        },
+        {
+          "id": "soul_fire",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.soul_fire"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "assistant.huolinger",
+      "personId": "huolinger",
+      "avatarIcon": "icon:assistant-huolinger",
+      "name": "火灵仙子",
+      "specialty": "烈焰开场",
+      "summary": "首轮真火焚阵，引凰增强法攻。",
+      "role": "magical",
+      "profile": "magical",
+      "status": "active",
+      "price": 300,
+      "behavior": "能覆盖至少 {min} 人时优先朱雀真火。第二回合起对气血不低于 60% 的敌人引凰，其余凝火为种。",
+      "activeSkillIds": [
+        "assistant.skill.vermilion",
+        "assistant.skill.fire_seed",
+        "assistant.skill.summon"
+      ],
+      "passiveSkillIds": [
+        "assistant.passive.emperor",
+        "assistant.passive.spark"
+      ],
+      "rules": [
+        {
+          "id": "vermilion",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.vermilion"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        },
+        {
+          "id": "summon",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.summon"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "hpRatio",
+                "test": {
+                  "op": "gte",
+                  "value": 60
+                }
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "round",
+                    "test": {
+                      "op": "gte",
+                      "value": 2
+                    }
+                  },
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "self",
+                      "kind": "player",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "status",
+                        "status": {
+                          "by": "kind",
+                          "kind": "assistant_summon"
+                        },
+                        "present": false
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "fire_seed",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.fire_seed"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "assistant.bingfeng",
+      "personId": "bingfeng",
+      "avatarIcon": "icon:assistant-bingfeng",
+      "name": "冰凤",
+      "specialty": "寒霜控速",
+      "summary": "凝霜减速，振翼提速，裂隙破防。",
+      "role": "magical",
+      "profile": "magical",
+      "status": "active",
+      "price": 300,
+      "behavior": "能覆盖至少 {min} 人时优先冰海凝霜。第二回合起对气血不低于 60% 的敌人振翼，其余撕破空间。",
+      "activeSkillIds": [
+        "assistant.skill.winter",
+        "assistant.skill.rift",
+        "assistant.skill.wings"
+      ],
+      "passiveSkillIds": [
+        "assistant.passive.phoenix",
+        "assistant.passive.fissure"
+      ],
+      "rules": [
+        {
+          "id": "winter",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.winter"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        },
+        {
+          "id": "wings",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.wings"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "hpRatio",
+                "test": {
+                  "op": "gte",
+                  "value": 60
+                }
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "round",
+                    "test": {
+                      "op": "gte",
+                      "value": 2
+                    }
+                  },
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "self",
+                      "kind": "player",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "status",
+                        "status": {
+                          "by": "kind",
+                          "kind": "assistant_wings"
+                        },
+                        "present": false
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "rift",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.rift"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "assistant.qingshui",
+      "personId": "qingshui",
+      "avatarIcon": "icon:assistant-qingshui",
+      "name": "黑风仙君",
+      "specialty": "黑风追魂",
+      "summary": "黑风压阵，聚风蓄势，黑龙收割。",
+      "role": "magical",
+      "profile": "magical",
+      "status": "active",
+      "price": 300,
+      "behavior": "先以黑龙噬追击气血低于 30% 的敌人。能覆盖至少 {min} 人时呼风，第二回合起对气血不低于 60% 者聚风，其余黑龙噬。",
+      "activeSkillIds": [
+        "assistant.skill.black_wind",
+        "assistant.skill.dragon",
+        "assistant.skill.gale"
+      ],
+      "passiveSkillIds": [
+        "assistant.passive.extreme",
+        "assistant.passive.wind_wall"
+      ],
+      "rules": [
+        {
+          "id": "finish",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.dragon"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "hpRatio",
+                "test": {
+                  "op": "lt",
+                  "value": 30
+                }
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        },
+        {
+          "id": "black_wind",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.black_wind"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        },
+        {
+          "id": "gale",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.gale"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "hpRatio",
+                "test": {
+                  "op": "gte",
+                  "value": 60
+                }
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "round",
+                    "test": {
+                      "op": "gte",
+                      "value": 2
+                    }
+                  },
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "self",
+                      "kind": "player",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "status",
+                        "status": {
+                          "by": "kind",
+                          "kind": "assistant_gale"
+                        },
+                        "present": false
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "dragon",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.dragon"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "assistant.yaoshi",
+      "personId": "yaoshi",
+      "avatarIcon": "icon:assistant-yaoshi",
+      "name": "老药师",
+      "specialty": "回生解毒",
+      "summary": "救起倒地修士，为伤者疗伤解毒。",
+      "role": "healer",
+      "profile": "healer",
+      "status": "active",
+      "price": 300,
+      "behavior": "先复活。有人气血不高于 60% 或两人不高于 80% 时辨药解毒，再用辟毒散清除持续伤害，闲时飞针群攻。",
+      "activeSkillIds": [
+        "assistant.skill.rescue",
+        "assistant.skill.remedy",
+        "assistant.skill.silver_dart",
+        "assistant.skill.antidote"
+      ],
+      "passiveSkillIds": [
+        "assistant.passive.dosage",
+        "assistant.passive.herbal"
+      ],
+      "rules": [
+        {
+          "id": "rescue",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.rescue"
+          },
+          "target": {
+            "scope": {
+              "relation": "ally",
+              "kind": "player",
+              "life": "downed"
+            },
+            "where": [],
+            "order": []
+          },
+          "when": {
+            "always": true
+          }
+        },
+        {
+          "id": "remedy",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.remedy"
+          },
+          "target": {
+            "scope": {
+              "relation": "ally",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "hpRatio",
+                "test": {
+                  "op": "lte",
+                  "value": 80
+                }
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ],
+            "reserveForRevive": "assistant.skill.rescue"
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "ally",
+                      "kind": "any",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "hpRatio",
+                        "test": {
+                          "op": "lte",
+                          "value": 60
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "ally",
+                      "kind": "any",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "hpRatio",
+                        "test": {
+                          "op": "lte",
+                          "value": 80
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 2
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "antidote",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.antidote"
+          },
+          "target": {
+            "scope": {
+              "relation": "ally",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "eligibleStatuses",
+                "skillId": "assistant.skill.antidote",
+                "test": {
+                  "op": "gte",
+                  "value": 1
+                }
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "self",
+                      "kind": "player",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "mp",
+                        "test": {
+                          "op": "gte",
+                          "value": 200
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "silver_dart",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.silver_dart"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ],
+            "reserveForRevive": "assistant.skill.rescue"
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "self",
+                      "kind": "player",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "mp",
+                        "test": {
+                          "op": "gte",
+                          "value": 250
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "self",
+                      "kind": "player",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "mp",
+                        "test": {
+                          "op": "gte",
+                          "value": 200
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  },
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "enemy",
+                      "kind": "any",
+                      "life": "standing"
+                    },
+                    "where": [],
+                    "quantifier": {
+                      "count": {
+                        "op": "eq",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "earlyBehavior": "先复活。有人气血不高于 60% 或两人不高于 80% 时辨药解毒，闲时飞针群攻。"
+    },
+    {
+      "id": "assistant.xiaoyixian",
+      "personId": "xiaoyixian",
+      "avatarIcon": "icon:assistant-xiaoyixian",
+      "name": "小医仙",
+      "specialty": "医毒兼施",
+      "summary": "多人告急时群疗，轻伤时持续调养。",
+      "role": "healer",
+      "profile": "healer",
+      "status": "active",
+      "price": 300,
+      "behavior": "三人气血不高于 60% 时万药回春，一人告急就敷药。轻伤时用药谷春生，空闲时撒毒粉。",
+      "activeSkillIds": [
+        "assistant.skill.spring",
+        "assistant.skill.valley",
+        "assistant.skill.powder",
+        "assistant.skill.garden"
+      ],
+      "passiveSkillIds": [
+        "assistant.passive.poison_body",
+        "assistant.passive.alchemy"
+      ],
+      "rules": [
+        {
+          "id": "spring",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.spring"
+          },
+          "target": {
+            "scope": {
+              "relation": "ally",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "hpRatio",
+                "test": {
+                  "op": "lte",
+                  "value": 60
+                }
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "ally",
+                      "kind": "any",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "hpRatio",
+                        "test": {
+                          "op": "lte",
+                          "value": 60
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 3
+                      }
+                    },
+                    "eligible": {
+                      "type": "skill",
+                      "skillId": "assistant.skill.spring"
+                    }
+                  },
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "self",
+                      "kind": "player",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "mp",
+                        "test": {
+                          "op": "gte",
+                          "value": 300
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "valley",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.valley"
+          },
+          "target": {
+            "scope": {
+              "relation": "ally",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "hpRatio",
+                "test": {
+                  "op": "lte",
+                  "value": 80
+                }
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "ally",
+                      "kind": "any",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "hpRatio",
+                        "test": {
+                          "op": "lte",
+                          "value": 60
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "garden",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.garden"
+          },
+          "target": {
+            "scope": {
+              "relation": "ally",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "hpRatio",
+                "test": {
+                  "op": "gt",
+                  "value": 60
+                }
+              },
+              {
+                "type": "hpRatio",
+                "test": {
+                  "op": "lte",
+                  "value": 80
+                }
+              },
+              {
+                "type": "status",
+                "status": {
+                  "by": "kind",
+                  "kind": "assistant_garden"
+                },
+                "present": false
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        },
+        {
+          "id": "powder",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.powder"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "self",
+                      "kind": "player",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "mp",
+                        "test": {
+                          "op": "gte",
+                          "value": 200
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "self",
+                      "kind": "player",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "mp",
+                        "test": {
+                          "op": "gte",
+                          "value": 150
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  },
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "enemy",
+                      "kind": "any",
+                      "life": "standing"
+                    },
+                    "where": [],
+                    "quantifier": {
+                      "count": {
+                        "op": "eq",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "earlyBehavior": "气血不高于 60% 时敷药，轻伤时用药谷春生，闲时撒毒粉。"
+    },
+    {
+      "id": "assistant.yuanyao",
+      "personId": "yuanyao",
+      "avatarIcon": "icon:assistant-yuanyao",
+      "name": "瑶瑶",
+      "specialty": "舍血还魂",
+      "summary": "耗血还魂，单救重伤，点灯护命。",
+      "role": "healer",
+      "profile": "healer",
+      "status": "active",
+      "price": 300,
+      "behavior": "先耗血还魂，再用养魂木救治气血不高于 60% 者，安魂灯护住气血不高于 75% 的无盾同伴，其余用幽火引。",
+      "activeSkillIds": [
+        "assistant.skill.recall",
+        "assistant.skill.soul_wood",
+        "assistant.skill.soul_wisp",
+        "assistant.skill.lamp"
+      ],
+      "passiveSkillIds": [
+        "assistant.passive.cloak",
+        "assistant.passive.guardian"
+      ],
+      "rules": [
+        {
+          "id": "recall",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.recall"
+          },
+          "target": {
+            "scope": {
+              "relation": "ally",
+              "kind": "player",
+              "life": "downed"
+            },
+            "where": [],
+            "order": []
+          },
+          "when": {
+            "always": true
+          }
+        },
+        {
+          "id": "soul_wood",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.soul_wood"
+          },
+          "target": {
+            "scope": {
+              "relation": "ally",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "hpRatio",
+                "test": {
+                  "op": "lte",
+                  "value": 60
+                }
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ],
+            "reserveForRevive": "assistant.skill.recall"
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "ally",
+                      "kind": "any",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "hpRatio",
+                        "test": {
+                          "op": "lte",
+                          "value": 60
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "lamp",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.lamp"
+          },
+          "target": {
+            "scope": {
+              "relation": "ally",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "hpRatio",
+                "test": {
+                  "op": "lte",
+                  "value": 75
+                }
+              },
+              {
+                "type": "barrier",
+                "test": {
+                  "op": "eq",
+                  "value": 0
+                }
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        },
+        {
+          "id": "soul_wisp",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.soul_wisp"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ],
+            "reserveForRevive": "assistant.skill.recall"
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "self",
+                      "kind": "player",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "mp",
+                        "test": {
+                          "op": "gte",
+                          "value": 250
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "self",
+                      "kind": "player",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "mp",
+                        "test": {
+                          "op": "gte",
+                          "value": 200
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  },
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "enemy",
+                      "kind": "any",
+                      "life": "standing"
+                    },
+                    "where": [],
+                    "quantifier": {
+                      "count": {
+                        "op": "eq",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "earlyBehavior": "优先耗血还魂，再用养魂木救治气血不高于 60% 的同伴，闲时幽火群攻。"
+    },
+    {
+      "id": "assistant.sipopo",
+      "personId": "sipopo",
+      "avatarIcon": "icon:assistant-sipopo",
+      "name": "天魔婆婆",
+      "specialty": "封术解封",
+      "summary": "为同伴解封，以银针封敌。",
+      "role": "control",
+      "profile": "control",
+      "status": "active",
+      "price": 300,
+      "behavior": "先解除同伴封印，再封住气血比例较高的敌人，其余用裁皮引线。",
+      "activeSkillIds": [
+        "assistant.skill.needle",
+        "assistant.skill.thread",
+        "assistant.skill.shift"
+      ],
+      "passiveSkillIds": [
+        "assistant.passive.disguise",
+        "assistant.passive.hand"
+      ],
+      "rules": [
+        {
+          "id": "shift",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.shift"
+          },
+          "target": {
+            "scope": {
+              "relation": "ally",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "eligibleStatuses",
+                "skillId": "assistant.skill.shift",
+                "test": {
+                  "op": "gte",
+                  "value": 1
+                }
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        },
+        {
+          "id": "needle",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.needle"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "status",
+                "status": {
+                  "by": "category",
+                  "category": "seal"
+                },
+                "present": false
+              },
+              {
+                "type": "status",
+                "status": {
+                  "by": "category",
+                  "category": "immuneToSeal"
+                },
+                "present": false
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "desc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        },
+        {
+          "id": "thread",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.thread"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "desc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "assistant.qingyi_yuechan",
+      "personId": "qingyi_yuechan",
+      "avatarIcon": "icon:assistant-qingyi-yuechan",
+      "name": "广寒仙子",
+      "specialty": "封术破法",
+      "summary": "月华挡封，镜像封术，青焰破法。",
+      "role": "control",
+      "profile": "control",
+      "status": "active",
+      "price": 300,
+      "behavior": "有同伴被封时给未被封者施加月华。优先封印气血高于 40% 的敌人，空闲时用青月焰降低法防。",
+      "activeSkillIds": [
+        "assistant.skill.reflection",
+        "assistant.skill.azure",
+        "assistant.skill.moonlight"
+      ],
+      "passiveSkillIds": ["assistant.passive.twins", "assistant.passive.phase"],
+      "rules": [
+        {
+          "id": "moonlight",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.moonlight"
+          },
+          "target": {
+            "scope": {
+              "relation": "ally",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "status",
+                "status": {
+                  "by": "category",
+                  "category": "seal"
+                },
+                "present": false
+              },
+              {
+                "type": "status",
+                "status": {
+                  "by": "kind",
+                  "kind": "assistant_moonlight"
+                },
+                "present": false
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "ally",
+                      "kind": "any",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "status",
+                        "status": {
+                          "by": "category",
+                          "category": "seal"
+                        },
+                        "present": true
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "priority",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.reflection"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "status",
+                "status": {
+                  "by": "category",
+                  "category": "seal"
+                },
+                "present": false
+              },
+              {
+                "type": "status",
+                "status": {
+                  "by": "category",
+                  "category": "immuneToSeal"
+                },
+                "present": false
+              },
+              {
+                "type": "hpRatio",
+                "test": {
+                  "op": "gt",
+                  "value": 40
+                }
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        },
+        {
+          "id": "reflection",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.reflection"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "status",
+                "status": {
+                  "by": "category",
+                  "category": "seal"
+                },
+                "present": false
+              },
+              {
+                "type": "status",
+                "status": {
+                  "by": "category",
+                  "category": "immuneToSeal"
+                },
+                "present": false
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        },
+        {
+          "id": "azure",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.azure"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "assistant.longzi",
+      "personId": "longzi",
+      "avatarIcon": "icon:assistant-longzi",
+      "name": "老聋子",
+      "specialty": "画卷双封",
+      "summary": "画卷双封，绘阵护伤，墨兵减速。",
+      "role": "control",
+      "profile": "control",
+      "status": "active",
+      "price": 300,
+      "behavior": "先封普攻与神通，再保护气血不高于 60% 的同伴，其余泼墨成军。",
+      "activeSkillIds": [
+        "assistant.skill.hell_scroll",
+        "assistant.skill.ink",
+        "assistant.skill.scroll"
+      ],
+      "passiveSkillIds": [
+        "assistant.passive.iron_ear",
+        "assistant.passive.canvas"
+      ],
+      "rules": [
+        {
+          "id": "hell_scroll",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.hell_scroll"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "status",
+                "status": {
+                  "by": "category",
+                  "category": "seal"
+                },
+                "present": false
+              },
+              {
+                "type": "status",
+                "status": {
+                  "by": "category",
+                  "category": "immuneToSeal"
+                },
+                "present": false
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        },
+        {
+          "id": "scroll",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.scroll"
+          },
+          "target": {
+            "scope": {
+              "relation": "ally",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "hpRatio",
+                "test": {
+                  "op": "lte",
+                  "value": 60
+                }
+              },
+              {
+                "type": "status",
+                "status": {
+                  "by": "kind",
+                  "kind": "assistant_scroll"
+                },
+                "present": false
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        },
+        {
+          "id": "ink",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.ink"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "assistant.dayan",
+      "personId": "dayan",
+      "avatarIcon": "icon:assistant-dayan",
+      "name": "大衍祖师",
+      "specialty": "御傀破甲",
+      "summary": "御傀护伤，破敌甲胄，增强双攻。",
+      "role": "support",
+      "profile": "support",
+      "status": "active",
+      "price": 300,
+      "behavior": "先为气血不高于 40% 的无盾者施盾，再破甲气血高于 40% 的敌人，随后引灵增强双攻，闲时御傀群攻。",
+      "activeSkillIds": [
+        "assistant.skill.joint",
+        "assistant.skill.puppets",
+        "assistant.skill.decoy",
+        "assistant.skill.guide"
+      ],
+      "passiveSkillIds": [
+        "assistant.passive.dayan_art",
+        "assistant.passive.split"
+      ],
+      "rules": [
+        {
+          "id": "decoy",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.decoy"
+          },
+          "target": {
+            "scope": {
+              "relation": "ally",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "hpRatio",
+                "test": {
+                  "op": "lte",
+                  "value": 40
+                }
+              },
+              {
+                "type": "barrier",
+                "test": {
+                  "op": "eq",
+                  "value": 0
+                }
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        },
+        {
+          "id": "joint",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.joint"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "status",
+                "status": {
+                  "by": "id",
+                  "statusId": "assistant.status.fracture"
+                },
+                "present": false
+              },
+              {
+                "type": "hpRatio",
+                "test": {
+                  "op": "gt",
+                  "value": 40
+                }
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "desc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        },
+        {
+          "id": "guide",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.guide"
+          },
+          "target": {
+            "scope": {
+              "relation": "ally",
+              "kind": "player",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "status",
+                "status": {
+                  "by": "kind",
+                  "kind": "assistant_guide"
+                },
+                "present": false
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "desc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        },
+        {
+          "id": "puppets",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.puppets"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        }
+      ],
+      "earlyBehavior": "先为气血不高于 40% 的无盾者施盾，再破甲气血高于 40% 的敌人，闲时御傀群攻。"
+    },
+    {
+      "id": "assistant.gaijiuyou",
+      "personId": "gaijiuyou",
+      "avatarIcon": "icon:assistant-gaijiuyou",
+      "name": "病老人",
+      "specialty": "削弱双攻",
+      "summary": "仙曲削攻，护持伤者，截音驱散。",
+      "role": "support",
+      "profile": "support",
+      "status": "active",
+      "price": 300,
+      "behavior": "两人气血不高于 50% 时先护道，再驱散敌方增益。群敌先奏仙曲，兵字诀压制气血高于 40% 者，闲时以仙曲补伤。",
+      "activeSkillIds": [
+        "assistant.skill.weapon",
+        "assistant.skill.crossing",
+        "assistant.skill.song",
+        "assistant.skill.interrupt"
+      ],
+      "passiveSkillIds": [
+        "assistant.passive.old_sage",
+        "assistant.passive.echo"
+      ],
+      "rules": [
+        {
+          "id": "song",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.song"
+          },
+          "target": {
+            "scope": {
+              "relation": "ally",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "hpRatio",
+                "test": {
+                  "op": "lte",
+                  "value": 50
+                }
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "ally",
+                      "kind": "any",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "hpRatio",
+                        "test": {
+                          "op": "lte",
+                          "value": 50
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 2
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "interrupt",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.interrupt"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "eligibleStatuses",
+                "skillId": "assistant.skill.interrupt",
+                "test": {
+                  "op": "gte",
+                  "value": 1
+                }
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        },
+        {
+          "id": "crowd",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.crossing"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "status",
+                "status": {
+                  "by": "kind",
+                  "kind": "assistant_discord"
+                },
+                "present": false
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "enemy",
+                      "kind": "any",
+                      "life": "standing"
+                    },
+                    "where": [],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 2
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "weapon",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.weapon"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "status",
+                "status": {
+                  "by": "id",
+                  "statusId": "assistant.status.disarm"
+                },
+                "present": false
+              },
+              {
+                "type": "hpRatio",
+                "test": {
+                  "op": "gt",
+                  "value": 40
+                }
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "desc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        },
+        {
+          "id": "crossing",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.crossing"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        }
+      ],
+      "earlyBehavior": "两人气血不高于 50% 时先护道。群敌先奏仙曲，兵字诀压制气血高于 40% 者，闲时以仙曲补伤。"
+    },
+    {
+      "id": "assistant.maye",
+      "personId": "maye",
+      "avatarIcon": "icon:assistant-maye",
+      "name": "马王爷",
+      "specialty": "厚盾救急",
+      "summary": "重伤加厚盾，出拳削弱敌人物攻。",
+      "role": "defender",
+      "profile": "defender",
+      "status": "active",
+      "price": 300,
+      "behavior": "先为气血不高于 40% 的同伴加盾，三人不高于 70% 时群盾。出拳优先打气血高于 40% 且未折锋者，否则追击残敌。",
+      "activeSkillIds": [
+        "assistant.skill.nine_dragons",
+        "assistant.skill.thunder_guard",
+        "assistant.skill.thunder_fist"
+      ],
+      "passiveSkillIds": [
+        "assistant.passive.mahayana",
+        "assistant.passive.pillar"
+      ],
+      "rules": [
+        {
+          "id": "nine_dragons",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.nine_dragons"
+          },
+          "target": {
+            "scope": {
+              "relation": "otherAlly",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "hpRatio",
+                "test": {
+                  "op": "lte",
+                  "value": 40
+                }
+              },
+              {
+                "type": "barrier",
+                "test": {
+                  "op": "eq",
+                  "value": 0
+                }
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        },
+        {
+          "id": "thunder_guard",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.thunder_guard"
+          },
+          "target": {
+            "scope": {
+              "relation": "ally",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "hpRatio",
+                "test": {
+                  "op": "lte",
+                  "value": 70
+                }
+              },
+              {
+                "type": "barrier",
+                "test": {
+                  "op": "eq",
+                  "value": 0
+                }
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "ally",
+                      "kind": "any",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "hpRatio",
+                        "test": {
+                          "op": "lte",
+                          "value": 70
+                        }
+                      },
+                      {
+                        "type": "barrier",
+                        "test": {
+                          "op": "eq",
+                          "value": 0
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 3
+                      }
+                    },
+                    "eligible": {
+                      "type": "skill",
+                      "skillId": "assistant.skill.thunder_guard"
+                    }
+                  },
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "self",
+                      "kind": "player",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "mp",
+                        "test": {
+                          "op": "gte",
+                          "value": 300
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "weaken",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.thunder_fist"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "hpRatio",
+                "test": {
+                  "op": "gt",
+                  "value": 40
+                }
+              },
+              {
+                "type": "status",
+                "status": {
+                  "by": "kind",
+                  "kind": "assistant_weaken"
+                },
+                "present": false
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "desc"
+              }
+            ]
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "self",
+                      "kind": "player",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "mp",
+                        "test": {
+                          "op": "gte",
+                          "value": 150
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "thunder_fist",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.thunder_fist"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "self",
+                      "kind": "player",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "mp",
+                        "test": {
+                          "op": "gte",
+                          "value": 150
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "earlyBehavior": "为气血不高于 40% 的无盾同伴加盾，出拳优先打气血高于 40% 且未折锋者，否则追击残敌。"
+    },
+    {
+      "id": "assistant.jiangtaixu",
+      "personId": "jiangtaixu",
+      "avatarIcon": "icon:assistant-jiangtaixu",
+      "name": "白衣神王",
+      "specialty": "净土护阵",
+      "summary": "双盾护伤，多人告急时神花护阵。",
+      "role": "defender",
+      "profile": "defender",
+      "status": "active",
+      "price": 300,
+      "behavior": "三名无盾同伴气血不高于 70% 时优先神王花开，否则神王净土保护至多两名伤者，余力施展斗字秘。",
+      "activeSkillIds": [
+        "assistant.skill.bloom",
+        "assistant.skill.pure_land",
+        "assistant.skill.battle_art"
+      ],
+      "passiveSkillIds": [
+        "assistant.passive.white_king",
+        "assistant.passive.shelter"
+      ],
+      "rules": [
+        {
+          "id": "bloom",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.bloom"
+          },
+          "target": {
+            "scope": {
+              "relation": "ally",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "hpRatio",
+                "test": {
+                  "op": "lte",
+                  "value": 70
+                }
+              },
+              {
+                "type": "barrier",
+                "test": {
+                  "op": "eq",
+                  "value": 0
+                }
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "ally",
+                      "kind": "any",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "hpRatio",
+                        "test": {
+                          "op": "lte",
+                          "value": 70
+                        }
+                      },
+                      {
+                        "type": "barrier",
+                        "test": {
+                          "op": "eq",
+                          "value": 0
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 3
+                      }
+                    },
+                    "eligible": {
+                      "type": "skill",
+                      "skillId": "assistant.skill.bloom"
+                    }
+                  },
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "self",
+                      "kind": "player",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "mp",
+                        "test": {
+                          "op": "gte",
+                          "value": 300
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "pure_land",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.pure_land"
+          },
+          "target": {
+            "scope": {
+              "relation": "otherAlly",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [
+              {
+                "type": "hpRatio",
+                "test": {
+                  "op": "lte",
+                  "value": 70
+                }
+              },
+              {
+                "type": "barrier",
+                "test": {
+                  "op": "eq",
+                  "value": 0
+                }
+              }
+            ],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "always": true
+          }
+        },
+        {
+          "id": "battle_art",
+          "enabled": true,
+          "action": {
+            "type": "skill",
+            "skillId": "assistant.skill.battle_art"
+          },
+          "target": {
+            "scope": {
+              "relation": "enemy",
+              "kind": "any",
+              "life": "standing"
+            },
+            "where": [],
+            "order": [
+              {
+                "key": "hpRatio",
+                "direction": "asc"
+              }
+            ]
+          },
+          "when": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "type": "units",
+                    "scope": {
+                      "relation": "self",
+                      "kind": "player",
+                      "life": "standing"
+                    },
+                    "where": [
+                      {
+                        "type": "mp",
+                        "test": {
+                          "op": "gte",
+                          "value": 150
+                        }
+                      }
+                    ],
+                    "quantifier": {
+                      "count": {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "earlyBehavior": "同伴气血不高于 70% 且无盾时施展神王净土，间隙施展斗字秘。"
+    }
+  ]
+}

@@ -1,10 +1,4 @@
-import { collectGrowth } from '@server/growth/collection.js';
-import {
-  REALM_STAGE_VALUES,
-  REALM_VALUES,
-  RealmType,
-  type RealmStage,
-} from '@daoyou/constants/realms';
+import type { RealmType } from '@daoyou/constants/realms';
 import { DUNGEON_LIFESPAN_COST_MAX } from '@daoyou/game-content/dungeon/cost';
 import {
   EXORCISM_ENCOUNTER_PACK,
@@ -35,7 +29,6 @@ import {
   planExorcismSettlement,
   retreatExorcism,
 } from '@daoyou/game-rules/dungeon/exorcism';
-import { getRealmStageNaturalAttributeValue } from '@daoyou/game-rules/progression/attributes';
 import {
   appendDungeonReward,
   dungeonRewardItemName,
@@ -48,9 +41,8 @@ import type { AiService } from '@nestjs/ai';
 import { assertCombatV6MutationAllowed } from '@server/combat/mutation-policy.js';
 import { ConditionService } from '@server/cultivator/application/ConditionService.js';
 import { QiService } from '@server/cultivator/application/QiService.js';
-import { getPlayerIdentityCultivatorById } from '@server/cultivator/application/readers/CultivatorProfileRepository.js';
 import { updateCultivator } from '@server/cultivator/application/readers/CultivatorStateRepository.js';
-import { readCraftReadinessFacts } from '@server/cultivator/facts.js';
+import { readCultivatorRealm } from '@server/cultivator/facts.js';
 import {
   beginDungeonBattle,
   dungeonPlayer,
@@ -66,13 +58,14 @@ import {
   resolveDungeonReward,
   resolvePlanItems,
 } from '@server/dungeon/application/flow/rewards.js';
+import { collectGrowth } from '@server/growth/collection.js';
 import { grantInventory } from '@server/inventory/operations.js';
+import { isBackgroundLlmEnabled } from '@server/lib/config/environment.js';
 import type {
   DbClient,
   DbExecutor,
   DbTransaction,
 } from '@server/lib/drizzle/db.js';
-import { isBackgroundLlmEnabled } from '@server/lib/config/environment.js';
 import { createDomainEvent } from '@server/lib/mq/domainEventWriter.js';
 import { publishTransactionalMessageBestEffort } from '@server/lib/mq/transactionalMessagePublisher.js';
 import {
@@ -299,31 +292,6 @@ const ACTION_RECOVERABLE_ACTIONS: DungeonRecoverAction[] = [
   'force_quit',
 ];
 
-function normalizeLegacySixAttributes(
-  attributes: Record<string, unknown>,
-  realm: string,
-  stage: string,
-) {
-  const realmValue = REALM_VALUES.includes(realm as RealmType)
-    ? (realm as RealmType)
-    : REALM_VALUES[0];
-  const stageValue = REALM_STAGE_VALUES.includes(stage as RealmStage)
-    ? (stage as RealmStage)
-    : REALM_STAGE_VALUES[0];
-  const naturalValue = getRealmStageNaturalAttributeValue(
-    realmValue,
-    stageValue,
-  );
-
-  if (typeof attributes.strength !== 'number') {
-    attributes.strength = naturalValue;
-  }
-  if (typeof attributes.endurance !== 'number') {
-    attributes.endurance =
-      typeof attributes.wisdom === 'number' ? attributes.wisdom : naturalValue;
-  }
-}
-
 const COST_LIMITS: Partial<Record<DungeonOptionCost['type'], number>> = {
   spirit_stones: 10_000_000,
   lifespan: DUNGEON_LIFESPAN_COST_MAX,
@@ -399,13 +367,6 @@ export class DungeonFlowService {
   }
 
   private normalizeState(state: DungeonState): DungeonState {
-    const [realm = REALM_VALUES[0], stage = REALM_STAGE_VALUES[0]] =
-      state.playerInfo.realm.trim().split(/\s+/);
-    normalizeLegacySixAttributes(
-      state.playerInfo.attributes as unknown as Record<string, unknown>,
-      realm,
-      stage,
-    );
     state.costLedger = (state.costLedger ?? []).map((entry) => ({
       ...entry,
       costs: this.normalizeOptionCosts(entry),
@@ -648,7 +609,7 @@ export class DungeonFlowService {
         history: [],
         dangerScore: 10,
         isFinished: false,
-        cultivatorId: context.playerInfo.id!,
+        cultivatorId,
         theme: context.location.location,
         costLedger: [],
         gainLedger: [],
@@ -789,7 +750,7 @@ export class DungeonFlowService {
       history: [],
       dangerScore: 10,
       isFinished: false,
-      cultivatorId: context.playerInfo.id!,
+      cultivatorId,
       theme: context.location.location,
       costLedger: [],
       gainLedger: [],
@@ -798,13 +759,13 @@ export class DungeonFlowService {
       accumulatedHpLoss: 0,
       accumulatedMpLoss: 0,
     };
-    const prepared = await prepareExorcismEncounter(state);
-    state.encounter = prepared.preview;
     const actionInstanceId = randomUUID();
     return {
       state,
       persist: async (tx: DbTransaction) => {
         const { player } = await dungeonPlayer(cultivatorId, tx);
+        const prepared = prepareExorcismEncounter(state);
+        state.encounter = prepared.preview;
         await updateCultivator(
           cultivatorId,
           { condition: player.cultivator.condition },
@@ -862,23 +823,37 @@ export class DungeonFlowService {
       });
     }
     state.exorcism = applyExorcismSupply(state.exorcism, choice);
-    const prepared = await prepareExorcismEncounter(state);
-    state.encounter = prepared.preview;
     state.status = 'WAITING_BATTLE';
     state.currentRound = state.exorcism.wins + 1;
-    const persistState = this.deferStatePersistence(cultivatorId, state, prepared);
     return {
       state,
       isFinished: false,
       persist: async (tx: DbTransaction) => {
         const { player, caps } = await dungeonPlayer(cultivatorId, tx);
+        const prepared = prepareExorcismEncounter(state);
+        state.encounter = prepared.preview;
+        const persistState = this.deferStatePersistence(
+          cultivatorId,
+          state,
+          prepared,
+        );
         const current = player.cultivator.condition!;
         const { restHpRatio, restMpRatio } = EXORCISM_ENCOUNTER_PACK.supply;
         if (choice === 'rest') {
           const condition = ConditionService.applyCombatV6Resources(current, {
             ...caps,
-            hp: Math.min(caps.maxHp, Math.floor(current.resources.hp.current + caps.maxHp * restHpRatio)),
-            mp: Math.min(caps.maxMp, Math.floor(current.resources.mp.current + caps.maxMp * restMpRatio)),
+            hp: Math.min(
+              caps.maxHp,
+              Math.floor(
+                current.resources.hp.current + caps.maxHp * restHpRatio,
+              ),
+            ),
+            mp: Math.min(
+              caps.maxMp,
+              Math.floor(
+                current.resources.mp.current + caps.maxMp * restMpRatio,
+              ),
+            ),
           });
           await updateCultivator(cultivatorId, { condition }, tx);
           await persistState(tx);
@@ -942,7 +917,10 @@ export class DungeonFlowService {
   private async finalizeExorcism(state: DungeonState) {
     if (!state.exorcism || state.settlement) return;
     if (state.exorcism.phase !== 'finished')
-      state.exorcism = retreatExorcism(state.exorcism, await this.exorcismHpRatio(state.cultivatorId));
+      state.exorcism = retreatExorcism(
+        state.exorcism,
+        await this.exorcismHpRatio(state.cultivatorId),
+      );
     const run = state.exorcism;
     const { mapRealm, level, context } = this.exorcismRewardContext(state);
     let insight: 'full' | 'partial' | 'none' = 'none';
@@ -1007,12 +985,11 @@ export class DungeonFlowService {
     };
   }
 
-  async beginBattle(
+  private async waitingEncounter(
     cultivatorId: string,
     encounterId: string,
-    options: DungeonFlowOptions = {},
+    state: DungeonState | null,
   ) {
-    const state = await this.getState(cultivatorId);
     if (!state || state.encounter?.id !== encounterId) {
       throw new DungeonFlowError(
         DungeonFlowErrorCode.INVALID_STATE,
@@ -1020,8 +997,7 @@ export class DungeonFlowService {
         409,
       );
     }
-    if (state.status === 'IN_BATTLE' && state.activeBattleId)
-      return { state, isFinished: false };
+
     if (state.status !== 'WAITING_BATTLE') {
       throw new DungeonFlowError(
         DungeonFlowErrorCode.INVALID_STATE,
@@ -1031,15 +1007,37 @@ export class DungeonFlowService {
     }
     const run = await this.runs.loadActiveRun(cultivatorId);
     const prepared = run?.battlePayload as DungeonEncounterPayload | undefined;
-    if (!prepared?.encounter || prepared.preview.id !== encounterId)
-      throw new Error('遭遇输入缺失');
-    const { payload, condition } = await beginDungeonBattle(state, prepared);
-    state.status = 'IN_BATTLE';
-    state.activeBattleId = payload.session.battleId;
-    const persistState = this.deferStatePersistence(cultivatorId, state, payload);
+    if (prepared?.preview?.id !== encounterId) throw new Error('遭遇输入缺失');
+    return { state, prepared };
+  }
+
+  async beginBattle(
+    cultivatorId: string,
+    encounterId: string,
+    options: DungeonFlowOptions = {},
+  ) {
+    const current = await this.getState(cultivatorId);
+    if (
+      current?.encounter?.id === encounterId &&
+      current.status === 'IN_BATTLE' &&
+      current.activeBattleId
+    )
+      return { state: current, isFinished: false };
+    const { state, prepared } = await this.waitingEncounter(
+      cultivatorId,
+      encounterId,
+      current,
+    );
     const persist = async (tx: DbTransaction) => {
+      const { payload, condition } = await beginDungeonBattle(
+        state,
+        prepared,
+        tx,
+      );
+      state.status = 'IN_BATTLE';
+      state.activeBattleId = payload.session.battleId;
       await updateCultivator(cultivatorId, { condition }, tx);
-      await persistState(tx);
+      await this.saveState(cultivatorId, state, payload, tx);
       return { condition };
     };
     if (options.deferPersistence) return { state, isFinished: false, persist };
@@ -1134,7 +1132,10 @@ export class DungeonFlowService {
         ? {
             state: recoverable,
             isFinished: false,
-            persist: this.deferStatePersistence(state.cultivatorId, recoverable),
+            persist: this.deferStatePersistence(
+              state.cultivatorId,
+              recoverable,
+            ),
           }
         : { state: recoverable, isFinished: false };
     }
@@ -1354,7 +1355,11 @@ export class DungeonFlowService {
       if (!state.runId) throw new Error('副本结算缺少运行编号');
       await this.archiveDungeon(state, settlement, realGains, { tx });
       if (endDisposition === 'completed') {
-        await collectGrowth(tx, { cultivatorId: state.cultivatorId }, { milestone: 'first_dungeon_completed' });
+        await collectGrowth(
+          tx,
+          { cultivatorId: state.cultivatorId },
+          { milestone: 'first_dungeon_completed' },
+        );
       }
       const event = await createDomainEvent(
         {
@@ -1798,7 +1803,7 @@ export class DungeonFlowService {
           mystery.run,
         );
         if (culprit) {
-          const encounter = await prepareDungeonEncounter(state, {
+          const encounter = prepareDungeonEncounter({
             template: 'boss',
             enemyName: culprit.name,
             portrait: mysteryFinalePortrait(mystery.caseFile, culprit.id),
@@ -1815,13 +1820,6 @@ export class DungeonFlowService {
                       ? (mystery.caseFile.manifest?.description ??
                         `你按古法着手平息异变，${culprit.name}自源头扑出！`)
                       : `你当众点破了${culprit.name}的罪行。${culprit.name}见再无可辩，猝然发难，要夺路而逃——拦下此人，此案才算了结。`,
-          }).catch((error: unknown) => {
-            console.warn('[DungeonMystery] 对决准备失败:', error);
-            throw new DungeonFlowError(
-              DungeonFlowErrorCode.INVALID_STATE,
-              '对决未能展开，请稍后再提交推理',
-              409,
-            );
           });
           mystery.verdict = {
             answers: input.answers,
@@ -1834,7 +1832,11 @@ export class DungeonFlowService {
             return {
               state,
               isFinished: false,
-              persist: this.deferStatePersistence(cultivatorId, state, encounter),
+              persist: this.deferStatePersistence(
+                cultivatorId,
+                state,
+                encounter,
+              ),
             };
           }
           await this.saveState(cultivatorId, state, encounter);
@@ -1898,18 +1900,11 @@ export class DungeonFlowService {
           );
         }
         mystery.pendingGuard = check.guard.id;
-        const encounter = await prepareDungeonEncounter(state, {
+        const encounter = prepareDungeonEncounter({
           template: 'elite',
           enemyName: check.guard.name,
           portrait: check.guard.portrait,
           description: check.guard.description,
-        }).catch((error: unknown) => {
-          console.warn('[DungeonMystery] 守卫遭遇战准备失败:', error);
-          throw new DungeonFlowError(
-            DungeonFlowErrorCode.INVALID_STATE,
-            '遭遇战未能展开，请稍后再试',
-            409,
-          );
         });
         mystery.run = { ...mystery.run, lastActionId: input.actionId };
         state.status = 'WAITING_BATTLE';
@@ -1989,57 +1984,17 @@ export class DungeonFlowService {
     return state ? this.normalizeState(state) : null;
   }
 
-  async prepareDungeonContext(cultivatorId: string, mapNodeId: string) {
-    const player = await this.getPlayer(cultivatorId);
+  private async prepareDungeonContext(cultivatorId: string, mapNodeId: string) {
+    const { realm, realmStage } = await readCultivatorRealm(cultivatorId);
     const mapNode = this.getMapNode(mapNodeId);
-    assertDungeonRealmEligible(
-      player.realm.split(' ')[0] as RealmType,
-      mapNode.realm_requirement,
-    );
+    assertDungeonRealmEligible(realm, mapNode.realm_requirement);
     return {
-      playerInfo: player,
+      playerInfo: { realm: `${realm} ${realmStage}` },
       location: {
         location: mapNode.name,
         location_tags: mapNode.tags,
         location_description: mapNode.description,
       },
-    };
-  }
-
-  async getPlayer(cultivatorId: string) {
-    const userId = await findActiveCultivatorOwnerId(cultivatorId);
-    if (!userId) throw new Error('角色不存在');
-    const cultivatorBundle = await getPlayerIdentityCultivatorById(
-      userId,
-      cultivatorId,
-    );
-    if (!cultivatorBundle) throw new Error('未找到名为该道友的记录');
-    const cultivator = cultivatorBundle;
-    const { projection, caps } = await dungeonPlayer(cultivatorId);
-    return {
-      id: cultivator.id,
-      name: cultivator.name,
-      realm: `${cultivator.realm} ${cultivator.realm_stage}`,
-      gender: cultivator.gender,
-      age: cultivator.age,
-      lifespan: cultivator.lifespan,
-      personality: cultivator.personality || '普通',
-      attributes: { ...cultivator.attributes },
-      resourceCaps: {
-        maxHp: caps.maxHp,
-        maxMp: caps.maxMp,
-      },
-      spiritual_roots: cultivator.spiritual_roots.map(
-        (root) => `${root.element}(${root.grade})`,
-      ),
-      fates: cultivator.pre_heaven_fates.map(
-        (fate) => `${fate.name}(${fate.description})`,
-      ),
-      skills: projection.skills.map((skill) => skill.name),
-      spirit_stones: (await readCraftReadinessFacts(cultivatorId)).spiritStones,
-      background: cultivator.background || '',
-      inventory_summary:
-        '玩家拥有储物袋。如有需要特定材料的操作，请使用模糊类型与品质要求。',
     };
   }
 

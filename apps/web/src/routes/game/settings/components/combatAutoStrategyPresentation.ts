@@ -57,6 +57,7 @@ export const categories = {
   dot: '持续伤害',
   buff: '增益',
   debuff: '减益',
+  immuneToSeal: '免封',
   blocksRevive: '禁复活',
   revival: '复生',
   ice: '冰冻',

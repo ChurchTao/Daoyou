@@ -11,7 +11,7 @@ async function recoverPendingMessages(): Promise<void> {
   const messages = await listPendingTransactionalMessages(RECOVERY_BATCH_SIZE);
   for (const message of messages) {
     try {
-      await publishTransactionalMessage(message.id);
+      await publishTransactionalMessage(message.id, 'relay');
     } catch (error) {
       console.error('[transactional-message] publish failed', {
         messageId: message.id,

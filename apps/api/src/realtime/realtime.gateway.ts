@@ -11,6 +11,9 @@ export class RealtimeGateway implements OnGatewayConnection {
   ) {}
 
   handleConnection(socket: WebSocket, request: IncomingMessage): void {
-    this.realtime.connect(socket, request);
+    void this.realtime.connect(socket, request).catch((error) => {
+      console.error('[realtime] setup failed', error);
+      socket.terminate();
+    });
   }
 }

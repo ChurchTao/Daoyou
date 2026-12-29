@@ -33,7 +33,8 @@ import { CombatV6PveHostSession } from '../encounter/host.js';
 
 import { projectCharacterToCombatV6 } from '../projection/project-character.js';
 
-import { daoyouRulesetV6 } from '../daoyou/index.js';
+import { assistedBattle } from '../assistants.js';
+import { reinforceBattle } from '../enemies/reinforcements.js';
 
 import { realmEncounterBudget } from '../enemies/realm-budget.js';
 
@@ -61,10 +62,7 @@ export class BreakthroughHost extends CombatV6PveHostSession {
     super(
       {
         playerId: source.playerId,
-        battleInput: {
-          ...structuredClone(source.input),
-          ruleset: daoyouRulesetV6,
-        },
+        ...assistedBattle(source.input, source.playerId),
         enemyPlans: source.input.enemyPlans,
         sourceProjectionVersions: COMBAT_V6_CHARACTER_BUILD_VERSIONS,
         playerAutoStrategy: source.input.autoStrategy,
@@ -86,6 +84,7 @@ export function createBreakthroughHost(
   challengeId: BreakthroughChallengeId,
   clearMind: boolean,
   seed: number,
+  slots: readonly (string | null)[] = [],
 ) {
   const projected = projectCharacterToCombatV6({
     ...player,
@@ -96,7 +95,8 @@ export function createBreakthroughHost(
   if (!projected.ok) throw new Error('请先完成新版宗门构筑并恢复气血');
   const spec = BREAKTHROUGH_CHALLENGES[challengeId];
   const level = getRealmStageLevel(spec.fromRealm, '圆满');
-  const mindFactor = challengeId === 'heart_demon_nascent' && !clearMind ? 1.1 : 1;
+  const mindFactor =
+    clearMind ? 1 : (spec.withoutClearMindMultiplier ?? 1);
   const attrs = realmEncounterBudget(level, {
     rounds: spec.budget.rounds * mindFactor,
     output: spec.budget.output * mindFactor,
@@ -107,7 +107,7 @@ export function createBreakthroughHost(
     compileEnemyPreset({
       unitId: `breakthrough.enemy.${challengeId}`,
       name: spec.name,
-      portrait: `icon:breakthrough-${challengeId}`,
+      portrait: spec.portrait,
       side: 1,
       slot: 0,
       level,
@@ -123,41 +123,47 @@ export function createBreakthroughHost(
       statusDefs: BREAKTHROUGH_STATUS_DEFS,
       passives: spec.passives,
       facts: {
-        skillLevels: Object.fromEntries(enemySkills.map(({ id }) => [id, level])),
+        skillLevels: Object.fromEntries(
+          enemySkills.map(({ id }) => [id, level]),
+        ),
       },
     }),
   ]);
   return new BreakthroughHost({
     version: 'breakthrough-v6-battle-v2',
     playerId: projected.unit.id!,
-    input: structuredClone({
-      enemyPlans: enemies.plans,
-      enemySources: enemies.sources,
-      autoStrategy: player.autoStrategy,
-      unitAppearances: {
-        ...playerAppearances(player),
-        ...enemies.appearances,
+    input: reinforceBattle(
+      {
+        enemyPlans: enemies.plans,
+        enemySources: enemies.sources,
+        autoStrategy: player.autoStrategy,
+        unitAppearances: {
+          ...playerAppearances(player),
+          ...enemies.appearances,
+        },
+        seed,
+        versions: BREAKTHROUGH_VERSIONS,
+        units: [
+          projected.unit,
+          ...projectBeastRoster(
+            player.beasts,
+            projected.unit.id!,
+            0,
+            0,
+            projected.unit.level!,
+            'persistent',
+          ),
+          ...enemies.units,
+        ],
+        skills: [...BEAST_SKILLS, ...projected.skills, ...enemies.skills],
+        statusDefs: [
+          ...projected.statusDefs,
+          ...BEAST_STATUS_DEFS,
+          ...enemies.statusDefs,
+        ],
       },
-      seed,
-      versions: BREAKTHROUGH_VERSIONS,
-      units: [
-        projected.unit,
-        ...projectBeastRoster(
-          player.beasts,
-          projected.unit.id!,
-          0,
-          0,
-          projected.unit.level!,
-          'persistent',
-        ),
-        ...enemies.units,
-      ],
-      skills: [...BEAST_SKILLS, ...projected.skills, ...enemies.skills],
-      statusDefs: [
-        ...projected.statusDefs,
-        ...BEAST_STATUS_DEFS,
-        ...enemies.statusDefs,
-      ],
-    }),
+      slots,
+      'breakthrough',
+    ),
   });
 }

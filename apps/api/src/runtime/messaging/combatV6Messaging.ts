@@ -29,12 +29,18 @@ import {
 import { getJetStreamClient } from '@server/lib/nats/index.js';
 import {
   archiveCombatV6Replay,
+  combatV6ReplayExists,
   CombatV6ReplayConflictError,
 } from '@server/lib/repositories/combatV6ReplayRepository.js';
 import {
   startWandererWorld,
   stopWandererWorld,
 } from '@server/wanderer/application/WandererWorldService.js';
+import {
+  redisLockKeys,
+  runIfLockAvailable,
+  type RedisLeaseContext,
+} from '@server/lib/redis/lock.js';
 import { JSONCodec, type ConsumerMessages, type JsMsg } from 'nats';
 
 const store = new CombatV6RuntimeStore();
@@ -44,27 +50,38 @@ let messages: ConsumerMessages | undefined;
 let consumerTask: Promise<void> | undefined;
 let healthy = false;
 let stopping = false;
-const publications = new Set<Promise<void>>();
+let publication: Promise<void> | undefined;
 
 function scheduleOutboxPublish(training: CombatV6TrainingSessionService): void {
-  const work = publishOutboxes(training)
-    .catch((error) =>
-      console.warn('[combat-v6] outbox publish failed', { error }),
-    )
+  if (publication) return;
+  publication = runIfLockAvailable(
+    {
+      key: redisLockKeys.cron('combat-v6-outboxes'),
+      context: 'combat-v6-outboxes',
+    },
+    (lease) => publishOutboxes(training, lease),
+  )
+    .catch((error) => {
+      console.warn('[combat-v6] outbox publish failed', { error });
+    })
     .finally(() => {
-      publications.delete(work);
+      publication = undefined;
     });
-  publications.add(work);
 }
 
 async function publishOutboxes(
   training: CombatV6TrainingSessionService,
+  lease: RedisLeaseContext,
 ): Promise<void> {
   await training.expireDue();
+  lease.assertHeld();
   await wildSessions.expireDue();
+  lease.assertHeld();
   await retryCombatV6Settlements();
+  lease.assertHeld();
   const jetStream = await getJetStreamClient();
   for (const battleId of await store.pending('terminal')) {
+    lease.assertHeld();
     const value = await store.outbox('terminal', battleId);
     if (!value) {
       await store.acknowledge('terminal', battleId);
@@ -81,6 +98,7 @@ async function publishOutboxes(
     await store.markTerminalPublished(battleId);
   }
   for (const battleId of await store.pending('replay')) {
+    lease.assertHeld();
     const value = await store.outbox('replay', battleId);
     if (!value) {
       await store.acknowledge('replay', battleId);
@@ -105,6 +123,13 @@ async function processReplay(message: JsMsg): Promise<void> {
     const wire = CombatV6ReplayArchiveMessageV1Schema.parse(message.json());
     const value = await store.outbox('replay', wire.battleId);
     if (!value) {
+      // A previous consumer may have committed and removed the payload
+      // before its ACK reached JetStream. The archive is the durable receipt.
+      if (await combatV6ReplayExists(wire.battleId)) {
+        if (!(await message.ackAck({ timeout: 5_000 })))
+          throw new Error('combat-v6 replay ACK was not confirmed');
+        return;
+      }
       console.error(
         '[combat-v6-replay] Redis replay payload expired before archival',
         { battleId: wire.battleId },
@@ -113,6 +138,8 @@ async function processReplay(message: JsMsg): Promise<void> {
       return;
     }
     const replay = parseCombatV6Replay(value) as CombatV6ReplayV1;
+    if (replay.battleId !== wire.battleId)
+      throw new Error('combat-v6 replay pointer mismatch');
     await archiveCombatV6Replay(replay);
     await store.acknowledge('replay', wire.battleId);
     if (!(await message.ackAck({ timeout: 5_000 })))
@@ -183,7 +210,7 @@ export async function stopCombatV6Messaging(): Promise<void> {
   await stopHuntWorld();
   await stopWandererWorld();
   await stopArenaV6Coordinator();
-  await Promise.all([...publications]);
+  await publication;
   stopping = true;
   messages?.stop();
   await consumerTask;

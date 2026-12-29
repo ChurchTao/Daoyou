@@ -40,6 +40,7 @@ function Root<Payload>({
 }
 
 interface SurfaceProps {
+  placement?: 'responsive' | 'left';
   title: ReactNode;
   /** 任务型默认显示标题；同级页签或对象身份可直接占用这一行。 */
   header?:
@@ -63,7 +64,7 @@ interface SurfaceProps {
 
 // Base UI uses a fixed half-panel threshold and velocity dismissal. Only the
 // title strip owns our quarter-panel gesture; scrolling never starts a swipe.
-function useTitleDrag(busy: boolean) {
+function useTitleDrag(busy: boolean, left: boolean) {
   const panel = useRef<HTMLDivElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const drag = useRef<{
@@ -89,7 +90,8 @@ function useTitleDrag(busy: boolean) {
         (event.target as Element).closest('button,a,input')
       )
         return;
-      const horizontal = window.matchMedia('(min-width: 48rem)').matches;
+      const horizontal =
+        left || window.matchMedia('(min-width: 48rem)').matches;
       drag.current = {
         id: event.pointerId,
         horizontal,
@@ -105,11 +107,13 @@ function useTitleDrag(busy: boolean) {
       if (!current || !node || current.id !== event.pointerId) return;
       current.distance = Math.max(
         0,
-        (current.horizontal ? event.clientX : event.clientY) - current.origin,
+        ((current.horizontal ? event.clientX : event.clientY) -
+          current.origin) *
+          (left ? -1 : 1),
       );
       node.setAttribute('data-dragging', '');
       node.style.translate = current.horizontal
-        ? `${current.distance}px 0`
+        ? `${left ? -current.distance : current.distance}px 0`
         : `0 ${current.distance}px`;
     },
     onPointerUp(event) {
@@ -135,6 +139,7 @@ function Panel({
   size = 'md',
   closeLabel = '收起',
   initialFocus,
+  placement = 'responsive',
   layout = 'preview',
   bodyLayout = 'scroll',
   backdrop,
@@ -147,7 +152,8 @@ function Panel({
 }) {
   const busy = useContext(Busy);
   const heading = useRef<HTMLHeadingElement>(null);
-  const { panel, close, handlers } = useTitleDrag(busy);
+  const left = placement === 'left';
+  const { panel, close, handlers } = useTitleDrag(busy, left);
   return (
     <BaseDrawer.Portal>
       <BaseDrawer.Backdrop
@@ -170,14 +176,19 @@ function Panel({
             aria-busy={busy || undefined}
             data-base-ui-swipe-ignore={combat ? undefined : ''}
             className={cn(
-              'pointer-events-auto absolute inset-x-0 bottom-0 flex max-h-[calc(var(--overlay-viewport-height,100dvh)*0.88)] flex-col border-t md:inset-y-0 md:right-0 md:left-auto md:h-full md:max-h-full md:border-t-0 md:border-l',
-              widths[size],
+              'pointer-events-auto absolute flex flex-col',
+              left
+                ? 'inset-y-0 left-0 w-[min(20rem,88vw)] border-r pt-(--app-safe-top)'
+                : 'inset-x-0 bottom-0 max-h-[calc(var(--overlay-viewport-height,100dvh)*0.88)] border-t md:inset-y-0 md:right-0 md:left-auto md:h-full md:max-h-full md:border-t-0 md:border-l',
+              !left && widths[size],
+              left && styles.left,
               combat
                 ? 'border-ink/20 translate-x-(--drawer-swipe-movement-x) translate-y-(--drawer-swipe-movement-y) shadow-2xl data-ending-style:translate-y-full data-starting-style:translate-y-full data-swiping:transition-none motion-safe:transition-[translate,opacity] motion-safe:duration-200 md:data-ending-style:translate-x-full md:data-ending-style:translate-y-0 md:data-starting-style:translate-x-full md:data-starting-style:translate-y-0'
                 : [
                     styles.panel,
                     'border-ink-border text-ink shadow-paper-panel text-base leading-7',
-                    layout === 'workspace' &&
+                    !left &&
+                      layout === 'workspace' &&
                       'h-[calc(var(--overlay-viewport-height,100dvh)*0.88)] md:h-full',
                   ],
               combatClass,

@@ -1,3 +1,4 @@
+import { activeAssistantSlots } from '@server/assistants/assistants.service.js';
 import { autoDecision } from '@server/combat/application/auto-decision.js';
 import { settlePersistentBattle } from './CombatV6PersistentCondition.js';
 import { publicUnitAppearances } from '@daoyou/game-rules/combat/appearance';
@@ -151,6 +152,7 @@ export async function startBreakthroughBattle(actor: Actor, taskId: string) {
           challengeId,
           hasActiveConditionStatus(player.cultivator.condition, 'clear_mind'),
           randomInt(0, 0x7fffffff),
+          await activeAssistantSlots(tx, actor.cultivatorId),
         );
         const runtime: BreakthroughRuntime = {
           version: 'breakthrough-session-v1',

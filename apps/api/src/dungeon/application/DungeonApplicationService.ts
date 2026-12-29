@@ -33,7 +33,11 @@ import type { PlayerCommandExecutor } from '@server/player/application/state/Com
 import { toPlayerStateMutationResponse } from '@server/player/application/state/ResourceMutationResponse.js';
 
 type DungeonCommand =
-  | { kind: 'start'; mapNodeId: string; mode?: 'mystery' | 'exorcism' }
+  | {
+      kind: 'start';
+      mapNodeId: string;
+      mode?: 'mystery' | 'exorcism';
+    }
   | {
       kind: 'exorcism-supply';
       expected: DungeonExpectedState;

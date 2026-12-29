@@ -157,8 +157,9 @@ export function auctionItemCategory(item: AuctionItemFacts): string {
 }
 
 export function auctionBlockReason(
-  item: AuctionItemFacts & { location: string; equipped?: boolean },
+  item: AuctionItemFacts & { location: string; equipped?: boolean; isLocked?: boolean },
 ): string | null {
+  if (item.isLocked) return '道装已锁定，请先解锁';
   if (item.location !== 'bag') return '只能寄售随身物品';
   if (item.equipped) return '已装备道装不可寄售，请先卸下';
   const definition = findItemDefinition(item.definitionId);

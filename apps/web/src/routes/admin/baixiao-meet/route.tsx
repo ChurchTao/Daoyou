@@ -118,14 +118,17 @@ export default function BaixiaoAdminRoute() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <AdminPageHeader
         title="百晓盛会题库"
         actions={
           <>
+            <Button disabled={pending} onClick={refresh}>
+              刷新
+            </Button>
             <Button
               variant="secondary"
-              className="min-h-11"
+
               disabled={!data || pending}
               onClick={() => setDialog('practice')}
             >
@@ -133,7 +136,7 @@ export default function BaixiaoAdminRoute() {
             </Button>
             <Button
               variant="primary"
-              className="min-h-11"
+
               disabled={pending}
               onClick={() => setDialog('import')}
             >

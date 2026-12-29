@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { WorldChatCreateMessageSchema } from './world-chat.js';
 
 describe('chat message creation', () => {
-  it('accepts only whole-realm upper limits for new red packets', () => {
+  it('checks red packet amounts and whole-realm upper limits', () => {
     const input = {
       messageType: 'red_packet',
       clientMessageId: '00000000-0000-4000-8000-000000000001',
@@ -13,6 +13,8 @@ describe('chat message creation', () => {
     const accepts = (limit: object) =>
       WorldChatCreateMessageSchema.safeParse({ ...input, ...limit }).success;
     expect(accepts({})).toBe(true);
+    expect(accepts({ amount: 2_000_000 })).toBe(true);
+    expect(accepts({ amount: 2_000_001 })).toBe(false);
     expect(accepts({ maxRealm: '炼气圆满' })).toBe(true);
     expect(accepts({ maxRealm: '化神圆满' })).toBe(true);
     expect(accepts({ maxRealm: '筑基中期' })).toBe(false);

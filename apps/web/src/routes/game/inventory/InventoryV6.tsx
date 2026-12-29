@@ -24,6 +24,7 @@ import {
 } from '@app/components/feature/items/inventoryFilterModel';
 import { InventoryFilters } from '@app/components/feature/items/InventoryFilters';
 import { BagInventoryItems } from '@app/components/feature/items/InventoryItems';
+import { EquipmentLockIcon } from '@app/components/feature/items/EquipmentLockIcon';
 import { GameSceneFrame } from '@app/components/game-shell/GameSceneFrame';
 
 import { apiFetch } from '@app/lib/api/fetch';
@@ -64,6 +65,8 @@ type BagAction =
   | { action: 'use'; id: string; revision: number; quantity?: number };
 
 function inventoryActionMessage(action: BagAction) {
+  if (action.action === 'set_lock')
+    return action.isLocked ? '道装已锁定。' : '道装已解锁。';
   if (action.action === 'discard_many')
     return `已丢弃 ${action.items.length} 件物品。`;
   if (action.action === 'discard') return '物品已丢弃。';
@@ -124,6 +127,7 @@ export default function InventoryV6() {
     cultivatorId: string;
   }>();
   const { add: addToast } = Toast.useToastManager();
+  const [refreshingStorageLock, setRefreshingStorageLock] = useState(false);
   const [pending, setPending] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const busy = useRef(false);
@@ -157,6 +161,7 @@ export default function InventoryV6() {
     })
       .then((view) => {
         if (!controller.signal.aborted) {
+          setRefreshingStorageLock(false);
           setReadFailed(false);
           setData(view);
           setPage(view.page);
@@ -164,6 +169,8 @@ export default function InventoryV6() {
       })
       .catch((e) => {
         if (!controller.signal.aborted) {
+          setRefreshingStorageLock(false);
+          setData(undefined);
           setReadFailed(true);
           addToast({
             title: e.message,
@@ -232,7 +239,12 @@ export default function InventoryV6() {
     } finally {
       busy.current = false;
       if (mounted.current) {
-        setData(undefined);
+        // Keep the preview mounted until the updated storage row arrives.
+        if (location === 'storage' && action.action === 'set_lock') {
+          setRefreshingStorageLock(true);
+        } else {
+          setData(undefined);
+        }
         setPending(false);
         setRefresh((v) => v + 1);
       }
@@ -241,7 +253,11 @@ export default function InventoryV6() {
   const filtered = inventoryFilterActive(filter) || !!slotFilter;
   const equipped = bag?.equippedItems ?? [];
   const unavailable =
-    pending || !data || bagQuery.isRefreshing || !!bagQuery.error;
+    pending ||
+    !data ||
+    bagQuery.isRefreshing ||
+    !!bagQuery.error ||
+    (location === 'storage' && refreshingStorageLock);
   function organizeNote() {
     if (pending) return '处理中';
     if (bagQuery.error) return '请先刷新';
@@ -288,7 +304,9 @@ export default function InventoryV6() {
       return next;
     });
   }
-  function confirmDiscard(items: Item[]) {
+  function confirmDiscard(selection: Item[]) {
+    const items = selection.filter((item) => !item.isLocked);
+    const skipped = selection.length - items.length;
     if (!items.length || pending) return;
     const only = items.length === 1 ? items[0] : undefined;
     confirmationDialog.openWithPayload(
@@ -343,6 +361,9 @@ export default function InventoryV6() {
             </span>{' '}
             件物品。
           </p>
+        )}
+        {skipped > 0 && (
+          <p>已跳过 <span className="font-mono">{skipped}</span> 件锁定道装。</p>
         )}
         <p className="text-crimson mt-2">丢弃后无法找回。</p>
       </AlertDialog.Surface>,
@@ -407,6 +428,30 @@ export default function InventoryV6() {
       </AlertDialog.Surface>,
     );
   }
+  function renderLock(item: Item) {
+    return (
+      <Button
+        variant="icon"
+        className={`min-h-11 min-w-11 shrink-0 flex-col p-0 text-xs leading-4 tracking-normal ${item.isLocked ? 'text-crimson' : 'text-ink-secondary'}`}
+        disabled={unavailable}
+        aria-label={item.isLocked ? '解锁道装' : '锁定道装'}
+        title={item.isLocked ? '解锁道装' : '锁定后不可丢弃、回收、寄售或交易'}
+        onClick={() =>
+          void act({
+            action: 'set_lock',
+            id: item.id,
+            revision: item.revision,
+            isLocked: !item.isLocked,
+          })
+        }
+      >
+        <span className="text-[28px]">
+          <EquipmentLockIcon locked={!!item.isLocked} />
+        </span>
+        {item.isLocked ? '已锁定' : '未锁定'}
+      </Button>
+    );
+  }
   function renderActions(entry: Item, close: () => void) {
     return (
       <ItemActions
@@ -455,6 +500,7 @@ export default function InventoryV6() {
             gender={character?.gender}
             level={level}
             pending={unavailable}
+            renderLock={renderLock}
             onUnequip={(item) =>
               act({
                 action: 'equip',
@@ -541,7 +587,9 @@ export default function InventoryV6() {
                   </Toolbar.Button>
                   <Toolbar.Button
                     render={<Button />}
-                    disabled={unavailable || !selectedItems.length}
+                    disabled={
+                      unavailable || !selectedItems.some((item) => !item.isLocked)
+                    }
                     onClick={() => confirmDiscard(selectedItems)}
                   >
                     丢弃
@@ -688,6 +736,10 @@ export default function InventoryV6() {
                       ? () => toggleSelection(entry.id)
                       : undefined,
                   quickOnTouch: selecting,
+                  headerAction:
+                    entry && !selecting && entry.definitionId === 'equipment.v6'
+                      ? renderLock(entry)
+                      : undefined,
                   renderItemPreview:
                     entry &&
                     !selecting &&
@@ -696,11 +748,12 @@ export default function InventoryV6() {
                     itemDefinition(entry.definitionId).kind === 'equipment'
                       ? (close) => (
                           <EquipmentComparisonPreview
-                            key={`${character?.id}:${entry.id}:${entry.revision}`}
+                            key={`${character?.id}:${entry.id}`}
                             item={entry}
                             equipped={equipped}
                             level={level}
                             pending={unavailable}
+                            headerAction={renderLock(entry)}
                             actions={renderActions(entry, close)}
                           />
                         )
@@ -834,9 +887,11 @@ function ItemActions({
       >
         {item.location === 'bag' ? '存入' : '取出'}
       </Button>
-      <Button disabled={pending || item.equipped} onClick={onDiscard}>
-        丢弃
-      </Button>
+      {!item.isLocked && (
+        <Button disabled={pending || item.equipped} onClick={onDiscard}>
+          丢弃
+        </Button>
+      )}
     </div>
   );
 }

@@ -39,7 +39,12 @@ function extendScope(scope: Scope, edge: ExpressionScopeEdge, owner?: Record<str
 
 export function validateSectExpressions(shape: z.ZodType, pack: unknown, issue: (path: (string | number)[], message: string) => void,
   learning = SECT_SKILL_LEARNING, statusIds?: ReadonlySet<string>, school?: string) {
-  const symbols = combatSymbols(pack, learning, statusIds, school);
+  validateCombatExpressions(shape, pack, issue, combatSymbols(pack, learning, statusIds, school));
+}
+
+export function validateCombatExpressions(shape: z.ZodType, pack: unknown,
+  issue: (path: (string | number)[], message: string) => void, symbols: ReturnType<typeof combatSymbols>,
+  checkReference?: (name: string) => void) {
   const declaredMemory = new Map<string, { lifetime: unknown; valueType: unknown }>();
   visitCombatRecords(pack, (record, path) => {
     validateCombatReferences(record, path, symbols, issue);
@@ -62,7 +67,10 @@ export function validateSectExpressions(shape: z.ZodType, pack: unknown, issue: 
 
   visitCombatExpressions<Scope>(shape, pack, { available: new Set() }, extendScope, (value, path, scope) => {
     try {
-      for (const name of expressionReferences(value)) validateReference(name, scope, symbols);
+      for (const name of expressionReferences(value)) {
+        validateReference(name, scope, symbols);
+        checkReference?.(name);
+      }
     } catch (error) { issue(path, String(error)); }
   });
   validateStatusReactionCycles(pack, issue);

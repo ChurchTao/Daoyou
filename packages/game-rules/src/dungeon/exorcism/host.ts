@@ -1,10 +1,8 @@
-import { getRealmStageLevel } from '@daoyou/game-domain/progression';
-import { DUEL_ARTS } from '@daoyou/game-content/combat/enemies';
-import { realmEncounterBudget } from '../../combat/enemies/realm-budget.js';
-import { assembleEnemies, compileEnemyWithKits } from '../../combat/enemies/generator.js';
-import { BAIXIAO_EXAMINER } from '@daoyou/game-content/dungeon/exorcism';
+import { reinforceBattle } from '../../combat/enemies/reinforcements.js';
 import type { RealmType } from '@daoyou/constants/realms';
 import { BEAST_SKILLS, BEAST_STATUS_DEFS } from '@daoyou/game-content/beasts';
+import { DUEL_ARTS } from '@daoyou/game-content/combat/enemies';
+import { BAIXIAO_EXAMINER } from '@daoyou/game-content/dungeon/exorcism';
 import {
   COMBAT_V6_CHARACTER_BUILD_VERSIONS,
   type CombatV6TrainingPlayerInput,
@@ -16,14 +14,18 @@ import type {
   ExorcismBattleSnapshot,
   ExorcismRunState,
 } from '@daoyou/game-domain/dungeon/exorcism';
+import { getRealmStageLevel } from '@daoyou/game-domain/progression';
 import { projectBeastRoster } from '../../beasts/projection.js';
-import { daoyouRulesetV6 } from '../../combat/daoyou/index.js';
+import { assistedBattle, assistantPartySize, withAssistants } from '../../combat/assistants.js';
 import { CombatV6PveHostSession } from '../../combat/encounter/host.js';
+import {
+  assembleEnemies,
+  compileEnemyWithKits,
+} from '../../combat/enemies/generator.js';
+import { realmEncounterBudget } from '../../combat/enemies/realm-budget.js';
 import { projectCharacterToCombatV6 } from '../../combat/projection/project-character.js';
 import { playerAppearances } from '../../combat/unit-appearance.js';
-import {
-  compileExorcismEncounter,
-} from './encounter.js';
+import { compileExorcismEncounter } from './encounter.js';
 import { exorcismCurrentStage } from './state.js';
 
 export const EXORCISM_VERSIONS = {
@@ -49,10 +51,7 @@ export class ExorcismHost extends CombatV6PveHostSession {
     super(
       {
         playerId: source.playerId,
-        battleInput: {
-          ...structuredClone(source.input),
-          ruleset: daoyouRulesetV6,
-        },
+        ...assistedBattle(source.input, source.playerId),
         enemyPlans: source.input.enemyPlans,
         sourceProjectionVersions: COMBAT_V6_CHARACTER_BUILD_VERSIONS,
         playerAutoStrategy: source.input.autoStrategy,
@@ -83,37 +82,60 @@ export function createExorcismHost(
   encounter: { realm: RealmType; tier: DungeonDifficultyTier },
   run: Pick<ExorcismRunState, 'wins' | 'bossId' | 'lineageId'>,
   seed: number,
+  slots: readonly (string | null)[] = [],
 ) {
   const compiled = compileExorcismEncounter({
     ...encounter,
+    partySize: assistantPartySize(slots),
     stage: exorcismCurrentStage(run),
     bossId: run.bossId,
     lineageId: run.lineageId,
   });
-  return createExorcismBattle(player, compiled, seed);
+  return createExorcismBattle(player, compiled, seed, slots);
 }
 
 export function createBaixiaoExaminerHost(
   player: CombatV6TrainingPlayerInput,
   seed: number,
+  slots: readonly (string | null)[] = [],
 ) {
   const { realm, realm_stage } = player.cultivator;
   const level = getRealmStageLevel(realm, realm_stage);
   const exam = BAIXIAO_EXAMINER;
   const examiner = compileEnemyWithKits(
     DUEL_ARTS,
-    { unitId: 'exorcism.enemy.0', name: exam.name, portrait: exam.portrait, level, side: 1, slot: 0 },
+    {
+      unitId: 'exorcism.enemy.0',
+      name: exam.name,
+      portrait: exam.portrait,
+      level,
+      side: 1,
+      slot: 0,
+    },
     realmEncounterBudget(level, exam.budget),
     exam.kits,
-    { kind: 'character', id: 'baixiao.examiner', presetId: 'exam', revision: 'baixiao-exam-v2' },
+    {
+      kind: 'character',
+      id: 'baixiao.examiner',
+      presetId: 'exam',
+      revision: 'baixiao-exam-v2',
+    },
   );
-  return createExorcismBattle(player, assembleEnemies([examiner]), seed);
+  return createExorcismBattle(
+    player,
+    assembleEnemies([examiner]),
+    seed,
+    slots,
+    (input, seats) => reinforceBattle(input, seats, 'examiner'),
+  );
 }
 
 function createExorcismBattle(
   player: CombatV6TrainingPlayerInput,
   compiled: ReturnType<typeof compileExorcismEncounter>,
   seed: number,
+  slots: readonly (string | null)[] = [],
+  assemble = withAssistants,
 ) {
   const projected = projectCharacterToCombatV6({
     ...structuredClone(player),
@@ -134,23 +156,26 @@ function createExorcismBattle(
   return new ExorcismHost({
     version: 'exorcism-v6-v2',
     playerId: unit.id!,
-    input: {
-      enemyPlans: compiled.plans,
-      enemySources: compiled.sources,
-      autoStrategy: player.autoStrategy,
-      unitAppearances: {
-        ...playerAppearances(player),
-        ...compiled.appearances,
+    input: assemble(
+      {
+        enemyPlans: compiled.plans,
+        enemySources: compiled.sources,
+        autoStrategy: player.autoStrategy,
+        unitAppearances: {
+          ...playerAppearances(player),
+          ...compiled.appearances,
+        },
+        seed,
+        versions: EXORCISM_VERSIONS,
+        units: [unit, ...beasts, ...compiled.units],
+        skills: [...projected.skills, ...BEAST_SKILLS, ...compiled.skills],
+        statusDefs: [
+          ...projected.statusDefs,
+          ...BEAST_STATUS_DEFS,
+          ...compiled.statusDefs,
+        ],
       },
-      seed,
-      versions: EXORCISM_VERSIONS,
-      units: [unit, ...beasts, ...compiled.units],
-      skills: [...projected.skills, ...BEAST_SKILLS, ...compiled.skills],
-      statusDefs: [
-        ...projected.statusDefs,
-        ...BEAST_STATUS_DEFS,
-        ...compiled.statusDefs,
-      ],
-    },
+      slots,
+    ),
   });
 }

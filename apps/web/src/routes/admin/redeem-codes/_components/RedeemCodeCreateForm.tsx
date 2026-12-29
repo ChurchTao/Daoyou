@@ -108,17 +108,20 @@ export function RedeemCodeCreateForm() {
       </div>
     );
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="space-y-5">
       <AdminSteps
         labels={['奖励与邮件', '领取设置', '核对创建']}
         current={step}
       />
-      <Fieldset.Root disabled={loading} className="min-w-0 space-y-5">
+      <Fieldset.Root
+        disabled={loading}
+        className="border-ink/15 min-w-0 space-y-5 rounded-lg border p-4 sm:p-6"
+      >
         <Fieldset.Legend className="sr-only">兑换码设置</Fieldset.Legend>
         {step === 0 && (
           <>
             <section className="space-y-3">
-              <h3 className="text-sm font-semibold">兑换奖励</h3>
+              <h3 className="font-semibold">每次兑换获得</h3>
               <RewardSelectionEditor
                 value={rewardSelections}
                 onChange={setRewardSelections}
@@ -126,14 +129,17 @@ export function RedeemCodeCreateForm() {
               />
             </section>
             <div className="border-ink/10 space-y-4 border-t pt-5">
+              <h3 className="font-semibold">奖励邮件</h3>
               <InputField
                 label="邮件标题"
+                maxLength={200}
                 value={mailTitle}
                 onValueChange={setMailTitle}
                 placeholder="例如：活动兑换奖励"
               />
               <TextareaField
                 label="邮件正文"
+                maxLength={10000}
                 value={mailContent}
                 onChange={(event) => setMailContent(event.currentTarget.value)}
 
@@ -144,21 +150,29 @@ export function RedeemCodeCreateForm() {
         )}
         {step === 1 && (
           <>
-            <InputField
-              label="兑换码"
-              value={code}
-              onValueChange={(v) => setCode(v.toUpperCase())}
-              placeholder="留空自动生成"
-            />
-            <InputField
-              label="领取名额"
-              type="number"
-              min={1}
-              max={100000000}
-              value={totalLimit}
-              onValueChange={setTotalLimit}
-              placeholder="留空表示不限"
-            />
+            <h3 className="font-semibold">兑换规则</h3>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <InputField
+                label="兑换码"
+                hint="自定义时使用 6–64 位大写字母或数字"
+                maxLength={64}
+                value={code}
+                onValueChange={(v) => setCode(v.toUpperCase())}
+                placeholder="留空自动生成"
+              />
+              <InputField
+                label="领取名额"
+                type="number"
+                min={1}
+                max={100000000}
+                value={totalLimit}
+                onValueChange={setTotalLimit}
+                placeholder="留空表示不限"
+              />
+            </div>
+            <h3 className="border-ink/10 border-t pt-5 font-semibold">
+              有效期
+            </h3>
             <div className="grid gap-4 sm:grid-cols-2">
               <InputField
                 label="生效时间"
@@ -179,9 +193,12 @@ export function RedeemCodeCreateForm() {
         )}
         {step === 2 && (
           <>
+            <h3 className="font-semibold">核对领取设置</h3>
             <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-sm">
               <dt className="text-ink-secondary">兑换码</dt>
-              <dd className="font-mono break-all">{code || '自动生成'}</dd>
+              <dd className="font-mono break-all">
+                {code.trim() || '自动生成'}
+              </dd>
               <dt className="text-ink-secondary">领取名额</dt>
               <dd className="font-mono">{totalLimit || '不限'}</dd>
               <dt className="text-ink-secondary">生效时间</dt>
@@ -209,7 +226,7 @@ export function RedeemCodeCreateForm() {
           {error}
         </p>
       )}
-      <div className="border-ink/15 flex justify-between gap-3 border-t pt-4">
+      <div className="flex flex-wrap justify-end gap-3">
         {step === 0 ? (
           <ButtonLink disabled={loading} href="/admin/redeem-codes">
             取消

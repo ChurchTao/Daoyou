@@ -336,11 +336,8 @@ export function useDungeonViewModel(
     actions: {
       beginBattle: async () => {
         if (!state?.encounter) return;
-        await applyMutationResult(
-          (await beginBattle(state.encounter.id)) as Parameters<
-            typeof resolveDungeonMutationResult
-          >[0],
-        );
+        const result = await beginBattle(state.encounter.id);
+        await applyMutationResult(result);
       },
       startDungeon: handleStartDungeon,
       quitDungeon: handleQuitDungeon,

@@ -1,8 +1,3 @@
-import {
-  assembleEnemies,
-  compileEnemyPreset,
-  rotationPlan,
-} from '../../combat/enemies/generator.js';
 import type { RealmType } from '@daoyou/constants/realms';
 import { earlyBaselines } from '@daoyou/game-content/combat/early-baselines';
 import {
@@ -12,6 +7,7 @@ import {
   EXORCISM_SKILLS,
   EXORCISM_STATUS_DEFS,
   type ExorcismEncounterDef,
+  type ExorcismEnemyDef,
 } from '@daoyou/game-content/dungeon/exorcism';
 import { TOWER_ENCOUNTER_PACK } from '@daoyou/game-content/tower';
 import type { DungeonDifficultyTier } from '@daoyou/game-domain/dungeon';
@@ -20,6 +16,14 @@ import type {
   ExorcismLineageId,
 } from '@daoyou/game-domain/dungeon/exorcism';
 import { getRealmStageLevel } from '@daoyou/game-domain/progression';
+import {
+  assembleFormation,
+  planFormation,
+} from '../../combat/enemies/formations.js';
+import {
+  compileEnemyPreset,
+  rotationPlan,
+} from '../../combat/enemies/generator.js';
 
 function baselineOf(realm: RealmType) {
   if (realm === '炼气' || realm === '筑基')
@@ -40,18 +44,16 @@ export function exorcismEncounterDef(
   throw new Error('除祟场次无效');
 }
 
-
 /** 预算属于整场，不读取玩家战力。节点系数同时作用于气血和输出。 */
-export function compileExorcismEncounter(
-  input: {
-    realm: RealmType;
-    tier: DungeonDifficultyTier;
-    stage: number;
-    bossId: ExorcismBossId;
-    lineageId: ExorcismLineageId;
-    pack?: typeof EXORCISM_ENCOUNTER_PACK;
-  },
-) {
+export function compileExorcismEncounter(input: {
+  realm: RealmType;
+  tier: DungeonDifficultyTier;
+  stage: number;
+  partySize?: number;
+  bossId: ExorcismBossId;
+  lineageId: ExorcismLineageId;
+  pack?: typeof EXORCISM_ENCOUNTER_PACK;
+}) {
   const pack = input.pack ?? EXORCISM_ENCOUNTER_PACK;
   const budget = pack.stages[input.stage - 1];
   if (!budget) throw new Error('除祟场次无效');
@@ -63,79 +65,122 @@ export function compileExorcismEncounter(
   const def = exorcismEncounterDef(input.stage, input.bossId, input.lineageId);
   const rosterId = input.stage <= 2 ? input.lineageId : input.bossId;
   const mp = 100 + level * 10;
-  return assembleEnemies(
-    def.enemies.map((enemy, slot) => {
-      const id = `exorcism.enemy.${slot}`;
-      const mods = enemy.modifiers ?? {};
-      const hp = Math.max(
-        1,
-        Math.round(
-          base.damagePerRound *
-            budget.rounds *
-            factor *
-            (def.hpScale ?? 1) *
-            enemy.hpShare *
-            (mods.hp ?? 1),
+  // 双敌伏击保留错峰，后两战的镜侍、药人、山魈等既有同伴不可拆分或复制。
+  const formation =
+    def.formation ??
+    (input.stage === 1
+      ? 'scout'
+      : input.stage === 2
+        ? 'ambush'
+        : def.enemies.length > 1
+          ? 'fixed'
+          : input.stage === 3
+            ? 'guardian'
+            : 'guardedBoss');
+  const plan = planFormation(
+    formation,
+    input.partySize ?? 1,
+    def.enemies.length,
+  );
+  function compile(
+    enemy: ExorcismEnemyDef,
+    slot: number,
+    scale: number,
+    key: string,
+  ) {
+    const id = `exorcism.enemy.${key}`;
+    const mods = enemy.modifiers ?? {};
+    const hp = Math.max(
+      1,
+      Math.round(
+        base.damagePerRound *
+          budget.rounds *
+          factor *
+          (def.hpScale ?? 1) *
+          enemy.hpShare *
+          (mods.hp ?? 1) *
+          scale,
+      ),
+    );
+    const output = budget.output * factor * enemy.outputShare;
+    const passives = [...(enemy.passives ?? [])];
+    // 祟蚀挂在场上第一个敌人身上，整场只生效一份。
+    if (slot === 0 && input.stage >= pack.corrosion.fromStage)
+      passives.push('exorcism.corrosion');
+    if (slot === 0 && input.stage >= pack.taint.stage)
+      passives.push('exorcism.taint-aura');
+    const late = input.stage >= pack.corrosion.fromStage;
+    if (late && slot < def.enemies.length) passives.push('exorcism.true-sight');
+    const enabled = new Set([...enemy.cycle, ...passives]);
+    return compileEnemyPreset({
+      unitId: id,
+      portrait: `icon:portrait-${enemy.portrait}`,
+      source: {
+        kind: 'character',
+        id: `${rosterId}.${input.stage}.${key}`,
+        presetId: String(input.stage),
+        revision: 'exorcism-v3',
+      },
+      plan: rotationPlan(enemy.cycle, enemy.fallback, EXORCISM_SKILLS),
+      name: enemy.name,
+      side: 1 as const,
+      slot,
+      level,
+      attrs: {
+        hp,
+        maxHp: hp,
+        mp,
+        maxMp: mp,
+        physicalAtk: Math.round(
+          base.referencePhysicalDef +
+            (base.physicalAtk - base.referencePhysicalDef) * output,
         ),
-      );
-      const output = budget.output * factor * enemy.outputShare;
-      const passives = [...(enemy.passives ?? [])];
-      // 祟蚀挂在场上第一个敌人身上，整场只生效一份。
-      if (slot === 0 && input.stage >= pack.corrosion.fromStage)
-        passives.push('exorcism.corrosion');
-      if (slot === 0 && input.stage >= pack.taint.stage)
-        passives.push('exorcism.taint-aura');
-      const late = input.stage >= pack.corrosion.fromStage;
-      if (late) passives.push('exorcism.true-sight');
-      const enabled = new Set([...enemy.cycle, ...passives]);
-      return compileEnemyPreset({
-        unitId: id,
-        portrait: `icon:portrait-${enemy.portrait}`,
-        source: {
-          kind: 'character',
-          id: `${rosterId}.${input.stage}.${slot}`,
-          presetId: String(input.stage),
-          revision: 'exorcism-v3',
+        magicAtk: Math.round(
+          base.referenceMagicDef +
+            (base.magicAtk - base.referenceMagicDef) * output,
+        ),
+        physicalDef: Math.round(base.physicalDef * (mods.physicalDef ?? 1)),
+        magicDef: Math.round(base.magicDef * (mods.magicDef ?? 1)),
+        speed: Math.round(base.speed * (mods.speed ?? 1)),
+        hit: base.hit,
+        dodge: Math.round(base.dodge * (mods.dodge ?? 1)),
+        healPower: 0,
+        critRate: 0,
+        spellCritRate: 0,
+        physicalFuryRate: 0,
+        sealHit: Math.max(base.sealHit, level),
+        sealResist: late ? pack.bossSealResist : 0,
+        attackCultivate: base.cultivate,
+        defenseCultivate: base.cultivate,
+        spellCultivate: base.cultivate,
+        resistSpellCultivate: base.cultivate,
+      },
+      skills: EXORCISM_SKILLS.filter(({ id }) => enabled.has(id)),
+      statusDefs: EXORCISM_STATUS_DEFS,
+      passives,
+    });
+  }
+  const scout = EXORCISM_LINEAGES[input.lineageId].scout.enemies[0];
+  return assembleFormation(
+    plan,
+    def.enemies.map((enemy, slot) =>
+      compile(enemy, slot, plan.coreHp, String(slot)),
+    ),
+    plan.additions.map(({ key, slot, hp, output }) =>
+      compile(
+        {
+          name: `${scout.name}·随从`,
+          portrait: scout.portrait,
+          hpShare: hp,
+          outputShare: output,
+          cycle: ['attack'],
+          fallback: 'attack',
         },
-        plan: rotationPlan(enemy.cycle, enemy.fallback, EXORCISM_SKILLS),
-        name: enemy.name,
-        side: 1 as const,
         slot,
-        level,
-        attrs: {
-          hp,
-          maxHp: hp,
-          mp,
-          maxMp: mp,
-          physicalAtk: Math.round(
-            base.referencePhysicalDef +
-              (base.physicalAtk - base.referencePhysicalDef) * output,
-          ),
-          magicAtk: Math.round(
-            base.referenceMagicDef +
-              (base.magicAtk - base.referenceMagicDef) * output,
-          ),
-          physicalDef: Math.round(base.physicalDef * (mods.physicalDef ?? 1)),
-          magicDef: Math.round(base.magicDef * (mods.magicDef ?? 1)),
-          speed: Math.round(base.speed * (mods.speed ?? 1)),
-          hit: base.hit,
-          dodge: Math.round(base.dodge * (mods.dodge ?? 1)),
-          healPower: 0,
-          critRate: 0,
-          spellCritRate: 0,
-          physicalFuryRate: 0,
-          sealHit: Math.max(base.sealHit, level),
-          sealResist: late ? pack.bossSealResist : 0,
-          attackCultivate: base.cultivate,
-          defenseCultivate: base.cultivate,
-          spellCultivate: base.cultivate,
-          resistSpellCultivate: base.cultivate,
-        },
-        skills: EXORCISM_SKILLS.filter(({ id }) => enabled.has(id)),
-        statusDefs: EXORCISM_STATUS_DEFS,
-        passives,
-      });
-    }),
+        1,
+        key,
+      ),
+    ),
   );
 }
 

@@ -114,6 +114,7 @@ export const InventoryActionSchema = z.discriminatedUnion('action', [
       location: z.enum(['bag', 'storage']),
     })
     .strict(),
+  z.strictObject({ action: z.literal('set_lock'), ...ref, isLocked: z.boolean() }),
   z.object({ action: z.literal('discard'), ...ref }).strict(),
   z
     .object({

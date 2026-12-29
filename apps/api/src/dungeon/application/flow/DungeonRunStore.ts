@@ -26,6 +26,36 @@ function isActiveRunStatus(status: string | null | undefined) {
   return Boolean(status && !RUN_TERMINAL_STATUSES.has(status));
 }
 
+/** 恢复运行记录时只接收入场境界和除祟进度，历史构筑不进入下一场。 */
+export function restoreDungeonState(record: unknown): DungeonState {
+  const state = record as DungeonState;
+  const run = state.exorcism;
+  state.playerInfo = { realm: state.playerInfo.realm };
+  if (run) {
+    const {
+      bossId,
+      lineageId,
+      countered,
+      phase,
+      wins,
+      supplies,
+      endReason,
+      grade,
+      finalHpRatio,
+    } = run;
+    state.exorcism = {
+      bossId,
+      lineageId,
+      countered,
+      phase,
+      wins,
+      supplies,
+      ...(phase === 'finished' && { endReason, grade, finalHpRatio }),
+    };
+  }
+  return state;
+}
+
 /** Durable run records own recovery and settlement. */
 export class DungeonRunStore {
   constructor(private readonly database: DbClient) {}
@@ -187,7 +217,7 @@ export class DungeonRunStore {
       : await this.loadActiveRun(cultivatorId);
     let state: DungeonState | null;
     if (run) {
-      state = run.runState as DungeonState;
+      state = restoreDungeonState(run.runState);
       state.runId = run.id;
       state.status = run.status as DungeonState['status'];
       state.isFinished = state.status === 'FINISHED';

@@ -137,9 +137,6 @@ function Plans({ initial }: { initial: View }) {
   const custom = policy.mode === 'custom' || policy.mode === 'customFirst';
   const inherited = !!pet && !override;
   const limit = player ? limits.character : limits.beast;
-  const stale = Object.keys(plan.beasts.byInstance).filter(
-    (id) => !view.beasts.some((b) => b.id === id),
-  );
   const parsed = AutoPlanV2Schema.safeParse(plan);
   const problems: string[] = [];
   function check(label: string, p: Policy, c: AutoCatalogV2, old?: Policy) {
@@ -169,7 +166,6 @@ function Plans({ initial }: { initial: View }) {
     const p = plan.beasts.byInstance[b.id];
     if (p) check(b.name, p, b.catalog, saved?.beasts.byInstance[b.id]);
   }
-  if (stale.length) problems.push('请移除已失去所有权的灵兽设置');
   function change(next: Policy) {
     fail('');
     if (player) write({ ...plan, character: next as AutoPlanV2['character'] });
@@ -427,11 +423,6 @@ function Plans({ initial }: { initial: View }) {
                 适用于没有单独设置的灵兽。
               </p>
             )}
-            {stale.map((id, i) => (
-              <Button key={id} onClick={() => removePet(id)}>
-                移除失效灵兽设置 {i + 1}
-              </Button>
-            ))}
             <div className="flex flex-wrap items-center justify-between gap-1">
               <h3 className="font-semibold">
                 规则顺序{' '}

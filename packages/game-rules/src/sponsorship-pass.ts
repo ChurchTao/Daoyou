@@ -81,6 +81,15 @@ export function applySubscriptionMonths(
   if (days === null) {
     throw new Error('赞助月份无效');
   }
+  return applySubscriptionDays(current, effectiveAt, days);
+}
+
+export function applySubscriptionDays(
+  current: SubscriptionPeriod | null,
+  effectiveAt: Date,
+  days: number,
+): SubscriptionPeriod {
+  if (!Number.isSafeInteger(days) || days < 1) throw new Error('订阅天数无效');
   if (current?.endsAt === null) return current;
   const active = current && current.endsAt > effectiveAt ? current : null;
   const { year, month, day } = shanghaiParts(effectiveAt);
@@ -88,6 +97,17 @@ export function applySubscriptionMonths(
   const endsAt = new Date(base.getTime() + days * 86_400_000);
   if (!Number.isFinite(endsAt.getTime())) throw new Error('订阅期限超出范围');
   return { startsAt: active?.startsAt ?? effectiveAt, endsAt };
+}
+
+// Replay in ledger sequence, preserving gaps when a removed grant had bridged them.
+export function replaySubscriptionGrants(
+  baseline: SubscriptionPeriod | null,
+  remaining: readonly { effectiveAt: Date; days: number }[],
+): SubscriptionPeriod | null {
+  return remaining.reduce<SubscriptionPeriod | null>(
+    (period, row) => applySubscriptionDays(period, row.effectiveAt, row.days),
+    baseline,
+  );
 }
 
 export function readSubscriptionRewards(value: unknown) {

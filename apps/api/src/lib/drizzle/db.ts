@@ -1,5 +1,6 @@
 import { getRuntimeEnvironment } from '@server/lib/config/environment.js';
 import { betterAuthSchema } from '@server/lib/auth/schema.js';
+import { instanceId } from '@server/lib/instance.js';
 import { is } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { PgTransaction } from 'drizzle-orm/pg-core';
@@ -15,7 +16,7 @@ if (!connectionString) {
 
 const postgresOptions = [
   '-c search_path=better_auth,public',
-  '-c application_name=daoyou-api',
+  `-c application_name=daoyou-api-${instanceId}`,
   '-c lock_timeout=3s',
   '-c statement_timeout=30s',
   '-c idle_in_transaction_session_timeout=60s',
@@ -52,6 +53,15 @@ export const db = drizzle(pool, {
     ...betterAuthSchema,
   },
 });
+
+export function getDatabasePoolStats() {
+  return {
+    max: maxConnections,
+    total: pool.totalCount,
+    idle: pool.idleCount,
+    waiting: pool.waitingCount,
+  };
+}
 
 export async function closeDatabase(): Promise<void> {
   await pool.end();

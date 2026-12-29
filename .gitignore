@@ -204,6 +204,7 @@ dist
 .vscode
 .antigravitycli
 output/
+/generated-images/
 
 # SponsorKit raw API response and local cache may contain amounts/provider data.
 sponsorkit/.cache*.json

@@ -1,0 +1,99 @@
+{
+  "foundation_qi": {
+    "title": "伏息筑基",
+    "name": "伏息石蟾",
+    "fromRealm": "炼气",
+    "budget": {
+      "rounds": 4.2,
+      "output": 0.76
+    },
+    "turns": ["attack", "breakthrough.stale-breath", "defend"],
+    "passives": [],
+    "portrait": "icon:breakthrough-foundation_qi"
+  },
+  "core_condensation": {
+    "title": "离火凝丹",
+    "name": "离火丹螭",
+    "fromRealm": "筑基",
+    "budget": {
+      "rounds": 4.8,
+      "output": 0.82
+    },
+    "turns": ["breakthrough.furnace-flame", "attack", "defend"],
+    "passives": [],
+    "portrait": "icon:breakthrough-core_condensation"
+  },
+  "heart_demon_nascent": {
+    "title": "心魔劫",
+    "name": "照妄影",
+    "fromRealm": "金丹",
+    "budget": {
+      "rounds": 5.4,
+      "output": 0.9
+    },
+    "turns": ["breakthrough.delusion", "attack", "breakthrough.delusion"],
+    "passives": ["breakthrough.obsession"],
+    "portrait": "icon:breakthrough-heart_demon_nascent",
+    "withoutClearMindMultiplier": 1.1
+  },
+  "tribulation_deity": {
+    "title": "化神之扰",
+    "name": "叩神雷鹤",
+    "fromRealm": "元婴",
+    "budget": {
+      "rounds": 5.8,
+      "output": 0.92
+    },
+    "turns": ["attack", "breakthrough.thunder-wings", "defend"],
+    "passives": [],
+    "portrait": "icon:breakthrough-tribulation_deity"
+  },
+  "law_insight_void": {
+    "title": "法则试锋",
+    "name": "缚虚断碑",
+    "fromRealm": "化神",
+    "budget": {
+      "rounds": 6.3,
+      "output": 0.98
+    },
+    "turns": ["attack", "breakthrough.rift", "attack"],
+    "passives": [],
+    "portrait": "icon:breakthrough-law_insight_void"
+  },
+  "tribulation_body": {
+    "title": "雷劫淬体",
+    "name": "负岳雷鼋",
+    "fromRealm": "炼虚",
+    "budget": {
+      "rounds": 6.6,
+      "output": 1
+    },
+    "turns": ["attack", "breakthrough.mountain-strike", "defend"],
+    "passives": ["breakthrough.thunder-shell"],
+    "portrait": "icon:breakthrough-tribulation_body"
+  },
+  "inner_demon_grand": {
+    "title": "大执念劫",
+    "name": "抱匣枯猿",
+    "fromRealm": "合体",
+    "budget": {
+      "rounds": 7,
+      "output": 1.02
+    },
+    "turns": ["breakthrough.empty-casket", "attack", "attack"],
+    "passives": [],
+    "portrait": "icon:breakthrough-inner_demon_grand"
+  },
+  "heavenly_tribulation_final": {
+    "title": "天劫前奏",
+    "name": "天衡残钟",
+    "fromRealm": "大乘",
+    "budget": {
+      "rounds": 7.5,
+      "output": 1.06
+    },
+    "turns": ["attack", "breakthrough.heavenly-chime", "attack"],
+    "passives": ["breakthrough.last-chime"],
+    "portrait": "icon:breakthrough-heavenly_tribulation_final"
+  }
+}

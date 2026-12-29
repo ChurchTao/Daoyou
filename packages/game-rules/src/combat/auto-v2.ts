@@ -84,6 +84,8 @@ function matchesCategory(
       return iceBarrierByKind.has(status.kind);
     case 'seal':
       return !!def?.isSeal;
+    case 'immuneToSeal':
+      return !!def?.immuneToSeal;
     case 'blocksRevive':
       return !!def?.blocksRevive;
     case 'revival':
@@ -555,11 +557,40 @@ export function createAutoV2Evaluator(input: AutoV2Input) {
       available = true;
       if (!a.pool.size || a.option.targetCount < 1 || (target && !a.cap.manual))
         continue;
-      const count = Math.min(
+      let count = Math.min(
         a.option.targetCount,
         a.skill.targeting.maxSelected ??
           (a.cap.mode === 'fill' ? 1 : a.option.targetCount),
       );
+      // 只为仍站立的其他修士保留救援费用。危急治疗可以动用预留。
+      if (target?.reserveForRevive) {
+        const revive = actions.get(target.reserveForRevive)?.option;
+        const allies = observation.units.filter(
+          (u) => related(u, 'ally') && u.kind === 'player' && isStanding(u),
+        );
+        const urgent =
+          a.cap.heal &&
+          allies.some(
+            (u) => a.pool.has(u.id) && u.attrs.hp * 10 <= u.attrs.maxHp * 3,
+          );
+        if (
+          revive &&
+          !revive.cooldownRemaining &&
+          source.attrs.hp > revive.costs.hp &&
+          allies.length > 1 &&
+          !urgent
+        ) {
+          const budget = source.attrs.mp - revive.costs.mp;
+          if (budget < a.option.costs.mp) {
+            // 显式多选治疗按实际选中人数支付，保留最危急的可支付目标。
+            if (a.cap.mode !== 'explicit' || typeof a.skill.costMp !== 'string')
+              continue;
+            const perTarget = /^(\d+) \* targets$/.exec(a.skill.costMp);
+            if (!perTarget || budget < Number(perTarget[1])) continue;
+            count = Math.min(count, Math.floor(budget / Number(perTarget[1])));
+          }
+        }
+      }
       const targets = a.cap.manual
         ? ranked(a.pool, target, (u) => smart(u, id)).slice(0, count)
         : [];

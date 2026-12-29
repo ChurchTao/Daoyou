@@ -16,7 +16,8 @@ export function withinRedPacketRealmLimit(
 }
 
 export const RED_PACKET_MIN_AMOUNT = 50_000;
-export const RED_PACKET_MAX_AMOUNT = 10_000_000;
+export const RED_PACKET_MAX_AMOUNT = 2_000_000;
+export const RED_PACKET_DAILY_SEND_LIMIT = 5;
 export const RED_PACKET_MIN_COUNT = 1;
 export const RED_PACKET_MAX_COUNT = 100;
 
@@ -34,7 +35,7 @@ export function validateRedPacketInput(input: RedPacketInput): string | null {
     input.amount < RED_PACKET_MIN_AMOUNT ||
     input.amount > RED_PACKET_MAX_AMOUNT
   ) {
-    return '红包总额须为 50,000 至 10,000,000 的整数灵石';
+    return `红包总额须为 ${RED_PACKET_MIN_AMOUNT.toLocaleString('zh-CN')} 至 ${RED_PACKET_MAX_AMOUNT.toLocaleString('zh-CN')} 的整数灵石`;
   }
   if (
     !Number.isSafeInteger(input.count) ||

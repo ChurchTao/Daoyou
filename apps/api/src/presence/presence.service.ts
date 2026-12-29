@@ -6,7 +6,7 @@ import { publishPartyMemberChanges } from '@server/realtime/infrastructure/party
 import { REDIS_CLIENT } from '@server/redis/redis.module.js';
 import { eq } from 'drizzle-orm';
 import type { Redis } from 'ioredis';
-import { randomUUID } from 'node:crypto';
+import { instanceId } from '@server/lib/instance.js';
 
 // Keep these keys compatible with running API instances and historical peaks.
 const ONLINE_CONNECTIONS_KEY = 'admin:online:connections:v1';
@@ -103,7 +103,6 @@ function parseCount(value: string | null): number {
 /** Tracks game-wide presence by cultivator across authenticated connections. */
 @Injectable()
 export class PresenceService {
-  private readonly instanceId = randomUUID();
   private readonly localConnections = new Map<string, number>();
   private readonly lastActivePersistedAt = new Map<string, number>();
   private memoryToday = formatLocalDate(new Date());
@@ -258,7 +257,7 @@ export class PresenceService {
       ONLINE_CONNECTIONS_KEY,
       `${DAY_PEAK_KEY_PREFIX}${formatLocalDate(now)}`,
       ALL_TIME_PEAK_KEY,
-      `${this.instanceId}:${cultivatorId}`,
+      `${instanceId}:${cultivatorId}`,
       online ? '1' : '0',
       String(DAY_PEAK_TTL_SECONDS),
       String(now.getTime()),

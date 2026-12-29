@@ -73,34 +73,14 @@
   animation: mystery-scene-in 0.8s ease-out 1s both;
 }
 
-/* 迎战对峙：对手从左侧压入，你从右侧站定，VS 随后淡入。 */
 .mystery-duel-foe {
   animation: mystery-duel-in-left 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-.mystery-duel-self {
-  animation: mystery-duel-in-right 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s both;
-}
-
-.mystery-duel-vs {
-  animation: mystery-scene-in 0.5s ease-out 0.45s both;
 }
 
 @keyframes mystery-duel-in-left {
   from {
     opacity: 0;
     transform: translateX(-32px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes mystery-duel-in-right {
-  from {
-    opacity: 0;
-    transform: translateX(32px);
   }
   to {
     opacity: 1;
@@ -240,13 +220,11 @@
 
   .mystery-omen,
   .mystery-reveal-name,
-  .mystery-reveal-text,
-  .mystery-duel-vs {
+  .mystery-reveal-text {
     animation: none;
   }
 
-  .mystery-duel-foe,
-  .mystery-duel-self {
+  .mystery-duel-foe {
     animation: mystery-scene-in 0.3s ease-out both;
   }
 

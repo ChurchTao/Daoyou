@@ -30,6 +30,7 @@ export const CombatV6TrainingCreateRequestSchema = z
   .object({
     encounterId: z.string().min(1).max(160),
     tier: CombatV6TrainingTierSchema,
+    useAssistants: z.boolean().optional(),
   })
   .strict();
 

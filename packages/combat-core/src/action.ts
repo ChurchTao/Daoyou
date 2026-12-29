@@ -491,12 +491,13 @@ function resolveFlee(ctx: BattleContext, unit: Unit): void {
   unit.flags.escaped = true;
   unit.command = undefined;
   ctx.emit({ type: EventType.UnitEscaped, unitId: unit.id });
-  for (const pet of ctx.state.units) {
-    if (pet.kind !== UnitKind.Pet || pet.ownerId !== unit.id || pet.flags.dead)
-      continue;
-    pet.flags.escaped = true;
-    pet.command = undefined;
-    ctx.emit({ type: EventType.UnitEscaped, unitId: pet.id });
+  for (const ally of ctx.state.units) {
+    const follows = ctx.rules.fleeLeaderId === unit.id && ally.side === unit.side;
+    const ownedPet = ally.kind === UnitKind.Pet && ally.ownerId === unit.id;
+    if ((!follows && !ownedPet) || ally.flags.dead || ally.flags.escaped) continue;
+    ally.flags.escaped = true;
+    ally.command = undefined;
+    ctx.emit({ type: EventType.UnitEscaped, unitId: ally.id });
   }
   ctx.checkEnd(ResultReason.Flee);
 }

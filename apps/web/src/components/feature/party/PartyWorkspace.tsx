@@ -7,6 +7,7 @@ import { GameLoadingState } from '@app/components/game-shell';
 import { cn } from '@app/lib/cn';
 import { PARTY_CAPACITY, type PartyView } from '@daoyou/contracts/party';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { AssistantQuickSwitch } from '../assistants/AssistantQuickSwitch';
 import { PartyChat } from './PartyChat';
 import { PartyFormation } from './PartyFormation';
 import { PartyRecruitmentBoard } from './PartyRecruitmentBoard';
@@ -42,12 +43,14 @@ function PartyConversation({ party }: { party: PartyView }) {
 }
 
 export function PartyWorkspace({
+  home,
   initialTab,
   invite,
   focus,
   inHuntOverlay,
   onClose,
 }: {
+  home: boolean;
   initialTab: 'party' | 'chat';
   invite?: string;
   focus?: PartyRecruitmentFocus;
@@ -61,7 +64,9 @@ export function PartyWorkspace({
     const frame = requestAnimationFrame(() => setOpen(true));
     return () => cancelAnimationFrame(frame);
   }, []);
-  const [tab, setTab] = useState(initialTab);
+  const [selected, setTab] = useState<'party' | 'chat' | 'assistants'>(
+    initialTab,
+  );
   const [roster, setRoster] = useState<{ partyId: string; view: RosterView }>();
   const [applications, showApplications] = useState(false);
   const [card, setCard] = useState<{ id: string; path: string } | null>(null);
@@ -78,10 +83,24 @@ export function PartyWorkspace({
     roster?: string;
   } | null>(null);
   const party = value?.party;
-  const hasTabs = !!party && !value.roleMismatch;
-  const chat = hasTabs && tab === 'chat';
+  const hasParty = !!party && !value.roleMismatch;
+  const canAssist =
+    home &&
+    !invite &&
+    !focus &&
+    value?.party === null &&
+    !value.roleMismatch &&
+    !applications;
+  const tab =
+    (selected === 'assistants' && !canAssist) ||
+    (selected === 'chat' && !hasParty)
+      ? 'party'
+      : selected;
+  if (value && tab !== selected) setTab(tab);
+  const chat = tab === 'chat';
+  const navigationLabel = hasParty ? '队伍与传音' : '队伍与助阵';
   const hasFormationView =
-    hasTabs &&
+    hasParty &&
     party.members.length === PARTY_CAPACITY &&
     formationView?.partyId === party.id;
   const showingFormation = hasFormationView && formationView.open;
@@ -93,7 +112,7 @@ export function PartyWorkspace({
 
   const showingApplications = !!value && !party && applications;
   const view =
-    hasTabs && captain && roster?.partyId === party.id
+    hasParty && captain && roster?.partyId === party.id
       ? roster.view
       : 'members';
   const inDetail =
@@ -130,7 +149,7 @@ export function PartyWorkspace({
     }
     const { button, top, roster } = origin.current;
     // The roster actions mount in the drawer footer after its ref attaches.
-    if (roster && !footer && hasTabs && !chat) return;
+    if (roster && !footer && hasParty && !chat) return;
     const target = roster
       ? footer?.querySelector<HTMLElement>(`[data-roster="${roster}"]`)
       : button;
@@ -138,7 +157,7 @@ export function PartyWorkspace({
     const scroll = list.querySelector('[data-scroll-viewport]');
     if (scroll && target?.isConnected) scroll.scrollTop = top;
     (target?.isConnected ? target : list).focus({ preventScroll: true });
-  }, [inDetail, showingFormation, footer, hasTabs, chat]);
+  }, [inDetail, showingFormation, footer, hasParty, chat]);
 
   const closeLabel =
     focus?.kind === 'hunt'
@@ -170,7 +189,7 @@ export function PartyWorkspace({
         value={tab}
         onValueChange={(next) => {
           setCard(null);
-          setTab(next === 'chat' ? 'chat' : 'party');
+          setTab(next === 'chat' || next === 'assistants' ? next : 'party');
         }}
       >
         <Drawer.Surface
@@ -183,8 +202,8 @@ export function PartyWorkspace({
                 ? '入队申请'
                 : view === 'recruit'
                   ? '招募道友'
-                  : hasTabs
-                    ? '队伍与传音'
+                  : hasParty || canAssist
+                    ? navigationLabel
                     : !value || party
                       ? '队伍'
                       : applications
@@ -199,7 +218,7 @@ export function PartyWorkspace({
           bodyLayout="contained"
           backdrop={inHuntOverlay ? 'transparent' : undefined}
           footer={
-            hasTabs && !chat && !inDetail ? (
+            hasParty && !chat && !inDetail ? (
               <div
                 ref={setFooter}
                 className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1"
@@ -207,18 +226,20 @@ export function PartyWorkspace({
             ) : undefined
           }
           header={
-            hasTabs && !inDetail
+            (hasParty || canAssist) && !inDetail
               ? {
                   kind: 'navigation',
-                  label: '队伍与传音',
+                  label: navigationLabel,
                   options: [
                     { value: 'party', label: '队伍' },
-                    {
-                      value: 'chat',
-                      label: unread
-                        ? `传音（${unread > 99 ? '99+' : unread}）`
-                        : '传音',
-                    },
+                    canAssist
+                      ? { value: 'assistants', label: '助阵' }
+                      : {
+                          value: 'chat',
+                          label: unread
+                            ? `传音（${unread > 99 ? '99+' : unread}）`
+                            : '传音',
+                        },
                   ],
                 }
               : undefined
@@ -235,7 +256,7 @@ export function PartyWorkspace({
               }
             }}
           >
-            {error && (
+            {error && tab !== 'assistants' && (
               <ContentState
                 kind="error"
                 action={
@@ -253,6 +274,8 @@ export function PartyWorkspace({
               !error && (
                 <GameLoadingState variant="inline" message="正在读取队伍……" />
               )
+            ) : tab === 'assistants' ? (
+              <AssistantQuickSwitch />
             ) : chat && party ? (
               <PartyConversation key={party.id} party={party} />
             ) : party ? (
@@ -315,7 +338,7 @@ export function PartyWorkspace({
                 }}
               />
             )}
-            {hasTabs && !chat && card ? (
+            {hasParty && !chat && card ? (
               <PublicCharacterCardDialog
                 onClose={() => setCard(null)}
                 key={card.path}

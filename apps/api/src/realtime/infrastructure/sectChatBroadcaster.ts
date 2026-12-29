@@ -1,5 +1,6 @@
 import {
   encodeNatsSubjectToken,
+  createNotificationWindow,
   publishNatsCoreMessage,
   subscribeNatsCoreSubject,
 } from '@server/realtime/infrastructure/natsCorePubSub.js';
@@ -44,13 +45,14 @@ export function subscribeSectChatMessages(
   let subscription = subscriptions.get(sectId);
   if (!subscription) {
     const listeners = new Set<Listener>();
+    const accept = createNotificationWindow();
     const created: SectSubscription = {
       listeners,
       unsubscribeNats: subscribeNatsCoreSubject(
         subjectForSect(sectId),
         (raw) => {
           const message = parsePubSubEnvelope(raw, isSectChatMessage);
-          if (message?.sectId === sectId) {
+          if (message?.sectId === sectId && accept(message.id)) {
             notify(created, message);
           }
         },

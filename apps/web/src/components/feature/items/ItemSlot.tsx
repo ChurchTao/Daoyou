@@ -7,6 +7,7 @@ import { GameIcon } from '@app/components/ui/GameIcon';
 import { cn } from '@app/lib/cn';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { itemPresentation } from './itemPresentation';
+import { EquipmentLockIcon } from './EquipmentLockIcon';
 import { ItemPreview } from './ItemPreview';
 import { type DisplayItem, type PreviewOptions } from './presentation/types.js';
 
@@ -31,6 +32,7 @@ export type SlotItem = {
   icon: string;
   color: string;
   equipped?: boolean;
+  isLocked?: boolean;
 };
 
 type SlotProps = {
@@ -144,11 +146,16 @@ export function ItemSlotFace({
           {quantityText}
         </span>
       ) : null}
+      {item?.isLocked ? (
+        <span className="bg-paper absolute top-0 right-0 text-lg">
+          <EquipmentLockIcon locked />
+        </span>
+      ) : null}
       {badge || item?.equipped ? (
         <StatusLabel
           size="sm"
           tone={badge?.tone ?? (item?.equipped && !badge ? 'good' : undefined)}
-          className="bg-paper absolute top-0 right-1"
+          className={cn('bg-paper absolute top-0', item?.isLocked ? 'left-1' : 'right-1')}
         >
           {badge?.text ?? '已装备'}
         </StatusLabel>
@@ -162,6 +169,7 @@ export function ItemSlot({
   children,
   quantityLabel = '持有',
   previewOptions,
+  headerAction,
   renderItemPreview,
   ...props
 }: SlotProps & {
@@ -169,6 +177,7 @@ export function ItemSlot({
   children?: (close: () => void, focusTrigger: () => void) => ReactNode;
   quantityLabel?: '持有' | '库存' | '奖励' | '投入' | '产出' | '返还';
   previewOptions?: PreviewOptions;
+  headerAction?: ReactNode;
   renderItemPreview?: (close: () => void) => ReactNode;
 }) {
   return (
@@ -182,6 +191,7 @@ export function ItemSlot({
               <ItemPreview
                 item={item}
                 options={{ ...previewOptions, hideQuantity: true }}
+                headerAction={headerAction}
                 quantityLabel={quantityLabel}
                 actions={children?.(close, focusTrigger)}
               />
@@ -248,6 +258,7 @@ export function PreviewSlot({
             item
               ? `${item.name}${item.subtype ? `，${item.subtype}` : ''}${slotMark ? `，${slotMark}` : ''}，${item.quantity}件`
               : emptyLabel || '空格',
+            item?.isLocked ? '已锁定' : undefined,
             badge?.text ?? (item?.equipped ? '已装备' : undefined),
           ]
             .filter(Boolean)

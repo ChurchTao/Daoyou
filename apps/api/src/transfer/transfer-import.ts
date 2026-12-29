@@ -62,7 +62,7 @@ export async function importTransferSnapshot(tx: DbTransaction, userId: string, 
     return {
       id: newId, cultivatorId, location: item.location, slotIndex: item.slotIndex,
       definitionId: item.definitionId, stackKey: item.stackKey, quantity: item.quantity,
-      instanceData: data, revision: 0,
+      instanceData: data, isLocked: item.isLocked, revision: 0,
     };
   }));
   if (snapshot.equipped.length) await tx.insert(schema.cultivatorEquipmentSlots).values(snapshot.equipped.map((entry) => ({

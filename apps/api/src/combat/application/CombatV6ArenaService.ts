@@ -66,7 +66,12 @@ import { cultivators } from '@server/lib/drizzle/schema.js';
 import { parseDomainEventEnvelope } from '@server/lib/mq/domainEventSchema.js';
 import { getJetStreamClient } from '@server/lib/nats/index.js';
 import { redis } from '@server/lib/redis/index.js';
-import { redisLockKeys, withRedisLock } from '@server/lib/redis/lock.js';
+import {
+  redisLockKeys,
+  runIfLockAvailable,
+  withRedisLock,
+  type RedisLeaseContext,
+} from '@server/lib/redis/lock.js';
 import {
   archiveCombatV6Replay,
   findOwnedCombatV6Replay,
@@ -569,14 +574,34 @@ export async function advanceArenaV6(id: string) {
 }
 
 async function finalizeArenaV6(runtime: ArenaRuntime) {
+  const id = runtime.battleId;
+  await runIfLockAvailable(
+    { key: `lock:arena:v6:terminal:${id}`, context: 'arena-terminal' },
+    async (lease) => {
+      // A finished sparring runtime remains readable after acknowledgement.
+      // An old scan must not republish it or bypass a hunt's retry delay.
+      const due = await redis.zscore(arenaDueKey, id);
+      // The initial score can be in the future until playback ends. The
+      // winning resolver must still settle immediately, before playback.
+      const initial = Math.min(runtime.deadlineAt, runtime.expiresAt);
+      if (due === null || (Number(due) !== initial && Number(due) > Date.now()))
+        return;
+      lease.assertHeld();
+      await commitArenaTerminal(runtime, lease);
+    },
+  );
+}
+
+async function commitArenaTerminal(runtime: ArenaRuntime, lease: RedisLeaseContext) {
   if (runtime.invasion) {
     await recordInvasionTerminal(runtime);
+    lease.assertHeld();
     await store.release(runtime);
     await store.finishPve(runtime, arenaResultViews(runtime, Date.now()));
     return;
   }
   if (runtime.hunt) {
-    await publishHuntTerminal(runtime);
+    await publishHuntTerminal(runtime, lease);
     return;
   }
   // Cleanup precedes archival so PostgreSQL outages cannot retain player locks.
@@ -594,6 +619,7 @@ async function finalizeArenaV6(runtime: ArenaRuntime) {
       revision: released.revision,
       status: 'finished',
     });
+  lease.assertHeld();
   await archiveCombatV6Replay(
     createCombatV6Replay({
       battleId: runtime.battleId,
@@ -620,6 +646,7 @@ async function finalizeArenaV6(runtime: ArenaRuntime) {
       },
     }),
   );
+  lease.assertHeld();
   const definition = DOMAIN_EVENT_DEFINITIONS['combat.v6.battle.finished'];
   const event = parseDomainEventEnvelope({
     id: runtime.battleId,
@@ -638,6 +665,7 @@ async function finalizeArenaV6(runtime: ArenaRuntime) {
     expect: { streamName: DOMAIN_EVENT_STREAM },
     timeout: 5000,
   });
+  lease.assertHeld();
   await store.acknowledge(runtime);
 }
 
@@ -665,17 +693,31 @@ export function startArenaV6Coordinator() {
         arenaDueKey,
         0,
         Date.now(),
+        'WITHSCORES',
         'LIMIT',
         0,
         100,
       );
-      for (const id of ids)
+      for (let i = 0; i < ids.length; i += 2) {
+        const id = ids[i]!;
         try {
           await advanceArenaV6(id);
         } catch (error) {
           console.error('[arena-v6] advance failed', { battleId: id, error });
-          await redis.zadd(arenaDueKey, 'XX', Date.now() + 5000, id);
+          // Another instance may have advanced or acknowledged this battle.
+          await redis.eval(
+            `if redis.call('ZSCORE', KEYS[1], ARGV[1]) == ARGV[2] then
+               return redis.call('ZADD', KEYS[1], ARGV[3], ARGV[1])
+             end
+             return 0`,
+            1,
+            arenaDueKey,
+            id,
+            ids[i + 1]!,
+            Date.now() + 5000,
+          );
         }
+      }
     } catch (error) {
       console.error('[arena-v6] coordinator failed', error);
     } finally {
@@ -716,7 +758,7 @@ function fillPveCommands(runtime: ArenaRuntime) {
     };
   }
 }
-async function publishHuntTerminal(runtime: ArenaRuntime) {
+async function publishHuntTerminal(runtime: ArenaRuntime, lease: RedisLeaseContext) {
   const definition = DOMAIN_EVENT_DEFINITIONS['combat.v6.battle.finished'];
   const event = parseDomainEventEnvelope({
     id: runtime.battleId,
@@ -736,5 +778,6 @@ async function publishHuntTerminal(runtime: ArenaRuntime) {
     timeout: 5000,
   });
   // Keep runtime and occupancy until the reward projector commits and acknowledges.
+  lease.assertHeld();
   await redis.zadd(arenaDueKey, 'XX', Date.now() + 10000, runtime.battleId);
 }

@@ -1,55 +1,40 @@
+import { ButtonLink } from '@app/components/design-system/button';
 import Link from '@app/components/router/AppLink';
-import { adminNavItems } from './_config/nav';
-
-const capabilityRoadmap = [
-  '活动配置中心（开关、时间窗、文案）',
-  '玩家检索与定向补发',
-  '运营日志与操作审计',
-  '批处理任务状态追踪',
-];
+import { GameIcon } from '@app/components/ui/GameIcon';
+import { AdminPageHeader } from './_components/AdminPage';
+import { adminGroups, workbench } from './_config/nav';
 
 export default function AdminOverviewPage() {
   return (
     <div className="space-y-6">
-      <header className="border-ink/15 bg-paper border border-dashed p-6">
-        <p className="text-ink-secondary text-xs tracking-[0.22em]">
-          DASHBOARD
-        </p>
-        <h2 className="font-heading text-ink mt-2 text-4xl">运营总览</h2>
-        <p className="text-ink-secondary mt-3 max-w-2xl text-sm leading-7">
-          后台采用“模块化路由 + 独立布局”的结构。后续新增运营能力时，只需在
-          `app/(admin)/admin/` 下添加页面并挂载导航即可。
-        </p>
-      </header>
-
-      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {adminNavItems.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className="group border-ink/15 bg-paper hover:border-crimson/50 border border-dashed p-5 no-underline transition"
-          >
-            <p className="text-ink-secondary text-xs tracking-[0.2em]">
-              MODULE
-            </p>
-            <h3 className="text-ink group-hover:text-crimson mt-2 text-xl font-semibold">
-              {item.title}
+      <AdminPageHeader title={workbench.title} />
+      <section className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <h3 className="font-semibold">常用操作</h3>
+        <ButtonLink href="/admin/feedback">处理反馈</ButtonLink>
+        <ButtonLink href="/admin/accounts">查询账号</ButtonLink>
+        <ButtonLink href="/admin/broadcast/game-mail">发送系统邮件</ButtonLink>
+        <ButtonLink href="/admin/redeem-codes/new">新建兑换码</ButtonLink>
+      </section>
+      <div className="grid gap-x-8 gap-y-6 md:grid-cols-2 xl:grid-cols-3">
+        {adminGroups.map((group) => (
+          <section key={group.title} className="border-ink/15 border-t pt-4">
+            <h3 className="mb-2 flex items-center gap-2 font-semibold">
+              <GameIcon value={group.icon} monochrome />
+              {group.title}
             </h3>
-            <p className="text-ink-secondary mt-2 text-sm">
-              {item.description}
-            </p>
-          </Link>
+            {group.items.map((item) => (
+              <Link
+                key={item.path}
+                href={`/admin/${item.path}`}
+                className="text-ink-secondary hover:text-crimson flex min-h-10 items-center justify-between text-sm no-underline"
+              >
+                {item.title}
+                <span aria-hidden>›</span>
+              </Link>
+            ))}
+          </section>
         ))}
-      </section>
-
-      <section className="border-ink/15 bg-paper border border-dashed p-6">
-        <h3 className="text-ink text-xl font-semibold">建议下一步迭代</h3>
-        <ul className="text-ink-secondary mt-3 space-y-2 text-sm">
-          {capabilityRoadmap.map((item) => (
-            <li key={item}>- {item}</li>
-          ))}
-        </ul>
-      </section>
+      </div>
     </div>
   );
 }

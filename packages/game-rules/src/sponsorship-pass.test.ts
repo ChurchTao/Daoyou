@@ -2,6 +2,8 @@ import { DEFAULT_AFDIAN_SPONSORSHIP_CONFIG } from '@daoyou/game-content/sponsors
 import { AfdianSponsorshipConfigSchema } from '@daoyou/game-domain/sponsorship';
 import { describe, expect, it } from 'vitest';
 import {
+  applySubscriptionDays,
+  replaySubscriptionGrants,
   applySubscriptionMonths,
   selectActiveSubscriptionPlan,
   type SubscriptionPlanFact,
@@ -139,4 +141,34 @@ describe('subscription pass rules', () => {
       ),
     ).toBeNull();
   });
+});
+
+it('counts gift days from Shanghai midnight and extends a paid term in either order', () => {
+  const at = new Date('2028-01-31T15:59:59Z');
+  const gift = applySubscriptionDays(null, at, 1);
+  expect(gift.endsAt).toEqual(new Date('2028-01-31T16:00:00Z'));
+  const paid = applySubscriptionMonths(null, at, 1);
+  expect(applySubscriptionDays(paid, at, 1)).toEqual(
+    applySubscriptionMonths(gift, at, 1),
+  );
+  for (const n of [0, -1, 1.5, Infinity])
+    expect(() => applySubscriptionDays(null, at, n)).toThrow();
+});
+
+it('replays paid and gifted days independently when revocation opens a gap', () => {
+  const gift = { effectiveAt: new Date('2028-01-01T00:00Z'), days: 7 };
+  const paid = { effectiveAt: new Date('2028-01-05T00:00Z'), days: 31 };
+  const extra = { effectiveAt: new Date('2028-01-06T00:00Z'), days: 2 };
+  expect(replaySubscriptionGrants(null, [gift, paid, extra])?.endsAt).toEqual(
+    new Date('2028-02-09T16:00Z'),
+  );
+  expect(replaySubscriptionGrants(null, [paid, extra])).toEqual({
+    startsAt: paid.effectiveAt,
+    endsAt: new Date('2028-02-06T16:00Z'),
+  });
+  expect(replaySubscriptionGrants(null, [gift, extra])?.endsAt).toEqual(
+    new Date('2028-01-09T16:00Z'),
+  );
+  const baseline = applySubscriptionMonths(null, paid.effectiveAt, 1);
+  expect(replaySubscriptionGrants(baseline, [])).toEqual(baseline);
 });

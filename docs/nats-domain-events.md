@@ -4,7 +4,7 @@
 
 - `DAOYOU_DOMAIN_EVENTS` 使用文件持久化和 Limits retention，保存 `daoyou.domain.>` 事件 14 天，最大占用 2.5 GiB。
 - `DAOYOU_DOMAIN_EVENT_DLQ` 保存终止失败消息 30 天，最大占用 768 MiB。
-- `DAOYOU_BACKGROUND_COMMANDS` 使用 WorkQueue retention 保存 `daoyou.command.cron.>`，最大占用 384 MiB；一个 command 只由一个 Worker 实例成功处理。
+- `DAOYOU_BACKGROUND_COMMANDS` 使用 WorkQueue retention 保存 `daoyou.command.cron.>`，最大占用 384 MiB。所有 API 进程共享一个持久拉取消费者，每次投递交给其中一个进程，未确认的任务可能重投。
 - `DAOYOU_BACKGROUND_COMMAND_DLQ` 保存后台 command 的终止失败消息，最大占用 128 MiB。
 - `DAOYOU_COMBAT_V6_REPLAY_ARCHIVES` 使用 WorkQueue retention 保存回放指针（battle ID），最大占用 64 MiB、单条上限 4 KiB；`combat-v6-replay-postgres-archiver-v1` 从 Redis 读取完整回放并归档后 ACK。
 - 五个 Stream 的上限合计约 3.8 GiB；生产 NATS 配置应能容纳这些持久化数据。
@@ -12,7 +12,9 @@
 - 应用启动时以幂等方式校验并创建 Stream 和 durable consumer。
 - 业务事务将待发布消息写入通用 PostgreSQL 事务消息表 `wanjiedaoyou_transactional_messages`；领域事件只是当前消息类型之一。
 - 事务消息表只保存通用的 `message_key`、`destination`、`payload` 与发布状态，不持有 aggregate、event type 等领域事件专属列。
-- 持久消息收到 JetStream PubAck 后标记 `published_at`；此后消息的持久化、投递状态、重试与消费进度由 JetStream 负责。`chat.notification`、`social.notification` 是例外：事务消息发布器使用 NATS Core，连接 flush 后标记已发布，不代表在线客户端已经收到。
+- 持久消息收到 JetStream PubAck 后标记 `published_at`；此后消息的持久化、投递状态、重试与消费进度由 JetStream 负责。`chat.notification`、`social.notification`、`world-chat.clear` 是例外：事务消息发布器使用 NATS Core，连接 flush 后标记已发布，不代表在线客户端已经收到。
+- 即时发布与后台补发共用 PostgreSQL 行锁。发布器在事务内按 ID 和 `published_at IS NULL` 锁定单行，补发使用 `SKIP LOCKED` 跳过正在处理的消息。确认后在同一事务写入发布状态及尝试次数。发送失败时提交错误并保留待发状态。持锁期间需要一个池连接，Core flush 与 JetStream 发布各设 5 秒等待上限，排查积压时同时看连接池等待。
+- 进程可能在消息发出后、数据库提交前中断。JetStream 沿用事务消息 ID 去重及消费幂等。Core 消息通过 `Daoyou-Outbox-Id` 去重，世界和宗门聊天同时按消息 ID 兼容旧版。每个活跃订阅窗口最多保留最近 256 个 ID，释放订阅或进程退出后不保留。超出窗口或旧版缺少头部时仍可能重复提示，客户端继续以权威数据补读。首次升级应尽快排空旧版发布器。
 - 消费者在同一 PostgreSQL 事务中写入通用消费幂等记录并更新业务数据，提交后才 ACK JetStream。
 - 单条事件处理失败 10 次后转入 DLQ；DLQ 发布失败时继续重试原事件。
 
@@ -50,18 +52,12 @@ Redis 是当前 V6 战斗运行态和回放 outbox 的权威。`CombatV6RuntimeS
 
 ## 后台 Command
 
-Bun Cron 只负责把以下 command 发布到 WorkQueue Stream，实际 job runner 由 durable consumer `background-command-worker-v1` 执行：
+生产环境的 Nest CronService 根据[任务表](../apps/api/src/runtime/jobs/schedules.ts)发布命令。所有 API 实例共享 `background-command-worker-v1`，合计最多 4 条未确认消息。发布端使用命令类型和时间桶生成 `Nats-Msg-Id`，同一 ID 在 10 分钟窗口内去重。不同时间桶可并行执行。HTTP 手动入口保持同步执行，沿用相同的业务级保护。
 
-- `auction.expire`
-- `ranking.rewards.distribute`
-- `market.refresh`
-- `tower.enemy-sets.refresh`
-- `resource-replay.cleanup`
-- `shop.analytics`（每小时及凌晨错峰消费商店兑换变更并发布后台统计快照）
-- `expired-data.cleanup`
-- `material-library.generate`
-
-调度器按 command 类型和时间槽生成 JetStream `Nats-Msg-Id`。多个应用实例同时注册相同 Cron 时，同一时间槽只保留一个 command；业务 job 原有 Redis 锁和幂等检查继续作为执行层保护。
+- 任务成功、已处理或无需执行时，消费者等待 JetStream 确认 ACK。已提交但未确认的任务仍可能重投，结算要使用业务幂等键。
+- 任务返回 `job_in_progress` 时，拍卖过期和赞助常规对账由后续周期继续扫描，可以确认。其余命令保留原始 `requestedAt` 和时间桶延迟重投。HTTP 调用方仍会收到跳过原因。
+- 执行错误按现有退避策略重试，第 10 次失败写入 `DAOYOU_BACKGROUND_COMMAND_DLQ`。无法解析、版本不匹配或主题不一致的命令首次失败即进入死信。死信发布失败时延迟重投。发布新命令或升级协议前需确保所有在线消费者都能解析。
+- [多实例运行核查](multi-instance-runtime.md)列出每项任务的锁、数据库保护和双实例验证结果。
 
 JetStream 只能保证“已经发布成功”的 command 持久化；如果所有应用实例在 Cron 触发时都处于停机状态，则不会自动补发该时间槽。每日任务需要通过 `/internal/cron/*` 人工补跑，或在需要自动补偿时改由外部持久化调度器发布 command。
 

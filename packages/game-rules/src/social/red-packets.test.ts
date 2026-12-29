@@ -41,7 +41,7 @@ describe('red packet rules', () => {
   });
 
   it('accepts the amount and count boundaries', () => {
-    for (const amount of [50_000, 10_000_000]) {
+    for (const amount of [50_000, 2_000_000]) {
       for (const count of [1, 100]) {
         expect(validateRedPacketInput({ ...input, amount, count })).toBeNull();
       }
@@ -51,7 +51,7 @@ describe('red packet rules', () => {
   it('rejects invalid packet amounts', () => {
     for (const amount of [
       49_999,
-      10_000_001,
+      2_000_001,
       50_000.5,
       NaN,
       Infinity,
@@ -83,7 +83,7 @@ describe('red packet rules', () => {
   });
 
   it('conserves the amount for all allowed counts and random boundary draws', () => {
-    for (const amount of [50_000, 50_001, 10_000_000]) {
+    for (const amount of [50_000, 50_001, 2_000_000]) {
       for (let count = 1; count <= 100; count += 1) {
         for (const choose of ['min', 'max', 'middle'] as const) {
           const amounts = allocateRedPacketAmounts(

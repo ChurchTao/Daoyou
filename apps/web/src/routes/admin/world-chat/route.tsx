@@ -7,6 +7,7 @@ import {
   DialogActions,
 } from '@app/components/design-system/dialog';
 import { TextareaField } from '@app/components/design-system/input';
+import { VerticalScroll } from '@app/components/design-system/scroll-area';
 import {
   SelectField,
   SelectOption,
@@ -14,6 +15,7 @@ import {
 import { Toast } from '@app/components/design-system/toast';
 import { WorldChatMessageItem } from '@app/components/feature/world-chat/WorldChatMessageItem';
 import { mergeWorldChatMessages } from '@app/components/feature/world-chat/worldChatFeedHelpers';
+import { AdminPageHeader } from '../_components/AdminPage';
 
 import { apiFetch } from '@app/lib/api/fetch';
 import {
@@ -267,25 +269,31 @@ export default function AdminWorldChatPage() {
 
   const chronological = [...messages].reverse();
   return (
-    <div className="space-y-4">
-      <header className="border-ink/15 border-b border-dashed pb-4">
-        <h2 className="font-heading text-ink text-3xl">世界聊天</h2>
-        <p className="text-ink-secondary mt-2 text-sm">
-          按频道时间流查看最近 30
-          天的记录。点击玩家姓名或「管理」设置账号禁言，最长 24
-          小时，到期自动解除，禁言期间仍可查看聊天。
-        </p>
-      </header>
+    <div className="space-y-5">
+      <AdminPageHeader
+        title="世界聊天"
+        description="可查看近 30 天的消息。点击玩家姓名或「管理」可禁言账号，最长 24 小时，期间仍可查看聊天。"
+        actions={
+          <>
+            <Button variant="primary" onClick={() => setAction('announce')}>
+              系统发言
+            </Button>
+            <Button variant="secondary" onClick={() => setAction('clear')}>
+              清屏
+            </Button>
+          </>
+        }
+      />
       <section
-        className="border-ink/15 bg-paper border border-dashed"
+        className="border-ink/15 overflow-hidden rounded-lg border"
         aria-label="世界聊天频道"
       >
-        <div className="border-ink/15 flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
+        <div className="border-ink/15 bg-paper-2 flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
           <span className="text-sm">
             世界频道 ·{' '}
             {pagination.hasMoreAfter ? '历史记录' : '最新消息（每 5 秒更新）'}
           </span>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {selectedAccounts ? (
               <>
                 <Button
@@ -304,10 +312,6 @@ export default function AdminWorldChatPage() {
                 批量禁言
               </Button>
             )}
-            <Button variant="primary" onClick={() => setAction('announce')}>
-              系统发言
-            </Button>
-            <Button onClick={() => setAction('clear')}>清屏</Button>
             <Button disabled={loading} onClick={() => void read('latest')}>
               回到最新
             </Button>
@@ -331,9 +335,11 @@ export default function AdminWorldChatPage() {
             {error}
           </ContentState>
         ) : null}
-        <div
+        <VerticalScroll
+          label="世界频道消息"
           ref={listRef}
-          className="battle-scroll h-[65dvh] min-h-80 overflow-x-hidden overflow-y-auto overscroll-contain px-3 py-2 md:px-5"
+          className="h-[calc(100dvh-22rem)] min-h-80 md:h-[calc(100dvh-17rem)]"
+          contentClassName="px-3 py-2 md:px-5"
           onScroll={() => {
             const list = listRef.current;
             if (list)
@@ -418,7 +424,7 @@ export default function AdminWorldChatPage() {
               </Button>
             </div>
           ) : null}
-        </div>
+        </VerticalScroll>
       </section>
       {action && (
         <ChannelActionDialog

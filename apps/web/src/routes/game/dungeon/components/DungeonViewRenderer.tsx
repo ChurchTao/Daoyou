@@ -1,17 +1,20 @@
-import { Notice } from '@app/components/design-system/notice';
-import { Card } from '@app/components/design-system/card';
 import { Button, ButtonLink } from '@app/components/design-system/button';
+import { Card } from '@app/components/design-system/card';
+import { Notice } from '@app/components/design-system/notice';
 import { GameSceneLoading } from '@app/components/game-shell';
 
 import type { BattleCallbackData } from '@app/lib/hooks/dungeon/types';
 import { DungeonViewState } from '@app/lib/hooks/dungeon/useDungeonViewModel';
 import { getMapNode } from '@daoyou/game-content/world/map';
-import type { Cultivator, CultivatorDisplaySnapshot } from '@daoyou/game-domain/character';
-import type { ExorcismSupplyChoice } from '@daoyou/game-domain/dungeon/exorcism';
+import type {
+  Cultivator,
+  CultivatorDisplaySnapshot,
+} from '@daoyou/game-domain/character';
 import type {
   DungeonRecoverAction,
   DungeonState,
 } from '@daoyou/game-domain/dungeon';
+import type { ExorcismSupplyChoice } from '@daoyou/game-domain/dungeon/exorcism';
 import type {
   MysteryAction,
   MysteryAnswers,
@@ -27,8 +30,8 @@ import {
 import { BattlePreparation } from './BattlePreparation';
 import { DungeonBattle } from './DungeonBattle';
 import { DungeonMapSelector } from './DungeonMapSelector';
-import { DungeonMystery } from './DungeonMystery';
 import { DungeonModeSwitch } from './DungeonModeSwitch';
+import { DungeonMystery } from './DungeonMystery';
 import { DungeonSettlement } from './DungeonSettlement';
 import { ExorcismEncounter } from './ExorcismEncounter';
 import { ExorcismSupply } from './ExorcismSupply';
@@ -46,7 +49,10 @@ interface DungeonViewRendererProps {
   processing: boolean;
   actions: {
     beginBattle: () => Promise<void>;
-    startDungeon: (nodeId: string, mode?: 'mystery' | 'exorcism') => Promise<void>;
+    startDungeon: (
+      nodeId: string,
+      mode?: 'mystery' | 'exorcism',
+    ) => Promise<void>;
     exorcismSupply: (choice: ExorcismSupplyChoice) => Promise<void>;
     exorcismRetreat: (title: string, content: string) => Promise<void>;
     refreshState: () => Promise<void>;
@@ -214,7 +220,7 @@ export function DungeonViewRenderer({
         <ExorcismEncounter
           {...exorcismRunScene(viewState.state)}
           // 每一场重新挂载，首领现形只在开局和首领战各播一次。
-          key={viewState.state.encounter.id}
+          key={`${viewState.state.runId}-${viewState.state.exorcism.wins}`}
           run={viewState.state.exorcism}
           encounter={viewState.state.encounter}
           processing={processing}

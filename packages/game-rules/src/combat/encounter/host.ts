@@ -1,3 +1,5 @@
+import { supportsTrainingAssistants } from '@daoyou/game-content/combat/training';
+import { withAssistants } from '../assistants.js';
 import { withAutoPermissions } from '../auto-v2-command.js';
 import { daoyouRulesetV6 } from '../daoyou/index.js';
 import type {
@@ -75,11 +77,33 @@ export type CreateCombatV6TrainingHostV1Result =
     }
   | Extract<CompileCombatV6TrainingEncounterV1Result, { ok: false }>;
 
+export { supportsTrainingAssistants };
+
 export function createCombatV6TrainingHostV1(
   input: CompileCombatV6TrainingEncounterV1Input,
+  slots: readonly (string | null)[] = [],
 ): CreateCombatV6TrainingHostV1Result {
   const result = compileCombatV6TrainingEncounterV1(input);
   if (!result.ok) return result;
+  if (supportsTrainingAssistants(input.encounterId) && slots.some(Boolean)) {
+    const c = result.compiled;
+    const enriched = withAssistants(
+      {
+        ...c.battleInput,
+        enemyPlans: c.enemyPlans,
+        enemySources: c.enemySources,
+        unitAppearances: c.unitAppearances,
+      },
+      slots,
+    );
+    c.automaticOwners = enriched.assistantStrategies;
+    c.unitAppearances = enriched.unitAppearances!;
+    Object.assign(c.battleInput, {
+      units: enriched.units,
+      skills: enriched.skills,
+      statusDefs: enriched.statusDefs,
+    });
+  }
   return {
     ok: true,
     host: new CombatV6TrainingHostSessionV1(result.compiled),
@@ -138,10 +162,7 @@ export class CombatV6PveHostSession {
         ? undefined
         : compiled.playerAutoStrategy;
     const plans = compiled.enemyPlans;
-    const owners = new Set([
-      compiled.playerId,
-      ...(compiled.automaticOwners ?? []),
-    ]);
+    const owners = new Set([compiled.playerId, ...Object.keys(compiled.automaticOwners ?? {})]);
     if (
       !plans ||
       compiled.battleInput.units.some(
@@ -155,7 +176,8 @@ export class CombatV6PveHostSession {
     this.skills = clone(compiled.battleInput.skills ?? []);
     this.statusDefs = clone(compiled.battleInput.statusDefs ?? []);
     const input = { ...compiled.battleInput, ruleset: withAutoPermissions(
-      compiled.battleInput.ruleset, { [this.playerId]: this.playerAutoStrategy },
+      compiled.battleInput.ruleset,
+      { ...compiled.automaticOwners, [this.playerId]: this.playerAutoStrategy },
     ) };
     this.battle = restored
       ? restoreBattle(input, restored.state, restored.events)
@@ -197,7 +219,7 @@ export class CombatV6PveHostSession {
 
   submitGroup(entries: Array<{ unitId: string; command: Command }>) {
     try {
-      validateCommandGroup(this.battle.state, this.playerId, entries);
+      validateCommandGroup(this.battle.state, this.playerId, entries, 'standing');
     } catch (error) {
       throw new TrainingHostError(
         TrainingHostErrorCode.UnitNotControlled,
@@ -228,7 +250,8 @@ export class CombatV6PveHostSession {
       );
     if (
       controlledUnits(this.battle.state, this.playerId).some(
-        (unit) => !unit.command,
+        // 倒地真人可跳过预选；仍要等存活灵兽的指令。
+        (unit) => canCollectCommand(unit) && !unit.command,
       )
     )
       throw new TrainingHostError(
@@ -256,19 +279,19 @@ export class CombatV6PveHostSession {
           this.preselectCommands(unit.id),
         );
         if (command && !unit.command) this.battle.submit(unit.id, command);
-      } else if (
-        this.encounter.automaticOwners?.includes(unit.ownerId ?? unit.id)
-      ) {
+      } else if (Object.hasOwn(this.encounter.automaticOwners ?? {}, unit.ownerId ?? unit.id)) {
         owners.add(unit.ownerId ?? unit.id);
       }
     }
+    // 自动单位不能从真人预选推断目标。只清理决策快照，不动实际战局。
+    for (const unit of state.units) delete unit.command;
     const npcCommands = [...owners].flatMap((ownerId) =>
       automaticCommands(
         state,
         ownerId,
         this.skills,
         (id) => this.currentCommands(id),
-        { statusDefs: this.statusDefs },
+        { statusDefs: this.statusDefs, strategies: this.encounter.automaticOwners },
       ),
     );
     for (const entry of npcCommands) {
@@ -417,7 +440,19 @@ export class CombatV6TrainingHostSessionV1
     private readonly compiled: CompiledCombatV6TrainingEncounterV1,
     restored?: CombatV6TrainingRuntimeSnapshotV1,
   ) {
-    super(compiled, restored, compiled.unitAppearances);
+    super(
+      compiled.automaticOwners
+        ? {
+            ...compiled,
+            battleInput: {
+              ...compiled.battleInput,
+              ruleset: { ...daoyouRulesetV6, fleeLeaderId: compiled.playerId },
+            },
+          }
+        : compiled,
+      restored,
+      compiled.unitAppearances,
+    );
   }
 
   runtimeSnapshot(): CombatV6TrainingRuntimeSnapshotV1 {

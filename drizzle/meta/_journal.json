@@ -799,6 +799,27 @@
       "when": 1797843531200,
       "tag": "0114_share_snapshots",
       "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1797923772817,
+      "tag": "0115_assistant_directory",
+      "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1798192465027,
+      "tag": "0116_equipment_lock",
+      "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1798423282549,
+      "tag": "0117_subscription_gifts",
+      "breakpoints": true
     }
   ]
 }

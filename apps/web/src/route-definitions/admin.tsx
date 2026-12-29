@@ -1,4 +1,5 @@
 import { lazyRoute } from '@app/lib/router/lazyRoute';
+import { adminRoute, workbench } from '@app/routes/admin/_config/nav';
 import { Route } from 'react-router';
 import { title } from './handles';
 
@@ -11,121 +12,99 @@ export const adminRoutes = (
     <Route
       index
       lazy={lazyRoute(() => import('@app/routes/admin/route'))}
-      handle={title('总览')}
+      handle={title(workbench.title)}
     />
     <Route
-      path="feedback"
+      {...adminRoute('feedback')}
       lazy={lazyRoute(() => import('@app/routes/admin/feedback/route'))}
-      handle={title('用户反馈')}
     />
     <Route
-      path="accounts"
+      {...adminRoute('accounts')}
       lazy={lazyRoute(() => import('@app/routes/admin/accounts/route'))}
-      handle={title('账号管理')}
     />
     <Route
-      path="captcha"
+      {...adminRoute('captcha')}
       lazy={lazyRoute(() => import('@app/routes/admin/captcha/route'))}
-      handle={title('人机验证')}
     />
     <Route
-      path="world-chat"
+      {...adminRoute('world-chat')}
       lazy={lazyRoute(() => import('@app/routes/admin/world-chat/route'))}
-      handle={title('世界聊天')}
     />
     <Route
-      path="transfers"
+      {...adminRoute('transfers')}
       lazy={lazyRoute(() => import('@app/routes/admin/transfers/route'))}
-      handle={title('跨服转入审核')}
     />
     <Route
-      path="broadcast/game-mail"
+      {...adminRoute('broadcast/game-mail')}
       lazy={lazyRoute(
         () => import('@app/routes/admin/broadcast/game-mail/route'),
       )}
-      handle={title('系统邮件')}
     />
     <Route
-      path="announcement"
+      {...adminRoute('announcement')}
       lazy={lazyRoute(() => import('@app/routes/admin/announcement/route'))}
-      handle={title('游戏公告')}
     />
     <Route
-      path="item-library"
+      {...adminRoute('item-library')}
       lazy={lazyRoute(() => import('@app/routes/admin/item-library/route'))}
-      handle={title('材料库')}
     />
     <Route
-      path="reputation-shop"
+      {...adminRoute('reputation-shop')}
       lazy={lazyRoute(() => import('@app/routes/admin/reputation-shop/route'))}
-      handle={title('声望商店管理')}
     />
     <Route
-      path="sect-shop"
+      {...adminRoute('sect-shop')}
       lazy={lazyRoute(() => import('@app/routes/admin/sect-shop/route'))}
-      handle={title('宗门宝库管理')}
     />
     <Route
-      path="redeem-codes"
+      {...adminRoute('redeem-codes')}
       lazy={lazyRoute(() => import('@app/routes/admin/redeem-codes/route'))}
-      handle={title('兑换码管理')}
     />
     <Route
-      path="redeem-codes/new"
+      {...adminRoute('redeem-codes', { segment: 'new', title: '新建兑换码' })}
       lazy={lazyRoute(() => import('@app/routes/admin/redeem-codes/new/route'))}
-      handle={title('新建兑换码')}
     />
     <Route
-      path="sponsorship"
+      {...adminRoute('sponsorship')}
       lazy={lazyRoute(() => import('@app/routes/admin/sponsorship/route'))}
-      handle={title('功德簿管理')}
     />
     <Route
-      path="growth"
+      {...adminRoute('growth')}
       lazy={lazyRoute(() => import('@app/routes/admin/growth/route'))}
-      handle={title('玩家增长')}
     />
     <Route
-      path="ai-usage"
+      {...adminRoute('ai-usage')}
       lazy={lazyRoute(() => import('@app/routes/admin/ai-usage/route'))}
-      handle={title('AI 用量')}
     />
     <Route
-      path="online-users"
+      {...adminRoute('online-users')}
       lazy={lazyRoute(() => import('@app/routes/admin/online-users/route'))}
-      handle={title('在线监测')}
     />
     <Route
-      path="enemy-simulator"
+      {...adminRoute('enemy-simulator')}
       lazy={lazyRoute(() => import('@app/routes/admin/enemy-simulator/route'))}
-      handle={title('敌人生成模拟器')}
     />
     <Route
-      path="tower-enemy-sets"
+      {...adminRoute('tower-enemy-sets')}
       lazy={lazyRoute(() => import('@app/routes/admin/tower-enemy-sets/route'))}
-      handle={title('蜃楼敌人')}
     />
     <Route
-      path="alchemy-contest"
+      {...adminRoute('alchemy-contest')}
       lazy={lazyRoute(() => import('@app/routes/admin/alchemy-contest/route'))}
-      handle={title('炼丹大会管理')}
     />
     <Route
-      path="baixiao-meet"
+      {...adminRoute('baixiao-meet')}
       lazy={lazyRoute(() => import('@app/routes/admin/baixiao-meet/route'))}
-      handle={title('百晓盛会题库')}
     />
     <Route
-      path="dungeon-scenarios"
+      {...adminRoute('dungeon-scenarios')}
       lazy={lazyRoute(
         () => import('@app/routes/admin/dungeon-scenarios/route'),
       )}
-      handle={title('云游剧本管理')}
     />
     <Route
-      path="community-group"
+      {...adminRoute('community-group')}
       lazy={lazyRoute(() => import('@app/routes/admin/community-qrcode/route'))}
-      handle={title('QQ交流群')}
     />
   </Route>
 );

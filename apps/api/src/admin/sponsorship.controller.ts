@@ -84,6 +84,26 @@ export class AdminSponsorshipController {
   ) {
     return this.service.transferSubscription(user.id, id, body);
   }
+  @Get('subscription-gifts/:cultivatorId')
+  gifts(@Param('cultivatorId') id: string) {
+    return this.service.gifts(id);
+  }
+  @Post('subscription-gifts')
+  gift(
+    @CurrentUser() user: AuthUser,
+    @JsonBody({ fallback: null }) body: unknown,
+  ) {
+    return this.service.gift(user.id, body);
+  }
+  @Post('subscription-gifts/:giftId/revoke')
+  @HttpCode(200)
+  revokeGift(
+    @CurrentUser() user: AuthUser,
+    @Param('giftId') id: string,
+    @JsonBody({ fallback: null }) body: unknown,
+  ) {
+    return this.service.revokeGift(user.id, id, body);
+  }
   @Post('manual-grants')
   @HttpCode(201)
   grant(

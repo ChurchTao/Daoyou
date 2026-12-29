@@ -1,6 +1,6 @@
 import type { ResourceOperation } from '@daoyou/game-domain/resources';
 import { ItemGrantSchema } from '@daoyou/game-rules/inventory';
-import { DUNGEON_COST_RANK_VALUES } from '@daoyou/game-domain/dungeon';
+import { DUNGEON_COST_RANK_VALUES, type PlayerInfo } from '@daoyou/game-domain/dungeon';
 import { ENEMY_RACE_VALUES } from '@daoyou/game-domain/character';
 import { REALM_STAGE_VALUES } from '@daoyou/constants/realms';
 import { z } from 'zod';
@@ -365,35 +365,6 @@ export const DungeonSettlementSchema = z
   })
   .describe('结算信息');
 
-export const PlayerInfoSchema = z.object({
-  id: z.string().optional(),
-  name: z.string(),
-  realm: z.string(),
-  gender: z.string(),
-  age: z.number(),
-  lifespan: z.number(),
-  personality: z.string(),
-  attributes: z.object({
-    vitality: z.number(),
-    strength: z.number(),
-    spirit: z.number(),
-    endurance: z.number(),
-    speed: z.number(),
-    willpower: z.number(),
-  }),
-  spiritual_roots: z.array(z.string()),
-  fates: z.array(z.string()),
-  skills: z.array(z.string()),
-  spirit_stones: z.number(),
-  background: z.string(),
-  inventory_summary: z.string().optional(),
-  resourceCaps: z.object({
-    maxHp: z.number(),
-    maxMp: z.number(),
-  }),
-});
-
-export type PlayerInfo = z.infer<typeof PlayerInfoSchema>;
 export type DungeonOption = z.infer<typeof DungeonOptionSchema>;
 export type DungeonRound = z.infer<typeof DungeonRoundSchema>;
 export type DungeonSettlement = z.infer<typeof DungeonSettlementSchema>;

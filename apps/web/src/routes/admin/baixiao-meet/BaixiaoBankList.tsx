@@ -1,13 +1,14 @@
 import { Badge, StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
 import { Checkbox } from '@app/components/design-system/choices';
-import { ContentState } from '@app/components/design-system/content-state';
 import {
-  Disclosure,
-  DisclosureSummary,
-} from '@app/components/design-system/disclosure';
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
+import { Drawer } from '@app/components/design-system/drawer';
 import { InputField } from '@app/components/design-system/input';
-import { Pagination } from '@app/components/design-system/pagination';
+import { AdminList } from '../_components/AdminList';
+
 import {
   SelectField,
   SelectOption,
@@ -35,48 +36,34 @@ const initialFilters = { query: '', category: '', difficulty: '', status: '' };
 
 function QuestionDetails({ item }: { item: BankQuestion }) {
   return (
-    <Disclosure className="min-w-0 flex-1">
-      <DisclosureSummary>
-        <span className="min-w-0">
-          <span className="block font-medium [overflow-wrap:anywhere]">
-            {item.prompt}
-          </span>
-          <span className="text-ink-secondary mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-sm">
-            <Badge>{categoryLabels[item.category]}</Badge>
-            <Badge>{difficultyLabels[item.difficulty]}</Badge>
-            <Badge>{item.kind === 'choice' ? '单选' : '是非'}</Badge>
-            <StatusLabel
-              tone={item.status === 'published' ? 'good' : 'neutral'}
-            >
-              {statusLabels[item.status]}
-            </StatusLabel>
-          </span>
-        </span>
-      </DisclosureSummary>
-      <div className="space-y-3 pt-3 pb-2 text-sm">
-        <ol className="list-decimal space-y-1 pl-5">
-          {item.options.map((option, index) => (
-            <li
-              key={option}
-              className={
-                index === item.correct ? 'text-teal font-semibold' : undefined
-              }
-            >
-              {option}
-              {index === item.correct && '（正确）'}
-            </li>
-          ))}
-        </ol>
-        <dl className="text-ink-secondary grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 [overflow-wrap:anywhere]">
-          <dt>解析</dt>
-          <dd>{item.explanation}</dd>
-          <dt>出处</dt>
-          <dd>{item.source}</dd>
-          <dt>知识点</dt>
-          <dd className="font-mono">{item.knowledgeKey}</dd>
-        </dl>
-      </div>
-    </Disclosure>
+    <div className="space-y-4 text-sm wrap-anywhere">
+      <p className="text-base font-semibold">{item.prompt}</p>
+      <p>
+        {categoryLabels[item.category]} · {difficultyLabels[item.difficulty]} ·{' '}
+        {item.kind === 'choice' ? '单选' : '是非'} · {statusLabels[item.status]}
+      </p>
+      <ol className="list-decimal space-y-1 pl-5">
+        {item.options.map((option, index) => (
+          <li
+            key={option}
+            className={
+              index === item.correct ? 'text-teal font-semibold' : undefined
+            }
+          >
+            {option}
+            {index === item.correct && '（正确）'}
+          </li>
+        ))}
+      </ol>
+      <dl className="text-ink-secondary grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 [overflow-wrap:anywhere]">
+        <dt>解析</dt>
+        <dd>{item.explanation}</dd>
+        <dt>出处</dt>
+        <dd>{item.source}</dd>
+        <dt>知识点</dt>
+        <dd className="font-mono">{item.knowledgeKey}</dd>
+      </dl>
+    </div>
   );
 }
 
@@ -92,6 +79,9 @@ export function BaixiaoBankList({
     status: BaixiaoQuestionStatus,
   ) => Promise<boolean>;
 }) {
+  const [detail, setDetail] = useState<BankQuestion | null>(null);
+  const [action, setAction] = useState<BaixiaoQuestionStatus | null>(null);
+  const [retry, setRetry] = useState(0);
   const [filters, setFilters] = useState(initialFilters);
   const [checked, setChecked] = useState<string[]>([]);
   const [page, setPage] = useState(0);
@@ -105,7 +95,7 @@ export function BaixiaoBankList({
     if (value.trim()) params.set(key, value.trim());
   }
   const query = params.toString();
-  const requestKey = `${revision}:${query}`;
+  const requestKey = `${revision}:${retry}:${query}`;
 
   useEffect(() => {
     const request = new AbortController();
@@ -158,19 +148,20 @@ export function BaixiaoBankList({
     setChecked([]);
   }
 
-  async function applyStatus(status: BaixiaoQuestionStatus) {
-    const ids = selected
-      .filter((item) => item.status !== status)
-      .map(({ id }) => id);
-    if (ids.length > 0 && (await changeStatus(ids, status))) setChecked([]);
+  const ids = selected
+    .filter((item) => item.status !== action)
+    .map((item) => item.id);
+  async function applyStatus() {
+    if (!action || !ids.length || pending) return;
+    if (await changeStatus(ids, action)) setChecked([]);
+    setAction(null);
   }
-
   return (
     <section aria-labelledby="baixiao-bank-list" className="space-y-3">
       <h3 id="baixiao-bank-list" className="text-lg font-semibold">
         题目列表
       </h3>
-      <div className="border-ink/15 bg-paper-2 grid grid-cols-2 items-end gap-3 border-y p-3 sm:grid-cols-[minmax(10rem,2fr)_minmax(7.5rem,1fr)_minmax(5rem,0.7fr)_minmax(5rem,0.7fr)]">
+      <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[minmax(10rem,2fr)_minmax(7.5rem,1fr)_minmax(5rem,0.7fr)_minmax(5rem,0.7fr)]">
         <InputField
           label="搜索题干"
           type="search"
@@ -233,17 +224,10 @@ export function BaixiaoBankList({
               选中本页
             </label>
           )}
-          {loaded?.data && (
-            <p role="status">
-              找到{' '}
-              <b className="font-mono">{loaded.data.total.toLocaleString()}</b>{' '}
-              题
-            </p>
-          )}
-          {filtered && (
+          {filtered && visible.length > 0 && (
             <Button
               variant="secondary"
-              className="min-h-11"
+
               onClick={() => updateFilters(initialFilters)}
             >
               清除筛选
@@ -259,8 +243,8 @@ export function BaixiaoBankList({
               disabled={
                 pending || !selected.some(({ status }) => status === 'retired')
               }
-              className="min-h-11"
-              onClick={() => void applyStatus('published')}
+
+              onClick={() => setAction('published')}
             >
               恢复所选
             </Button>
@@ -269,65 +253,117 @@ export function BaixiaoBankList({
                 pending ||
                 !selected.some(({ status }) => status === 'published')
               }
-              className="min-h-11"
-              onClick={() => void applyStatus('retired')}
+
+              onClick={() => setAction('retired')}
             >
               停用所选
             </Button>
           </div>
         )}
       </div>
-      {visible.length ? (
-        <ul className="divide-ink/15 border-ink/15 divide-y border-y">
-          {visible.map((item) => (
-            <li className="flex items-start gap-2 py-1 sm:gap-3" key={item.id}>
-              <label className="flex h-11 w-9 shrink-0 cursor-pointer items-center justify-center sm:w-11">
-                <Checkbox
-                  checked={checked.includes(item.id)}
-                  disabled={pending}
-                  aria-label={`选中 ${item.prompt}`}
-                  onCheckedChange={(selected) =>
-                    setChecked(
-                      selected
-                        ? [...checked, item.id]
-                        : checked.filter((id) => id !== item.id),
-                    )
-                  }
-                />
-              </label>
-              <QuestionDetails item={item} />
-            </li>
-          ))}
-        </ul>
-      ) : !loaded ? (
-        <p
-          role="status"
-          className="border-ink/15 text-ink-secondary border-y py-5 text-center text-sm"
+      <AdminList
+        label="题目"
+        loading={!loaded}
+        retry={() => setRetry((n) => n + 1)}
+        error={loaded?.error}
+        total={loaded?.data?.total ?? 0}
+        page={current + 1}
+        pages={pageCount}
+        onPageChange={(next) => movePage(next - 1)}
+        reset={filtered ? () => updateFilters(initialFilters) : undefined}
+        headings={
+          <>
+            <th className="w-12">
+              <span className="sr-only">选择</span>
+            </th>
+            <th>题干</th>
+            <th className="w-36">分类 / 难度</th>
+            <th className="w-20">状态</th>
+            <th className="w-24 text-right">操作</th>
+          </>
+        }
+      >
+        {visible.map((item) => (
+          <tr
+            key={item.id}
+            className="wrap-anywhere max-md:grid-cols-[auto_1fr_auto_auto]"
+          >
+            <td className="max-md:row-span-2">
+              <Checkbox
+                checked={checked.includes(item.id)}
+                disabled={pending}
+                aria-label={`选中 ${item.prompt}`}
+                onCheckedChange={(selected) =>
+                  setChecked(
+                    selected
+                      ? [...checked, item.id]
+                      : checked.filter((id) => id !== item.id),
+                  )
+                }
+              />
+            </td>
+            <td className="max-md:col-span-3">
+              <p>{item.prompt}</p>
+              <Badge>{item.kind === 'choice' ? '单选' : '是非'}</Badge>
+            </td>
+            <td>
+              {categoryLabels[item.category]} ·{' '}
+              {difficultyLabels[item.difficulty]}
+            </td>
+            <td>
+              <StatusLabel
+                tone={item.status === 'published' ? 'good' : 'neutral'}
+              >
+                {statusLabels[item.status]}
+              </StatusLabel>
+            </td>
+            <td className="text-right">
+              <Button onClick={() => setDetail(item)}>详情</Button>
+            </td>
+          </tr>
+        ))}
+      </AdminList>
+      {detail && (
+        <Drawer.Root
+          open
+          onOpenChange={(open) => {
+            if (!open) setDetail(null);
+          }}
         >
-          正在读取题目…
-        </p>
-      ) : loaded.error ? (
-        <ContentState kind="error">{loaded.error}</ContentState>
-      ) : (
-        <ContentState kind={filtered ? 'no-results' : 'empty'}>
-          {filtered ? '没有符合当前筛选的题目。' : '题库暂无题目。'}
-        </ContentState>
+          <Drawer.Surface title="题目详情" size="md">
+            <QuestionDetails item={detail} />
+          </Drawer.Surface>
+        </Drawer.Root>
       )}
-      {pageCount > 1 && (
-        <Pagination.Root aria-label="题库分页" className="justify-end">
-          <Pagination.Previous
-            disabled={current === 0}
-            onClick={() => movePage(current - 1)}
-          />
-          <Pagination.Count>
-            {current + 1} / {pageCount}
-          </Pagination.Count>
-          <Pagination.Next
-            disabled={current + 1 === pageCount}
-            onClick={() => movePage(current + 1)}
-          />
-        </Pagination.Root>
-      )}
+      <AlertDialog.Root
+        open={!!action}
+        busy={pending}
+        onOpenChange={(open) => {
+          if (!open) setAction(null);
+        }}
+      >
+        <AlertDialog.Surface
+          title={action === 'retired' ? '停用所选题目？' : '恢复所选题目？'}
+          footer={
+            <DialogActions>
+              <AlertDialog.Close render={<Button variant="secondary" />}>
+                取消
+              </AlertDialog.Close>
+              <Button
+                variant="primary"
+                loading={pending}
+                disabled={!ids.length}
+                onClick={() => void applyStatus()}
+              >
+                确认{action && statusLabels[action]}
+              </Button>
+            </DialogActions>
+          }
+        >
+          已选 {selected.length} 题，将{action && statusLabels[action]}其中{' '}
+          {ids.length} 题。状态已符合的题目保持不变。
+        </AlertDialog.Surface>
+      </AlertDialog.Root>
     </section>
   );
 }
