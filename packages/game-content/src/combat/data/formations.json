@@ -214,12 +214,12 @@
     "examiner": {
       "selection": "ordered",
       "roster": ["disciple"],
-      "coreHp": [1.05, 1.15, 1.25],
+      "coreHp": [1.25, 1.55, 1.65],
       "coreOutput": [1, 1, 1],
       "add": {
         "count": [1, 1, 2],
         "hp": [0.16, 0.18, 0.15],
-        "output": [0.12, 0.15, 0.15]
+        "output": [0.08, 0.1, 0.1]
       }
     },
     "sectBounty": {
