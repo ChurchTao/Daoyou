@@ -42,7 +42,7 @@
     {
       "id": "tianyan.passive.mobile.flare",
       "name": "飞燎",
-      "description": "[[燎原]]第1个额外目标的[[法术伤害]]系数为73%，其余额外目标为48%。"
+      "description": "[[燎原]]第1个额外目标的[[法术伤害]]系数为90%，其余额外目标为65%。"
     },
     {
       "id": "tianyan.passive.mobile.concentrate",
@@ -87,7 +87,7 @@
     {
       "id": "tianyan.passive.mobile.split",
       "name": "淬华",
-      "description": "[[淬锋]]额外攻击1名[[副目标]]，[[法术伤害]]系数为52%，并享受[[淬锋]]的[[法防穿透]]。额外消耗30点法力。"
+      "description": "[[淬锋]]额外攻击1名[[副目标]]，[[法术伤害]]系数为65%，并享受[[淬锋]]的[[法防穿透]]。额外消耗30点法力。"
     },
     {
       "id": "tianyan.passive.mobile.extend_shield",
@@ -117,7 +117,7 @@
     {
       "id": "tianyan.passive.mobile.heaven",
       "name": "天人",
-      "description": "连续触发[[相生]]时，向仍存活的[[首目标]]追加1段[[法术伤害]]。"
+      "description": "强化[[连生]]追击，连续第2次[[相生]]的追击系数由11%提高至20%，第3次起由22%提高至40%。"
     },
     {
       "id": "tianyan.passive.mobile.break_wall",
@@ -182,7 +182,7 @@
     {
       "id": "tianyan.passive.mobile.exposed",
       "name": "破隙",
-      "description": "[[断枝]]先拆除1项普通防御增益成功时，本击对[[首目标]]的[[直接伤害]]提高10%。"
+      "description": "[[断枝]]先拆除1项普通防御增益成功时，本击对[[首目标]]的[[直接伤害]]增幅从24%提高至30%。"
     },
     {
       "id": "tianyan.passive.mobile.hold_defense",
@@ -202,7 +202,7 @@
     {
       "id": "tianyan.passive.mobile.focus",
       "name": "定波",
-      "description": "持[[火印]]施放[[沧海横流]]时，[[蒸腾]]改为单体法术，伤害系数为115%，[[直接伤害]]提高18%，消耗100点法力。"
+      "description": "持[[火印]]施放[[沧海横流]]时，[[蒸腾]]改为单体法术，伤害系数为135%，[[直接伤害]]提高25%，消耗100点法力。"
     },
     {
       "id": "tianyan.passive.mobile.take_rage",
@@ -218,8 +218,9 @@
   "paths": [
     {
       "id": "tianyan.path.hetu",
+      "unitTags": ["sect.tianyan.hetu"],
       "name": "衍法天师",
-      "description": "利用五行[[相生]]攻击更多敌人，也能为队友提供[[护盾]]和[[治疗]]。",
+      "description": "利用五行[[相生]]攻击更多敌人，[[连生]]时追击首目标，也能为队友提供[[护盾]]和[[治疗]]。",
       "requiresConnectedNodes": true,
       "nodes": [
         {
@@ -255,7 +256,7 @@
         {
           "id": "tianyan.node.mobile.hetu.flare",
           "name": "飞燎",
-          "description": "[[燎原]]第1个额外目标的[[法术伤害]]系数为73%，其余额外目标为48%。",
+          "description": "[[燎原]]第1个额外目标的[[法术伤害]]系数为90%，其余额外目标为65%。",
           "layer": 2,
           "slot": 1,
           "passives": [
@@ -345,7 +346,7 @@
         {
           "id": "tianyan.node.mobile.hetu.split",
           "name": "淬华",
-          "description": "[[淬锋]]额外攻击1名[[副目标]]，[[法术伤害]]系数为52%，并享受[[淬锋]]的[[法防穿透]]。额外消耗30点法力。",
+          "description": "[[淬锋]]额外攻击1名[[副目标]]，[[法术伤害]]系数为65%，并享受[[淬锋]]的[[法防穿透]]。额外消耗30点法力。",
           "layer": 5,
           "slot": 1,
           "passives": [
@@ -421,7 +422,7 @@
         {
           "id": "tianyan.node.mobile.hetu.heaven",
           "name": "天人",
-          "description": "连续触发[[相生]]时，向仍存活的[[首目标]]追加1段[[法术伤害]]。",
+          "description": "强化[[连生]]追击，连续第2次[[相生]]的追击系数由11%提高至20%，第3次起由22%提高至40%。",
           "layer": 7,
           "slot": 2,
           "passives": [
@@ -448,8 +449,9 @@
     },
     {
       "id": "tianyan.path.luoshu",
+      "unitTags": ["sect.tianyan.luoshu"],
       "name": "执衡真君",
-      "description": "利用五行[[相克]]降低敌方防御、削弱攻势，或[[驱散]]敌方增益。",
+      "description": "利用五行[[相克]]重创首目标、降低敌方防御、削弱攻势，或[[驱散]]敌方增益。",
       "requiresConnectedNodes": true,
       "nodes": [
         {
@@ -575,7 +577,7 @@
         {
           "id": "tianyan.node.mobile.luoshu.exposed",
           "name": "破隙",
-          "description": "[[断枝]]先拆除1项普通防御增益成功时，本击对[[首目标]]的[[直接伤害]]提高10%。",
+          "description": "[[断枝]]先拆除1项普通防御增益成功时，本击对[[首目标]]的[[直接伤害]]增幅从24%提高至30%。",
           "layer": 5,
           "slot": 1,
           "passives": [
@@ -615,7 +617,7 @@
         {
           "id": "tianyan.node.mobile.luoshu.focus",
           "name": "定波",
-          "description": "持[[火印]]施放[[沧海横流]]时，[[蒸腾]]改为单体法术，伤害系数为115%，[[直接伤害]]提高18%，消耗100点法力。",
+          "description": "持[[火印]]施放[[沧海横流]]时，[[蒸腾]]改为单体法术，伤害系数为135%，[[直接伤害]]提高25%，消耗100点法力。",
           "layer": 6,
           "slot": 2,
           "passives": [
