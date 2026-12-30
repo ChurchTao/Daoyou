@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin, type UserConfig } from 'vite';
 import type { Options as FontOptions } from 'vite-plugin-font';
 import { VitePWA } from 'vite-plugin-pwa';
+import { androidOtaPlugin } from './plugins/android-ota';
 
 const alias = {
   '@app': fileURLToPath(new URL('./src', import.meta.url)),
@@ -54,6 +55,15 @@ const createBuildId = () =>
 
 const appVersionManifestPlugin = (buildId: string): Plugin => ({
   name: 'app-version-manifest',
+  transformIndexHtml() {
+    return [
+      {
+        tag: 'meta',
+        attrs: { name: 'app-build-id', content: buildId },
+        injectTo: 'head',
+      },
+    ];
+  },
   generateBundle() {
     this.emitFile({
       type: 'asset',
@@ -87,7 +97,6 @@ export default defineConfig(async ({ command }): Promise<UserConfig> => {
   return {
     envDir: false,
     resolve: { alias },
-    define: { __APP_BUILD_ID__: JSON.stringify(buildId) },
     plugins: [
       react(),
       tailwindcss(),
@@ -110,6 +119,7 @@ export default defineConfig(async ({ command }): Promise<UserConfig> => {
       }),
       appVersionManifestPlugin(buildId),
       cloudflareNotFoundPlugin(),
+      androidOtaPlugin(),
       ...VitePWA({
         strategies: 'injectManifest',
         srcDir: 'src',

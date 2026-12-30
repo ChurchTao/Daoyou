@@ -1,9 +1,7 @@
+import { isStandalone, lockLandscape, unlockOrientation } from './platform';
+
 let ownsFullscreen = false;
 let ownsOrientationLock = false;
-
-type LockableOrientation = ScreenOrientation & {
-  lock?: (orientation: 'landscape') => Promise<void>;
-};
 
 export type ActivityFullscreenResult =
   | 'active'
@@ -36,18 +34,6 @@ export interface ActivityViewportState {
   standalone: boolean;
 }
 
-type StandaloneNavigator = Navigator & {
-  standalone?: boolean;
-};
-
-export function isActivityStandalone(): boolean {
-  return (
-    window.matchMedia('(display-mode: standalone)').matches ||
-    window.matchMedia('(display-mode: fullscreen)').matches ||
-    Boolean((navigator as StandaloneNavigator).standalone)
-  );
-}
-
 export function shouldBlockActivityForPortrait(input: {
   coarsePointer: boolean;
   landscape: boolean;
@@ -63,7 +49,7 @@ export function readActivityViewportState(): ActivityViewportState {
     fullscreenSupported:
       document.fullscreenEnabled !== false &&
       typeof document.documentElement.requestFullscreen === 'function',
-    standalone: isActivityStandalone(),
+    standalone: isStandalone(),
   };
 }
 
@@ -72,13 +58,9 @@ async function requestLandscape(
 ): Promise<ActivityOrientationResult> {
   if (current.landscape) return 'landscape';
 
-  const orientation = screen.orientation as LockableOrientation | undefined;
-  if (!orientation?.lock) return 'unsupported';
-
   try {
-    await orientation.lock('landscape');
-    ownsOrientationLock = true;
-    return 'locked';
+    ownsOrientationLock = await lockLandscape();
+    return ownsOrientationLock ? 'locked' : 'unsupported';
   } catch {
     ownsOrientationLock = false;
     return 'rejected';
@@ -114,10 +96,9 @@ export async function requestActivityImmersiveMode(): Promise<ActivityImmersiveR
 }
 
 export async function releaseActivityImmersiveMode(): Promise<void> {
-  const orientation = screen.orientation as LockableOrientation | undefined;
   if (ownsOrientationLock) {
-    orientation?.unlock();
     ownsOrientationLock = false;
+    await unlockOrientation();
   }
   if (ownsFullscreen && document.fullscreenElement && document.exitFullscreen) {
     try {

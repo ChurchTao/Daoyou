@@ -26,6 +26,14 @@
       ]
     },
     {
+      "source": "/android/manifest.json",
+      "headers": [{ "key": "Cache-Control", "value": "no-store" }]
+    },
+    {
+      "source": "/android/files/*",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    },
+    {
       "source": "/version.json",
       "headers": [{ "key": "Cache-Control", "value": "no-store" }]
     },

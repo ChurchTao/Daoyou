@@ -15,6 +15,7 @@ import {
   getResourceLabel,
   getResourceText,
 } from '@daoyou/game-content/presentation/concepts';
+import type { CultivatorPortraitRef } from '@daoyou/contracts/player/avatar';
 import { RealmType } from '@daoyou/constants/realms';
 
 export interface GameHudMetric {
@@ -38,7 +39,7 @@ export interface GameHudCultivationProgress {
   breakthroughFailures: number;
 }
 
-export interface GameHudSnapshot {
+export interface GameHudSnapshot extends CultivatorPortraitRef {
   cultivatorId: string;
   name: string;
   realm: RealmType;
@@ -53,6 +54,7 @@ export interface GameHudSnapshot {
 }
 
 type HudCultivatorView = CultivatorDisplayInput &
+  CultivatorPortraitRef &
   Pick<
     Cultivator,
     | 'title'
@@ -112,6 +114,8 @@ export function buildGameHudSnapshot(input: {
   return {
     cultivatorId: cultivator.id ?? '',
     name: cultivator.name,
+    avatarId: cultivator.avatarId,
+    gender: cultivator.gender,
     realm: cultivator.realm,
     realmStage: cultivator.realm_stage,
     title: cultivator.title ?? null,

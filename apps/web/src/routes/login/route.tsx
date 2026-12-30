@@ -1,3 +1,4 @@
+import { platformCapabilities } from '@app/lib/platform';
 import { ButtonLink } from '@app/components/design-system/button';
 import {
   AuthChoiceCard,
@@ -82,12 +83,14 @@ function LoginChoicePage() {
             title="密码登录"
             description="使用邮箱和密码登录。"
           />
-          <AuthChoiceCard
-            onClick={handleGitHubSignIn}
-            disabled={loading}
-            title={loading ? 'GitHub 登录中……' : 'GitHub 登录'}
-            description="已有 GitHub 账号时可直接登录。"
-          />
+          {platformCapabilities.githubAuth && (
+            <AuthChoiceCard
+              onClick={handleGitHubSignIn}
+              disabled={loading}
+              title={loading ? 'GitHub 登录中……' : 'GitHub 登录'}
+              description="已有 GitHub 账号时可直接登录。"
+            />
+          )}
         </div>
       </AuthPageShell>
       {dialogOutlet}

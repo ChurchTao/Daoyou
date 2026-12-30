@@ -7,6 +7,12 @@
       "outputs": ["dist/**"],
       "env": ["NODE_ENV", "VITE_*", "CF_PAGES_COMMIT_SHA", "GITHUB_SHA"]
     },
+    "@daoyou/web#build": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "env": ["NODE_ENV", "VITE_*", "CF_PAGES_COMMIT_SHA", "GITHUB_SHA"],
+      "passThroughEnv": ["ANDROID_OTA_PRIVATE_KEY", "ANDROID_OTA_REVISION"]
+    },
     "typecheck": {
       "dependsOn": ["^build", "^typecheck"],
       "outputs": []

@@ -8,6 +8,7 @@ import { Toast } from '@app/components/design-system/toast';
 import { trackGame } from '@app/lib/analytics';
 import { apiFetch } from '@app/lib/api/fetch';
 import { clientEnv } from '@app/lib/env';
+import { prefersLongPressSave } from '@app/lib/platform';
 import type {
   CreateShareResponse,
   SharePreviewResponse,
@@ -20,15 +21,6 @@ import { usePosterImage } from './usePosterImage';
 type Published = CreateShareResponse['data'];
 type Preview = SharePreviewResponse['data'];
 type Action = 'save' | 'generate' | 'copy';
-
-function prefersLongPressSave() {
-  // iPadOS may report a desktop Mac, even with a trackpad attached.
-  return (
-    /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ||
-    window.matchMedia('(pointer: coarse) and (hover: none)').matches
-  );
-}
 
 class RequestFailure extends Error {
   constructor(readonly status: number) {

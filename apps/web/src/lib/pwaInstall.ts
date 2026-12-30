@@ -1,4 +1,4 @@
-import { browserDevice } from './browserDevice';
+import { iosDevice, isStandalone, observeDisplayMode } from './platform';
 
 export type PwaInstallStatus =
   | 'installed'
@@ -20,10 +20,6 @@ interface BeforeInstallPromptEvent extends Event {
   }>;
 }
 
-interface StandaloneNavigator extends Navigator {
-  standalone?: boolean;
-}
-
 export interface PwaInstallSnapshot {
   status: PwaInstallStatus;
   standalone: boolean;
@@ -33,7 +29,7 @@ export interface PwaInstallSnapshot {
 let deferredPrompt: BeforeInstallPromptEvent | undefined;
 let initialized = false;
 let installObserved = false;
-let iosDevice = false;
+let ios = false;
 let snapshot: PwaInstallSnapshot = {
   status: 'unavailable',
   standalone: false,
@@ -41,19 +37,11 @@ let snapshot: PwaInstallSnapshot = {
 };
 const subscribers = new Set<() => void>();
 
-function isStandalone(): boolean {
-  return (
-    window.matchMedia('(display-mode: standalone)').matches ||
-    window.matchMedia('(display-mode: fullscreen)').matches ||
-    Boolean((navigator as StandaloneNavigator).standalone)
-  );
-}
-
 function createSnapshot(): PwaInstallSnapshot {
   const standalone = isStandalone();
   return {
     standalone,
-    ios: iosDevice,
+    ios,
     status: standalone || installObserved
       ? 'installed'
       : deferredPrompt
@@ -73,8 +61,6 @@ export function initializePwaInstallCapture() {
   if (initialized) return;
   initialized = true;
 
-  const displayMode = window.matchMedia('(display-mode: standalone)');
-  const fullscreenMode = window.matchMedia('(display-mode: fullscreen)');
   const handleBeforeInstallPrompt = (event: Event) => {
     event.preventDefault();
     deferredPrompt = event as BeforeInstallPromptEvent;
@@ -88,10 +74,9 @@ export function initializePwaInstallCapture() {
 
   window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
   window.addEventListener('appinstalled', handleInstalled);
-  displayMode.addEventListener('change', publish);
-  fullscreenMode.addEventListener('change', publish);
-  void browserDevice.then(({ vendor, type }) => {
-    iosDevice = vendor === 'Apple' && (type === 'mobile' || type === 'tablet');
+  observeDisplayMode(publish);
+  void iosDevice.then((detected) => {
+    ios = detected;
     publish();
   });
 }

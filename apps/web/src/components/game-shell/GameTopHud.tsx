@@ -1,11 +1,11 @@
 import { HorizontalScroll } from '@app/components/design-system/scroll-area';
+import { RoundCultivatorAvatar } from '@app/components/feature/cultivator/CultivatorAvatar';
 import { useQiState } from '@app/components/feature/cultivator/useQiState';
 import { MeritStamp } from '@app/components/feature/merit/MeritStamp';
 import { useActiveSectContextQuery } from '@app/components/feature/sect/sectContext';
 import { getSectIdentityLabels } from '@app/components/feature/sect/sectIdentityDisplay';
 import { useSectIdentityDialog } from '@app/components/feature/sect/useSectIdentityDialog';
 import Link from '@app/components/router/AppLink';
-import { GameImage } from '@app/components/ui/GameImage';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { getGameConceptInfo } from '@daoyou/game-content/presentation/concepts';
 import type { ReactNode } from 'react';
@@ -124,13 +124,15 @@ export function GameTopHud({ snapshot }: { snapshot: GameHudSnapshot | null }) {
             <Link
               href="/game/cultivator"
               aria-label="查看角色"
-              className="border-ink/12 bg-paper flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-dashed md:h-16 md:w-16"
+              className="flex shrink-0 rounded-full"
             >
-              <GameImage
-                purpose="interface"
-                src="/assets/daoyou_logo.webp"
-                alt=""
-                className="-mt-0.5 h-9 w-9 object-contain md:h-12 md:w-12"
+              <RoundCultivatorAvatar
+                avatarId={snapshot.avatarId}
+                gender={snapshot.gender}
+                name={snapshot.name}
+                size="96"
+                decorative
+                className="size-11 md:size-16"
               />
             </Link>
 
