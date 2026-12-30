@@ -81,7 +81,7 @@ printf '%s\n' "$VITE_ANDROID_OTA_PUBLIC_KEY"
 | 变量 | 内容 |
 | --- | --- |
 | `VITE_ANDROID_OTA_PUBLIC_KEY` | 上面打印的单行 Base64 SPKI 公钥，APK 构建时也需要 |
-| `ANDROID_OTA_PRIVATE_KEY` | signing.pem 全文，设为构建密钥，支持真实换行或字面量 `\n`，不加 VITE 前缀 |
+| `ANDROID_OTA_PRIVATE_KEY` | PKCS#8 私钥。EdgeOne 使用去掉 PEM 首尾标记和换行的单行 Base64 正文，Cloudflare 使用加密变量。也支持完整 PEM 和字面量 `\n`。仅限生产环境，不加 VITE 前缀 |
 
 3. 在带公钥的终端运行 `pnpm run android:sync`，按上文构建并签名。旧包及未设置公钥的 APK 需要覆盖升级一次。插件、权限、签名公钥或原生配置变更时递增 [versionCode 和 versionName](app/build.gradle) 并重新发行 APK。
 

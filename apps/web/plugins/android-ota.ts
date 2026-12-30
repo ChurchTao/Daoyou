@@ -75,10 +75,11 @@ export function androidOtaPlugin(): Plugin {
         revision,
         files: files.sort((a, b) => a.path.localeCompare(b.path, 'en')),
       });
-      const key = await importPKCS8(
-        privateKey.replaceAll('\\n', '\n'),
-        'ES256',
-      );
+      // EdgeOne rejects spaces in PEM headers. Accept the PKCS#8 body alone.
+      const pem = privateKey.startsWith('-----BEGIN PRIVATE KEY-----')
+        ? privateKey.replaceAll('\\n', '\n')
+        : `-----BEGIN PRIVATE KEY-----\n${privateKey}\n-----END PRIVATE KEY-----`;
+      const key = await importPKCS8(pem, 'ES256');
       const token = await new CompactSign(Buffer.from(JSON.stringify(release)))
         .setProtectedHeader({ alg: 'ES256' })
         .sign(key);
