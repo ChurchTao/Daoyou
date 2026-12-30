@@ -6,7 +6,7 @@
 | 构建 | 应用 ID | 前端与服务 |
 | --- | --- | --- |
 | local | `org.daoyou.game.local` | 本机 Vite 热更新，本地 API 和 WebSocket 走 Vite 代理 |
-| debug / release | `org.daoyou.game` | APK 内置页面和素材，自动选择国内或海外站点 |
+| debug / release | `org.daoyou.game` | APK 内置轻量启动器，首次联网下载完整游戏 |
 
 ## 本地开发
 
@@ -34,23 +34,47 @@ macOS 脚本从系统 Java 列表选择 JDK 21，默认 SDK 位于 `~/Library/An
 - 修改 React 和 CSS 后直接看热更新。Chrome 打开 `chrome://inspect/#devices` 查看 WebView 控制台、网络与调试断点。原生断点可用 Android Studio 打开本目录，选择 local 变体。改原生代码或插件后重新运行调试命令。
 - 结束调试时关闭应用、停止开发服务，可用 `adb reverse --remove tcp:5174` 取消端口转发。
 
-## 构建内置资源版
+## 构建轻量启动器
 
-每次前端或插件变更都要重新同步。首次使用 Android Studio 也要先同步，生成插件路径、资源和配置。macOS 可用以下命令。
+启动器、插件或原生配置变更后重新同步。普通游戏前端更新只需发布网站。首次使用 Android Studio 也要先同步，生成插件路径、资源和配置。macOS 可用以下命令。
 
 ```sh
 export JAVA_HOME="$(/usr/libexec/java_home -v 21)"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+# 首次配置见下文。使用和网站签名密钥对应的公钥。
+export VITE_ANDROID_OTA_PUBLIC_KEY="$(cat "$HOME/.config/daoyou-ota/public.b64")"
 pnpm run android:sync
 cd apps/android
 ./gradlew :app:assembleDebug :app:assembleRelease :app:lintDebug :app:lintLocal
 ```
 
-- 同步命令使用普通 Web 构建，再把 `apps/web/dist` 复制到 Android assets。如果已在同一工作区执行带签名的 `pnpm run build:client`，可直接执行 `pnpm --filter @daoyou/web exec cap sync android` 复用现有产物，无需再次构建。
-- [平台能力模块](../web/src/lib/platform.ts) 在运行时区分浏览器、内置资源版和本地调试。浏览器沿用 PWA 和 Service Worker，内置资源版使用原生 API 线路和 Capgo，local 只确认原生启动成功并连接 Vite。
+- 同步命令独立构建 [启动器](../web/android-launcher/index.html)，仅将 `apps/web/android-launcher/dist` 复制到 APK。未配置有效公钥时构建失败。网站继续构建到 `apps/web/dist`。
+- [平台能力模块](../web/src/lib/platform.ts) 在运行时区分浏览器、Android 和本地调试。浏览器沿用 PWA 和 Service Worker，Android 使用原生 API 线路和 Capgo，local 只确认原生启动成功并连接 Vite。
 - [主配置](../web/capacitor.config.json)默认使用国内站的 HTTPS 来源，Gradle 同时生成海外配置。[local 变体](app/build.gradle)从同一份配置生成调试配置，仅在本地加入 Vite 地址，WebView 调试跟随 debug 构建设置。进入游戏仍需联网。首次发行支持热更新的 APK 前，按下文配置公钥后再同步。
 - `app/build/outputs/apk/debug/app-debug.apk` 是连接线上服务的调试签名包。勿使用本地测试凭据。正式包 `app/build/outputs/apk/release/app-release-unsigned.apk` 需通过 Android Studio 或 apksigner 签名。升级须沿用签名并递增 versionCode，不提交密钥和密码。
 - Android 客户端使用邮箱验证码或密码登录，GitHub 授权和绑定保留在网页。系统浏览器和应用不共享 Cookie。
+
+## 正式 APK 签名与官网分发
+
+正式应用 ID 为 `org.daoyou.game`。发行证书 SHA-256 指纹为 `1fe7b95a782a59d29041db8c30974a9cc28d0eb4c7b98d83c43d9889b755307c`。发行密钥与 OTA 密钥独立。密钥库和密码要分别离线备份，不能提交到仓库。更换开发机时恢复原密钥，不能重新生成。
+
+在已配置发行密钥和登录钥匙串的 macOS 上，从仓库根目录执行同步和 Release 构建后签名。正式包与同应用 ID 的调试包签名不同，不能互相覆盖。
+
+```sh
+(
+  set -e
+  signer="$ANDROID_HOME/build-tools/37.0.0/apksigner"
+  dir=apps/android/app/build/outputs/apk/release
+  export SIGNING_PASSWORD="$(security find-generic-password -a daoyou-release -s org.daoyou.game.release -w)"
+  "$signer" sign --ks "$HOME/.config/daoyou-android/release.p12" \
+    --ks-key-alias daoyou-release --ks-pass env:SIGNING_PASSWORD \
+    --v4-signing-enabled false --out "$dir/daoyou.apk" "$dir/app-release-unsigned.apk"
+  unset SIGNING_PASSWORD
+  "$signer" verify --verbose --print-certs "$dir/daoyou.apk"
+)
+```
+
+核对指纹后，将签名产物 `daoyou.apk` 复制到官网仓库 `public/download/daoyou.apk`。先发布官网并核对两站 `/download/daoyou.apk` 的响应头和文件哈希，再发布游戏内的下载入口。日常 OTA 无需替换官网安装包。
 
 ## 单 APK 与双站热更新
 
@@ -73,7 +97,7 @@ mkdir "$keydir" && openssl genpkey -algorithm EC \
   -pkeyopt ec_paramgen_curve:prime256v1 -pkeyopt ec_param_enc:named_curve \
   -out "$keydir/signing.pem"
 export VITE_ANDROID_OTA_PUBLIC_KEY="$(openssl pkey -in "$keydir/signing.pem" -pubout -outform DER | openssl base64 -A)"
-printf '%s\n' "$VITE_ANDROID_OTA_PUBLIC_KEY"
+printf '%s' "$VITE_ANDROID_OTA_PUBLIC_KEY" > "$keydir/public.b64"
 ```
 
 2. 在两个站点受信任的生产构建环境设置以下变量。禁止把签名密钥提供给外部 PR 和不受信任的预览构建。不要写入仓库或构建日志。
@@ -90,16 +114,18 @@ printf '%s\n' "$VITE_ANDROID_OTA_PUBLIC_KEY"
 保留两个网站原有的 `deploy/client` 分支部署，构建命令均为 `pnpm run build:client`，输出 `apps/web/dist`。两站沿用各自 Web 版的 `VITE_API_BASE_URL`。两个密钥均未配置时只构建普通网站，缺少其中一个会中止发布。APK 和 API 服务器无需接触私钥。
 
 - [Vite 插件](../web/plugins/android-ota.ts) 在同一次应用构建的 `writeBundle` 钩子中读取最终文件并签名。脚本、样式、字体和图片直接使用网站路径。为避免托管平台重定向或改写 HTML，入口文件额外按原始字节写入 `android/files/<sha256>.bin`。清单不含 Service Worker、站点托管规则和更新目录本身。
-- Turbo 仅向 Web 构建任务透传签名密钥和可选版本号，关闭该任务缓存以免重用旧清单，依赖库继续使用缓存。单独运行 `pnpm run android:sync` 时只需公钥，插件跳过签名。不要在网站部署中设置 `ANDROID_APK_BUILD`。
+- Turbo 仅向 Web 构建任务透传签名密钥和可选版本号，关闭该任务缓存以免重用旧清单，依赖库继续使用缓存。单独运行 `pnpm run android:sync` 时只需公钥，不运行网站签名插件。
 - 两站分别生成 `/android/manifest.json`，包含 ES256 签名的 JWS。使用部署合并提交的 Git 时间戳（秒）作为 revision，要求单调递增。构建环境无法读取 Git 时，需由发布流程向两站传入同一个递增正整数 `ANDROID_OTA_REVISION`。同秒发布应使用更新的提交时间。部署后分别检查清单返回 JSON、禁用缓存，关闭资源内容改写，确保 CDN 不会返回旧字节。
 - 本地使用独立测试密钥，在已导出测试公钥的终端执行 `ANDROID_OTA_PRIVATE_KEY="$(cat "$keydir/signing.pem")" pnpm run build:client` 可检查产物及签名文件数。该命令不会上传文件。
 
 ### 激活与回滚
 
+首次启动需要联网。启动器确认自身就绪后，下载并验证本站清单，按文件下载完整资源，自动切换至游戏。下载失败可手动重试。下载中途退出后，启动器会取消同一版本遗留的原生任务，复用 Capgo 已校验的文件缓存，不保证单个文件断点续传。发布新原生版本时，先确保两站都有匹配原生版本和构建号的清单，再分发 APK。清单只提供当前原生版本，切换版本后，旧启动器全新安装或清除数据后需要升级 APK。
+
 [客户端](../web/src/lib/androidUpdates.ts) 在根路由成功挂载后，以原生 HTTP 请求本站清单，避开 WebView 对同源请求的本地拦截。验签后检查应用 ID、原生版本、构建号及 revision。Capgo 复用 APK 内置文件和已缓存文件，下载缺失内容并验证 SHA-256。下载完成后下次联网启动 WebView 时切换，切后台再回来不会强制刷新。下载失败保留当前版本，下次启动重试。遇到站点发布中途文件切换，校验不通过也会放弃本次更新。
 
 Capgo 的资源版本为 `<versionName>+ota.<revision>.<清单 SHA-256>`。原生版本号用于 Capgo 的最低版本检查，versionCode 仍须严格匹配，更新顺序只看签名清单中的 revision。
 
-新包 20 秒内未成功挂载根路由时，Capgo 自动回到上一个可用包或 APK 内置包，删除失败包。已尝试的 revision 不会重复安装。首屏成功后的业务异常无法自动识别。使用 `adb logcat -s CapgoUpdater` 检查切换与回滚。
+新包 20 秒内未成功挂载根路由时，Capgo 自动回到上一个可用游戏包或 APK 内置启动器，删除失败包。已尝试的 revision 不会自动重复安装。首次激活失败时，启动器允许玩家手动重试同一版本。首屏成功后的业务异常无法自动识别。使用 `adb logcat -s CapgoUpdater` 检查切换与回滚。
 
 紧急暂停可临时下线两站清单并刷新缓存，已下载的包仍可能激活。回退时将已验证的前端内容作为同一原生版本上的新合并提交发布，确保 revision 更高。直接切回旧站点部署无法让已升级客户端降级。

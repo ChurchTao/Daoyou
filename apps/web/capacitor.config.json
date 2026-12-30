@@ -1,7 +1,7 @@
 {
   "appId": "org.daoyou.game",
   "appName": "万界道友",
-  "webDir": "dist",
+  "webDir": "android-launcher/dist",
   "android": {
     "path": "../android",
     "backgroundColor": "#f3efe7"
