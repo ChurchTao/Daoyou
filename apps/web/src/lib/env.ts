@@ -1,3 +1,4 @@
+import { platformCapabilities } from './platform';
 const clientImportMetaEnv = import.meta.env as Record<
   string,
   string | undefined
@@ -19,7 +20,9 @@ export const clientEnv = {
   shareBeast: getOptionalEnv('VITE_SHARE_BEAST') === 'on',
   umamiScript: getOptionalEnv('VITE_UMAMI_SCRIPT_URL')?.trim(),
   umamiWebsiteId: getOptionalEnv('VITE_UMAMI_WEBSITE_ID')?.trim(),
-  apiBaseUrl: getOptionalEnv('VITE_API_BASE_URL')?.replace(/\/+$/, ''),
+  apiBaseUrl:
+    platformCapabilities.androidApi ??
+    getOptionalEnv('VITE_API_BASE_URL')?.replace(/\/+$/, ''),
   shareSiteUrl: getOptionalEnv('VITE_SHARE_SITE_URL')
     ?.trim()
     .replace(/\/+$/, ''),

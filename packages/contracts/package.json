@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./android-updates": "./dist/androidUpdates.js",
     "./assistants": "./dist/assistants.js",
     "./party": {
       "types": "./dist/party.d.ts",
@@ -111,6 +112,7 @@
     "@daoyou/combat-core": "workspace:*",
     "@daoyou/constants": "workspace:*",
     "@daoyou/game-domain": "workspace:*",
+    "jose": "^6.2.15",
     "zod": "^4.6.7"
   }
 }

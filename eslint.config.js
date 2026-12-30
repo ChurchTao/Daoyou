@@ -8,7 +8,6 @@ export default tseslint.config(
   {
     ignores: [
       '**/dist/**',
-      'apps/web/dist-android/**',
       'apps/android/**/build/**',
       'apps/android/app/src/main/assets/public/**',
       'apps/api/**',

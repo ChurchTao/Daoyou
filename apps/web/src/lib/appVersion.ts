@@ -30,7 +30,10 @@ const DYNAMIC_IMPORT_ERROR_PATTERNS = [
 ];
 
 export const CURRENT_BUILD_ID =
-  typeof __APP_BUILD_ID__ === 'string' ? __APP_BUILD_ID__ : 'test';
+  typeof document === 'undefined'
+    ? 'test'
+    : (document.querySelector<HTMLMetaElement>('meta[name="app-build-id"]')
+        ?.content ?? 'dev');
 
 export function parseAppVersionManifest(
   value: unknown,

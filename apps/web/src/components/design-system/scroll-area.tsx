@@ -1,4 +1,5 @@
 import { cn } from '@app/lib/cn';
+import { standaloneDisplay } from '@app/lib/platform';
 import { ScrollArea as BaseScrollArea } from '@base-ui/react/scroll-area';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import styles from './scroll-area.module.css';
@@ -64,11 +65,7 @@ export function VerticalScroll({
         )}
         onMouseDownCapture={(event) => {
           // A standalone iOS window can otherwise scroll the whole page when a row receives focus.
-          if (
-            event.button !== 0 ||
-            !window.matchMedia('(display-mode: standalone)').matches
-          )
-            return;
+          if (event.button !== 0 || !standaloneDisplay.matches) return;
           const control =
             event.target instanceof Element
               ? event.target.closest('button')

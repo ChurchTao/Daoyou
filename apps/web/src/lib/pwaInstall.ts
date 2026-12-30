@@ -1,4 +1,4 @@
-import { iosDevice, isStandalone } from './platform';
+import { iosDevice, isStandalone, observeDisplayMode } from './platform';
 
 export type PwaInstallStatus =
   | 'installed'
@@ -61,8 +61,6 @@ export function initializePwaInstallCapture() {
   if (initialized) return;
   initialized = true;
 
-  const displayMode = window.matchMedia('(display-mode: standalone)');
-  const fullscreenMode = window.matchMedia('(display-mode: fullscreen)');
   const handleBeforeInstallPrompt = (event: Event) => {
     event.preventDefault();
     deferredPrompt = event as BeforeInstallPromptEvent;
@@ -76,8 +74,7 @@ export function initializePwaInstallCapture() {
 
   window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
   window.addEventListener('appinstalled', handleInstalled);
-  displayMode.addEventListener('change', publish);
-  fullscreenMode.addEventListener('change', publish);
+  observeDisplayMode(publish);
   void iosDevice.then((detected) => {
     ios = detected;
     publish();

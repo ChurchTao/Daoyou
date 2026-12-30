@@ -3,8 +3,14 @@ import { ScreenOrientation as NativeOrientation } from '@capacitor/screen-orient
 import { browserDevice } from './browserDevice';
 
 const nativeAndroid = Capacitor.getPlatform() === 'android';
+const packagedAndroid = nativeAndroid && import.meta.env.PROD;
 
 export const platformCapabilities = {
+  androidApi: packagedAndroid
+    ? location.hostname === 'client.daoyou.org'
+      ? 'https://api.daoyou.org'
+      : 'https://api.idaoyou.cn'
+    : undefined,
   pwa: !nativeAndroid,
   // The external browser's OAuth session cannot be resumed in the app yet.
   githubAuth: !nativeAndroid,
@@ -20,11 +26,23 @@ export async function initializePlatform() {
   await App.addListener('resume', () => void SystemBars.hide());
 }
 
+export const standaloneDisplay = window.matchMedia('(display-mode: standalone)');
+const fullscreenDisplay = window.matchMedia('(display-mode: fullscreen)');
+
+export function observeDisplayMode(update: () => void) {
+  standaloneDisplay.addEventListener('change', update);
+  fullscreenDisplay.addEventListener('change', update);
+  return () => {
+    standaloneDisplay.removeEventListener('change', update);
+    fullscreenDisplay.removeEventListener('change', update);
+  };
+}
+
 export function isStandalone() {
   return (
     nativeAndroid ||
-    window.matchMedia('(display-mode: standalone)').matches ||
-    window.matchMedia('(display-mode: fullscreen)').matches ||
+    standaloneDisplay.matches ||
+    fullscreenDisplay.matches ||
     Boolean((navigator as Navigator & { standalone?: boolean }).standalone)
   );
 }
@@ -72,4 +90,27 @@ export function prefersLongPressSave() {
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ||
     window.matchMedia('(pointer: coarse) and (hover: none)').matches
   );
+}
+
+let readyReported = false;
+
+export function startPlatform(render: () => void) {
+  if (!packagedAndroid) return render();
+  void import('./androidUpdates')
+    .then((module) => module.activatePendingUpdate())
+    .catch((error) => {
+      console.warn('Android update activation failed', error);
+      return false;
+    })
+    .then((reloading) => {
+      if (!reloading) render();
+    });
+}
+
+export function reportPlatformReady() {
+  if (!nativeAndroid || readyReported) return;
+  readyReported = true;
+  void import('./androidUpdates')
+    .then((module) => module.onAndroidReady(packagedAndroid))
+    .catch((error) => console.warn('Android update check failed', error));
 }

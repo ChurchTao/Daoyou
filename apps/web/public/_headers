@@ -12,6 +12,12 @@
 /404.html
   Cache-Control: public, max-age=0, must-revalidate
 
+/android/manifest.json
+  Cache-Control: no-store
+
+/android/files/*
+  Cache-Control: public, max-age=31536000, immutable
+
 /version.json
   Cache-Control: no-store
 
