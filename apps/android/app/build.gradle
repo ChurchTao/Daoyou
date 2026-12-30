@@ -3,6 +3,9 @@ apply plugin: 'com.android.application'
 android {
     namespace = "org.daoyou.game"
     compileSdk = rootProject.ext.compileSdkVersion
+    buildFeatures {
+        buildConfig = true
+    }
     defaultConfig {
         applicationId "org.daoyou.game"
         minSdkVersion rootProject.ext.minSdkVersion
