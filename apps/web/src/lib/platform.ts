@@ -11,6 +11,11 @@ export const platformCapabilities = {
       ? 'https://api.daoyou.org'
       : 'https://api.idaoyou.cn'
     : undefined,
+  androidDownloadUrl: nativeAndroid
+    ? undefined
+    : location.hostname === 'client.daoyou.org'
+      ? 'https://daoyou.org/download/daoyou.apk'
+      : 'https://idaoyou.cn/download/daoyou.apk',
   pwa: !nativeAndroid,
   // The external browser's OAuth session cannot be resumed in the app yet.
   githubAuth: !nativeAndroid,

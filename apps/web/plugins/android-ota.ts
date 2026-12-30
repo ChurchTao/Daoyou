@@ -21,8 +21,6 @@ export function androidOtaPlugin(): Plugin {
       const privateKey = process.env.ANDROID_OTA_PRIVATE_KEY?.trim();
       if (!publicKey && !privateKey) return;
       androidPublicKey.parse(publicKey);
-      // Local APK assembly embeds the verification key without access to signing credentials.
-      if (!privateKey && process.env.ANDROID_APK_BUILD === '1') return;
       if (!publicKey || !privateKey || !dir)
         throw new Error(
           'Android OTA requires both signing keys and a build directory',
