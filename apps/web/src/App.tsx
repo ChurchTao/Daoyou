@@ -9,6 +9,7 @@ import {
   isDynamicImportError,
   reloadIntoLatestVersion,
 } from '@app/lib/appVersion';
+import { platformCapabilities } from '@app/lib/platform';
 import { APP_TITLE, formatDocumentTitle } from '@app/lib/router/routeTitle';
 import {
   Outlet,
@@ -51,7 +52,7 @@ export default function App() {
   return (
     <AppToasts>
       <PwaInstallProvider>
-        <AppVersionNotifier />
+        {platformCapabilities.pwa && <AppVersionNotifier />}
         <RouteDocumentTitle />
         <ScrollRestoration />
         <NavigationIndicator />

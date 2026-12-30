@@ -46,10 +46,10 @@
         --app-surface-color: #f3efe7;
         --app-boot-text: #2c1810;
         --app-boot-glow: rgba(255, 253, 247, 0.94);
-        --app-safe-top: env(safe-area-inset-top, 0px);
-        --app-bottom-reserve: env(
-          safe-area-max-inset-bottom,
-          env(safe-area-inset-bottom, 0px)
+        --app-safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+        --app-bottom-reserve: var(
+          --safe-area-inset-bottom,
+          env(safe-area-max-inset-bottom, env(safe-area-inset-bottom, 0px))
         );
       }
 

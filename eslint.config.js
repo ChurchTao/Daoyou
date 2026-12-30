@@ -5,7 +5,16 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', 'apps/api/**', '.claude/**'] },
+  {
+    ignores: [
+      '**/dist/**',
+      'apps/web/dist-android/**',
+      'apps/android/**/build/**',
+      'apps/android/app/src/main/assets/public/**',
+      'apps/api/**',
+      '.claude/**',
+    ],
+  },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ['**/*.{ts,tsx}'],

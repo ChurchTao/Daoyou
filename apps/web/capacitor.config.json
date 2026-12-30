@@ -1,0 +1,20 @@
+{
+  "appId": "org.daoyou.game",
+  "appName": "万界道友",
+  "webDir": "dist-android",
+  "android": {
+    "path": "../android",
+    "backgroundColor": "#f3efe7"
+  },
+  "server": {
+    "hostname": "play.idaoyou.cn",
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "SystemBars": {
+      "hidden": true,
+      "initialViewportFitValueHint": "cover",
+      "insetsHandling": "css"
+    }
+  }
+}

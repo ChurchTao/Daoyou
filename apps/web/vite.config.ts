@@ -79,7 +79,7 @@ const cloudflareNotFoundPlugin = (): Plugin => ({
   },
 });
 
-export default defineConfig(async ({ command }): Promise<UserConfig> => {
+export default defineConfig(async ({ command, mode }): Promise<UserConfig> => {
   ensureFontSplit();
   // Loading the plugin initializes FFI, so the native library must exist first.
   const { default: font } = await import('vite-plugin-font');
@@ -111,6 +111,7 @@ export default defineConfig(async ({ command }): Promise<UserConfig> => {
       appVersionManifestPlugin(buildId),
       cloudflareNotFoundPlugin(),
       ...VitePWA({
+        disable: mode === 'android',
         strategies: 'injectManifest',
         srcDir: 'src',
         filename: 'sw.ts',
@@ -133,6 +134,7 @@ export default defineConfig(async ({ command }): Promise<UserConfig> => {
     ],
     build: { outDir: 'dist', emptyOutDir: true },
     server: {
+      watch: { ignored: ['**/dist-android/**'] },
       host: process.env.HOST ?? '127.0.0.1',
       port: Number(process.env.WEB_PORT ?? 5173),
       strictPort: true,

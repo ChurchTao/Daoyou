@@ -1,3 +1,4 @@
+import { platformCapabilities } from '@app/lib/platform';
 import {
   buildEmailOtpTarget,
   toErrorMessage,
@@ -420,20 +421,24 @@ export function AccountSettingsTab() {
               ? '正在读取绑定状态……'
               : hasGithub
                 ? '当前账号已绑定 GitHub。'
-                : '绑定后可使用 GitHub 登录当前账号。'
+                : !platformCapabilities.githubAuth
+                  ? '请在网页版绑定 GitHub 账号。'
+                  : '绑定后可使用 GitHub 登录当前账号。'
           }
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <Button
-              variant={hasGithub ? 'secondary' : 'primary'}
-              onClick={handleBindGithub}
-              disabled={accountsLoading || hasGithub}
-              loading={githubBinding}
-              loadingLabel="跳转中……"
-            >
-              {hasGithub ? '已绑定' : '绑定 GitHub'}
-            </Button>
-          </div>
+          {platformCapabilities.githubAuth && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Button
+                variant={hasGithub ? 'secondary' : 'primary'}
+                onClick={handleBindGithub}
+                disabled={accountsLoading || hasGithub}
+                loading={githubBinding}
+                loadingLabel="跳转中……"
+              >
+                {hasGithub ? '已绑定' : '绑定 GitHub'}
+              </Button>
+            </div>
+          )}
 
           {accountsError ? (
             <ContentState kind="error">{accountsError}</ContentState>

@@ -1,3 +1,4 @@
+import { platformCapabilities } from '@app/lib/platform';
 import type { GameSceneGroup } from '@app/lib/router/routeTitle';
 import { storySceneOpen } from '@daoyou/game-domain/story/gates';
 
@@ -531,6 +532,7 @@ export function getExpandedDockGroups(
       key: group.key,
       title: group.title,
       actions: group.scenes.flatMap((scene) => {
+        if (!platformCapabilities.pwa && scene.id === 'download') return [];
         if (!scene.href || !scene.expandedDockLabel) {
           return [];
         }

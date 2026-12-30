@@ -1,3 +1,4 @@
+import { platformCapabilities } from '@app/lib/platform';
 import { Button, ButtonLink } from '@app/components/design-system/button';
 import { Switch } from '@app/components/design-system/choices';
 import { ValueSlider } from '@app/components/design-system/slider';
@@ -159,23 +160,25 @@ export function GameSettingsTab() {
         />
       </SettingsSection>
       {copyMessage ? <SettingsMessage>{copyMessage}</SettingsMessage> : null}
-      <SettingsSection>
-        <SettingsField
-          label="应用安装"
-          value={installValue}
-          action={
-            pwa.status === 'promptable' ? (
-              <Button variant="secondary" onClick={() => void handleInstall()}>
-                安装到设备
-              </Button>
-            ) : pwa.status === 'manual' ? (
-              <ButtonLink variant="secondary" href="/game/download">
-                查看方法
-              </ButtonLink>
-            ) : null
-          }
-        />
-      </SettingsSection>
+      {platformCapabilities.pwa && (
+        <SettingsSection>
+          <SettingsField
+            label="应用安装"
+            value={installValue}
+            action={
+              pwa.status === 'promptable' ? (
+                <Button variant="secondary" onClick={() => void handleInstall()}>
+                  安装到设备
+                </Button>
+              ) : pwa.status === 'manual' ? (
+                <ButtonLink variant="secondary" href="/game/download">
+                  查看方法
+                </ButtonLink>
+              ) : null
+            }
+          />
+        </SettingsSection>
+      )}
       {installMessage ? (
         <SettingsMessage>{installMessage}</SettingsMessage>
       ) : null}

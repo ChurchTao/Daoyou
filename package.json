@@ -10,6 +10,8 @@
     "auth:migrate": "drizzle-kit migrate --config drizzle.auth.config.ts",
     "build": "turbo run build",
     "build:client": "turbo run build --filter=@daoyou/web",
+    "android:sync": "turbo run build --filter=@daoyou/web^... && pnpm --filter @daoyou/web run android:sync",
+    "android:dev": "sh apps/android/local.sh",
     "build:server": "turbo run build --filter=@daoyou/api",
     "db:migrate": "node --env-file=env/local.env node_modules/drizzle-kit/bin.cjs migrate --config drizzle.auth.config.ts && node --env-file=env/local.env node_modules/drizzle-kit/bin.cjs migrate",
     "dev": "turbo watch dev --env-mode=loose",

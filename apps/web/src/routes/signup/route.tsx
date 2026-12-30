@@ -1,3 +1,4 @@
+import { platformCapabilities } from '@app/lib/platform';
 import { ButtonLink } from '@app/components/design-system/button';
 import {
   AuthChoiceCard,
@@ -58,12 +59,14 @@ export default function SignupRoute() {
             title="密码注册"
             description="使用邮箱和密码创建账号，并通过验证邮件激活。"
           />
-          <AuthChoiceCard
-            onClick={handleGitHubSignIn}
-            disabled={loading}
-            title={loading ? 'GitHub 登录中……' : 'GitHub 登录'}
-            description="已有 GitHub 账号时可直接登录并创建账号。"
-          />
+          {platformCapabilities.githubAuth && (
+            <AuthChoiceCard
+              onClick={handleGitHubSignIn}
+              disabled={loading}
+              title={loading ? 'GitHub 登录中……' : 'GitHub 登录'}
+              description="已有 GitHub 账号时可直接登录并创建账号。"
+            />
+          )}
         </div>
       </AuthPageShell>
       {dialogOutlet}
