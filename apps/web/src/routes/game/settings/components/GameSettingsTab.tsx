@@ -1,10 +1,9 @@
+import { platformCapabilities } from '@app/lib/platform';
 import { Button, ButtonLink } from '@app/components/design-system/button';
 import { Switch } from '@app/components/design-system/choices';
 import { ValueSlider } from '@app/components/design-system/slider';
 import { OptionStrip } from '@app/components/design-system/tabs';
-import { AndroidDownloadLink } from '@app/components/feature/AndroidDownloadLink';
 import { usePwaInstall } from '@app/components/providers/PwaInstallProvider';
-import { installPlatform, platformCapabilities } from '@app/lib/platform';
 
 import { updateGameSettings, useGameSettings } from '@app/lib/game-setting';
 import { useCultivatorIdentity } from '@app/lib/resources/player';
@@ -163,27 +162,17 @@ export function GameSettingsTab() {
       {copyMessage ? <SettingsMessage>{copyMessage}</SettingsMessage> : null}
       {platformCapabilities.pwa && (
         <SettingsSection>
-          {installPlatform(pwa.ios) === 'android' && (
-            <SettingsField
-              label="安卓客户端"
-              value="首次打开需联网下载游戏资源"
-              action={<AndroidDownloadLink />}
-            />
-          )}
           <SettingsField
-            label="网页版安装"
+            label="应用安装"
             value={installValue}
             action={
               pwa.status === 'promptable' ? (
-                <Button
-                  variant="secondary"
-                  onClick={() => void handleInstall()}
-                >
+                <Button variant="secondary" onClick={() => void handleInstall()}>
                   安装到设备
                 </Button>
               ) : pwa.status === 'manual' ? (
                 <ButtonLink variant="secondary" href="/game/download">
-                  {pwa.ios ? '添加到主屏幕' : '查看方法'}
+                  查看方法
                 </ButtonLink>
               ) : null
             }
