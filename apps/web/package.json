@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "tsc -b tsconfig.json && tsc --noEmit -p tsconfig.sw.json && vite build",
-    "android:sync": "VITE_AVATAR_IMAGE_ORIGIN=https://img.idaoyou.cn ANDROID_APK_BUILD=1 pnpm run build && cap sync android",
+    "android:sync": "tsc -b tsconfig.json && vite build android-launcher && cap sync android",
     "dev": "NODE_ENV=development node --env-file=../../env/local.env node_modules/vite/bin/vite.js",
     "prd": "NODE_ENV=development node --env-file=../../env/staging.env node_modules/vite/bin/vite.js",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.sw.json"

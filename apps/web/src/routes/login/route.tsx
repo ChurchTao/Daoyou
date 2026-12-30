@@ -1,11 +1,13 @@
-import { platformCapabilities } from '@app/lib/platform';
-import { ButtonLink } from '@app/components/design-system/button';
 import {
   AuthChoiceCard,
   AuthPageShell,
   toErrorMessage,
   useAuthFeedback,
 } from '@app/components/auth';
+import { Button, ButtonLink } from '@app/components/design-system/button';
+import { AndroidDownloadLink } from '@app/components/feature/AndroidDownloadLink';
+import { usePwaInstall } from '@app/components/providers/PwaInstallProvider';
+import { platformCapabilities } from '@app/lib/platform';
 
 import { useAuth, type AuthActionError } from '@app/lib/auth/authContext';
 import { useState } from 'react';
@@ -25,6 +27,18 @@ export default function LoginRoute() {
   }
 
   return <LoginChoicePage />;
+}
+
+function InstallEntry() {
+  const pwa = usePwaInstall();
+  if (!platformCapabilities.pwa) return null;
+  if (!pwa.ios) return <AndroidDownloadLink />;
+  if (pwa.standalone || pwa.status === 'unavailable') return null;
+  return (
+    <Button variant="primary" onClick={() => void pwa.install()}>
+      添加到主屏幕
+    </Button>
+  );
 }
 
 function LoginChoicePage() {
@@ -56,19 +70,22 @@ function LoginChoicePage() {
         title="【登录】"
         lead="选择一种登录方式。"
         footer={
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <span className="text-ink-secondary">还没有账号？</span>
-            <ButtonLink href="/signup" variant="primary">
-              去注册
-            </ButtonLink>
-            <span className="text-ink-secondary/50 px-1" aria-hidden="true">
-              ·
-            </span>
-            <span className="text-ink-secondary">忘记密码？</span>
-            <ButtonLink href="/forgot-password" variant="secondary">
-              找回密码
-            </ButtonLink>
-          </div>
+          <>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <span className="text-ink-secondary">还没有账号？</span>
+              <ButtonLink href="/signup" variant="primary">
+                去注册
+              </ButtonLink>
+              <span className="text-ink-secondary/50 px-1" aria-hidden="true">
+                ·
+              </span>
+              <span className="text-ink-secondary">忘记密码？</span>
+              <ButtonLink href="/forgot-password" variant="secondary">
+                找回密码
+              </ButtonLink>
+            </div>
+            <InstallEntry />
+          </>
         }
       >
         <div className="space-y-3">

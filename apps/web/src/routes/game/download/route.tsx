@@ -1,5 +1,6 @@
-import { ChoiceButton } from '@app/components/design-system/choices';
 import { Button } from '@app/components/design-system/button';
+import { ChoiceButton } from '@app/components/design-system/choices';
+import { AndroidDownloadLink } from '@app/components/feature/AndroidDownloadLink';
 import {
   GameSceneAsideSection,
   GameSceneFrame,
@@ -107,9 +108,9 @@ function InstallLead({
 
 export default function DownloadGamePage() {
   const pwa = usePwaInstall();
-  const [platform, setPlatform] = useState<InstallPlatform>(() =>
-    installPlatform(pwa.ios),
-  );
+  const device = installPlatform(pwa.ios);
+  const [selection, setPlatform] = useState<InstallPlatform>();
+  const platform = selection ?? device;
   const [embeddedBrowser] = useState(isEmbeddedBrowser);
   const [installMessage, setInstallMessage] = useState<string | null>(null);
   const [frame, setFrame] = useState(0);
@@ -139,7 +140,7 @@ export default function DownloadGamePage() {
         <GameSceneAsideSection title="进入之后" className="text-sm leading-7">
           <p>从图标打开后没有地址栏，登录的仍是原来的账号。</p>
           <p className="mt-2">
-            修炼和战斗需要网络。有新版本时，页面会提示刷新。
+            修炼和战斗需要网络。安卓客户端会在后台下载游戏更新，下次启动时生效。
           </p>
         </GameSceneAsideSection>
       }
@@ -149,18 +150,6 @@ export default function DownloadGamePage() {
           <GameSceneNote>
             微信、QQ 等应用内页面不能安装。请先点菜单，选择在系统浏览器中打开。
           </GameSceneNote>
-        ) : null}
-
-        <InstallLead
-          standalone={pwa.standalone}
-          status={pwa.status}
-          onInstall={() => void handleInstall()}
-        />
-
-        {installMessage ? (
-          <p className="text-ink-secondary text-sm leading-7">
-            {installMessage}
-          </p>
         ) : null}
 
         <div
@@ -183,6 +172,37 @@ export default function DownloadGamePage() {
             </ChoiceButton>
           ))}
         </div>
+
+        {platform === 'android' && !embeddedBrowser && (
+          <div className="space-y-1 text-sm leading-7">
+            <AndroidDownloadLink />
+            <p>
+              打开下载的
+              daoyou.apk，按系统提示安装。首次启动会下载完整游戏资源，建议连接
+              Wi-Fi。
+            </p>
+            <p className="text-ink-secondary">
+              请用原账号的邮箱重新登录，客户端不支持 GitHub 直接登录。
+            </p>
+          </div>
+        )}
+
+        {platform === 'android' && (
+          <h3 className="text-ink font-semibold">也可以将网页版添加到主屏幕</h3>
+        )}
+        {platform === device && !embeddedBrowser && (
+          <InstallLead
+            standalone={pwa.standalone}
+            status={pwa.status}
+            onInstall={() => void handleInstall()}
+          />
+        )}
+
+        {platform === device && installMessage ? (
+          <p className="text-ink-secondary text-sm leading-7">
+            {installMessage}
+          </p>
+        ) : null}
 
         <div className="space-y-4">
           <div className="mx-auto w-full max-w-xs">
