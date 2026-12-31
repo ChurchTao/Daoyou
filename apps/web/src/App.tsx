@@ -1,5 +1,6 @@
 import { PaperSurface } from '@app/components/design-system/paper-surface';
 import { AppToasts } from '@app/components/design-system/toast';
+import { AndroidUpdateGate } from '@app/components/feature/app-version/AndroidUpdateGate';
 import { AppVersionNotifier } from '@app/components/feature/app-version/AppVersionNotifier';
 import { PwaInstallProvider } from '@app/components/providers/PwaInstallProvider';
 import Link from '@app/components/router/AppLink';
@@ -58,7 +59,13 @@ export default function App() {
         <RouteDocumentTitle />
         <ScrollRestoration />
         <NavigationIndicator />
-        <Outlet />
+        {platformCapabilities.apkVersionUrl ? (
+          <AndroidUpdateGate>
+            <Outlet />
+          </AndroidUpdateGate>
+        ) : (
+          <Outlet />
+        )}
       </PwaInstallProvider>
     </AppToasts>
   );

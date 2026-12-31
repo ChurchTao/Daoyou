@@ -5,17 +5,20 @@ import { browserDevice } from './browserDevice';
 const nativeAndroid = Capacitor.getPlatform() === 'android';
 const packagedAndroid = nativeAndroid && import.meta.env.PROD;
 
+const globalSite = location.hostname === 'client.daoyou.org';
+const downloads = globalSite
+  ? 'https://daoyou.org/download/'
+  : 'https://idaoyou.cn/download/';
+export const apkUrl = downloads + 'daoyou.apk';
+
 export const platformCapabilities = {
   androidApi: packagedAndroid
-    ? location.hostname === 'client.daoyou.org'
+    ? globalSite
       ? 'https://api.daoyou.org'
       : 'https://api.idaoyou.cn'
     : undefined,
-  androidDownloadUrl: nativeAndroid
-    ? undefined
-    : location.hostname === 'client.daoyou.org'
-      ? 'https://daoyou.org/download/daoyou.apk'
-      : 'https://idaoyou.cn/download/daoyou.apk',
+  androidDownloadUrl: nativeAndroid ? undefined : apkUrl,
+  apkVersionUrl: packagedAndroid ? downloads + 'version.json' : undefined,
   pwa: !nativeAndroid,
   // The external browser's OAuth session cannot be resumed in the app yet.
   githubAuth: !nativeAndroid,
@@ -31,7 +34,9 @@ export async function initializePlatform() {
   await App.addListener('resume', () => void SystemBars.hide());
 }
 
-export const standaloneDisplay = window.matchMedia('(display-mode: standalone)');
+export const standaloneDisplay = window.matchMedia(
+  '(display-mode: standalone)',
+);
 const fullscreenDisplay = window.matchMedia('(display-mode: fullscreen)');
 
 export function observeDisplayMode(update: () => void) {
@@ -110,6 +115,10 @@ export function startPlatform(render: () => void) {
     .then((reloading) => {
       if (!reloading) render();
     });
+}
+
+export function checkForApkUpdate() {
+  return import('./androidUpdates').then((module) => module.checkApkUpdate());
 }
 
 export function reportPlatformReady() {

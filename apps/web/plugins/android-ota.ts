@@ -66,10 +66,10 @@ export function androidOtaPlugin(): Plugin {
         files.push(file);
       }
       const release = androidRelease.parse({
-        format: 2,
+        format: 3,
         appId: gradle.match(/applicationId "([^"]+)"/)?.[1],
-        build: gradle.match(/versionCode (\d+)/)?.[1],
-        nativeVersion: gradle.match(/versionName "([^"]+)"/)?.[1],
+        // Raise only when the game requires new native capabilities.
+        minNativeBuild: 4,
         revision,
         files: files.sort((a, b) => a.path.localeCompare(b.path, 'en')),
       });

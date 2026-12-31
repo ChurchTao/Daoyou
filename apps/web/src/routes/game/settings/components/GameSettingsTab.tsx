@@ -1,13 +1,14 @@
-import { platformCapabilities } from '@app/lib/platform';
 import { Button, ButtonLink } from '@app/components/design-system/button';
 import { Switch } from '@app/components/design-system/choices';
 import { ValueSlider } from '@app/components/design-system/slider';
 import { OptionStrip } from '@app/components/design-system/tabs';
 import { usePwaInstall } from '@app/components/providers/PwaInstallProvider';
+import { getApkUpdate, subscribeApkUpdate } from '@app/lib/apkUpdateStore';
+import { checkForApkUpdate, platformCapabilities } from '@app/lib/platform';
 
 import { updateGameSettings, useGameSettings } from '@app/lib/game-setting';
 import { useCultivatorIdentity } from '@app/lib/resources/player';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { AppearanceChoices } from './AppearanceChoices';
 import { PaperTextureChoices } from './PaperTextureChoices';
 import {
@@ -17,6 +18,42 @@ import {
   settingsLabelClass,
 } from './SettingsFields';
 import { formatDateTime } from './utils';
+
+function ApkSettings() {
+  const { current, latest, checking, message } = useSyncExternalStore(
+    subscribeApkUpdate,
+    getApkUpdate,
+  );
+  return (
+    <SettingsSection>
+      <SettingsField
+        label="安卓客户端"
+        value={
+          <>
+            {current && <span className="font-mono">{current}</span>}
+            {latest && (
+              <span className="text-crimson">
+                {' '}
+                · 发现新版本{' '}
+                <span className="font-mono">{latest.versionName}</span>
+              </span>
+            )}
+          </>
+        }
+        action={
+          <Button
+            variant="secondary"
+            disabled={checking}
+            onClick={() => void checkForApkUpdate()}
+          >
+            {checking ? '检查中…' : '检查更新'}
+          </Button>
+        }
+      />
+      {message && <SettingsMessage>{message}</SettingsMessage>}
+    </SettingsSection>
+  );
+}
 
 export function GameSettingsTab() {
   const { colorScheme, mapMode, imageOpacity, paperTexture, keepCombatAuto } =
@@ -160,6 +197,7 @@ export function GameSettingsTab() {
         />
       </SettingsSection>
       {copyMessage ? <SettingsMessage>{copyMessage}</SettingsMessage> : null}
+      {platformCapabilities.apkVersionUrl && <ApkSettings />}
       {platformCapabilities.pwa && (
         <SettingsSection>
           <SettingsField
@@ -167,7 +205,10 @@ export function GameSettingsTab() {
             value={installValue}
             action={
               pwa.status === 'promptable' ? (
-                <Button variant="secondary" onClick={() => void handleInstall()}>
+                <Button
+                  variant="secondary"
+                  onClick={() => void handleInstall()}
+                >
                   安装到设备
                 </Button>
               ) : pwa.status === 'manual' ? (

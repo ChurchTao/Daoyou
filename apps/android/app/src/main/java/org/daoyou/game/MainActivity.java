@@ -2,6 +2,7 @@ package org.daoyou.game;
 
 import android.os.Bundle;
 import android.telephony.TelephonyManager;
+import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -33,6 +34,10 @@ public class MainActivity extends BridgeActivity {
         if (!getPackageName().endsWith(".local") && useGlobalSite()) {
             config = CapConfig.loadFromAssets(this, "global");
         }
+        // Capacitor starts the first navigation inside super.load().
+        WebView webView = findViewById(com.getcapacitor.android.R.id.webview);
+        var settings = webView.getSettings();
+        settings.setUserAgentString(settings.getUserAgentString() + " Daoyou/" + BuildConfig.VERSION_NAME);
         super.load();
     }
 
