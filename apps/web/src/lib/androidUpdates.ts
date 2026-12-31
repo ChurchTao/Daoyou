@@ -6,11 +6,16 @@ import {
 } from '@capgo/capacitor-updater';
 import {
   androidAssetPath,
+  androidBundleVersion,
   compatibleAndroidUpdate,
   manifestPath,
   verifyAndroidRelease,
 } from '@daoyou/contracts/android-updates';
+import { z } from 'zod';
+import { getApkUpdate, setApkUpdate } from './apkUpdateStore';
+import { platformCapabilities } from './platform';
 
+const requiredKey = 'daoyou.android.required';
 const publicKey = import.meta.env.VITE_ANDROID_OTA_PUBLIC_KEY;
 const pendingKey = 'daoyou.android.pending';
 
@@ -26,8 +31,20 @@ function lastAttempt(app: AppInfo) {
   return Number(localStorage.getItem(attemptKey(app)));
 }
 
-async function candidate(token: string, app: AppInfo) {
+async function readRelease(token: string, app: AppInfo) {
   const release = await verifyAndroidRelease(token, publicKey);
+  return {
+    ...release,
+    version: androidBundleVersion(
+      app.version,
+      release.revision,
+      release.digest,
+    ),
+  };
+}
+
+async function candidate(token: string, app: AppInfo) {
+  const release = await readRelease(token, app);
   const attempted = lastAttempt(app);
   return compatibleAndroidUpdate(release, app, attempted) ? release : null;
 }
@@ -35,7 +52,14 @@ async function candidate(token: string, app: AppInfo) {
 // Only the bootstrap path may reload. A completed download never interrupts play.
 export async function activatePendingUpdate() {
   // Route startup requires a session request. Keep the pending package while offline.
-  if (!publicKey || !navigator.onLine) return false;
+  if (!publicKey) return false;
+  const required = localStorage.getItem(requiredKey);
+  if (required) {
+    const app = await App.getInfo();
+    if (applyPolicy(app, await readRelease(required, app), required))
+      return false;
+  }
+  if (!navigator.onLine) return false;
   const token = localStorage.getItem(pendingKey);
   if (!token) return false;
   localStorage.removeItem(pendingKey);
@@ -73,7 +97,7 @@ async function fetchToken() {
   return response.data.token as string;
 }
 
-type Release = Awaited<ReturnType<typeof verifyAndroidRelease>>;
+type Release = Awaited<ReturnType<typeof readRelease>>;
 
 async function prepare(release: Release) {
   // Android can resume a worker after process death without its JS listener.
@@ -100,26 +124,119 @@ async function prepare(release: Release) {
   return bundle;
 }
 
+const apkMetadata = z.object({
+  versionCode: z.int().positive(),
+  versionName: z.string().regex(/^\d+\.\d+\.\d+$/),
+  releaseNotes: z.array(z.string().max(200)).max(10),
+  sha256: z.string().regex(/^[a-f0-9]{64}$/),
+});
+
+async function fetchApk(url: string) {
+  const response = await CapacitorHttp.get({
+    url,
+    connectTimeout: 5000,
+    readTimeout: 8000,
+    disableRedirects: true,
+    headers: { 'Cache-Control': 'no-cache' },
+  });
+  if (response.status !== 200) throw new Error('APK metadata unavailable');
+  return apkMetadata.parse(response.data);
+}
+
+let policyRevision = 0;
+
+// Only a verified OTA policy can block play. Keep it across offline restarts.
+function applyPolicy(app: AppInfo, release: Release, token: string) {
+  if (
+    release.appId !== app.id ||
+    release.revision < Math.max(policyRevision, lastAttempt(app))
+  ) {
+    throw new Error('Unrelated or stale Android release');
+  }
+  policyRevision = release.revision;
+  const required = Number(app.build) < release.minNativeBuild;
+  setApkUpdate({ current: app.version, required });
+  if (required) {
+    localStorage.removeItem(pendingKey);
+    localStorage.setItem(requiredKey, token);
+  } else {
+    localStorage.removeItem(requiredKey);
+  }
+  return required;
+}
+
+async function checkPolicy(app: AppInfo, manual: boolean) {
+  const token = await fetchToken();
+  const release = await readRelease(token, app);
+  if (applyPolicy(app, release, token)) return release.minNativeBuild;
+  if (!manual && compatibleAndroidUpdate(release, app, lastAttempt(app))) {
+    void prepare(release)
+      .then(() => {
+        if (!getApkUpdate().required) localStorage.setItem(pendingKey, token);
+      })
+      .catch((error) => console.warn('Android update download failed', error));
+  }
+  return release.minNativeBuild;
+}
+
+export async function checkApkUpdate(manual = true) {
+  const url = platformCapabilities.apkVersionUrl;
+  if (!url || getApkUpdate().checking) return;
+  setApkUpdate({ checking: true, message: undefined });
+  try {
+    const app = await App.getInfo();
+    setApkUpdate({ current: app.version });
+    const [policy, website] = await Promise.allSettled([
+      checkPolicy(app, manual),
+      fetchApk(url),
+    ]);
+    if (policy.status === 'rejected') {
+      console.warn('Android update policy unavailable', policy.reason);
+      if (getApkUpdate().required) throw policy.reason;
+    }
+    if (website.status === 'rejected') throw website.reason;
+    const latest = website.value;
+    if (policy.status === 'fulfilled' && latest.versionCode < policy.value) {
+      throw new Error('APK deployment is behind the signed minimum');
+    }
+    if (getApkUpdate().required) {
+      setApkUpdate({ latest, prompt: false });
+      return;
+    }
+    if (latest.versionCode <= Number(app.build)) {
+      setApkUpdate({
+        latest: undefined,
+        message: manual ? '已是最新版本' : undefined,
+      });
+      return;
+    }
+    const key = 'daoyou.android.reminded.' + latest.versionCode;
+    const prompt =
+      manual || Date.now() - Number(localStorage.getItem(key)) >= 7 * 86400000;
+    setApkUpdate({ latest, prompt });
+    if (prompt) localStorage.setItem(key, String(Date.now()));
+  } catch (error) {
+    console.warn('APK update check failed', error);
+    setApkUpdate({ message: '检查更新失败，请稍后重试。' });
+  } finally {
+    setApkUpdate({ checking: false });
+  }
+}
+
 export async function onAndroidReady(checkForUpdates: boolean) {
   await updater.notifyAppReady();
-  if (!checkForUpdates || !publicKey) return;
-  const app = await App.getInfo();
-  const token = await fetchToken();
-  const release = await candidate(token, app);
-  if (!release) return;
-  await prepare(release);
-  localStorage.setItem(pendingKey, token);
+  if (checkForUpdates) await checkApkUpdate(false);
 }
 
 // The built-in launcher has no playable fallback. Only an explicit retry can
-// reinstall a failed revision. Never accept a downgrade or another native build.
+// reinstall a failed revision. Never accept a downgrade or an unsupported APK.
 export async function installAndroidGame(
   retry: boolean,
   progress: (percent: number) => void,
 ) {
   await updater.notifyAppReady();
   const app = await App.getInfo();
-  const release = await verifyAndroidRelease(await fetchToken(), publicKey);
+  const release = await readRelease(await fetchToken(), app);
   const attempted = lastAttempt(app);
   if (!compatibleAndroidUpdate(release, app, attempted)) {
     if (!compatibleAndroidUpdate(release, app, 0)) return 'incompatible';
@@ -128,7 +245,10 @@ export async function installAndroidGame(
 
   progress(0);
   const listener = await updater.addListener('updaterEvent', (event) => {
-    if (event.type === 'download' && event.data.bundle.version === release.version) {
+    if (
+      event.type === 'download' &&
+      event.data.bundle.version === release.version
+    ) {
       progress(event.data.percent);
     }
   });

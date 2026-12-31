@@ -1,9 +1,12 @@
-import { initializePlatform } from './lib/platform';
+import { apkUrl, initializePlatform } from './lib/platform';
 
 const status = document.querySelector('p')!;
 const bar = document.querySelector('progress')!;
 const hint = document.querySelector('small')!;
 const retry = document.querySelector('button')!;
+
+const download = document.querySelector('a')!;
+download.href = apkUrl;
 
 function failed(message: string) {
   status.textContent = message;
@@ -12,7 +15,7 @@ function failed(message: string) {
 }
 
 async function start(manual: boolean) {
-  retry.hidden = true;
+  download.hidden = retry.hidden = true;
   bar.hidden = hint.hidden = false;
   bar.value = 0;
   status.textContent = '正在检查游戏资源…';
@@ -29,7 +32,8 @@ async function start(manual: boolean) {
         percent < 100 ? `正在下载游戏资源 · ${percent}%` : '正在进入万界…';
     });
     if (result === 'incompatible') {
-      failed('当前安装包与资源不兼容，请更新客户端。');
+      failed('客户端版本过低，请下载最新版后继续游戏。');
+      download.hidden = false;
     } else if (result === 'rolledBack') {
       failed('上次启动未成功，请重试或稍后再试。');
     }

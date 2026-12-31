@@ -8,10 +8,9 @@ export const androidPublicKey = z
   .startsWith('MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE');
 
 export const androidRelease = z.strictObject({
-  format: z.literal(2),
+  format: z.literal(3),
   appId: z.literal('org.daoyou.game'),
-  build: z.string().regex(/^[1-9]\d{0,9}$/),
-  nativeVersion: z.string().regex(/^\d+\.\d+\.\d+$/),
+  minNativeBuild: z.int().positive().max(2100000000),
   revision: z.int().positive().max(2147483647),
   files: z
     .array(
@@ -57,10 +56,11 @@ export function androidAssetPath(file: AndroidRelease['files'][number]) {
 // Capgo compares only the numeric core against the native version. The signed
 // revision orders updates; the digest distinguishes different file sets.
 export function androidBundleVersion(
-  release: Pick<AndroidRelease, 'nativeVersion' | 'revision'>,
+  nativeVersion: string,
+  revision: number,
   digest: string,
 ) {
-  return `${release.nativeVersion}+ota.${release.revision}.${digest}`;
+  return `${nativeVersion}+ota.${revision}.${digest}`;
 }
 
 export async function verifyAndroidRelease(token: string, publicKey: string) {
@@ -77,27 +77,27 @@ export async function verifyAndroidRelease(token: string, publicKey: string) {
   const release = androidRelease.parse(
     JSON.parse(new TextDecoder().decode(payload)),
   );
-  // Capgo leaves the bundle checksum empty in manifest mode. Bind the native
-  // version to the signed payload, including every file hash.
+  // Capgo leaves the bundle checksum empty in manifest mode. Bind the bundle
+  // identifier to the signed payload, including every file hash.
   const digest = await crypto.subtle.digest('SHA-256', new Uint8Array(payload));
   const id = Array.from(new Uint8Array(digest), (byte) =>
     byte.toString(16).padStart(2, '0'),
   ).join('');
   return {
     ...release,
-    version: androidBundleVersion(release, id),
+    digest: id,
   };
 }
 
 export function compatibleAndroidUpdate(
   release: AndroidRelease,
-  app: { id: string; build: string; version: string },
+  app: { id: string; build: string },
   lastAttempt: number,
 ) {
   return (
     release.appId === app.id &&
-    release.build === app.build &&
-    release.nativeVersion === app.version &&
+    /^[1-9]\d{0,9}$/.test(app.build) &&
+    Number(app.build) >= release.minNativeBuild &&
     release.revision > lastAttempt
   );
 }

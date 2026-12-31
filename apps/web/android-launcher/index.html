@@ -28,7 +28,8 @@
       progress::-webkit-progress-value { background: #573a2b; }
       p { margin: 0.6rem 0; }
       small { color: #776253; }
-      button {
+      a:not([hidden]) { display: inline-block; line-height: 44px; text-decoration: none; }
+      a, button {
         font: inherit;
         color: #943925;
         background: transparent;
@@ -48,6 +49,7 @@
       <progress max="100" value="0" aria-label="资源下载进度"></progress>
       <p role="status">正在检查游戏资源…</p>
       <small>首次下载流量较大，建议连接 Wi-Fi</small>
+      <a hidden>下载最新版</a>
       <button type="button" hidden>重试</button>
     </main>
     <script type="module" src="../src/androidLauncher.ts"></script>
